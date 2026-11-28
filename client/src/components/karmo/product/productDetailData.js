@@ -175,8 +175,10 @@ const IMPERIAL_EXTRA = {
 const FABRIC_RENDERS_BY_ID = {
   king: KING_FABRIC_RENDERS,
   prestige: KING_FABRIC_RENDERS,
-  /* 5th mattress: the same set as the first three (client, 26 Nov 2026). */
-  "bonnell-spring": KING_FABRIC_RENDERS,
+  /* Bonnell Spring: its own bedroom photo for every one of the 13 cloths (client, 28 Nov 2026),
+     from /pages/mattress/favrics/Bonnell Spring Mattress 13 (01…13 in swatch order).
+     Before: the King set. */
+  "bonnell-spring": scenesIn("bonnell-spring", fabricOptions.map((f) => f.id)),
   /* Orthopedic: the King set, with Imperial's Yellow Rose and Nakshi Kalas (client, 26 Nov 2026). */
   orthopedic: { ...KING_FABRIC_RENDERS, "yellow-rose": IMPERIAL_EXTRA["yellow-rose"], "nakshi-kalas": IMPERIAL_EXTRA["nakshi-kalas"] },
   "imperial-eurotop": {
