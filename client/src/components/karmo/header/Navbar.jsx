@@ -60,6 +60,8 @@ const nav = [
     texture: "foam",
     textureSrc: "/shared/header/foam-side-texture.webp",
     panelAlign: "left",
+    /* Every row icon in the same bordered tile, one size across all three columns (client, 1 Dec 2026). */
+    tiledIcons: true,
     columns: [
       {
         label: "Furniture & Upholstery",
@@ -79,7 +81,7 @@ const nav = [
       {
         label: "Bed & Automotive",
         href: "/foam/bed-automotive",
-        icon: `${MENU}/bed-foam-line.webp`,
+        icon: `${MENU}/bed-foam-v2.webp?v=2`,
         items: [
           { name: "Contour Design Foam – Chattogram Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/contour.webp` },
           { name: "Contour Design Foam – Sylhet Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/contour-egg.webp` },
@@ -111,10 +113,12 @@ const nav = [
     texture: "mattress",
     textureSrc: "/shared/header/mattress-side-texture.webp",
     /* One division page — sub-rows are products, not category pages. */
-    panelWidth: "25rem",
+    /* Two columns, roomier rows and bigger icons (client, 1 Dec 2026). Was 25rem, one column. */
+    panelWidth: "46rem",
     columns: [
       {
         label: "Mattress",
+        twoCol: true,
         heading: "All mattresses",
         href: "/mattress",
         /* No "All mattresses" heading in the hover panel — the Mattress tab itself opens /mattress (client, 28 Nov 2026). */
@@ -160,11 +164,11 @@ const nav = [
         href: "/hometex",
         icon: `${MENU}/nav-hometex.webp?v=2`,
         items: [
-          { name: "Bed Sheet", href: "/hometex", icon: `${MENU}/bedsheet.webp` },
-          { name: "Comforter", href: "/hometex#hometex-offers", icon: `${MENU}/comforter.webp` },
-          { name: "Quilts & Bed Spreads", href: "/hometex", icon: `${MENU}/ac-quilt.webp` },
-          { name: "Airflow Mosquito Net", href: "/hometex", icon: `${MENU}/natural.webp` },
-          { name: "Wipes / Towels", href: "/hometex", icon: `${MENU}/soft.webp` },
+          { name: "Bed Sheet", href: "/hometex", icon: `${MENU}/hometex-icons/bedsheet.webp` },
+          { name: "Comforter", href: "/hometex#hometex-offers", icon: `${MENU}/hometex-icons/comforter.webp` },
+          { name: "Quilts & Bed Spreads", href: "/hometex", icon: `${MENU}/hometex-icons/quilt.webp` },
+          { name: "Airflow Mosquito Net", href: "/hometex", icon: `${MENU}/hometex-icons/mosquito-net.webp` },
+          { name: "Wipes / Towels", href: "/hometex", icon: `${MENU}/hometex-icons/towels.webp` },
         ],
       },
     ],
@@ -176,83 +180,90 @@ const nav = [
        stay, but nothing in it navigates. `href`s are kept so the active-route
        highlight and the eventual re-enable are just deleting this one flag. */
     linksDisabled: true,
+    /* No tile border around the icons, and the icons a bit bigger (client, 1 Dec 2026). */
+    bareIcons: true,
+    /* Fainter damask behind this panel (client, 1 Dec 2026). Others use 0.09. */
+    textureOpacity: 0.05,
     href: "/chemicals",
     icon: `${MENU}/nav-chemicals.webp?v=2`,
     panelWidth: "min(72rem, 94vw)",
     columns: [
       {
         label: "Polyurethane / Solvent",
+        roomy: true, // a little more space between rows (client, 1 Dec 2026)
         href: "/chemicals/polyurethane",
-        icon: `${MENU}/solvent.webp`,
+        icon: `${MENU}/chemical-icons/head-polyurethane.webp`,
         /* First page of this menu that's actually designed now — overrides
            the parent's `linksDisabled` for this one column and its rows. The
            other four columns, and the "Chemicals & Polymers" link itself,
            stay disabled. */
         enabled: true,
         items: [
-          { name: "TDI", href: "/chemicals/polyurethane", icon: `${MENU}/solvent.webp` },
-          { name: "PPG", href: "/chemicals/polyurethane", icon: `${MENU}/grade-poly.webp` },
-          { name: "CoPolymer", href: "/chemicals/polyurethane", icon: `${MENU}/rebonded.webp` },
+          { name: "TDI", href: "/chemicals/polyurethane", icon: `${MENU}/chemical-icons/tdi.webp` },
+          { name: "PPG", href: "/chemicals/polyurethane", icon: `${MENU}/chemical-icons/ppg.webp` },
+          { name: "CoPolymer", href: "/chemicals/polyurethane", icon: `${MENU}/chemical-icons/copolymer.webp` },
         ],
       },
       {
         label: "Specialized Chemicals & Additives",
+        roomy: true, // a little more space between rows (client, 1 Dec 2026)
         href: "/chemicals/specialized",
-        icon: `${MENU}/pigment.webp`,
+        icon: `${MENU}/chemical-icons/head-specialized.webp`,
         /* Second page of this menu now designed — see the note on
            "Polyurethane / Solvent" above. */
         enabled: true,
         items: [
-          { name: "Silicone", href: "/chemicals/specialized", icon: `${MENU}/sealant.webp` },
-          { name: "SO", href: "/chemicals/specialized", icon: `${MENU}/spray-adhesive.webp` },
-          { name: "PS", href: "/chemicals/specialized", icon: `${MENU}/grade-hd.webp` },
-          { name: "Pigment", href: "/chemicals/specialized", icon: `${MENU}/pigment.webp` },
+          { name: "Silicone", href: "/chemicals/specialized", icon: `${MENU}/chemical-icons/silicone.webp` },
+          { name: "SO", href: "/chemicals/specialized", icon: `${MENU}/chemical-icons/so.webp` },
+          { name: "PS", href: "/chemicals/specialized", icon: `${MENU}/chemical-icons/ps.webp` },
+          { name: "Pigment", href: "/chemicals/specialized", icon: `${MENU}/chemical-icons/pigment.webp` },
         ],
       },
       {
         label: "Karmo Adhesive",
+        roomy: true, // a little more space between rows (client, 1 Dec 2026)
         href: "/chemicals/karmo-adhesive",
-        icon: `${MENU}/adhesive.webp`,
+        icon: `${MENU}/chemical-icons/head-karmo-adhesive.webp`,
         /* Third page of this menu now designed — see the note on
            "Polyurethane / Solvent" above. */
         enabled: true,
         items: [
-          { name: "Karmo Super", href: "/chemicals/karmo-adhesive", icon: `${MENU}/adhesive.webp` },
-          { name: "Karmo Light", href: "/chemicals/karmo-adhesive", icon: `${MENU}/emulsion.webp` },
-          { name: "Karmo Rubber Solution", href: "/chemicals/karmo-adhesive", icon: `${MENU}/grade-480.webp` },
-          { name: "Karmo PU", href: "/chemicals/karmo-adhesive", icon: `${MENU}/grade-4g.webp` },
-          { name: "Karmo Bond", href: "/chemicals/karmo-adhesive", icon: `${MENU}/grade-signature.webp` },
+          { name: "Karmo Super", href: "/chemicals/karmo-adhesive", icon: `${MENU}/chemical-icons/karmo-super.webp` },
+          { name: "Karmo Light", href: "/chemicals/karmo-adhesive", icon: `${MENU}/chemical-icons/karmo-light.webp` },
+          { name: "Karmo Rubber Solution", href: "/chemicals/karmo-adhesive", icon: `${MENU}/chemical-icons/karmo-rubber-solution.webp` },
+          { name: "Karmo PU", href: "/chemicals/karmo-adhesive", icon: `${MENU}/chemical-icons/karmo-pu.webp` },
+          { name: "Karmo Bond", href: "/chemicals/karmo-adhesive", icon: `${MENU}/chemical-icons/karmo-bond.webp` },
         ],
       },
       {
         label: "Evergain Chemical",
         href: "/chemicals/evergain",
-        icon: `${MENU}/spray-adhesive.webp`,
+        icon: `${MENU}/chemical-icons/head-evergain.webp`,
         /* Fourth page of this menu now designed — see the note on
            "Polyurethane / Solvent" above. */
         enabled: true,
         items: [
-          { name: "Neoprene Contact Adhesive 407", href: "/chemicals/evergain", icon: `${MENU}/adhesive.webp` },
-          { name: "Polyurethane (PU) Shoe Adhesive A10", href: "/chemicals/evergain", icon: `${MENU}/footwear.webp` },
-          { name: "Primer", href: "/chemicals/evergain", icon: `${MENU}/primer.webp` },
-          { name: "Hardener", href: "/chemicals/evergain", icon: `${MENU}/hardener.webp` },
-          { name: "Cleaner", href: "/chemicals/evergain", icon: `${MENU}/cleaner.webp` },
-          { name: "Cr-grafting Shoe Adhesive F318", href: "/chemicals/evergain", icon: `${MENU}/grade-280.webp` },
-          { name: "SBS Spray Adhesive 007M", href: "/chemicals/evergain", icon: `${MENU}/spray-adhesive.webp` },
-          { name: "White Emulsion Glue", href: "/chemicals/evergain", icon: `${MENU}/emulsion.webp` },
-          { name: "Super Class Acidity Silicon Sealant", href: "/chemicals/evergain", icon: `${MENU}/sealant.webp` },
-          { name: "Evergain Free Nail Adhesive", href: "/chemicals/evergain", icon: `${MENU}/grade-1965.webp` },
+          { name: "Neoprene Contact Adhesive 407", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-neoprene.webp` },
+          { name: "Polyurethane (PU) Shoe Adhesive A10", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-pu-shoe.webp` },
+          { name: "Primer", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-primer.webp` },
+          { name: "Hardener", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-hardener.webp` },
+          { name: "Cleaner", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-cleaner.webp` },
+          { name: "Cr-grafting Shoe Adhesive F318", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-cr-grafting.webp` },
+          { name: "SBS Spray Adhesive 007M", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-sbs-spray.webp` },
+          { name: "White Emulsion Glue", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-emulsion.webp` },
+          { name: "Super Class Acidity Silicon Sealant", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-sealant.webp` },
+          { name: "Evergain Free Nail Adhesive", href: "/chemicals/evergain", icon: `${MENU}/chemical-icons/eg-free-nail.webp` },
         ],
       },
       {
         label: "Sodium Silicate",
         href: "/chemicals/sodium-silicate",
-        icon: `${MENU}/silicate.webp`,
+        icon: `${MENU}/chemical-icons/head-sodium-silicate.webp`,
         /* Fifth and last page of this menu now designed — the whole
            "Chemicals & Polymers" menu is done except its own landing page
            (`/chemicals`, still `linksDisabled` on the parent above). */
         enabled: true,
-        items: [{ name: "Sodium Silicate", href: "/chemicals/sodium-silicate", icon: `${MENU}/silicate.webp` }],
+        items: [{ name: "Sodium Silicate", href: "/chemicals/sodium-silicate", icon: `${MENU}/chemical-icons/sodium-silicate.webp` }],
       },
     ],
   },
@@ -325,6 +336,14 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
           ? "h-[50px] w-[50px]"
           : size === "panelWide"
             ? "h-[38px] w-[52px]"
+          : size === "panelBig"
+            ? "h-[54px] w-[72px]"
+          : size === "panelTile"
+            ? "h-[50px] w-[50px]"
+          : size === "panelTileSm"
+            ? "h-[40px] w-[40px]"
+          : size === "panelHead"
+            ? "h-[70px] w-[70px]"
           : size === "panelItem"
             ? "h-[34px] w-[34px]"
             : size === "parent"
@@ -339,6 +358,14 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
           ? 50
           : size === "panelWide"
             ? 52
+          : size === "panelBig"
+            ? 72
+          : size === "panelTile"
+            ? 50
+          : size === "panelTileSm"
+            ? 40
+          : size === "panelHead"
+            ? 70
           : size === "panelItem"
             ? 34
             : size === "parent"
@@ -499,6 +526,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
               {!isDisabled && entry.columns ? (
               <div
                 data-mega-menu
+                data-mega-panel={entry.name}
                 onMouseEnter={() => openPanel(entry.name)}
                 onMouseLeave={leaveMenuZone}
                 /* Panels centre under their menu item by default. The first and
@@ -506,7 +534,11 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                    Foam's panel ran 171px off the left and Company's 21px off the
                    right. `panelAlign` pins those to the item's own left or right
                    edge instead, so the panel opens inward. */
-                style={{ width: entry.panelWidth || "52rem", maxWidth: "94vw" }}
+                style={{
+                  width: entry.panelWidth || "52rem",
+                  maxWidth: "94vw",
+                  transformOrigin: entry.panelAlign === "left" ? "top left" : entry.panelAlign === "right" ? "top right" : "top center",
+                }}
                 className={`absolute top-[calc(100%-4px)] z-[1100] hidden overflow-hidden shadow-[0_24px_50px_-18px_rgba(0,0,0,0.18)] transition-all duration-300 xl:block ${
                   entry.panelAlign === "left"
                     ? "left-0"
@@ -533,7 +565,8 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                   aria-hidden
                   fill
                   sizes="(min-width: 1024px) 60vw, 100vw"
-                  className="pointer-events-none z-0 object-cover object-center opacity-[0.09]"
+                  className="pointer-events-none z-0 origin-center scale-[1.3] object-cover object-center"
+                  style={{ opacity: entry.textureOpacity ?? 0.09 }} /* zoomed so the photo's cream piping at the top and bottom edge is cut off — it read as a white strip (client, 1 Dec 2026) */
                 />
                 <div
                   className={`relative z-[1] grid w-full min-w-0 divide-x divide-ink/6 px-5 py-5 ${
@@ -560,8 +593,8 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                               className="group flex min-w-0 items-center gap-2.5 transition-colors hover:text-brand"
                             >
                               {col.icon ? (
-                                <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]">
-                                  <MenuGlyph icon={col.icon} alt="" size="panelParent" />
+                                <span className={`flex shrink-0 items-center justify-center ${entry.bareIcons ? "h-[72px] w-[72px]" : "h-[54px] w-[54px] rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]"}`}>
+                                  <MenuGlyph icon={col.icon} alt="" size={entry.bareIcons ? "panelHead" : "panelParent"} />
                                 </span>
                               ) : null}
                               <span className="display text-[14px] font-extrabold uppercase leading-[1.15] tracking-[0.08em] text-ink group-hover:text-brand lg:text-[15px]">
@@ -572,8 +605,8 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                           ) : (
                             <span className="flex min-w-0 items-center gap-2.5">
                               {col.icon ? (
-                                <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]">
-                                  <MenuGlyph icon={col.icon} alt="" size="panelParent" />
+                                <span className={`flex shrink-0 items-center justify-center ${entry.bareIcons ? "h-[72px] w-[72px]" : "h-[54px] w-[54px] rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]"}`}>
+                                  <MenuGlyph icon={col.icon} alt="" size={entry.bareIcons ? "panelHead" : "panelParent"} />
                                 </span>
                               ) : null}
                               <span className="display text-[14px] font-extrabold uppercase leading-[1.15] tracking-[0.08em] text-ink lg:text-[15px]">
@@ -584,19 +617,28 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                         </div>
                         )}
 
-                        <ul className={col.hideHeading ? "" : "pt-1"}>
+                        <ul className={`${col.hideHeading ? "" : "pt-1"} ${col.twoCol ? "grid grid-cols-2 gap-x-8" : ""}`}>
                           {col.items.map((item, itemIndex) => {
                             const rowClass =
                               "group flex min-h-11 items-center justify-between gap-2.5 py-1 transition-colors duration-200";
                             // Mattress rows: a little more air between one row and the next (client, 28 Nov 2026).
-                            const airy = typeof item.icon === "string" && /\/(mattress|foam)-icons\//.test(item.icon);
+                            const airy = !entry.tiledIcons && typeof item.icon === "string" && /\/(mattress|foam|hometex)-icons\//.test(item.icon);
                             const body = (
-                              <span className={`flex min-w-0 items-center gap-2.5 ${airy ? "py-1.5" : ""}`}>
-                                {item.icon ? (
+                              <span className={`flex min-w-0 items-center ${col.twoCol ? "gap-4 py-3" : `gap-2.5 ${col.roomy ? "py-2" : airy ? "py-1.5" : ""}`}`}>
+                                {item.icon && entry.bareIcons ? (
+                                  /* Row icons a little faded so the colourful set doesn't shout; headings stay full (client, 1 Dec 2026). */
+                                  <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center opacity-80 transition-opacity group-hover:opacity-100">
+                                    <MenuGlyph icon={item.icon} alt="" size="panelTile" />
+                                  </span>
+                                ) : item.icon && entry.tiledIcons ? (
+                                  <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[4px] border border-ink/15 bg-white/55 text-ink/60">
+                                    <MenuGlyph icon={item.icon} alt="" size={/\/foam-icons\//.test(item.icon) ? "panelTileSm" : "panelTile"} />
+                                  </span>
+                                ) : item.icon ? (
                                   /* The mattress line icons are wide drawings: larger, and no tile behind them (client, 28 Nov 2026). */
-                                  typeof item.icon === "string" && /\/(mattress|foam)-icons\//.test(item.icon) ? (
-                                    <span className="flex h-[40px] w-[56px] shrink-0 items-center justify-center">
-                                      <MenuGlyph icon={item.icon} alt="" size="panelWide" />
+                                  typeof item.icon === "string" && /\/(mattress|foam|hometex)-icons\//.test(item.icon) ? (
+                                    <span className={`flex shrink-0 items-center justify-center ${col.twoCol ? "h-[58px] w-[76px]" : "h-[40px] w-[56px]"}`}>
+                                      <MenuGlyph icon={item.icon} alt="" size={col.twoCol ? "panelBig" : "panelWide"} />
                                     </span>
                                   ) : (
                                     <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[4px] border border-ink/15 bg-white/55 text-ink/60">
@@ -614,7 +656,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                               <li
                                 key={item.name}
                                 className={
-                                  itemIndex < col.items.length - 1
+                                  itemIndex + (col.twoCol ? 2 : 1) < col.items.length
                                     ? "border-b border-ink/6"
                                     : ""
                                 }
@@ -755,6 +797,28 @@ export default function Navbar({ scrolled = false }) {
   };
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  /* Keep the open mega panel on screen: on a short screen or when the page is zoomed in,
+     shrink the whole panel evenly (CSS `scale`, from its top edge) until its bottom fits
+     above the screen bottom. Full size whenever it already fits (client, 1 Dec 2026). */
+  useEffect(() => {
+    if (!panel) return undefined;
+    const fit = () => {
+      const el = document.querySelector(`[data-mega-panel="${CSS.escape(panel)}"]`);
+      if (!el) return;
+      el.style.scale = "";
+      const top = el.getBoundingClientRect().top;
+      const h = el.offsetHeight;
+      const room = window.innerHeight - top - 12;
+      el.style.scale = h > room && room > 0 ? String(Math.max(0.55, room / h)) : "";
+    };
+    const raf = requestAnimationFrame(fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", fit);
+    };
+  }, [panel]);
 
   useEffect(() => {
     if (!panel) return;
