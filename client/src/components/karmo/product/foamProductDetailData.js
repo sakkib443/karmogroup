@@ -234,7 +234,12 @@ function toDetail(item) {
     firmness: densityValue || densityFromSpecs(item),
     density: densityValue || densityFromSpecs(item),
     cover,
-    letterGallery: [],
+    /* K-A-R-M-O strip on the left, like the mattress pages (client, 2 Dec 2026). K is the mattress K plate with
+       the charcoal Poly stack; A/R/M/O are drawn to match, each with another grade's foam
+       (Signature blue, HD green, 1965 yellow, 2001 purple). */
+    /* Same plates as the mattress K-A-R-M-O (letters, lines, dots, arrows), model and mattress swapped
+       for a foam stack, each a different grade colour (client, 2 Dec 2026). */
+    letterGallery: ["K", "A", "R", "M", "O"].map((l) => `/products/foam/karmo-letters/letter-${l}.webp?v=15`),
     realGallery,
     gallery: realGallery,
     fabrics: foamColorOptions,

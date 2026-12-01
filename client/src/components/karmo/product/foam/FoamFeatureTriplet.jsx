@@ -16,18 +16,20 @@ import { stackFor } from "@/components/karmo/product/foam/FoamTestingBand";
  * Stacks on phones.
  */
 const PARTS = [
-  { kind: "video", src: "/pages/foam/detail/foam-made-for-home-10s.mp4", label: "Made for home", position: "object-[40%_center]" },
+  { kind: "video", src: "/pages/foam/detail/foam-made-for-home-10s.mp4", label: "Made for home", note: "Everyday comfort for every room", position: "object-[40%_center]" },
   /* Middle was the still karmo-embossed-charcoal-foam-layers.webp; ball drop and compression swapped 24 Nov 2026. */
-  { kind: "video", src: "/pages/foam/detail/foam-ball-drop.mp4", poster: "/pages/foam/detail/foam-ball-drop-poster.webp", label: "Ball drop", position: "object-center" },
-  { kind: "video", src: "/pages/foam/detail/foam-compression-test.mp4", poster: "/pages/foam/detail/foam-compression-test-poster.webp", label: "Compression test", position: "object-center" },
+  /* Middle: the foam hardness tester (client's Gemini clip, 2 Dec 2026), cut to a tall frame. Was the ball drop. */
+  { kind: "video", src: "/pages/foam/detail/foam-hardness-tester.mp4?v=2", label: "Lab hardness test", note: "Firmness measured on a calibrated tester", position: "object-center" },
+  { kind: "video", src: "/pages/foam/detail/foam-compression-test.mp4?v=2", poster: "/pages/foam/detail/foam-compression-test-poster.webp", label: "Karmo foam vs other foam", note: "Karmo springs straight back. Others stay pressed down.", position: "object-center", compare: true },
 ];
 
-const PART = "group relative aspect-[4/5] overflow-hidden bg-ink sm:aspect-auto sm:h-[calc(100svh-72px)]";
+/* Heading + the three videos together fill one screen under the header (client, 2 Dec 2026). */
+const PART = "group relative aspect-[4/5] overflow-hidden bg-ink sm:aspect-auto sm:h-full";
 const MEDIA = "absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]";
-const SHADE = "pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent";
-const BAR = "absolute inset-x-0 bottom-0 flex items-center gap-4 px-6 pb-6 text-white";
+const SHADE = "pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/60 to-transparent";
+const BAR = "absolute inset-x-0 bottom-0 flex items-center gap-4 px-6 pb-10 text-white lg:pb-12";
 const NUM = "display text-[13px] font-bold tabular-nums tracking-[0.14em] text-white/80";
-const NAME = "display text-[15px] font-bold uppercase tracking-[0.14em] sm:text-[16px]";
+const NAME = "display text-[17px] font-bold uppercase tracking-[0.12em] sm:text-[19px] lg:text-[21px]";
 
 export default function FoamFeatureTriplet({ product }) {
   const reduceMotion = useReducedMotion();
@@ -35,8 +37,8 @@ export default function FoamFeatureTriplet({ product }) {
   const stack = stackFor(product?.slug);
 
   return (
-    <section className="relative my-1.5 bg-[#f7f3ee]" aria-label="Karmo foam, three ways">
-      <div className="relative overflow-hidden">
+    <section className="relative my-1.5 flex flex-col bg-[#f7f3ee] sm:h-[calc(100svh-112px)]" aria-label="Karmo foam, three ways">
+      <div className="relative shrink-0 overflow-hidden">
         {/* The mattress page's own heading strip (ProductFeatureSlides): the Karmo damask pattern on cream,
             plus this grade's foam stack, faint on the left (moved from the right, client 28 Nov 2026), as in the "Inside every Karmo foam" band
             (client, 28 Nov 2026). Tried and dropped the same day: a light foam-grain strip with a colour
@@ -48,15 +50,15 @@ export default function FoamFeatureTriplet({ product }) {
             <Image src={stack} alt="" width={1200} height={870} sizes="26vw" className="h-[88%] w-auto max-w-[62%] object-contain opacity-[0.26]" />
           </div>
         </div>
-        <div className="relative z-[1] px-6 py-9 text-center sm:px-10 lg:py-11">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Feel the comfort</p>
+        <div className="relative z-[1] px-6 py-9 text-center sm:px-10 sm:py-7 lg:py-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Lab tested · Factory proven</p>
           <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-            One Karmo foam. <span className="text-brand">Built to bounce back.</span>
+            Tested in our lab. <span className="text-brand">Proven to bounce back.</span>
           </h2>
         </div>
       </div>
 
-      <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+      <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="grid grid-cols-1 gap-1.5 sm:min-h-0 sm:flex-1 sm:grid-cols-3">
         {PARTS.map((p, i) => (
           <motion.div key={p.src} variants={fade} className={PART}>
             {p.kind === "video" ? (
@@ -67,10 +69,18 @@ export default function FoamFeatureTriplet({ product }) {
               <Image src={p.src} alt={p.label} fill unoptimized sizes="(min-width: 640px) 33vw, 100vw" className={`${MEDIA} ${p.position}`} />
             )}
             <span aria-hidden className={SHADE} />
+            {/* The side-by-side test: name each tube (client, 2 Dec 2026). */}
+            {p.compare ? (
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[9%] z-[1] flex justify-around px-[6%]">
+                <span className="rounded-full bg-brand px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.25)] sm:text-[11px]">Karmo foam</span>
+                <span className="rounded-full bg-ink/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.25)] sm:text-[11px]">Other foam</span>
+              </div>
+            ) : null}
             <div className={BAR}>
               <span className={NUM}>{String(i + 1).padStart(2, "0")}</span>
-              <span className={NAME}>{p.label}</span>
-              <span className="ml-auto h-px w-10 bg-white/70" />
+              <span className="min-w-0">
+                <span className={`${NAME} block`}>{p.label}</span>
+              </span>
             </div>
           </motion.div>
         ))}

@@ -39,6 +39,8 @@ export default function DivisionVideoHero({
   imagePosition = "75% center",
   /* Extra style for the still (e.g. a slight zoom and lift). */
   imageStyle,
+  /* Strength of the dark veil over the main still (0–1). Default 0.4. */
+  imageShade = 0.4,
   /* More stills after the first, crossfading in turn: [{ image, alt, position, style }].
      They are shown as they are — no dark shade, no heading (those belong to slide 1). */
   moreSlides = [],
@@ -77,7 +79,11 @@ export default function DivisionVideoHero({
   /* The slides that take turns, in play order (slide 1 left out while it is switched off;
      the extra slides first when `extraFirst`). */
   const base = Array.from({ length: slideCount }, (_, i) => i).filter((i) => !(skipFirst && i === 0));
-  const order = extraFirst ? [...base.filter((i) => i !== 0), ...base.filter((i) => i === 0)] : base;
+  /* extraFirst: the first extra slide leads, then the main picture, then any further extras
+     (foam furniture: model, KARMO POLY stack, angled Poly close-up — client, 2 Dec 2026). */
+  const order = extraFirst
+    ? [...base.filter((i) => i === 1), ...base.filter((i) => i === 0), ...base.filter((i) => i > 1)]
+    : base;
   const [slide, setSlide] = useState(order[0] ?? 0);
   /* A slide that cycles foam stacks stays up until every stack has had its turn. */
   const holdFor = (i) => {
@@ -282,8 +288,8 @@ export default function DivisionVideoHero({
         />
       ) : (
         <div
-          className="absolute inset-0 bg-black/40 transition-opacity duration-1000 ease-in-out"
-          style={{ opacity: onFirst ? 1 : 0 }}
+          className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
+          style={{ background: `rgba(0,0,0,${imageShade})`, opacity: onFirst ? 1 : 0 }}
           aria-hidden="true"
         />
       )}

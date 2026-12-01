@@ -68,10 +68,10 @@ const nav = [
         href: "/foam/furniture",
         icon: `${MENU}/set-block.webp`,
         items: [
-          { name: "Karmo Poly", href: "/foam/furniture#foam-offers", icon: `${MENU}/foam-icons/poly-v2.webp` },
+          { name: "Karmo Poly", href: "/foam/poly", icon: `${MENU}/foam-icons/poly-v2.webp` },
           { name: "Karmo 280", href: "/foam/combo-280", icon: `${MENU}/foam-icons/280-v2.webp` },
           { name: "Karmo 2001", href: "/foam/combo-2001", icon: `${MENU}/foam-icons/2001-v2.webp` },
-          { name: "Karmo HD", href: "/foam/furniture#foam-offers", icon: `${MENU}/foam-icons/hd-v2.webp` },
+          { name: "Karmo HD", href: "/foam/hd", icon: `${MENU}/foam-icons/hd-v2.webp` },
           { name: "Karmo 4G", href: "/foam/combo-4g", icon: `${MENU}/foam-icons/4g-v2.webp` },
           { name: "Karmo 1965", href: "/foam/combo-1965", icon: `${MENU}/foam-icons/1965-v2.webp` },
           { name: "Karmo Signature", href: "/foam/combo-signature", icon: `${MENU}/grade-signature.webp` },
@@ -124,39 +124,41 @@ const nav = [
         /* No "All mattresses" heading in the hover panel — the Mattress tab itself opens /mattress (client, 28 Nov 2026). */
         hideHeading: true,
         icon: `${MENU}/nav-mattress.webp?v=2`,
-        /* Line icons from the client's King icon (28 Nov 2026): same mattress, a red sign per product. */
+        /* Colour icons in the Chemicals-menu style (client, 2 Dec 2026). Earlier line icons: the -v4/-v5/-v6 files. */
         items: [
-          { name: "Karmo King Mattress", href: "/mattress/king", icon: `${MENU}/mattress-icons/king-v4.webp` },
-          { name: "Karmo Prestige Mattress", href: "/mattress/prestige", icon: `${MENU}/mattress-icons/prestige-v5.webp` },
-          { name: "Karmo Orthopaedic Mattress", href: "/mattress/orthopedic", icon: `${MENU}/mattress-icons/orthopedic-v5.webp` },
-          { name: "Karmo Euro Top Mattress", href: "/mattress/imperial-eurotop", icon: `${MENU}/mattress-icons/imperial-v5.webp` },
-          { name: "Karmo Bonnell Spring Mattress", href: "/mattress/bonnell-spring", icon: `${MENU}/mattress-icons/bonnell-v5.webp` },
-          { name: "Karmo Pocket Spring Mattress", href: "/mattress/pillow-top-pocket-spring", icon: `${MENU}/mattress-icons/pocket-v6.webp` },
-          { name: "Karmo Euro Top Pocket Spring Mattress", href: "/mattress/euro-top-pocket-spring", icon: `${MENU}/mattress-icons/eurotop-pocket-v4.webp` },
-          { name: "Karmo Folding Mattress", href: "/mattress#mattress-offers", icon: `${MENU}/mattress-icons/folding-v5.webp` },
-          { name: "Karmo Mattress Topper", href: "/mattress/topper", icon: `${MENU}/mattress-icons/topper-v5.webp` },
+          { name: "Karmo King Mattress", href: "/mattress/king", icon: `${MENU}/mattress-icons/king-c.webp` },
+          { name: "Karmo Prestige Mattress", href: "/mattress/prestige", icon: `${MENU}/mattress-icons/prestige-c.webp` },
+          { name: "Karmo Orthopaedic Mattress", href: "/mattress/orthopedic", icon: `${MENU}/mattress-icons/orthopedic-c.webp` },
+          { name: "Karmo Euro Top Mattress", href: "/mattress/imperial-eurotop", icon: `${MENU}/mattress-icons/imperial-c.webp` },
+          { name: "Karmo Bonnell Spring Mattress", href: "/mattress/bonnell-spring", icon: `${MENU}/mattress-icons/bonnell-c.webp` },
+          { name: "Karmo Pocket Spring Mattress", href: "/mattress/pillow-top-pocket-spring", icon: `${MENU}/mattress-icons/pocket-c.webp` },
+          { name: "Karmo Euro Top Pocket Spring Mattress", href: "/mattress/euro-top-pocket-spring", icon: `${MENU}/mattress-icons/eurotop-pocket-c.webp` },
+          { name: "Karmo Folding Mattress", href: "/mattress#mattress-offers", icon: `${MENU}/mattress-icons/folding-c.webp` },
+          { name: "Karmo Mattress Topper", href: "/mattress/topper", icon: `${MENU}/mattress-icons/topper-c.webp` },
         ],
       },
     ],
   },
   {
-    name: "HomeTex / Bedding",
+    name: "HomeTex", // was "HomeTex / Bedding" (client, 2 Dec 2026)
     line: "Pillows, sheets, quilts, towels",
     href: null,
     match: "/hometex",
     icon: `${MENU}/nav-hometex.webp?v=2`,
-    panelWidth: "36rem",
+    /* Rows sized and spaced like the two-column Mattress menu (client, 2 Dec 2026). Was 36rem. */
+    bigRows: true,
+    panelWidth: "44rem",
     columns: [
       {
         label: "Pillow",
         href: "/hometex/pillow",
         icon: `${MENU}/pillow.webp`,
         items: [
-          { name: "Relax Time", href: "/hometex/pillow", icon: `${MENU}/pillow.webp` },
-          { name: "Plush", href: "/hometex/pillow", icon: `${MENU}/plush.webp` },
-          { name: "Cushion", href: "/hometex/pillow", icon: `${MENU}/cushion-line.webp` },
-          { name: "Organic Silk Cotton", href: "/hometex/pillow", icon: `${MENU}/natural.webp` },
-          { name: "Orthopedic U-Pillow", href: "/hometex/pillow", icon: `${MENU}/orthopedic.webp` },
+          { name: "Relax Time", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-relax-time.webp` },
+          { name: "Plush", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-plush.webp` },
+          { name: "Cushion", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-cushion.webp` },
+          { name: "Organic Silk Cotton", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-silk-cotton.webp` },
+          { name: "Orthopedic U-Pillow", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-u-shape.webp` },
         ],
       },
       {
@@ -337,7 +339,7 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
           : size === "panelWide"
             ? "h-[38px] w-[52px]"
           : size === "panelBig"
-            ? "h-[54px] w-[72px]"
+            ? "h-[66px] w-[66px]"
           : size === "panelTile"
             ? "h-[50px] w-[50px]"
           : size === "panelTileSm"
@@ -359,7 +361,7 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
           : size === "panelWide"
             ? 52
           : size === "panelBig"
-            ? 72
+            ? 66
           : size === "panelTile"
             ? 50
           : size === "panelTileSm"
@@ -624,7 +626,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                             // Mattress rows: a little more air between one row and the next (client, 28 Nov 2026).
                             const airy = !entry.tiledIcons && typeof item.icon === "string" && /\/(mattress|foam|hometex)-icons\//.test(item.icon);
                             const body = (
-                              <span className={`flex min-w-0 items-center ${col.twoCol ? "gap-4 py-3" : `gap-2.5 ${col.roomy ? "py-2" : airy ? "py-1.5" : ""}`}`}>
+                              <span className={`flex min-w-0 items-center ${col.twoCol || entry.bigRows ? "gap-4 py-3" : `gap-2.5 ${col.roomy ? "py-2" : airy ? "py-1.5" : ""}`}`}>
                                 {item.icon && entry.bareIcons ? (
                                   /* Row icons a little faded so the colourful set doesn't shout; headings stay full (client, 1 Dec 2026). */
                                   <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center opacity-80 transition-opacity group-hover:opacity-100">
@@ -637,8 +639,8 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                                 ) : item.icon ? (
                                   /* The mattress line icons are wide drawings: larger, and no tile behind them (client, 28 Nov 2026). */
                                   typeof item.icon === "string" && /\/(mattress|foam|hometex)-icons\//.test(item.icon) ? (
-                                    <span className={`flex shrink-0 items-center justify-center ${col.twoCol ? "h-[58px] w-[76px]" : "h-[40px] w-[56px]"}`}>
-                                      <MenuGlyph icon={item.icon} alt="" size={col.twoCol ? "panelBig" : "panelWide"} />
+                                    <span className={`flex shrink-0 items-center justify-center ${col.twoCol || entry.bigRows ? "h-[68px] w-[68px]" : "h-[40px] w-[56px]"}`}>
+                                      <MenuGlyph icon={item.icon} alt="" size={col.twoCol || entry.bigRows ? "panelBig" : "panelWide"} />
                                     </span>
                                   ) : (
                                     <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[4px] border border-ink/15 bg-white/55 text-ink/60">

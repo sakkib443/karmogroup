@@ -17,7 +17,7 @@ import { HoverChrome, TallMorph } from "@/components/karmo/product/ProductBuildA
 
 /* Middle part: ball-drop clip (client, 23 Nov 2026). It replaced the three rotating sleeper
    photos: /products/common/lifestyle/karmo-comfort-v3-pose-01.webp, -pose-02d.webp, -pose-03.webp */
-const BALL = { src: "/pages/mattress/ball.mp4", label: "Ball drop" };
+const BALL = { src: "/pages/mattress/ball.mp4", label: "Ball drop test · No motion transfer" };
 
 /* The model film now lives in the middle of ProductBuildAside (client, 24 Nov 2026). */
 
@@ -27,7 +27,7 @@ const PART = "group relative aspect-[4/5] overflow-hidden sm:aspect-auto sm:h-[c
 export default function ProductFeatureSlides({ product }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
-  const press = product?.insideClips?.press || { src: "/products/videos/inside/press-for-king.mp4", label: "Soft to the touch" };
+  const press = product?.insideClips?.press || { src: "/products/videos/inside/press-for-king.mp4", label: "Hand-press test · Soft to the touch" };
 
   return (
     <section className="relative my-1.5 bg-[#f7f3ee]" aria-label="Comfort on a Karmo mattress">
@@ -43,9 +43,9 @@ export default function ProductFeatureSlides({ product }) {
           <span className="absolute inset-0 bg-[#f7f3ee]/72" />
         </div>
         <div className="relative z-[1] px-6 py-9 text-center sm:px-10 lg:py-11">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Feel the comfort</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Lab tested comfort</p>
           <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-            One Karmo mattress. <span className="text-brand">Three ways to rest.</span>
+            One Karmo mattress. <span className="text-brand">Tested for every night.</span>
           </h2>
         </div>
       </div>

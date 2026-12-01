@@ -178,12 +178,18 @@ const foamFurniture = {
        under the header. Remove `image` to bring the acoustic-foam clip below
        back. */
     /* Client's new hero (23 Nov 2026). Previous: hero/karmo-embossed-charcoal-foam-layers.webp */
-    image: `${IMG}/hero/embossed-karmo-poly-stack-hero.webp`,
-    imageAlt: "Stack of Karmo Poly foam embossed with the KARMO logo",
+    /* 2 Dec 2026 (client): the angled black Poly close-up (the "Know your foam" picture) replaces the
+       KARMO POLY stack here and keeps its heading and shade; the stack and the old charcoal layers
+       slide were dropped. Before: hero/embossed-karmo-poly-stack-hero.webp */
+    image: `${IMG}/hero/karmo-poly-angled-hero.webp`,
+    imageAlt: "Close-up of black Karmo Poly foam sheets, embossed KARMO POLY, at an angle",
     /* Lifted (client, 23 Nov 2026): anchored to the bottom, zoomed a touch and moved up,
        so more of the lower stack shows. */
     imagePosition: "center bottom",
-    imageStyle: { transform: "translateY(-6%) scale(1.1)", transformOrigin: "50% 0%" },
+    /* Lifted a little more so the KARMO mark on the foam clears the heading (client, 2 Dec 2026). Was translateY(-6%) scale(1.1). */
+    imageStyle: { transform: "translateY(-14%) scale(1.18)", transformOrigin: "50% 0%" },
+    /* Lighter veil over this slide (client, 2 Dec 2026). Was 0.4. */
+    imageShade: 0.18,
     /* Slide 2 (client, 23 Nov 2026). Earlier slide-2 picture: hero/karmo-comfort-modern-living-room.webp */
     moreSlides: [
       {
@@ -371,16 +377,19 @@ const foamFurniture = {
       align: "left",
       image: "/pages/foam/bed-automotive/karmo_sofa_633x421.webp",
       alt: "Karmo foam armchair with a magnifying glass on the KARMO label",
+      /* Picture slid left so the whole magnifying glass shows in the narrow column (client, 2 Dec 2026). Was the left edge. */
+      imagePosition: "40% center",
       /* The words sit higher on the wall (client, 23 Nov 2026). */
       lift: "9rem",
       headingLead: "Designed",
       headingAccent: "to",
       headingEnd: "endure",
       /* Three parts now (client, 26 Nov 2026): picture, this film in the middle, Tisha film on the right. */
-      middleFilm: "/pages/foam/furniture/videos/foam-furniture-middle-v4.mp4",
+      /* v5: clear blue sky with white clouds, no fog, no figure (client, 2 Dec 2026). v4 is still in the videos folder. */
+      middleFilm: "/pages/foam/furniture/videos/foam-furniture-middle-v5.mp4",
       middleFilmAlt: "Karmo HD foam stack in a green field",
       /* v4: a thin slice of the empty haze between the hills and the grass was taken out (seam blended), so the column shows the hills and the moving grass together (client, 26 Nov 2026). */
-      middleFilmPosition: "center 40%",
+      middleFilmPosition: "center 50%",
       /* The film itself now carries the foam picture: the still covers everything down to just
          under the stack, plus a soft curve over the figure, so only moving grass shows at the
          bottom (client, 26 Nov 2026). Made from the still karmo-hd-foam-field.webp (now in the library folder below);

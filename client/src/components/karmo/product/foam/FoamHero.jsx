@@ -63,6 +63,8 @@ export default function FoamHero({ product }) {
   const fixedPrice = !rule;
   const realGallery = product.realGallery?.length ? product.realGallery : product.gallery || [];
   const cover = product.cover || realGallery[0];
+  /* Cover photo first in the left strip, then K-A-R-M-O, so the cover can always be clicked back (client, 2 Dec 2026). */
+  const letterGallery = product.letterGallery?.length ? [cover, ...product.letterGallery].filter(Boolean) : [];
   const catalogue = product.catalogue;
   const ref = (product.sizes || []).find((s) => s.id === "queen") || (product.sizes || [])[0];
   const textureSrc = product.textureSrc || "/products/foam/foam-pore-texture.webp";
@@ -166,6 +168,18 @@ export default function FoamHero({ product }) {
           {/* 1 — Gallery (same frame as the mattress page) */}
           <div className="h-fit lg:sticky lg:top-[128px] lg:col-span-6 lg:z-[1]">
             <motion.div {...fadeIn}>
+              {/* K-A-R-M-O strip down the left, as on the mattress pages (client, 2 Dec 2026). */}
+              <div className="flex items-start gap-3">
+              {letterGallery.length ? (
+                <ul className="hidden w-[68px] shrink-0 flex-col gap-2 xl:flex xl:w-[76px]">
+                  {letterGallery.map((src, i) => (
+                    <li key={`letter-${src}`}>
+                      <ThumbButton src={src} active={mainSrc === src} onClick={() => setMainSrc(src)} label={i === 0 ? "Cover photo" : `KARMO letter view ${i}`} className="aspect-square w-full" />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="min-w-0 flex-1">
               <div className="mx-auto" style={{ width: "min(100%, calc(100svh - 14rem))", maxWidth: "100%" }}>
                 <div className="min-w-0">
                   <div className="group/main relative overflow-hidden bg-[#f3f1ec]">
@@ -184,11 +198,7 @@ export default function FoamHero({ product }) {
                           ) : null}
                         </motion.div>
                       </AnimatePresence>
-                      {savePct > 0 ? (
-                        <span className="absolute left-0 top-0 bg-brand px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.08em] text-white">
-                          {savePct}% off
-                        </span>
-                      ) : null}
+                      {/* "% off" badge on the picture removed (client, 2 Dec 2026); the price line still shows it. */}
                       {realGallery.length > 1 ? (
                         <>
                           <button type="button" aria-label="Previous photo" onClick={() => step(-1)}
@@ -231,6 +241,8 @@ export default function FoamHero({ product }) {
                     </div>
                   ) : null}
                 </div>
+              </div>
+              </div>
               </div>
             </motion.div>
           </div>
