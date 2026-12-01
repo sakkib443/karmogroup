@@ -87,14 +87,15 @@ export default function ProductPromiseStrip({ items } = {}) {
               i > 0 ? "lg:border-l lg:border-ink/10" : ""
             }`}
           >
-            <span className="relative mx-auto flex h-16 w-16 items-center justify-center overflow-hidden transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 sm:h-[76px] sm:w-[76px]">
+            <span className="relative mx-auto flex h-[72px] w-[72px] items-center justify-center overflow-hidden transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 sm:h-[88px] sm:w-[88px]">
               <Image
                 src={item.src}
                 alt=""
                 aria-hidden="true"
-                width={76}
-                height={76}
-                className="absolute inset-0 m-auto h-16 w-16 object-contain sm:h-[76px] sm:w-[76px]"
+                width={88}
+                height={88}
+                /* A little bigger (client, 2 Dec 2026). Was 64 / 76px. */
+                className="absolute inset-0 m-auto h-[72px] w-[72px] object-contain sm:h-[88px] sm:w-[88px]"
                 style={item.scale !== 1 ? { transform: `scale(${item.scale})` } : undefined}
               />
             </span>

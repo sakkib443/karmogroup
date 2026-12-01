@@ -603,6 +603,7 @@ function OrganizedSpotlight({ data, reveal }) {
         unoptimized
         sizes="(min-width: 768px) 65vw, 100vw"
         className="object-cover object-left"
+        style={data.imagePosition ? { objectPosition: data.imagePosition } : undefined}
         priority={false}
       />
       {/* `bare`: the photo alone — no shade, no words (Furniture, client 23 Nov 2026). */}

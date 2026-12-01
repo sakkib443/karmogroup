@@ -41,22 +41,28 @@ export function stackFor(slug = "") {
 
 /* The first five clips, kept (client, 28 Nov 2026). Tried and dropped the same day: code-drawn
    compression / density / stretch tests, then two Pexels foam close-ups, in place of three of these. */
+/* 2 Dec 2026 (client): keep only the panning foam close-up (now top-left, first) and the ball drop
+   in the middle; the other three spots stay empty until the client picks new clips.
+   Removed for now: foam-compression-test.mp4, foam-made-for-home-10s.mp4, foam-furniture-middle-v4.mp4. */
 const LEFT_CLIPS = [
-  { src: "/pages/foam/detail/foam-compression-test.mp4", label: "Compression test" },
-  { src: "/pages/foam/videos/acoustic-foam-wall-pan.mp4", label: "Open cells, up close" },
+  { src: "/pages/foam/videos/acoustic-foam-wall-pan.mp4", label: "Open-cell structure · Up close" },
+  { blank: true, src: "blank-left" },
 ];
-const MIDDLE = { src: "/pages/foam/detail/foam-ball-drop.mp4", label: "Ball drop test" };
+const MIDDLE = { src: "/pages/foam/detail/foam-ball-drop.mp4", label: "Ball drop test · Instant rebound" };
 const RIGHT_CLIPS = [
-  { src: "/pages/foam/detail/foam-made-for-home-10s.mp4", label: "Made for home", position: "40% center" },
-  { src: "/pages/foam/furniture/videos/foam-furniture-middle-v4.mp4", label: "Breathes freely" },
+  /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */
+  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=3", label: "Ball drop · Karmo foam vs other foam" },
+  { blank: true, src: "blank-right-2" },
 ];
+/* An empty spot, waiting for a clip. */
+const BlankTile = () => <div aria-hidden className="absolute inset-0 bg-[#ece7df]" />;
 
 export default function FoamTestingBand({ product }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const stack = stackFor(product?.slug);
-  const LEFT = LEFT_CLIPS.map((c) => ({ key: c.src, tile: <VideoTile {...c} /> }));
-  const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: <VideoTile {...c} /> }));
+  const LEFT = LEFT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <VideoTile {...c} /> }));
+  const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <VideoTile {...c} /> }));
 
   return (
     <section className="relative my-[6px] overflow-x-clip bg-white" aria-label="Inside every Karmo foam">
@@ -105,23 +111,15 @@ export default function FoamTestingBand({ product }) {
         </motion.div>
 
         <motion.div variants={fade} className="w-full">
-          <div
-            className="grid w-full grid-cols-2 gap-1.5 lg:h-[var(--test-h)] lg:[grid-template-columns:var(--cols)] lg:grid-rows-2"
-            style={{ ["--test-h"]: SCREEN_H, ["--cols"]: `1fr calc(${SCREEN_H} / 1.5 * 1.07) 1fr` }}
-          >
-            {LEFT.map((cell, i) => (
-              <div key={cell.key} className={`relative aspect-[4/5] min-h-0 sm:aspect-video lg:col-start-1 lg:aspect-auto ${i === 0 ? "lg:row-start-1" : "lg:row-start-2"}`}>
-                {cell.tile}
-              </div>
-            ))}
-            <div className="relative col-span-2 aspect-[4/5] min-h-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto">
+          {/* Two videos side by side, one screen tall (client, 2 Dec 2026): the ball drop on Karmo foam
+              and the side-by-side ball drop. The other clips and empty spots were removed. */}
+          <div className="grid w-full grid-cols-1 gap-1.5 sm:grid-cols-2 sm:h-[calc(100svh-112px)]">
+            <div className="relative aspect-[4/5] min-h-0 sm:aspect-auto sm:h-full">
               <VideoTile {...MIDDLE} />
             </div>
-            {RIGHT.map((cell, i) => (
-              <div key={cell.key} className={`relative aspect-[4/5] min-h-0 sm:aspect-video lg:col-start-3 lg:aspect-auto ${i === 0 ? "lg:row-start-1" : "lg:row-start-2"}`}>
-                {cell.tile}
-              </div>
-            ))}
+            <div className="relative aspect-[4/5] min-h-0 sm:aspect-auto sm:h-full">
+              <VideoTile {...RIGHT_CLIPS[0]} />
+            </div>
           </div>
         </motion.div>
       </motion.div>

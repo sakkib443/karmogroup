@@ -47,16 +47,20 @@ function useReveal() {
 }
 
 /* Eyebrow, two-line heading, leaf rule — the homepage's copy block. `light` on photos. */
-function Copy({ eyebrow, note, line1, line2, tagline, light = false, children }) {
+function Copy({ eyebrow, note, line1, line2, tagline, light = false, oneLine = false, children }) {
   return (
     <>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className={`display text-[1.15rem] font-bold leading-none tracking-[-0.01em] sm:text-[1.3rem] ${light ? "text-white" : "text-brand"}`}>{eyebrow}</span>
         <span className={`text-[11px] font-semibold uppercase tracking-[0.3em] ${light ? "text-white/70" : "text-ink/45"}`}>{note}</span>
       </p>
-      <h2 className={`display section-heading title-card-line mt-3 uppercase ${light ? "text-white" : "text-ink"}`}>
-        <span className="block">{line1}</span>
-        <span className="block text-brand">{line2}</span>
+      <h2
+        className={`display section-heading title-card-line mt-3 uppercase ${oneLine ? "whitespace-nowrap" : ""} ${light ? "text-white" : "text-ink"}`}
+        style={oneLine ? { fontSize: "clamp(1.6rem, 2.6vw, 3rem)" } : undefined}
+      >
+        <span className={oneLine ? "whitespace-nowrap" : "block"}>{line1}</span>
+        {oneLine ? " " : null}
+        <span className={oneLine ? "whitespace-nowrap text-brand" : "block text-brand"}>{line2}</span>
       </h2>
       <span className="mt-4 flex items-center gap-3">
         <span className="h-px w-10 bg-brand" />
@@ -139,7 +143,7 @@ function CountValue({ value, inView, delay = 0 }) {
    icon, label, a big value that counts up when the tiles come into view. */
 /* `clear`: see-through tiles, only a faint dark tint and a thin border (client, 28 Nov 2026). */
 /* `glass`: frosted see-through tiles with white type, for a bright photo (client, 28 Nov 2026). */
-function Rows({ rows, light = false, clear = false, glass = false }) {
+function Rows({ rows, light = false, clear = false, glass = false, compact = false }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   if (glass) {
@@ -175,14 +179,14 @@ function Rows({ rows, light = false, clear = false, glass = false }) {
         return (
           <div
             key={label}
-            className={`relative flex flex-col overflow-hidden rounded-xl border px-4 ${clear ? (light ? "border-white/25 bg-black/20" : "border-ink/15 bg-ink/[0.09] backdrop-blur-[2px]") : `${light ? "border-white/20 bg-[#0b1a33]/35" : "border-ink/10 bg-white/25"} shadow-[0_6px_20px_rgba(11,26,51,0.08)] backdrop-blur-[6px]`} py-4 sm:px-5 sm:py-5`}
+            className={`relative flex flex-col overflow-hidden rounded-xl border px-4 ${clear ? (light ? "border-white/25 bg-black/20" : "border-ink/15 bg-ink/[0.09] backdrop-blur-[2px]") : `${light ? "border-white/20 bg-[#0b1a33]/35" : "border-ink/10 bg-white/25"} shadow-[0_6px_20px_rgba(11,26,51,0.08)] backdrop-blur-[6px]`} py-4 ${compact ? "sm:px-3 sm:py-4" : "sm:px-5 sm:py-5"}`}
           >
             <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/80 to-transparent" />
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white">
               <Icon size={20} aria-hidden />
             </span>
             <dt className={`mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${light ? "text-white/75" : clear ? "text-ink/75" : "text-ink/55"}`}>{label}</dt>
-            <dd className={`display mt-1 whitespace-nowrap text-[1.25rem] font-bold leading-tight tabular-nums sm:text-[1.4rem] ${light ? "text-white" : "text-ink"}`}>
+            <dd className={`display mt-1 whitespace-nowrap font-bold leading-tight tabular-nums ${compact ? "text-[0.92rem] 2xl:text-[1.15rem]" : "text-[1.25rem] sm:text-[1.4rem]"} ${light ? "text-white" : "text-ink"}`}>
               <CountValue value={value} inView={inView} delay={0.25 + i * 0.08} />
             </dd>
           </div>
@@ -193,6 +197,17 @@ function Rows({ rows, light = false, clear = false, glass = false }) {
 }
 
 /* 1 — Photo left, the grade's catalogue numbers right on the foam texture. */
+/* Which grade photo stands in the "Know your foam" room for each foam page. */
+const FOAM_GRADE_PIC = {
+  poly: "poly",
+  "combo-280": "280",
+  "combo-2001": "2001",
+  hd: "hd",
+  "combo-4g": "4g",
+  "combo-1965": "1965",
+  "combo-signature": "signature",
+};
+
 function KnowYourFoam({ product }) {
   const reveal = useReveal();
   const c = product.catalogue || {};
@@ -201,30 +216,59 @@ function KnowYourFoam({ product }) {
     : [c.piece && ["Size", c.piece], ["Sold as", "1 piece"]].filter(Boolean);
 
   return (
-    <section className={`mb-[6px] grid bg-white lg:grid-cols-2 ${BAND_H}`} aria-label="Know your foam">
-      <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:h-full">
-        {/* The KARMO POLY stack from the foam-furniture hero (its second slide). */}
-        <Image src="/pages/foam/furniture/hero/embossed-karmo-poly-stack-hero.webp" alt={`Inside ${product.name}`} fill unoptimized sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-center" />
-        {/* Darker, moodier left photo (client, 24 Nov 2026). */}
-        <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/50 to-black/65" />
+    /* Laid out like the Mattress page's "Our mattress brands" band (client, 2 Dec 2026): one full-width
+       room picture; the heading and numbers sit on a soft dark wash on the left, the room shows clear
+       on the right. Before: black Poly close-up on the left, numbers on a texture on the right. */
+    <section className={`relative mb-[6px] overflow-hidden ${BAND_H}`} aria-label="Know your foam">
+      {/* Room slid a little to the right (client, 2 Dec 2026). Was object-[60%_center]. */}
+      <Image src="/products/foam/know-your-foam-room-v2.webp" alt="" fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
+      <span aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-black/5" />
+      {/* This page's own foam standing on the rug in front of the chair, with a soft contact shadow
+          (client, 2 Dec 2026). Desktop and tablet. */}
+      {/* Far right, on the bare wood floor in front (no rug), small, with a glossy mirror under it
+          (client, 2 Dec 2026). */}
+      <div aria-hidden className="pointer-events-none absolute bottom-[4%] right-[6%] z-[1] hidden w-[17vw] md:block">
+        {(() => {
+          const pic = `/pages/foam/furniture/grades/foam-${FOAM_GRADE_PIC[product.slug] || "poly"}-orig.webp`;
+          return (
+            <>
+              <span className="absolute inset-x-[10%] bottom-[-1%] h-[4%] rounded-[50%] bg-black/35 blur-[3px]" />
+              <Image src={pic} alt="" width={800} height={605} sizes="18vw" className="relative block h-auto w-full" />
+              <Image
+                src={pic}
+                alt=""
+                width={800}
+                height={605}
+                sizes="18vw"
+                className="absolute left-0 top-[97%] block h-auto w-full"
+                style={{
+                  transform: "scaleY(-1)",
+                  opacity: 0.35,
+                  WebkitMaskImage: "linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 40%)",
+                  maskImage: "linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 40%)",
+                }}
+              />
+            </>
+          );
+        })()}
       </div>
-      <motion.div {...reveal} className={`relative flex items-center overflow-hidden px-6 py-14 md:px-14 lg:py-10 lg:pl-14 xl:pl-20 ${SHELL_R}`}>
-        <span className="pointer-events-none absolute inset-0" aria-hidden>
-          {/* The client's foam-sheet photo behind the numbers (client, 28 Nov 2026).
-              Before: a soft pore texture at 45% under a white wash. */}
-          <Image src="/products/foam/foam-sheet-closeup.webp" alt="" fill sizes="50vw" className="object-cover object-center" />
-          <span className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/60 to-white/50" />
-        </span>
-        <motion.div variants={fade} className="relative z-[1] w-full">
-          <Copy eyebrow={c.grade || "Karmo Foam"} note={c.color || "Catalogue"} line1="Know your" line2="foam" tagline="Factory tested">
-            <Body>
-              {c.note ||
-                `${product.name} is ${c.grade ? c.grade.toLowerCase() : "Karmo"} foam${c.noFiller ? " with no filler" : ""}. Every number below comes from the Karmo Foam Catalogue.`}
-            </Body>
-          </Copy>
-          <Rows clear rows={rows} />
-        </motion.div>
-      </motion.div>
+      {/* Same build as the Mattress brands band: a dark see-through layer on the left third, straight
+          edge, the copy and numbers inside it; the room clear on the right (client, 2 Dec 2026). */}
+      <div className="relative grid min-h-[min(72svh,620px)] lg:h-full lg:min-h-0 lg:grid-cols-[minmax(25rem,0.78fr)_minmax(0,1.55fr)]">
+        <motion.aside {...reveal} className="relative flex flex-col justify-center px-7 py-10 text-white sm:px-9 lg:px-10 lg:py-12 xl:px-14">
+          <span aria-hidden className="absolute inset-0 bg-black/50" />
+          <motion.div variants={fade} className="relative w-full">
+            <Copy light oneLine eyebrow={c.grade || "Karmo Foam"} note={c.color || "Catalogue"} line1="Know your" line2="foam" tagline="Factory tested">
+              <Body light>
+                {c.note ||
+                  `${product.name} is ${c.grade ? c.grade.toLowerCase() : "Karmo"} foam${c.noFiller ? " with no filler" : ""}. Every number below comes from the Karmo Foam Catalogue.`}
+              </Body>
+            </Copy>
+            <Rows light compact rows={rows} />
+          </motion.div>
+        </motion.aside>
+        <div aria-hidden />
+      </div>
     </section>
   );
 }

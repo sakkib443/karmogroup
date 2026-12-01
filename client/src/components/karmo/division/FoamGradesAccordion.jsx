@@ -32,15 +32,16 @@ const IMG = "/pages/foam/furniture/grades";
 /* Catalogue order: Poly, 280, 2001, HD, 4G, Signature, 1965 (480 taken off, blue Signature added before 1965 — client, 24 Nov 2026). top / bottom = the column's gradient —
    a colour OPPOSITE to the foam (client, 23 Nov 2026), so the foam stands out: grey on red,
    coral on teal, brown on sky blue, purple on yellow, green on magenta, sage on orange,
-   yellow on navy. */
+   yellow on navy. Since 2 Dec 2026 each pair is a PURE colour (client): pure red, teal, yellow, pink,
+   orange, brown, blue, a little lighter at the foot. */
 const GRADES = [
-  { id: "poly", name: "Poly", sub: "Karmo", colour: "Ash", grade: "Standard Grade", density: "25", top: "#a81c25", bottom: "#df4a50", href: "/foam/poly", src: `${IMG}/foam-poly-orig.webp`, w: 800, h: 605 },
-  { id: "280", name: "280", sub: "Karmo", colour: "Pink", grade: "Semi Rubber Grade", density: "30", top: "#0c7a6f", bottom: "#22b3a2", href: "/foam/combo-280", src: `${IMG}/foam-280-orig.webp`, w: 800, h: 608 },
-  { id: "2001", name: "2001", sub: "Karmo", colour: "Purple", grade: "Full Rubber Grade", density: "37", top: "#cf9a00", bottom: "#f4c846", href: "/foam/combo-2001", src: `${IMG}/foam-2001-orig.webp`, w: 800, h: 599 },
-  { id: "hd", name: "HD", sub: "Karmo", colour: "Lime Green", grade: "Full Rubber Grade", density: "40", top: "#9c1249", bottom: "#d8487f", href: "/foam/hd", src: `${IMG}/foam-hd-orig.webp`, w: 800, h: 616 },
-  { id: "4g", name: "4G", sub: "Karmo", colour: "Olive", grade: "Pure Rubber Grade", density: "45", top: "#b94a26", bottom: "#ef8a58", href: "/foam/combo-4g", src: `${IMG}/foam-4g-orig.webp`, w: 800, h: 600 },
-  { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grade: "Premium Grade", density: "55", top: "#7c3a12", bottom: "#c27a3e", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
-  { id: "1965", name: "1965", sub: "Karmo", colour: "Bright Yellow", grade: "Full Rubber Grade", density: "50", top: "#132c66", bottom: "#2f56a8", href: "/foam/combo-1965", src: `${IMG}/foam-1965-orig.webp`, w: 800, h: 607 },
+  { id: "poly", lift: 3.5, name: "Poly", sub: "Karmo", colour: "Ash", grade: "Standard Grade", density: "25", top: "#e10600", bottom: "#ff3b30", href: "/foam/poly", src: `${IMG}/foam-poly-orig.webp`, w: 800, h: 605 },
+  { id: "280", name: "280", sub: "Karmo", colour: "Pink", grade: "Semi Rubber Grade", density: "30", top: "#009b8d", bottom: "#00c4b0", href: "/foam/combo-280", src: `${IMG}/foam-280-orig.webp`, w: 800, h: 608 },
+  { id: "2001", lift: 4.5, name: "2001", sub: "Karmo", colour: "Purple", grade: "Full Rubber Grade", density: "37", top: "#ffbf00", bottom: "#ffd83a", href: "/foam/combo-2001", src: `${IMG}/foam-2001-orig.webp`, w: 800, h: 599 },
+  { id: "hd", lift: 1.8, name: "HD", sub: "Karmo", colour: "Lime Green", grade: "Full Rubber Grade", density: "40", top: "#e6007e", bottom: "#ff3d9e", href: "/foam/hd", src: `${IMG}/foam-hd-orig.webp`, w: 800, h: 616 },
+  { id: "4g", lift: 3.8, name: "4G", sub: "Karmo", colour: "Olive", grade: "Pure Rubber Grade", density: "45", top: "#ff6a00", bottom: "#ff9a1f", href: "/foam/combo-4g", src: `${IMG}/foam-4g-orig.webp`, w: 800, h: 600 },
+  { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grade: "Premium Grade", density: "55", top: "#8b4513", bottom: "#b8682a", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
+  { id: "1965", name: "1965", sub: "Karmo", colour: "Bright Yellow", grade: "Full Rubber Grade", density: "50", top: "#0047ff", bottom: "#2f74ff", href: "/foam/combo-1965", src: `${IMG}/foam-1965-orig.webp`, w: 800, h: 607 },
 ];
 
 /* A calm, even swell (about 1.1 s, soft at both ends). */
@@ -155,7 +156,8 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
       style={{
         /* Full colour top to bottom: deep at the top, a little lighter at the foot, never white (client, 24 Nov 2026). */
         /* Stronger fall (client, 24 Nov 2026): a deeper top, a clearly lighter — still coloured — foot. */
-        background: `linear-gradient(180deg, color-mix(in srgb, ${item.top} 62%, #000000) 0%, ${item.top} 30%, ${item.bottom} 70%, color-mix(in srgb, ${item.bottom} 62%, #ffffff) 100%)`,
+        /* Pure colours, darker (client, 2 Dec 2026): the hue's 900 shade at the top fading to its 400 shade at the foot (was 600). */
+        background: `linear-gradient(180deg, ${item.top} 0%, ${item.bottom} 100%)`,
         /* Desktop only (md:): the open column swells, the rest narrow. */
         ["--fg"]: active ? OPEN_GROW : 1,
         transition: `flex-grow ${MS}ms ${EASE}`,
@@ -246,8 +248,11 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
             below it, faint, as on a polished surface. */}
         <span
           aria-hidden
-          className="absolute inset-x-[2%] bottom-[-3%] h-[9%]"
-          style={{ background: "radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0) 100%)" }}
+          className="absolute inset-x-[2%] h-[9%]"
+          style={{
+            bottom: `${-3 + (item.lift || 0) / 2}%`,
+            background: "radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0) 100%)",
+          }}
         />
         <Image
           src={item.src}
@@ -258,7 +263,9 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
           sizes="(min-width: 768px) 40vw, 100vw"
           className="absolute left-0 top-full block h-auto w-full"
           style={{
-            transform: "scaleY(-1)",
+            /* `lift`: % of the picture's height to raise the mirror by, for photos whose stack
+               stops short of the picture's bottom edge — no gap between foam and reflection (client, 2 Dec 2026). */
+            transform: `translateY(-${item.lift || 0}%) scaleY(-1)`,
             opacity: 0.42,
             WebkitMaskImage: "linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 38%)",
             maskImage: "linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 38%)",

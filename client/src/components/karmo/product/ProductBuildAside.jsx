@@ -58,8 +58,8 @@ const SLIDES = [
 const DEFAULT_PAN = { src: "/products/videos/inside/pan-blue.mp4", label: "Cover in motion" };
 /* Middle tall column: the Tanzin Tisha model film; the rotating layer pictures (TallMorph) moved to the middle of the three-part band, ProductFeatureSlides (client, 24 Nov 2026). Earlier: /shared/videos/tvc-mattress.mp4. */
 /* Label was "Tanzin Tisha"; the clip compares spring types (client, 26 Nov 2026). */
-const MODEL = { src: "/pages/mattress/mattress-model-film.mp4", label: "Karmo Tempered Spring vs Normal Spring", position: "55% center" };
-const DEFAULT_FEET = { src: "/products/videos/inside/feet-for-king.mp4", label: "Tested by weight" };
+const MODEL = { src: "/pages/mattress/mattress-model-film.mp4", label: "Karmo tempered spring vs ordinary spring", position: "55% center" };
+const DEFAULT_FEET = { src: "/products/videos/inside/feet-for-king.mp4", label: "Weight test · Holds its shape" };
 
 export function HoverChrome({ label }) {
   return (
