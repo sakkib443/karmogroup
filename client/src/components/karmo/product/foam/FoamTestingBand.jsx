@@ -51,7 +51,7 @@ const LEFT_CLIPS = [
 const MIDDLE = { src: "/pages/foam/detail/foam-ball-drop.mp4", label: "Ball drop test · Instant rebound" };
 const RIGHT_CLIPS = [
   /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */
-  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=3", label: "Ball drop · Karmo foam vs other foam" },
+  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=4", label: "Ball drop · Karmo foam vs other foam" },
   { blank: true, src: "blank-right-2" },
 ];
 /* An empty spot, waiting for a clip. */
@@ -75,13 +75,14 @@ export default function FoamTestingBand({ product }) {
               Tried and dropped: two quilted fabrics. Before that: the same pore picture at 22% under a 62% white wash.
               The foam stack on the right stays as it was. */}
           <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden">
-            <Image src="/products/foam/foam-pore-texture.webp" alt="" fill sizes="100vw" className="object-cover object-center" />
+            {/* White organic web growing in from the right (client, 2 Dec 2026). Was foam-pore-texture.webp. */}
+            <Image src="/products/foam/organic-web-bg.webp" alt="" fill sizes="100vw" className="object-cover object-right opacity-30" />
           </span>
           <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 bg-white/10" />
           {/* This grade's foam stack sits behind the heading, soft and faint, like the mattress cut-away. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 flex w-full items-center justify-end overflow-hidden lg:w-[56%] lg:pr-[4%]"
+            className="pointer-events-none absolute inset-y-0 right-0 hidden w-full items-center justify-end overflow-hidden lg:w-[56%] lg:pr-[4%]"
           >
             <Image
               src={stack}

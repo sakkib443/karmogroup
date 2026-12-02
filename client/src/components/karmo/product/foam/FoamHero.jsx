@@ -264,22 +264,24 @@ export default function FoamHero({ product }) {
               {product.name}
             </h1>
 
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink/55">
-              {product.rating ? (
-                <span className="flex items-center gap-2">
-                  <span className="flex items-center gap-0.5" aria-hidden>
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <svg key={i} width="13" height="13" viewBox="0 0 24 24">
-                        <path d="M12 2.6 14.9 9l6.9.6-5.2 4.5 1.6 6.7L12 17.8 5.8 20.8l1.6-6.7L2.2 9.6 9.1 9 12 2.6Z" fill={i < Math.round(product.rating) ? "#FF9A1F" : "#D6D3CE"} />
-                      </svg>
-                    ))}
-                  </span>
-                  <span className="font-semibold text-ink/80">{product.rating.toFixed(1)}</span>
-                  {product.reviews ? <span>({product.reviews})</span> : null}
+            {/* Rating removed; the catalogue's "NO FILLER" seal instead (client, 2 Dec 2026): a red
+                no-sign with the words across it, and "NO FILLER USED" beside it. */}
+            {catalogue?.noFiller ? (
+              <div className="mt-3 flex items-center gap-3">
+                <svg width="58" height="58" viewBox="0 0 100 100" aria-hidden className="shrink-0">
+                  <circle cx="50" cy="50" r="43" fill="#fff" stroke="#E53126" strokeWidth="9" />
+                  <line x1="22" y1="22" x2="78" y2="78" stroke="#E53126" strokeWidth="8" />
+                  <g transform="rotate(32 50 50)" fontFamily="'Hind Siliguri', 'Josefin Sans', sans-serif" fontWeight="700" fill="#03040A" textAnchor="middle">
+                    <text x="50" y="44" fontSize="21" stroke="#fff" strokeWidth="5" paintOrder="stroke">NO</text>
+                    <text x="50" y="68" fontSize="21" stroke="#fff" strokeWidth="5" paintOrder="stroke">FILLER</text>
+                  </g>
+                </svg>
+                <span className="display text-[15px] font-bold uppercase leading-tight tracking-[0.08em] text-ink sm:text-[16px]">
+                  No filler <span className="text-[#E53126]">used</span>
+                  <span className="mt-0.5 block text-[11px] font-semibold tracking-[0.14em] text-ink/50">Pure foam, as in the Karmo catalogue</span>
                 </span>
-              ) : null}
-              {catalogue?.noFiller ? <span className="font-semibold text-[#15803d]">✓ No filler</span> : null}
-            </div>
+              </div>
+            ) : null}
 
             {/* Three facts, one hairline row */}
             {product.specs?.length ? (

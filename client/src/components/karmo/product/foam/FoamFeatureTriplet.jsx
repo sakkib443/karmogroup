@@ -19,7 +19,9 @@ const PARTS = [
   { kind: "video", src: "/pages/foam/detail/foam-made-for-home-10s.mp4", label: "Made for home", note: "Everyday comfort for every room", position: "object-[40%_center]" },
   /* Middle was the still karmo-embossed-charcoal-foam-layers.webp; ball drop and compression swapped 24 Nov 2026. */
   /* Middle: the foam hardness tester (client's Gemini clip, 2 Dec 2026), cut to a tall frame. Was the ball drop. */
-  { kind: "video", src: "/pages/foam/detail/foam-hardness-tester.mp4?v=2", label: "Lab hardness test", note: "Firmness measured on a calibrated tester", position: "object-center" },
+  /* Karmo's own IFD hydraulic-press test (client's video, 2 Dec 2026), cut to the press shots, no sound.
+     Was the Gemini hardness-tester clip (foam-hardness-tester.mp4). */
+  { kind: "video", src: "/pages/foam/detail/foam-ifd-press-test.mp4?v=2", label: "Lab hardness test", note: "Firmness measured on a calibrated tester", position: "object-center" },
   { kind: "video", src: "/pages/foam/detail/foam-compression-test.mp4?v=2", poster: "/pages/foam/detail/foam-compression-test-poster.webp", label: "Karmo foam vs other foam", note: "Karmo springs straight back. Others stay pressed down.", position: "object-center", compare: true },
 ];
 
@@ -44,8 +46,8 @@ export default function FoamFeatureTriplet({ product }) {
             (client, 28 Nov 2026). Tried and dropped the same day: a light foam-grain strip with a colour
             bar, a KARMO watermark strip, a dark studio strip, and a darkened curled-foam photo. */}
         <div className="pointer-events-none absolute inset-0" aria-hidden>
-          <Image src="/products/mattress/mosaic/karmo-pattern-texture.webp" alt="" fill sizes="100vw" className="object-cover object-center opacity-[0.22]" />
-          <span className="absolute inset-0 bg-[#f7f3ee]/72" />
+          {/* White organic web growing in from the right (client, 2 Dec 2026). Was the Karmo damask pattern at 22%. */}
+          <Image src="/products/foam/organic-web-bg.webp" alt="" fill sizes="100vw" className="object-cover object-right opacity-30" />
           <div className="absolute inset-y-0 left-0 hidden w-[56%] items-center justify-start pl-[4%] md:flex">
             <Image src={stack} alt="" width={1200} height={870} sizes="26vw" className="h-[88%] w-auto max-w-[62%] object-contain opacity-[0.26]" />
           </div>
