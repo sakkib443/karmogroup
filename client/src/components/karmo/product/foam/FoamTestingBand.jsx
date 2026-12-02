@@ -45,13 +45,13 @@ export function stackFor(slug = "") {
    in the middle; the other three spots stay empty until the client picks new clips.
    Removed for now: foam-compression-test.mp4, foam-made-for-home-10s.mp4, foam-furniture-middle-v4.mp4. */
 const LEFT_CLIPS = [
-  { src: "/pages/foam/videos/acoustic-foam-wall-pan.mp4", label: "Open-cell structure · Up close" },
+  { src: "/pages/foam/videos/acoustic-foam-wall-pan.mp4", label: "Open-cell structure · Up close", lines: ["Open cells", "seen", "up close"] },
   { blank: true, src: "blank-left" },
 ];
-const MIDDLE = { src: "/pages/foam/detail/foam-ball-drop.mp4", label: "Ball drop test · Instant rebound" };
+const MIDDLE = { src: "/pages/foam/detail/foam-ball-drop.mp4", label: "Ball drop test · Instant rebound", lines: ["Ball drop", "instant", "rebound"] };
 const RIGHT_CLIPS = [
   /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */
-  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=4", label: "Ball drop · Karmo foam vs other foam" },
+  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=4", label: "Ball drop · Karmo foam vs other foam", lines: ["Karmo foam", "vs", "other foam"] },
   { blank: true, src: "blank-right-2" },
 ];
 /* An empty spot, waiting for a clip. */

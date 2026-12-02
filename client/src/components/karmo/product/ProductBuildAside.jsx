@@ -61,7 +61,9 @@ const DEFAULT_PAN = { src: "/products/videos/inside/pan-blue.mp4", label: "Cover
 const MODEL = { src: "/pages/mattress/mattress-model-film.mp4", label: "Karmo tempered spring vs ordinary spring", position: "55% center" };
 const DEFAULT_FEET = { src: "/products/videos/inside/feet-for-king.mp4", label: "Weight test · Holds its shape" };
 
-export function HoverChrome({ label }) {
+/* lines (optional): [big, small, big] — the name stacked in the middle, as on the foam lab-test clips
+   (client, 2 Dec 2026). Without it the one-line label shows, as on the mattress pages. */
+export function HoverChrome({ label, lines }) {
   return (
     <>
       <span
@@ -73,9 +75,21 @@ export function HoverChrome({ label }) {
         className="pointer-events-none absolute inset-[10%] z-[2] border-2 border-white/0 transition-all duration-500 ease-out group-hover:border-white/95 sm:inset-[12%] lg:inset-[13%]"
       />
       <span className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center">
-        <span className="display max-w-[70%] translate-y-1 text-center text-[13px] font-semibold uppercase leading-snug tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
-          {label}
-        </span>
+        {lines ? (
+          <span className="flex max-w-[66%] translate-y-2 flex-col items-center text-center text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
+            <span className="display text-[1.35rem] font-semibold uppercase leading-[1.05] tracking-[0.08em] lg:text-[1.7rem]">{lines[0]}</span>
+            <span className="my-2 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] text-white/85 lg:text-[12px]">
+              <span className="h-px w-6 bg-white/60" />
+              {lines[1]}
+              <span className="h-px w-6 bg-white/60" />
+            </span>
+            <span className="display text-[1.35rem] font-semibold uppercase leading-[1.05] tracking-[0.08em] lg:text-[1.7rem]">{lines[2]}</span>
+          </span>
+        ) : (
+          <span className="display max-w-[70%] translate-y-1 text-center text-[13px] font-semibold uppercase leading-snug tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
+            {label}
+          </span>
+        )}
       </span>
     </>
   );
@@ -179,7 +193,7 @@ export function TallMorph({ focusY = "18%" }) {
 }
 
 /* lift (% of the tile): moves the picture up inside its tile — e.g. so the surface under the bouncing ball shows. The strip it uncovers at the bottom is the same pale colour, and the picture's lower edge fades into it. */
-export function VideoTile({ src, label, lift, drop, position }) { // always fills its relative wrapper
+export function VideoTile({ src, label, lines, lift, drop, position }) { // always fills its relative wrapper
   const gif = typeof src === "string" && src.split("?")[0].endsWith(".gif");
   const mediaClass =
     "absolute inset-0 h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]";
@@ -218,7 +232,7 @@ export function VideoTile({ src, label, lift, drop, position }) { // always fill
           <source src={src} type="video/mp4" />
         </LazyVideo>
       )}
-      <HoverChrome label={label} />
+      <HoverChrome label={label} lines={lines} />
     </div>
   );
 }
