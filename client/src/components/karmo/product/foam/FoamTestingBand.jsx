@@ -45,14 +45,15 @@ export function stackFor(slug = "") {
    in the middle; the other three spots stay empty until the client picks new clips.
    Removed for now: foam-compression-test.mp4, foam-made-for-home-10s.mp4, foam-furniture-middle-v4.mp4. */
 const LEFT_CLIPS = [
-  { src: "/pages/foam/videos/acoustic-foam-wall-pan.mp4", label: "Open-cell structure · Up close", lines: ["Open cells", "seen", "up close"] },
-  { blank: true, src: "blank-left" },
+  { src: "/shared/videos/shorts/fb-reel-2110335189401088.mp4?v=5", label: "Soft seats that hold their shape", lines: ["Soft seats", "that hold", "their shape"] },
+  { src: "/pages/foam/videos/acoustic-foam-wall-pan.mp4", label: "Open cells that let the foam breathe", lines: ["Open cells", "that let foam", "breathe"] },
 ];
-const MIDDLE = { src: "/pages/foam/detail/foam-ball-drop.mp4", label: "Ball drop test · Instant rebound", lines: ["Ball drop", "instant", "rebound"] };
+/* Middle: the Facebook reel 921228060438784 (already on the site; client, 3 Dec 2026). Was foam-ball-drop.mp4. */
+const MIDDLE = { src: "/shared/videos/shorts/fb-reel-921228060438784.mp4", label: "Trusted since 1965", lines: ["Trusted", "since", "1965"] };
 const RIGHT_CLIPS = [
   /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */
-  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=4", label: "Ball drop · Karmo foam vs other foam", lines: ["Karmo foam", "vs", "other foam"] },
-  { blank: true, src: "blank-right-2" },
+  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=4", label: "Karmo foam vs others", lines: ["Karmo foam", "vs", "others"] },
+  { src: "/shared/videos/shorts/fb-reel-576522538341666.mp4?v=5", label: "Quality you can see inside", lines: ["Quality", "you can see", "inside"] },
 ];
 /* An empty spot, waiting for a clip. */
 const BlankTile = () => <div aria-hidden className="absolute inset-0 bg-[#ece7df]" />;
@@ -69,14 +70,26 @@ export default function FoamTestingBand({ product }) {
       <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="relative z-[1]">
         <motion.div
           variants={fade}
-          className="relative mx-auto flex max-w-[1600px] flex-col items-center px-6 pb-10 pt-12 text-center md:px-14 lg:px-16 lg:pb-12 lg:pt-10"
+          className="relative mx-auto flex max-w-[1600px] flex-col items-center px-6 pb-10 pt-5 text-center md:px-14 lg:px-16 lg:pb-12 lg:pt-4"
         >
           {/* A white foam-pore picture behind the heading strip, edge to edge, at full strength (client, 28 Nov 2026).
               Tried and dropped: two quilted fabrics. Before that: the same pore picture at 22% under a 62% white wash.
               The foam stack on the right stays as it was. */}
           <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden">
             {/* White organic web growing in from the right (client, 2 Dec 2026). Was foam-pore-texture.webp. */}
-            <Image src="/products/foam/organic-web-bg.webp" alt="" fill sizes="100vw" className="object-cover object-right opacity-30" />
+            <span
+            className="absolute inset-0 opacity-30"
+            /* Zoomed out (client, 2 Dec 2026): the picture is sized to the strip's height, not its width,
+               so whole foam cells show; it sits on the right and fades out to the left. */
+            style={{
+              backgroundImage: "url(/products/foam/foam-lattice-bg.webp)",
+              backgroundSize: "auto 155%",
+              backgroundPosition: "right center",
+              backgroundRepeat: "no-repeat",
+              WebkitMaskImage: "linear-gradient(to right, transparent 55%, rgba(0,0,0,0.5) 72%, #000 92%)",
+              maskImage: "linear-gradient(to right, transparent 55%, rgba(0,0,0,0.5) 72%, #000 92%)",
+            }}
+          />
           </span>
           <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 bg-white/10" />
           {/* This grade's foam stack sits behind the heading, soft and faint, like the mattress cut-away. */}
@@ -114,13 +127,25 @@ export default function FoamTestingBand({ product }) {
         <motion.div variants={fade} className="w-full">
           {/* Two videos side by side, one screen tall (client, 2 Dec 2026): the ball drop on Karmo foam
               and the side-by-side ball drop. The other clips and empty spots were removed. */}
-          <div className="grid w-full grid-cols-1 gap-1.5 sm:grid-cols-2 sm:h-[calc(100svh-112px)]">
-            <div className="relative aspect-[4/5] min-h-0 sm:aspect-auto sm:h-full">
+          {/* Five parts, as on the mattress pages (client, 3 Dec 2026): a tall clip in the middle, two
+              stacked on each side. */}
+          <div
+            className="grid w-full grid-cols-2 gap-1.5 lg:h-[var(--test-h)] lg:[grid-template-columns:var(--cols)] lg:grid-rows-2"
+            style={{ ["--test-h"]: SCREEN_H, ["--cols"]: `1fr calc(${SCREEN_H} / 1.5 * 1.07) 1fr` }}
+          >
+            {LEFT.map((cell, i) => (
+              <div key={cell.key} className={`relative aspect-[4/5] min-h-0 sm:aspect-video lg:col-start-1 lg:aspect-auto ${i === 0 ? "lg:row-start-1" : "lg:row-start-2"}`}>
+                {cell.tile}
+              </div>
+            ))}
+            <div className="relative col-span-2 aspect-[4/5] min-h-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto">
               <VideoTile {...MIDDLE} />
             </div>
-            <div className="relative aspect-[4/5] min-h-0 sm:aspect-auto sm:h-full">
-              <VideoTile {...RIGHT_CLIPS[0]} />
-            </div>
+            {RIGHT.map((cell, i) => (
+              <div key={cell.key} className={`relative aspect-[4/5] min-h-0 sm:aspect-video lg:col-start-3 lg:aspect-auto ${i === 0 ? "lg:row-start-1" : "lg:row-start-2"}`}>
+                {cell.tile}
+              </div>
+            ))}
           </div>
         </motion.div>
       </motion.div>

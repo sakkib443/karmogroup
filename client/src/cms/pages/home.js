@@ -476,7 +476,7 @@ export const promoBand = {
     left: { href: "/foam", image: img("/pages/home/promo-band/promo-living-room-hq.webp", "A calm Karmo living room with soft seating and natural light", pos("object-[center_40%]")) },
     right: { href: "/mattress", hoverLabel: "View range", image: img("/pages/home/promo-band/promo-couple-bedroom-hq.webp", "A couple reading on the floor beside a Karmo bed dressed in HomeTex bedding", pos("object-[center_58%]")) },
     offer: { eyebrow: "Website orders", title: "Shop online at Karmo", eyebrow2: "All products", big: "5%", bigSize: 100, label: "Discount" },
-    emi: img("/pages/home/promo-band/emi-banks-panel-v3.webp", "Up to 12 months EMI available with BRAC Bank, City Bank, MTB, Prime Bank, UCB, One Bank, Jamuna Bank and other partner banks", { fit: "contain" }),
+    emi: img("/pages/home/promo-band/emi-banks-panel-v4.webp", "Up to 12 months EMI available with BRAC Bank, City Bank, MTB, Prime Bank, UCB, One Bank, Jamuna Bank and other partner banks", { fit: "contain" }),
   },
 };
 
