@@ -69,7 +69,19 @@ export default function FoamFeatureTriplet({ product }) {
             bar, a KARMO watermark strip, a dark studio strip, and a darkened curled-foam photo. */}
         <div className="pointer-events-none absolute inset-0" aria-hidden>
           {/* White organic web growing in from the right (client, 2 Dec 2026). Was the Karmo damask pattern at 22%. */}
-          <Image src="/products/foam/organic-web-bg.webp" alt="" fill sizes="100vw" className="object-cover object-right opacity-30" />
+          <span
+            className="absolute inset-0 opacity-30"
+            /* Zoomed out (client, 2 Dec 2026): the picture is sized to the strip's height, not its width,
+               so whole foam cells show; it sits on the right and fades out to the left. */
+            style={{
+              backgroundImage: "url(/products/foam/foam-lattice-bg.webp)",
+              backgroundSize: "auto 155%",
+              backgroundPosition: "right center",
+              backgroundRepeat: "no-repeat",
+              WebkitMaskImage: "linear-gradient(to right, transparent 55%, rgba(0,0,0,0.5) 72%, #000 92%)",
+              maskImage: "linear-gradient(to right, transparent 55%, rgba(0,0,0,0.5) 72%, #000 92%)",
+            }}
+          />
           <div className="absolute inset-y-0 left-0 hidden w-[56%] items-center justify-start pl-[4%] md:flex">
             <Image src={stack} alt="" width={1200} height={870} sizes="26vw" className="h-[88%] w-auto max-w-[62%] object-contain opacity-[0.26]" />
           </div>

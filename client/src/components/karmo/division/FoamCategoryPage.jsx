@@ -162,6 +162,28 @@ export function buildFoamCategoryData(key) {
         position: "object-center"
       },
       slides: [{
+        /* First slide (client, 3 Dec 2026): coach seats, the magnifier showing the Karmo foam inside.
+           Made from the client's "Karmo Poly" poster with its logos and text removed. */
+        id: "bed-auto-seats",
+        align: "left",
+        headingLead: "Comfort for Every Journey",
+        headingAccent: "",
+        kicker: "",
+        cta: null,
+        image: {
+          src: "/pages/foam/bed-automotive/hero-seats-magnifier-v3.webp",
+          alt: "Three blue coach seats; a magnifying glass on the middle seat shows the dark Karmo foam inside",
+          position: "object-center"
+        },
+        /* The poster's three foams take turns on the floor at the left (client, 3 Dec 2026). */
+        products: [
+          { src: "/products/foam/catalogue-cutouts/grades/poly-stack.webp", w: 1400, h: 1060 },
+          { src: "/products/foam/catalogue-cutouts/contour/dhaka-ash.webp", w: 481, h: 444 },
+          { src: "/products/foam/catalogue-cutouts/contour/dhaka-280-red.webp", w: 435, h: 436 },
+        ],
+        productPlace: { width: "17vw", left: "7vw", bottom: "10%", shadow: 1.2 },
+        veil: true
+      }, {
         id: "bed-auto-lounge",
         align: "right",
         headingLead: "Premium Automotive Foam",

@@ -116,7 +116,8 @@ export default function PartnerPromoBand() {
               alt={c.emi.alt || ""}
               fill
               sizes="(min-width: 1280px) 264px, (min-width: 1024px) 248px, 100vw"
-              className="object-contain p-4"
+              /* Logos cropped tight (v4) and less padding, so they read bigger (client, 2 Dec 2026). */
+              className="object-contain p-2"
               style={imageStyle(c.emi)}
             />
           ) : null}

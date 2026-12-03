@@ -13,7 +13,8 @@ import ExploreSplit from "@/components/karmo/home/ExploreSplit";
 import DivisionEditorials from "@/components/karmo/home/DivisionEditorials";
 import ChemicalsBand from "@/components/karmo/home/ChemicalsBand";
 import StandardStrip from "@/components/karmo/home/StandardStrip";
-import Hero from "@/components/karmo/home/Hero";
+import HeroShowcase from "@/components/karmo/home/HeroShowcase";
+// Previous CMS slider, kept for later: import Hero from "@/components/karmo/home/Hero";
 import { CmsScope } from "@/cms/CmsProvider";
 import { getPageContent, CmsAnchor } from "@/cms/server";
 import { pageMetadata, SITE_TITLE, SITE_DESCRIPTION } from "@/config/site";
@@ -39,7 +40,8 @@ export default async function HomePage() {
   return (
     <CmsScope page="home" content={content}>
       <CmsAnchor section="hero" />
-      <Hero />
+      {/* Colour-changing product hero (client, 2 Dec 2026). Was <Hero />. */}
+      <HeroShowcase />
       <StandardStrip />
       <CmsAnchor section="editorials" />
       <DivisionEditorials />
