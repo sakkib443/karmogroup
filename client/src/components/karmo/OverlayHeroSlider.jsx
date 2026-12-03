@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Image from "next/image";
+import { Josefin_Sans, Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
@@ -30,6 +31,66 @@ const copyItem = {
     transition: { duration: 0.72, ease: EASE },
   },
 };
+
+/* The post's own faces: Josefin Sans for the words, a high-contrast serif for the big "15".
+   The site sets `* { font-family: … !important }`, so these go on with an important class. */
+const offerSans = Josefin_Sans({ subsets: ["latin"], weight: ["300", "400", "600", "700"], variable: "--font-offer-sans", display: "swap" });
+const offerSerif = Playfair_Display({ subsets: ["latin"], weight: ["600", "700"], style: ["italic"], variable: "--font-offer-serif", display: "swap" });
+const SANS = "[font-family:var(--font-offer-sans),sans-serif]!";
+const SERIF = "[font-family:var(--font-offer-serif),serif]!";
+
+/**
+ * slide.offerBand: the offer from the client's Karmo Mattress post on a solid red strip down the
+ * whole right side of the photo, top to bottom (client, 3 Dec 2026): UP TO 15% OFF, HASSLE FREE
+ * EMI up to 9 months, FREE DELIVERY, stacked and centred. The red is there with the slide; only
+ * the words move, sliding in smoothly from the right one after another. Sizes follow the strip's
+ * width (cqw). Tried first the same day: a full-width band across the bed, a see-through panel,
+ * and a framed card on the wall.
+ */
+function OfferBand({ on, reduce }) {
+  const run = on && !reduce;
+  const sep = <span aria-hidden className="h-px w-[34%] shrink-0 bg-white" />;
+  return (
+    // No z-index here: a stacking context would stop the red tint from blending with the photo.
+    <div aria-hidden={!on} className={`pointer-events-none absolute inset-0 ${offerSans.variable} ${offerSerif.variable} ${on ? "" : "invisible"}`}>
+      <div className="absolute inset-y-0 right-0 w-[46%] overflow-hidden text-white sm:w-[28%]" style={{ containerType: "inline-size" }}>
+        {/* Fixed red see-through tint, as on the post: the photo under it goes grey, then pure red
+            multiplies over it, so light parts read bright red and folds and shadows deep red. */}
+        <div aria-hidden className="absolute inset-0 [backdrop-filter:grayscale(1)_contrast(1.12)_brightness(1.06)]" />
+        <div aria-hidden className="absolute inset-0 bg-[#ff0014] mix-blend-multiply" />
+        {/* Only the copy moves: the whole block glides in from the right. */}
+        <motion.div
+          initial={false}
+          animate={on ? { opacity: 1, x: "0%" } : { opacity: 0, x: "100%" }}
+          transition={run ? { duration: 1.1, ease: EASE, delay: 0.35 } : { duration: 0 }}
+          className="absolute inset-0 flex flex-col items-center justify-center gap-[5cqw]"
+        >
+          <div className="flex flex-col items-center">
+            <span className={`${SANS} text-[4.6cqw] font-bold uppercase leading-none tracking-[0.02em]`}>Up to</span>
+            <span className="mt-[2cqw] flex items-center">
+              <span className={`${SERIF} text-[27cqw] font-bold italic leading-[0.8] tracking-[-0.04em]`}>15</span>
+              <span className="ml-[1.2cqw] flex flex-col items-start leading-[0.86]">
+                <span className={`${SANS} text-[12cqw] font-light`}>%</span>
+                <span className={`${SANS} text-[8.8cqw] font-light uppercase`}>Off</span>
+              </span>
+            </span>
+          </div>
+          {sep}
+          <div className="flex flex-col items-center leading-none">
+            <span className={`${SANS} text-[4.4cqw] font-semibold uppercase tracking-[0.04em]`}>Hassle free</span>
+            <span className={`${SANS} mt-[1.6cqw] text-[13.5cqw] font-light uppercase leading-[0.82] tracking-[0.02em]`}>EMI</span>
+            <span className={`${SANS} mt-[1.6cqw] text-[3.9cqw] font-semibold tracking-[0.01em]`}>up to 9 months</span>
+          </div>
+          {sep}
+          <div className="flex flex-col items-center text-center leading-[1.05]">
+            <span className={`${SANS} text-[7cqw] font-normal uppercase tracking-[0.03em]`}>Free</span>
+            <span className={`${SANS} text-[7cqw] font-normal uppercase tracking-[0.03em]`}>Delivery</span>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Full-bleed overlay hero carousel — same pattern as the mattress about/hero
@@ -271,7 +332,8 @@ export default function OverlayHeroSlider({
                   style={overlayBg(s.overlay)}
                 />
               ) : null}
-              {titleCard ? (
+              {/* The offer slide shows its photo at full brightness, as in the post: no title veil. */}
+              {titleCard && s.offerBand ? null : titleCard ? (
                 <motion.span
                   aria-hidden
                   initial={false}
@@ -312,6 +374,7 @@ export default function OverlayHeroSlider({
                   />
                 </>
               ) : null}
+              {s.offerBand ? <OfferBand on={on} reduce={reduce} /> : null}
               {/* Full-bleed stage — do NOT put `.shell` on `absolute inset-0`
                   (max-width + left:0 pins copy left on wide monitors and makes
                   the hero feel “small” on live). Shell only wraps the copy. */}
