@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { mattressTitleOverlay } from "@/components/karmo/chrome/mattressHeroVeil";
 import { overlayStyle } from "@/cms/core";
+import { ProductCycler } from "@/components/karmo/division/DivisionVideoHero";
 import LazyVideo from "@/components/karmo/LazyVideo";
 
 const EASE = [0.33, 1, 0.68, 1];
@@ -251,6 +252,19 @@ export default function OverlayHeroSlider({
                   }
                   className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_60%_55%,rgba(140,197,255,0.22),transparent_55%)]"
                 />
+              ) : null}
+              {/* Optional foam pictures taking turns on the slide's floor, glossy mirror under each
+                  (same as the Foam Furniture hero). */}
+              {s.products?.length ? (
+                <motion.div
+                  aria-hidden
+                  initial={false}
+                  animate={{ opacity: on ? 1 : 0 }}
+                  transition={fadeMs}
+                  className="pointer-events-none absolute inset-0 z-[3] hidden md:block"
+                >
+                  <ProductCycler items={s.products} place={s.productPlace || { width: "18vw", left: "6vw", bottom: "9%" }} active={on} every={s.productMs || 2900} />
+                </motion.div>
               ) : null}
               {s.veil ? (
                 <motion.span
