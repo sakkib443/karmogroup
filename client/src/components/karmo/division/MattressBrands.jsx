@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import LazyVideo from "@/components/karmo/LazyVideo";
 
 /**
  * Bedroom photo is the full-bleed background, including behind the logos.
@@ -30,6 +31,10 @@ export default function MattressBrands({
   titleLine1,
   titleLine2,
   body,
+  /* Optional film beside the photo: the right side splits in two, the bedroom photo on its
+     left half and this film on its right half (client, 3 Dec 2026). */
+  sideVideo,
+  sidePhotoPosition = "62% 60%",
 }) {
   if (!items.length && !background) return null;
 
@@ -45,6 +50,8 @@ export default function MattressBrands({
       >
         {/* Zoomed out (backgroundZoom < 1): a soft blurred copy fills the edges, so
             the smaller photo never leaves a gap. */}
+        {/* With a film beside it, the photo moves into the logo column instead (see the aside). */}
+        {sideVideo ? null : (<>
         {backgroundZoom && backgroundZoom < 1 ? (
           <Image
             src={background}
@@ -72,10 +79,22 @@ export default function MattressBrands({
           } : undefined}
         />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-black/5" />
+        </>)}
 
-        <div className="relative grid min-h-[min(72svh,620px)] lg:h-full lg:min-h-0 lg:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.55fr)]">
-          <aside className="relative flex flex-col items-center justify-center px-7 py-10 text-center text-white sm:px-9 lg:px-10 lg:py-12">
-            <span aria-hidden className="absolute inset-0 bg-black/50" />
+        <div className={`relative grid min-h-[min(72svh,620px)] lg:h-full lg:min-h-0 ${sideVideo ? "lg:grid-cols-[47fr_53fr]" : "lg:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.55fr)]"}`}>
+          <aside className={`relative flex flex-col items-center justify-center overflow-hidden px-7 py-10 text-center text-white sm:px-9 lg:px-10 lg:py-12 ${sideVideo ? "lg:pr-[calc(32.2%+2.5rem)]" : ""}`}>
+            {sideVideo ? (
+              /* Behind the logos: the bedroom photo cut down to just the mattress (no window or plant). */
+              <Image
+                src={background}
+                alt={imageAlt || heading || "Our mattress brands"}
+                fill
+                sizes="(min-width: 1024px) 47vw, 100vw"
+                className="object-cover"
+                style={{ objectPosition: sidePhotoPosition, transform: "scale(1.1)", transformOrigin: "50% 75%" }}
+              />
+            ) : null}
+            <span aria-hidden className={`absolute inset-0 ${sideVideo ? "bg-gradient-to-r from-black/55 via-black/45 to-black/15" : "bg-black/50"}`} />
             {eyebrow ? (
               <span className="relative flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] sm:text-[12px]">
                 <span aria-hidden className="h-px w-8 bg-gradient-to-r from-transparent to-brand sm:w-10" />
@@ -132,7 +151,24 @@ export default function MattressBrands({
               </ul>
             ) : null}
           </aside>
-          <div className="min-h-[min(36svh,280px)] lg:min-h-0" aria-hidden />
+          {sideVideo ? (
+            <div className="relative min-h-[min(60svh,480px)] overflow-hidden border-t-[3px] border-white bg-[#0B1A33] lg:min-h-0 lg:border-l-[3px] lg:border-t-0">
+                {/* The square film fills its near-square side almost whole. */}
+                <LazyVideo
+                  src={sideVideo.src}
+                  poster={sideVideo.poster}
+                  aria-label={sideVideo.alt || "Karmo mattress film"}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="absolute inset-0 h-full w-full object-cover"
+                  style={sideVideo.position ? { objectPosition: sideVideo.position } : undefined}
+                />
+            </div>
+          ) : (
+            <div className="min-h-[min(36svh,280px)] lg:min-h-0" aria-hidden />
+          )}
         </div>
       </section>
     );

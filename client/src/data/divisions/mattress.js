@@ -129,6 +129,10 @@ const mattress = {
     background: "/pages/mattress/bands/mattress-brands-bedroom-sunlit.webp",
     backgroundPosition: "center 60%",
     backgroundAspect: "1916 / 821",
+    /* The right side split in two (client, 3 Dec 2026): this photo cut down to just the mattress behind the logos on the left,
+       the client's mattress film filling the rest. Remove sideVideo to go back to the full photo. */
+    sideVideo: { src: "/pages/mattress/bands/mattress-brands-film.mp4", alt: "Karmo mattress film" },
+    sidePhotoPosition: "57% 70%",
     items: [
       {
         id: "imperial",
