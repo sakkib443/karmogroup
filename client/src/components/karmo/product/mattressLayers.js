@@ -10,6 +10,8 @@
  */
 
 const FAB = "/products/mattress/fabrics";
+/* Close-up photos of the real quilted top, shown in a circle beside the layers (client, 3 Dec 2026). */
+const QUILT_PHOTO = "/products/mattress/quilting";
 
 const QUILT = { mat: "quilt", t: 7, title: "Jacquard quilting fabric", note: "Exclusive jacquard, quilted by USA machinery" };
 const PAD = { mat: "padding", t: 5, title: "Micro-fibre padding", note: "8 oz padding over soft foam and PP non-woven" };
@@ -32,6 +34,7 @@ const JACQUARD_PARTS = ["Exclusive Jacquard Fabrics for Mattress", "4mm Soft Foa
 
 export const MATTRESS_LAYERS = {
   king: {
+    quilting: `${QUILT_PHOTO}/red-white-flower.webp`,
     fabric: `${FAB}/navy-blue.webp`,
     /* The client's own layer picture (background cut out) replaces the drawing (client, 26 Nov 2026). */
     layersImage: "/products/mattress/inside/king-layers-cutout.webp",
@@ -61,6 +64,7 @@ export const MATTRESS_LAYERS = {
     },
   },
   prestige: {
+    quilting: `${QUILT_PHOTO}/cream-red-rose.webp`,
     fabric: `${FAB}/l-white.webp`,
     /* The client's own layer picture (background cut out) replaces the drawing (client, 26 Nov 2026). */
     layersImage: "/products/mattress/inside/prestige-layers-cutout.webp",
@@ -75,6 +79,7 @@ export const MATTRESS_LAYERS = {
     ],
   },
   orthopedic: {
+    quilting: `${QUILT_PHOTO}/navy-floral.webp`,
     fabric: `${FAB}/19-2b.webp`,
     /* The client's own layer picture (background cut out) replaces the drawing on this page (client, 26 Nov 2026). */
     layersImage: "/products/mattress/inside/orthopedic-layers-cutout.webp",
@@ -91,6 +96,7 @@ export const MATTRESS_LAYERS = {
     ],
   },
   "imperial-eurotop": {
+    quilting: `${QUILT_PHOTO}/red-white-flower.webp`,
     fabric: `${FAB}/red-wf.webp`,
     lead: "Our stiffest mattress, inspired by Japanese firm sleeping — a relief for the back.",
     layers: [
@@ -105,6 +111,7 @@ export const MATTRESS_LAYERS = {
     ],
   },
   "bonnell-spring": {
+    quilting: `${QUILT_PHOTO}/red-gold-peony.webp`,
     fabric: `${FAB}/9-9r.webp`,
     lead: "Open-coil springs that answer every pressure point — trusted by hotels and resorts across Bangladesh.",
     layers: [
@@ -118,6 +125,7 @@ export const MATTRESS_LAYERS = {
     ],
   },
   "pillow-top-pocket-spring": {
+    quilting: `${QUILT_PHOTO}/white-blue-flower.webp`,
     fabric: `${FAB}/off-white.webp`,
     lead: "A fluffy 3-inch pillow top over independent pocket springs that move on their own.",
     layers: [
@@ -126,6 +134,7 @@ export const MATTRESS_LAYERS = {
     ],
   },
   "euro-top-pocket-spring": {
+    quilting: `${QUILT_PHOTO}/cream-red-rose.webp`,
     fabric: `${FAB}/off-white-02.webp`,
     lead: "A flush, sewn-in euro top over independent pocket springs for no motion transfer.",
     layers: [
