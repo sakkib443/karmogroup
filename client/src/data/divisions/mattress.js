@@ -445,16 +445,18 @@ const mattress = {
         titleOverlay:
           "linear-gradient(to top, rgba(11,21,40,0.32) 0%, rgba(11,21,40,0.18) 50%, rgba(11,21,40,0.14) 100%)",
         headingLead: "",
-        /* The client's "কারমো'র আরামে সব GONE!" picture replaces "গরমের আরাম সব GONE"
-           (client, 28 Nov 2026), with an 80px band of its own window light added on top so the
-           heading clears the header. Was /pages/mattress/hero/mattress-summer-comfort-retreat.webp, 1983×793. */
+        /* The client's damask mattress bedroom, with the red 15% OFF / EMI / FREE DELIVERY offer of their
+           Karmo Mattress post as a tall panel on the empty right, opening left to right (client, 3 Dec 2026).
+           Earlier the same day: the sunlit cane-headboard bedroom (mattress-sunlit-cane-bedroom.webp) with the
+           offer as a band across the bed. Before that: the "কারমো'র আরামে সব GONE!" picture,
+           /pages/mattress/hero/mattress-peaceful-meditation-v2.webp (1978×875, object-top). */
+        offerBand: true,
         image: {
-          src: "/pages/mattress/hero/mattress-peaceful-meditation-v2.webp",
-          alt: "A man meditating on a red floral Karmo mattress: Anxiety, Tension, Stress, gone",
-          width: 1978,
-          height: 875,
-          /* Anchored to the top: when a shorter screen crops the picture, the floor goes, never the heading. */
-          position: "object-top",
+          src: "/pages/mattress/hero/mattress-modern-damask-bedroom.webp",
+          alt: "A Karmo damask mattress on a cane-headboard bed in a sunlit bedroom",
+          width: 1916,
+          height: 821,
+          position: "object-bottom",
         },
       },
       {
