@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import Image from "next/image";
 import { FiLayers } from "react-icons/fi";
@@ -1031,6 +1031,55 @@ export function MattressLayersAssemble({ product }) {
   return <MattressLayersExplode product={product} assemble />;
 }
 
+/**
+ * Close-up of the real quilted top in a circle above the heading, with a thin leader line
+ * running to the top fabric layer of the picture (client, 3 Dec 2026). The line is measured
+ * from the two ends on screen, so it follows the layout at any width (desktop only).
+ */
+function QuiltLens({ src, name, on, lensRef }) {
+  return (
+    <motion.figure
+      initial={false}
+      animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 0.85 }}
+      transition={{ duration: 0.7, ease: EASE, delay: on ? 0.2 : 0 }}
+      className="mb-7 flex w-fit flex-col items-center"
+    >
+      <div
+        ref={lensRef}
+        className="relative aspect-square w-[clamp(140px,11.5vw,210px)] overflow-hidden rounded-full border-[5px] border-white shadow-[0_18px_42px_rgba(60,30,20,0.28)] ring-2 ring-brand/80 ring-offset-2 ring-offset-[#f6efe6]"
+      >
+        <Image src={src} alt={`Close-up of the quilted top of the Karmo ${name}`} fill sizes="210px" className="object-cover" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_22px_rgba(0,0,0,0.25)]" />
+      </div>
+      <figcaption className="mt-3 text-[10.5px] font-bold uppercase tracking-[0.22em] text-ink/60">Quilted top, up close</figcaption>
+    </motion.figure>
+  );
+}
+
+function useLeader(sectionRef, fromRef, toRef, deps) {
+  const [line, setLine] = useState(null);
+  useEffect(() => {
+    const measure = () => {
+      const S = sectionRef.current?.getBoundingClientRect();
+      const a = fromRef.current?.getBoundingClientRect();
+      const b = toRef.current?.getBoundingClientRect();
+      if (!S || !a || !b || !a.width || window.innerWidth < 1024) { setLine(null); return; }
+      setLine({
+        x1: a.right - S.left + 4,
+        y1: a.top + a.height / 2 - S.top,
+        x2: b.left - S.left,
+        y2: b.top - S.top,
+      });
+    };
+    measure();
+    const t = setTimeout(measure, 600);
+    window.addEventListener("resize", measure);
+    return () => { clearTimeout(t); window.removeEventListener("resize", measure); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return line;
+}
+
 export default function MattressLayersExplode({ product, assemble = false }) {
   const ref = useRef(null);
   const seen = useInView(ref, { once: true, amount: 0.45 });
@@ -1042,6 +1091,10 @@ export default function MattressLayersExplode({ product, assemble = false }) {
   const F = useMemo(() => (assemble ? frontLayout(layers, VB_W, L.vbH, false, spec.front) : null), [assemble, layers, L.vbH, spec.front]);
   const name = product?.shortName || product?.name || "mattress";
   const [active, setActive] = useState(null);
+  const lensRef = useRef(null);
+  const targetRef = useRef(null);
+  const quilting = assemble ? null : spec.quilting;
+  const leader = useLeader(ref, lensRef, targetRef, [quilting, product?.slug]);
 
   const ratio = VB_W / L.vbH;
   const compactRatio = COMPACT_W / L.vbH;
@@ -1073,12 +1126,29 @@ export default function MattressLayersExplode({ product, assemble = false }) {
         </span>
       </div>
 
+      {leader ? (
+        <svg aria-hidden className="pointer-events-none absolute inset-0 z-[1] hidden h-full w-full lg:block">
+          <motion.path
+            d={`M ${leader.x1} ${leader.y1} H ${Math.max(leader.x1 + 20, leader.x2 - 60)} L ${leader.x2} ${leader.y2}`}
+            fill="none"
+            stroke={BRAND}
+            strokeWidth="1.6"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 1.1, ease: EASE, delay: 0.5 }}
+          />
+          <circle cx={leader.x1} cy={leader.y1} r="3.5" fill={BRAND} />
+          <circle cx={leader.x2} cy={leader.y2} r="9" fill="none" stroke={BRAND} strokeWidth="1.6" />
+          <circle cx={leader.x2} cy={leader.y2} r="4" fill={BRAND} />
+        </svg>
+      ) : null}
       <div
         className={`mx-auto grid max-w-[1560px] items-center gap-x-10 px-5 pb-10 pt-12 sm:px-8 lg:min-h-[calc(100svh-112px)] lg:px-14 lg:py-10 ${
           assemble ? "lg:grid-cols-[minmax(0,0.5fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,0.32fr)_minmax(0,1fr)]"
         }`}
       >
         <div className="max-w-xl">
+          {quilting ? <QuiltLens src={quilting} name={name} on={seen || !assemble} lensRef={lensRef} /> : null}
           <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand">Layer by layer</p>
           {assemble ? (
             /* Two lines only: "Inside every" / "Karmo <name>" (client, 27 Nov 2026). */
@@ -1116,6 +1186,8 @@ export default function MattressLayersExplode({ product, assemble = false }) {
                 sizes="(min-width: 1024px) 66vw, 100vw"
                 className="object-contain"
               />
+              {/* Where the close-up's leader line lands: the top fabric of the picture. */}
+              <span ref={targetRef} aria-hidden className="absolute" style={{ left: "24%", top: "17%" }} />
             </div>
           </div>
         ) : (
@@ -1127,6 +1199,7 @@ export default function MattressLayersExplode({ product, assemble = false }) {
             style={{ width: `min(100%, calc((100svh - 150px) * ${ratio.toFixed(4)}))`, aspectRatio: `${VB_W} / ${L.vbH}` }}
           >
             <Stack layers={layers} fabric={spec.fabric} active={active} setActive={setActive} animate={assemble} open={open} slug={product?.slug} front={spec.front} />
+            {quilting ? <span ref={targetRef} aria-hidden className="absolute" style={{ left: "28%", top: "12%" }} /> : null}
             <ol className="absolute inset-0" aria-label={`Layers of the Karmo ${name}`}>
               {layers.map((layer, i) => (
                 <motion.li
