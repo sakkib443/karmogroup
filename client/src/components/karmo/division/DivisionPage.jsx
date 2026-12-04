@@ -22,6 +22,7 @@ import FootwearEndureBand from "@/components/karmo/division/FootwearEndureBand";
 import HometexShapeGrid from "@/components/karmo/division/HometexShapeGrid";
 import BedAutomotiveTwoBanners from "@/components/karmo/division/BedAutomotiveTwoBanners";
 import MattressBrands from "@/components/karmo/division/MattressBrands";
+import PhotoFilmSplit from "@/components/karmo/division/PhotoFilmSplit";
 import MattressBrandReels from "@/components/karmo/division/MattressBrandReels";
 import DivisionImagePair from "@/components/karmo/division/DivisionImagePair";
 import MattressLayers from "@/components/karmo/division/MattressLayers";
@@ -148,6 +149,7 @@ export default function DivisionPage({ data }) {
         ) : (
           <MattressBrands {...data.brochureBrands} />
         ))}
+      {data.photoFilmSplit && <PhotoFilmSplit {...data.photoFilmSplit} />}
       {data.imagePair && <DivisionImagePair {...data.imagePair} />}
       {data.mattressFilm && !data.mattressFilm.afterProducts && <MattressFilmStage {...data.mattressFilm} />}
       {data.recommended?.columns && (

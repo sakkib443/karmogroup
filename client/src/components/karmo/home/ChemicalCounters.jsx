@@ -43,8 +43,11 @@ const DEFAULT_COUNTERS = [
   },
 ];
 
+/* The figure the client circled (5 Dec 2026): always shown, whatever the server's list says. */
+const FAMILIES = { _id: "families", title: "Families Served Every Day", value: 2, prefix: "", suffix: "M+", isActive: true };
+
 /** Single counter card with choreographed rise & smooth slow count animation */
-function CounterCard({ item, index, isContainerInView, ready }) {
+function CounterCard({ item, index, isContainerInView, ready, featured = false }) {
   const numberRef = useRef(null);
   const targetValue = Number(item.value || 0);
   /* The number on screen, so a late change in the target carries on from it, never from 0. */
@@ -99,7 +102,7 @@ function CounterCard({ item, index, isContainerInView, ready }) {
         ease: [0.22, 1, 0.36, 1], // gentle, graceful settle into place
       }}
       style={{ willChange: "transform, opacity" }}
-      className="group relative flex flex-col justify-center overflow-hidden rounded-xl border border-white/20 bg-gradient-to-b from-[#0b1a33]/55 to-[#0b1a33]/40 p-5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-colors duration-300 hover:border-white/40 hover:from-[#0b1a33]/65 sm:p-6 lg:px-7 lg:py-7"
+      className={`group relative flex flex-col justify-center overflow-hidden rounded-xl ${featured ? "col-span-2 items-center text-center" : ""} border border-white/20 bg-gradient-to-b from-[#0b1a33]/55 to-[#0b1a33]/40 p-5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-colors duration-300 hover:border-white/40 hover:from-[#0b1a33]/65 sm:p-6 lg:px-7 lg:py-7`}
     >
       {/* Top delicate frosted glass highlight */}
       <div
@@ -121,13 +124,13 @@ function CounterCard({ item, index, isContainerInView, ready }) {
             {item.prefix}
           </span>
         ) : null}
-        <span className="relative inline-grid tabular-nums font-black tracking-tight text-white text-3xl sm:text-4xl xl:text-[2.75rem]">
+        <span className={`relative inline-grid tabular-nums font-black tracking-tight ${featured ? "text-[#F7931E] text-4xl sm:text-5xl xl:text-[3.4rem]" : "text-white text-3xl sm:text-4xl xl:text-[2.75rem]"}`}>
           {/* Final number held invisible, so the box is its full width from the first frame. */}
           <span aria-hidden className="invisible col-start-1 row-start-1">{targetValue.toLocaleString()}</span>
           <span ref={numberRef} className="col-start-1 row-start-1 text-left">0</span>
         </span>
         {item.suffix ? (
-          <span className="ml-1 text-xl font-bold tracking-tight text-brand sm:text-2xl xl:text-[1.75rem]">
+          <span className={`ml-1 font-bold tracking-tight ${featured ? "text-[#F7931E] text-3xl sm:text-4xl xl:text-[2.6rem] font-black" : "text-brand text-xl sm:text-2xl xl:text-[1.75rem]"}`}>
             {item.suffix}
           </span>
         ) : null}
@@ -166,12 +169,13 @@ export default function ChemicalCounters() {
     >
       {/* Glassmorphism cards: two by two, dead centre of the photo side at every size */}
       <div className="grid w-full max-w-[36rem] grid-cols-2 gap-4 sm:gap-5 lg:gap-6 xl:max-w-[40rem]">
+        <CounterCard featured item={FAMILIES} index={0} isContainerInView={isContainerInView} ready={ready} />
         {activeCounters.map((item, index) => (
           <CounterCard
             /* keyed by place, so the cards stay put when the server's figures replace the defaults */
             key={index}
             item={item}
-            index={index}
+            index={index + 1}
             isContainerInView={isContainerInView}
             ready={ready}
           />

@@ -127,12 +127,11 @@ const mattress = {
        no zoom or shift. Before: mattress-brands-bedroom-bg.webp at "0% 65%", shifted -2.5%, zoom 0.85,
        aspect "1983 / 793". */
     background: "/pages/mattress/bands/mattress-brands-bedroom-sunlit.webp",
-    backgroundPosition: "center 60%",
+    /* Picture moved left-to-right and a little closer (client, 5 Dec 2026). */
+    backgroundPosition: "0% 60%",
+    backgroundZoom: 1.15,
+    backgroundShiftX: 4,
     backgroundAspect: "1916 / 821",
-    /* The right side split in two (client, 3 Dec 2026): this photo cut down to just the mattress behind the logos on the left,
-       the client's mattress film filling the rest. Remove sideVideo to go back to the full photo. */
-    sideVideo: { src: "/pages/mattress/bands/mattress-brands-film.mp4", alt: "Karmo mattress film" },
-    sidePhotoPosition: "57% 70%",
     items: [
       {
         id: "imperial",
@@ -208,6 +207,26 @@ const mattress = {
      de-stress, Pocket Springs, Doctor Recommended and the cutaway photo.
      skin: "organized" is the current layout (site type + 2-col layers).
      Set skin back to "mosaic" to restore the previous full-width tile grid. */
+  /* Under the brands band (client, 5 Dec 2026): a photo on the left, the mattress film on the right.
+     The film opens on the client's Pillow Top offer post (its thumbnail too) for 2 s. */
+  photoFilmSplit: {
+    image: {
+      /* Spine-and-mattress cut-away the client made (5 Dec 2026). Was sleep-comfort-premium-floral-v2.webp. */
+      src: "/pages/mattress/bands/mattress-spine-anatomy-medallion.webp", /* client's second take, with the Karmo label (5 Dec 2026) */
+      alt: "A Karmo pocket-spring mattress cut open beside a human spine, with close-ups of the springs and the quilted foam layers",
+      position: "center",
+      caption: {
+        eyebrow: "Karmo Mattress",
+        title: "Support that",
+        accent: "follows your spine",
+      },
+    },
+    video: {
+      src: "/pages/mattress/bands/mattress-brands-film-poster-first.mp4",
+      poster: "/pages/mattress/bands/mattress-brands-film-poster.webp",
+      alt: "Karmo mattress film",
+    },
+  },
   shapeGrid: {
     hidden: true,
     skin: "organized",
@@ -454,13 +473,22 @@ const mattress = {
            Earlier the same day: the sunlit cane-headboard bedroom (mattress-sunlit-cane-bedroom.webp) with the
            offer as a band across the bed. Before that: the "কারমো'র আরামে সব GONE!" picture,
            /pages/mattress/hero/mattress-peaceful-meditation-v2.webp (1978×875, object-top). */
+        /* 5 Dec 2026 (client): the red floral mattress with the blue patchwork quilt; the bed is on the
+           right, so the offer strip moves to the left. Was mattress-modern-damask-bedroom.webp (object-bottom). */
         offerBand: true,
+        /* 5 Dec 2026 (client): red bedroom; the offer is a hanging ribbon on the right, a quarter
+           of the screen wide, sliding in from the right before the words rise. */
+        offerRibbon: true,
         image: {
-          src: "/pages/mattress/hero/mattress-modern-damask-bedroom.webp",
-          alt: "A Karmo damask mattress on a cane-headboard bed in a sunlit bedroom",
-          width: 1916,
-          height: 821,
-          position: "object-bottom",
+          /* 5 Dec 2026 (client): rose-pattern Karmo mattress, sheer curtains on the left.
+             Was mattress-red-floral-blue-quilt-bedroom.webp (1672×941). */
+          src: "/pages/mattress/hero/mattress-rose-floral-red-bedroom.webp", /* was mattress-rose-floral-curtain-bedroom.webp */
+          alt: "A rose-pattern Karmo pillow-top mattress on a light oak bed in a red bedroom with sunlit sheer curtains",
+          width: 1810,
+          height: 869,
+          position: "object-center",
+          /* picture moved a little right-to-left (client, 5 Dec 2026): a slight zoom gives the room to slide it */
+          style: { transform: "translateX(-1.7%) scale(1.04)" },
         },
       },
       {
