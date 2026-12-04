@@ -46,15 +46,132 @@ const SERIF = "[font-family:var(--font-offer-serif),serif]!";
  * EMI up to 9 months, FREE DELIVERY, stacked and centred. The red is there with the slide; only
  * the words move, sliding in smoothly from the right one after another. Sizes follow the strip's
  * width (cqw). Tried first the same day: a full-width band across the bed, a see-through panel,
- * and a framed card on the wall.
+ * and a framed card on the wall. slide.offerSide "left" puts the strip on the left, the copy gliding in
+ * from the left (client, 5 Dec 2026).
  */
-function OfferBand({ on, reduce }) {
+function OfferBand({ on, reduce, side = "right", ribbon = false }) {
+  const left = side === "left";
   const run = on && !reduce;
   const sep = <span aria-hidden className="h-px w-[34%] shrink-0 bg-white" />;
+  const copy = (
+    <>
+      <div className="flex flex-col items-center">
+        <span className={`${SANS} text-[4.6cqw] font-bold uppercase leading-none tracking-[0.02em]`}>Up to</span>
+        <span className="mt-[2cqw] flex items-center">
+          <span className={`${SERIF} text-[27cqw] font-bold italic leading-[0.8] tracking-[-0.04em]`}>15</span>
+          <span className="ml-[1.2cqw] flex flex-col items-start leading-[0.86]">
+            <span className={`${SANS} text-[12cqw] font-light`}>%</span>
+            <span className={`${SANS} text-[8.8cqw] font-light uppercase`}>Off</span>
+          </span>
+        </span>
+      </div>
+      {sep}
+      <div className="flex flex-col items-center leading-none">
+        <span className={`${SANS} text-[4.4cqw] font-semibold uppercase tracking-[0.04em]`}>Hassle free</span>
+        <span className={`${SANS} mt-[1.6cqw] text-[13.5cqw] font-light uppercase leading-[0.82] tracking-[0.02em]`}>EMI</span>
+        <span className={`${SANS} mt-[1.6cqw] text-[3.9cqw] font-semibold tracking-[0.01em]`}>up to 9 months</span>
+      </div>
+      {sep}
+      <div className="flex flex-col items-center text-center leading-[1.05]">
+        <span className={`${SANS} text-[7cqw] font-normal uppercase tracking-[0.03em]`}>Free</span>
+        <span className={`${SANS} text-[7cqw] font-normal uppercase tracking-[0.03em]`}>Delivery</span>
+      </div>
+    </>
+  );
+
+  /* Ribbon copy: the three offers side by side, a thin upright line between them (client, 5 Dec 2026). */
+  const vsep = <span aria-hidden className="h-[17cqw] w-px shrink-0 bg-white/80" />;
+  const ribbonCopy = [
+    <div key="off" className="flex flex-col items-center leading-none">
+      <span className={`${SANS} text-[3.2cqw] font-bold uppercase tracking-[0.04em]`}>Up to</span>
+      <span className="mt-[0.8cqw] flex items-center">
+        <span className={`${SERIF} text-[14cqw] font-bold italic leading-[0.8] tracking-[-0.04em]`}>15</span>
+        <span className="ml-[0.6cqw] flex flex-col items-start leading-[0.86]">
+          <span className={`${SANS} text-[6.4cqw] font-light`}>%</span>
+          <span className={`${SANS} text-[4.8cqw] font-light uppercase`}>Off</span>
+        </span>
+      </span>
+    </div>,
+    vsep,
+    <div key="emi" className="flex flex-col items-center leading-none">
+      <span className={`${SANS} text-[2.8cqw] font-semibold uppercase tracking-[0.04em]`}>Hassle free</span>
+      <span className={`${SANS} mt-[0.8cqw] text-[9cqw] font-light uppercase leading-[0.82] tracking-[0.02em]`}>EMI</span>
+      <span className={`${SANS} mt-[0.8cqw] text-[2.6cqw] font-semibold tracking-[0.01em]`}>up to 9 months</span>
+    </div>,
+    vsep,
+    <div key="del" className="flex flex-col items-center text-center leading-[1.05]">
+      <span className={`${SANS} text-[4.2cqw] font-normal uppercase tracking-[0.03em]`}>Free</span>
+      <span className={`${SANS} text-[4.2cqw] font-normal uppercase tracking-[0.03em]`}>Delivery</span>
+    </div>,
+  ];
+
+  if (ribbon) {
+    /* slide.offerRibbon (client, 5 Dec 2026): a solid red ribbon lying across, a quarter of the screen
+       wide, flush to the right edge with its V-cut tail on the left. It slides in from the right edge,
+       then the words follow it in from the right, one after another. Tried first: a ribbon hanging
+       from the top. */
+    return (
+      <div aria-hidden={!on} className={`pointer-events-none absolute inset-0 z-[3] ${offerSans.variable} ${offerSerif.variable} ${on ? "" : "invisible"}`}>
+        {/* Lying across, flush to the right edge, the V-cut tail pointing left into the photo. */}
+        <div className="absolute inset-y-0 right-0 flex w-[60%] items-center pb-[4%] sm:w-[38%]" style={{ containerType: "inline-size" }}>
+          <motion.div
+            initial={false}
+            animate={on ? { x: "0%" } : { x: "105%" }}
+            /* the red ribbon comes in sooner and quicker (client, 5 Dec 2026); the words keep their timing */
+            transition={run ? { duration: 0.8, ease: EASE, delay: 0.15 } : { duration: 0 }}
+            className="relative w-full text-white [filter:drop-shadow(-10px_16px_26px_rgba(0,0,0,.38))]"
+          >
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-gradient-to-r from-[#a30913] via-[#d10f1c] to-[#e3121f]"
+              /* square left end; a round offer seal sits over it (client, 5 Dec 2026).
+                 Tried and dropped: a V-cut "fish tail", then a slanted cut. */
+            >
+              {/* fine stitched lines along the top and bottom, like a sewn ribbon */}
+              <span className="absolute inset-y-[1.8cqw] left-0 right-0 border-y border-dashed border-white/35" />
+            </div>
+            {/* Round "Special Offer" seal on the ribbon's left end: pops in once the ribbon has landed. */}
+            <motion.div
+              aria-hidden
+              initial={false}
+              animate={on ? { scale: 1, rotate: -10, opacity: 1 } : { scale: 0.4, rotate: -40, opacity: 0 }}
+              transition={run ? { delay: 1.35, type: "spring", stiffness: 260, damping: 16 } : { duration: 0 }}
+              className="absolute left-[-17cqw] top-1/2 z-[1] -mt-[13cqw] flex h-[26cqw] w-[26cqw] items-center justify-center rounded-full bg-gradient-to-br from-[#fff8ec] via-white to-[#f1e4cc] shadow-[0_10px_24px_rgba(0,0,0,.35)]"
+            >
+              <span className="absolute inset-[1.4cqw] rounded-full border-[0.5cqw] border-[#c80d19]" />
+              <span className="absolute inset-[2.8cqw] rounded-full border border-dashed border-[#c80d19]/60" />
+              <span className="relative flex flex-col items-center leading-none text-[#c80d19]">
+                <span className={`${SANS} text-[2.6cqw] font-bold uppercase tracking-[0.18em]`}>Special</span>
+                <span className={`${SERIF} mt-[0.6cqw] text-[6.4cqw] font-bold italic leading-[0.9]`}>Offer</span>
+                <span className="mt-[1cqw] flex gap-[0.8cqw] text-[2cqw]">★ ★ ★</span>
+              </span>
+            </motion.div>
+            <motion.div
+              initial={false}
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.18, delayChildren: 1.45 } } }}
+              animate={on ? "show" : "hidden"}
+              className="relative flex items-center justify-between gap-[1.5cqw] py-[6.5cqw] pl-[11cqw] pr-[3cqw]"
+            >
+              {ribbonCopy.map((child, i) => (
+                <motion.div
+                  key={i}
+                  variants={{ hidden: { opacity: 0, x: "60%" }, show: { opacity: 1, x: 0, transition: { duration: 0.7, ease: EASE } } }}
+                  className="flex items-center"
+                >
+                  {child}
+                </motion.div>
+              ))}
+            </motion.div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     // No z-index here: a stacking context would stop the red tint from blending with the photo.
     <div aria-hidden={!on} className={`pointer-events-none absolute inset-0 ${offerSans.variable} ${offerSerif.variable} ${on ? "" : "invisible"}`}>
-      <div className="absolute inset-y-0 right-0 w-[46%] overflow-hidden text-white sm:w-[28%]" style={{ containerType: "inline-size" }}>
+      <div className={`absolute inset-y-0 ${left ? "left-0" : "right-0"} w-[46%] overflow-hidden text-white sm:w-[28%]`} style={{ containerType: "inline-size" }}>
         {/* Fixed red see-through tint, as on the post: the photo under it goes grey, then pure red
             multiplies over it, so light parts read bright red and folds and shadows deep red. */}
         <div aria-hidden className="absolute inset-0 [backdrop-filter:grayscale(1)_contrast(1.12)_brightness(1.06)]" />
@@ -62,31 +179,11 @@ function OfferBand({ on, reduce }) {
         {/* Only the copy moves: the whole block glides in from the right. */}
         <motion.div
           initial={false}
-          animate={on ? { opacity: 1, x: "0%" } : { opacity: 0, x: "100%" }}
+          animate={on ? { opacity: 1, x: "0%" } : { opacity: 0, x: left ? "-100%" : "100%" }}
           transition={run ? { duration: 1.1, ease: EASE, delay: 0.35 } : { duration: 0 }}
           className="absolute inset-0 flex flex-col items-center justify-center gap-[5cqw]"
         >
-          <div className="flex flex-col items-center">
-            <span className={`${SANS} text-[4.6cqw] font-bold uppercase leading-none tracking-[0.02em]`}>Up to</span>
-            <span className="mt-[2cqw] flex items-center">
-              <span className={`${SERIF} text-[27cqw] font-bold italic leading-[0.8] tracking-[-0.04em]`}>15</span>
-              <span className="ml-[1.2cqw] flex flex-col items-start leading-[0.86]">
-                <span className={`${SANS} text-[12cqw] font-light`}>%</span>
-                <span className={`${SANS} text-[8.8cqw] font-light uppercase`}>Off</span>
-              </span>
-            </span>
-          </div>
-          {sep}
-          <div className="flex flex-col items-center leading-none">
-            <span className={`${SANS} text-[4.4cqw] font-semibold uppercase tracking-[0.04em]`}>Hassle free</span>
-            <span className={`${SANS} mt-[1.6cqw] text-[13.5cqw] font-light uppercase leading-[0.82] tracking-[0.02em]`}>EMI</span>
-            <span className={`${SANS} mt-[1.6cqw] text-[3.9cqw] font-semibold tracking-[0.01em]`}>up to 9 months</span>
-          </div>
-          {sep}
-          <div className="flex flex-col items-center text-center leading-[1.05]">
-            <span className={`${SANS} text-[7cqw] font-normal uppercase tracking-[0.03em]`}>Free</span>
-            <span className={`${SANS} text-[7cqw] font-normal uppercase tracking-[0.03em]`}>Delivery</span>
-          </div>
+          {copy}
         </motion.div>
       </div>
     </div>
@@ -324,7 +421,61 @@ export default function OverlayHeroSlider({
                   transition={fadeMs}
                   className="pointer-events-none absolute inset-0 z-[3] hidden md:block"
                 >
-                  <ProductCycler items={s.products} place={s.productPlace || { width: "18vw", left: "6vw", bottom: "9%" }} active={on} every={s.productMs || 2900} />
+                  {s.productRow ? (
+                    /* All foams side by side on the floor, standing on one line (client, 3 Dec 2026). */
+                    <div
+                      className="absolute flex items-end"
+                      style={{ left: s.productRow.left, right: s.productRow.right, bottom: s.productRow.bottom, gap: s.productRow.gap || "1.4vw" }}
+                    >
+                      {s.products.map((it, idx) => (
+                        <motion.div
+                          key={it.src}
+                          initial={false}
+                          animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+                          transition={{ duration: 0.7, delay: on ? 0.25 + idx * 0.14 : 0, ease: [0.22, 1, 0.36, 1] }}
+                          className="relative"
+                          style={{ height: it.rowH || s.productRow.height, aspectRatio: `${it.w} / ${it.h}`, marginBottom: it.drop ? `calc(-1 * ${it.drop})` : undefined }}
+                        >
+                          {it.reflect ? (
+                            /* A seat whose base is not level: its reflection is baked into the picture,
+                               mirrored along the seat's own bottom edge, so it meets the seat with no gap. */
+                            <div className="absolute inset-x-0 top-0" style={{ aspectRatio: `${it.w} / ${it.reflect.h}` }}>
+                              <Image src={it.reflect.src} alt="" fill sizes="20vw" className="object-contain object-top" />
+                            </div>
+                          ) : (
+                          <>
+                          <Image
+                            src={it.src}
+                            alt=""
+                            fill
+                            sizes="20vw"
+                            className="relative z-[1] object-contain object-bottom"
+                            style={{ filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.28))" }}
+                          />
+                          <div
+                            className="absolute inset-x-[2%] bottom-[-1.5%] h-[4%]"
+                            style={{ background: "radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.1) 60%, rgba(0,0,0,0) 100%)" }}
+                          />
+                          {/* Glossy floor mirror under each foam, fading out downwards. */}
+                          <div
+                            className="pointer-events-none absolute left-0 top-full h-[60%] w-full overflow-hidden"
+                            style={{
+                              WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,0.18) 40%, transparent 80%)",
+                              maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,0.18) 40%, transparent 80%)",
+                            }}
+                          >
+                            <div className="absolute inset-x-0 top-0" style={{ aspectRatio: `${it.w} / ${it.h}`, transform: "scaleY(-1)" }}>
+                              <Image src={it.src} alt="" fill sizes="20vw" className="object-contain object-bottom" />
+                            </div>
+                          </div>
+                          </>
+                          )}
+                        </motion.div>
+                      ))}
+                    </div>
+                  ) : (
+                    <ProductCycler items={s.products} place={s.productPlace || { width: "18vw", left: "6vw", bottom: "9%" }} active={on} every={s.productMs || 2900} />
+                  )}
                 </motion.div>
               ) : null}
               {s.veil ? (
@@ -388,7 +539,7 @@ export default function OverlayHeroSlider({
                   />
                 </>
               ) : null}
-              {s.offerBand ? <OfferBand on={on} reduce={reduce} /> : null}
+              {s.offerBand ? <OfferBand on={on} reduce={reduce} side={s.offerSide} ribbon={s.offerRibbon} /> : null}
               {/* Full-bleed stage — do NOT put `.shell` on `absolute inset-0`
                   (max-width + left:0 pins copy left on wide monitors and makes
                   the hero feel “small” on live). Shell only wraps the copy. */}
@@ -414,6 +565,8 @@ export default function OverlayHeroSlider({
                           right ? "md:justify-end" : ""
                         }`
                   }`}
+                  /* topPad: a slide's own distance from the top, for valign "top" (e.g. "26vh"). */
+                  style={s.valign === "top" && s.topPad ? { paddingTop: s.topPad } : undefined}
                 >
                   <motion.div
                     key={`${s.id}-${on ? "on" : "off"}`}

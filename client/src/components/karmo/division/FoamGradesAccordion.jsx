@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FiVolume2, FiVolumeX } from "react-icons/fi";
 import { Barlow_Condensed, Poppins } from "next/font/google";
 
 /**
@@ -343,111 +342,13 @@ function useSnapBand() {
   return sectionRef;
 }
 
-/* A soft music bed (about 60 s, a slow 8 s fade in and out — baked into the file) that plays each
-   time the band comes into view, and fades away if the reader scrolls on. Browsers only allow
-   sound after the visitor has clicked or tapped the page once: arriving from another page of the
-   site already counts; a visitor who lands here directly hears it after their first click while
-   the band is on screen. A small speaker button turns it off (remembered on this device). */
-const MUSIC_SRC = "/pages/foam/furniture/audio/foam-grades-theme-v3.m4a";
-const MUSIC_VOL = 0.22; /* softer again (client, 23 Nov 2026); was 0.35 */
-function useSectionMusic(sectionRef) {
-  const [muted, setMuted] = useState(false);
-  const mutedRef = useRef(false);
-  const audioRef = useRef(null);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("karmo-foam-music-muted") === "1";
-      mutedRef.current = saved;
-      setMuted(saved);
-    } catch {}
-  }, []);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    let inView = false;
-    let pending = false;
-    let fade = 0;
-
-    const audio = () => {
-      if (!audioRef.current) {
-        const a = new Audio(MUSIC_SRC);
-        a.preload = "auto";
-        audioRef.current = a;
-      }
-      return audioRef.current;
-    };
-    const start = () => {
-      if (mutedRef.current) return;
-      const a = audio();
-      window.clearInterval(fade);
-      a.volume = MUSIC_VOL;
-      a.currentTime = 0;
-      a.play().then(() => { pending = false; }).catch(() => { pending = true; });
-    };
-    const stop = () => {
-      const a = audioRef.current;
-      if (!a || a.paused) return;
-      window.clearInterval(fade);
-      fade = window.setInterval(() => {
-        a.volume = Math.max(0, a.volume - 0.06);
-        if (a.volume <= 0.01) {
-          window.clearInterval(fade);
-          a.pause();
-        }
-      }, 50);
-    };
-    const onFirstGesture = () => {
-      if (pending && inView) start();
-    };
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        const now = Boolean(entry?.isIntersecting);
-        if (now && !inView) start();
-        if (!now && inView) stop();
-        inView = now;
-      },
-      { threshold: 0.5 }
-    );
-    io.observe(el);
-    window.addEventListener("pointerdown", onFirstGesture, { passive: true });
-    window.addEventListener("keydown", onFirstGesture);
-    return () => {
-      io.disconnect();
-      window.clearInterval(fade);
-      window.removeEventListener("pointerdown", onFirstGesture);
-      window.removeEventListener("keydown", onFirstGesture);
-      audioRef.current?.pause();
-    };
-  }, [sectionRef]);
-
-  const toggle = () => {
-    const next = !mutedRef.current;
-    mutedRef.current = next;
-    setMuted(next);
-    try {
-      window.localStorage.setItem("karmo-foam-music-muted", next ? "1" : "0");
-    } catch {}
-    const a = audioRef.current;
-    if (next) a?.pause();
-    else {
-      const el = new Audio(MUSIC_SRC);
-      audioRef.current?.pause();
-      audioRef.current = el;
-      el.volume = MUSIC_VOL;
-      el.play().catch(() => {});
-    }
-  };
-  return { muted, toggle };
-}
+/* The music bed that played while this band was on screen, and its speaker button, were removed
+   at the client's ask (5 Dec 2026). The tracks are kept in karmo-library. */
 
 export default function FoamGradesAccordion() {
   /* None open at rest: all seven equal until one is hovered. */
   const [active, setActive] = useState(null);
   const sectionRef = useSnapBand();
-  const music = useSectionMusic(sectionRef);
   /* The band's size, so each column can work out where its foam ends up. */
   const [geo, setGeo] = useState(null);
   useLayoutEffect(() => {
@@ -481,16 +382,6 @@ export default function FoamGradesAccordion() {
       {GRADES.map((item, i) => (
         <Panel key={item.id} item={item} active={i === active} mode={mode} geo={geo} wide={i === GRADES.length - 1 && GRADES.length % 2 === 1} onOpen={() => setActive(i)} onClose={() => setActive(null)} />
       ))}
-      {/* Speaker: turns the music cue off / on. */}
-      <button
-        type="button"
-        onClick={music.toggle}
-        aria-label={music.muted ? "Turn music on" : "Turn music off"}
-        aria-pressed={!music.muted}
-        className="absolute bottom-4 left-4 z-[5] hidden h-9 w-9 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/55 md:flex"
-      >
-        {music.muted ? <FiVolumeX className="text-[16px]" /> : <FiVolume2 className="text-[16px]" />}
-      </button>
     </section>
     </>
   );

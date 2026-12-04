@@ -52,7 +52,7 @@ const LEFT_CLIPS = [
 const MIDDLE = { src: "/shared/videos/shorts/fb-reel-921228060438784.mp4", label: "Trusted since 1965", lines: ["Trusted", "since", "1965"] };
 const RIGHT_CLIPS = [
   /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */
-  { src: "/pages/foam/detail/foam-ball-drop-vs.mp4?v=4", label: "Karmo foam vs others", lines: ["Karmo foam", "vs", "others"] },
+  { src: "/pages/foam/detail/foam-ball-drop-vs-labelled.mp4?v=2", label: "Karmo foam vs others", lines: ["Karmo foam", "vs", "others"] },
   { src: "/shared/videos/shorts/fb-reel-576522538341666.mp4?v=5", label: "Quality you can see inside", lines: ["Quality", "you can see", "inside"] },
 ];
 /* An empty spot, waiting for a clip. */

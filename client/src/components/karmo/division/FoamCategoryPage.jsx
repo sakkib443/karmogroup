@@ -125,14 +125,20 @@ export function buildFoamCategoryData(key) {
     /* Bed & Automotive: the old hero picture is skipped for now (client, 24 Nov 2026) —
        the chair band ("Premium Automotive Foam") moves up and is the hero instead. */
     bedAutomotiveHero: null,
-    /* After the icon strip: four pictures 2 × 2 whose quarters form one "রয়েছে কারমো" badge. */
+    /* After the icon strip: four pictures 2 × 2. The baked badge, arrows, tagline and logos were removed and the joins
+       cross-faded (client, 3 Dec 2026); the badge, its turning arrows and the tagline sit on top as separate pictures. Originals in karmo-library. */
     quadMosaic: key === "bed-automotive" ? {
       items: [
-        { src: "/pages/foam/bed-automotive/mosaic/tl-tuktuk.webp", alt: "Karmo foam in an auto-rickshaw seat, under a magnifying glass" },
-        { src: "/pages/foam/bed-automotive/mosaic/tr-sofa.webp", alt: "Karmo HD foam slabs beside a teal sofa" },
-        { src: "/pages/foam/bed-automotive/mosaic/bl-bag.webp", alt: "Karmo foam inside a backpack, under a magnifying glass" },
-        { src: "/pages/foam/bed-automotive/mosaic/br-shoe.webp", alt: "A sports shoe with a roll of Karmo foam" },
+        { src: "/pages/foam/bed-automotive/mosaic/tl-tuktuk-clean.webp", alt: "Karmo foam in an auto-rickshaw seat, under a magnifying glass" },
+        { src: "/pages/foam/bed-automotive/mosaic/tr-sofa-clean.webp", alt: "Karmo HD foam slabs beside a teal sofa" },
+        { src: "/pages/foam/bed-automotive/mosaic/bl-bag-clean.webp", alt: "Karmo foam inside a backpack, under a magnifying glass" },
+        { src: "/pages/foam/bed-automotive/mosaic/br-shoe-clean.webp", alt: "A sports shoe with a roll of Karmo foam" },
       ],
+      badge: {
+        src: "/pages/foam/bed-automotive/mosaic/badge.webp",
+        arrows: "/pages/foam/bed-automotive/mosaic/badge-arrows.webp",
+        tagline: "/pages/foam/bed-automotive/mosaic/tagline.webp",
+      },
     } : null,
     // Footwear-only: drop the shared shape-grid feature cards and show just the
     // two "Designed to endure" shoe photos, full-bleed 50/50.
@@ -166,35 +172,48 @@ export function buildFoamCategoryData(key) {
            Made from the client's "Karmo Poly" poster with its logos and text removed. */
         id: "bed-auto-seats",
         align: "left",
-        headingLead: "Comfort for Every Journey",
-        headingAccent: "",
-        kicker: "",
+        valign: "top",
+        topPad: "25vh",
+        headingLead: "Comfort for",
+        headingAccent: "every journey",
+        kicker: "Seat foam for buses, cars and coaches",
         cta: null,
         image: {
           src: "/pages/foam/bed-automotive/hero-seats-magnifier-v3.webp",
           alt: "Three blue coach seats; a magnifying glass on the middle seat shows the dark Karmo foam inside",
           position: "object-center"
         },
-        /* The poster's three foams take turns on the floor at the left (client, 3 Dec 2026). */
+        /* The poster's three foams stand side by side on the floor at the left (client, 3 Dec 2026). */
         products: [
           { src: "/products/foam/catalogue-cutouts/grades/poly-stack.webp", w: 1400, h: 1060 },
-          { src: "/products/foam/catalogue-cutouts/contour/dhaka-ash.webp", w: 481, h: 444 },
-          { src: "/products/foam/catalogue-cutouts/contour/dhaka-280-red.webp", w: 435, h: 436 },
+          { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash.webp", w: 437, h: 404, rowH: "10.6vw", drop: "0.5vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash-reflect.webp?v=2", h: 606 } },
+          { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red.webp", w: 467, h: 424, rowH: "10.6vw", drop: "0.5vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red-left-reflect.webp", h: 636 } },
         ],
-        productPlace: { width: "17vw", left: "7vw", bottom: "10%", shadow: 1.2 },
+        productRow: { left: "4vw", bottom: "9%", height: "9.5vw", gap: "0.5vw" },
+        /* Stays longer than the other slides (client, 3 Dec 2026); the default first turn is 2.6 s. */
+        holdMs: 9000,
         veil: true
       }, {
         id: "bed-auto-lounge",
         align: "right",
-        headingLead: "Premium Automotive Foam",
-        headingAccent: "",
-        kicker: "",
+        headingLead: "Premium",
+        headingAccent: "automotive foam",
+        kicker: "Firm support that keeps its shape",
         cta: null,
         image: { 
           src: "/pages/foam/bed-automotive/executive-office-karmo-leather-chair.webp", 
           alt: "A brown Karmo leather executive office chair beside a wooden desk in a sunlit modern office",
           position: "object-center"
         },
+        /* The same three foams, mirrored and facing the other way, at the bottom right (client, 3 Dec 2026).
+           The poly stack is not flipped, so its KARMO POLY lettering still reads. */
+        products: [
+          { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red.webp", w: 467, h: 424, rowH: "9.2vw", drop: "0.45vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red-right-reflect.webp", h: 636 } },
+          { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash.webp", w: 437, h: 404, rowH: "9.2vw", drop: "0.45vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash-right-reflect.webp", h: 606 } },
+          { src: "/products/foam/catalogue-cutouts/grades/poly-stack.webp", w: 1400, h: 1060 },
+        ],
+        /* Smaller, on the bare floor right of the carpet (client, 3 Dec 2026). */
+        productRow: { right: "2vw", bottom: "9%", height: "8.3vw", gap: "0.35vw" },
         veil: true
       }]
     } : foam.lounge,
