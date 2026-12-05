@@ -116,6 +116,23 @@ const BED_AUTOMOTIVE_SHAPEGRID = {
     "A Karmo navy mattress on a hospital bed, a magnifying glass revealing the KARMO foam inside",
 };
 
+/* Footwear: the client's sunlit living room, a man in Karmo trainers on the sofa and a cream foam roll on
+   the floor (client, 5 Dec 2026). */
+const FOOTWEAR_LOUNGE_IMAGE = {
+  src: "/pages/foam/furniture/bands/footwear-comfort-sunlit-room.webp",
+  alt: "A man in Karmo trainers relaxing on a sofa in a sunlit living room, a roll of Karmo foam on the floor",
+  position: "object-center",
+  width: 1672,
+  height: 941,
+};
+function footwearLounge() {
+  return {
+    ...foam.lounge,
+    image: FOOTWEAR_LOUNGE_IMAGE,
+    slides: foam.lounge.slides.map((s) => ({ ...s, image: FOOTWEAR_LOUNGE_IMAGE })),
+  };
+}
+
 export function buildFoamCategoryData(key) {
   const cat = CATEGORIES[key];
   if (!cat) return foam;
@@ -149,7 +166,18 @@ export function buildFoamCategoryData(key) {
       key === "footwear" || key === "bed-automotive" ? null : foam.zones,
     /* Bed & Automotive: "Why choose" band removed (client, 24 Nov 2026); its auto-rickshaw
        auto-rickshaw picture now fills the left of the two banners below, beside the hospital bed. */
-    recommended: key === "bed-automotive" ? null : foam.recommended,
+    recommended: key === "bed-automotive" ? null : key === "footwear" ? {
+      ...foam.recommended,
+      tall: true,
+      bare: true,
+      /* Two pictures, half the screen each: the third (density cutaway) was dropped (client, 5 Dec 2026). */
+      columns: foam.recommended.columns.filter((c) => c.id !== "airflow").map((c) => (c.id === "firm" ? {
+        /* First panel: the client's sunset running-shoe close-up (5 Dec 2026), upright to fit the tall panel. */
+        ...c,
+        image: "/pages/foam/furniture/why/footwear-sunset-stride.webp",
+        alt: "A runner's Karmo sports shoe striking the road at sunset, the foam layers of the sole in view",
+      } : c)),
+    } : foam.recommended,
 
     shapeGrid:
       key === "footwear"
@@ -216,7 +244,7 @@ export function buildFoamCategoryData(key) {
         productRow: { right: "2vw", bottom: "9%", height: "8.3vw", gap: "0.35vw" },
         veil: true
       }]
-    } : foam.lounge,
+    } : key === "footwear" ? footwearLounge() : foam.lounge,
     about: {
       ...foam.about,
       eyebrow: "Karmo Foam",

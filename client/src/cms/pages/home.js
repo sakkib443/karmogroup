@@ -398,10 +398,10 @@ export const footwear = {
     ],
     button: { label: "Explore footwear foam", href: "/foam/footwear" },
     shoe: img("/pages/home/footwear/shoe-exploded-neon.webp", "Exploded view of a Karmo PU foam sports shoe", { fit: "contain" }),
-    micro: img("/pages/home/footwear/foam-microstructure.webp", "Karmo PU foam open-cell microstructure", { zoom: 108 }),
+    micro: img("/pages/home/footwear/foam-microstructure.webp", "Karmo footwear foam closed-cell microstructure", { zoom: 108 }),
     microTitle: "Foam microstructure",
     microBullets: [
-      { text: "Open / closed cell structure" },
+      { text: "Closed-cell structure" },
       { text: "Resilience" },
       { text: "Compression recovery" },
       { text: "Lightweight construction" },

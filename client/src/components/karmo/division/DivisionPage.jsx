@@ -169,7 +169,6 @@ export default function DivisionPage({ data }) {
         ) : (
           <DivisionShapeGrid {...data.shapeGrid} />
         ))}
-      {data.footwearEndureBand && <FootwearEndureBand />}
       {data.explore && <ExploreSplit {...data.explore} />}
       {data.lounge && !data.lounge.asHero &&
         (data.lounge.floorStage ? (
@@ -180,6 +179,8 @@ export default function DivisionPage({ data }) {
         ) : (
           <DivisionAbout {...data.lounge} />
         ))}
+      {/* Footwear: the two-shoe band sits under the comfort banner (client, 5 Dec 2026). */}
+      {data.footwearEndureBand && <FootwearEndureBand />}
       {data.about && !data.about.asHero && !data.about.beforeShapeGrid && (
         <DivisionAbout {...data.about} />
       )}

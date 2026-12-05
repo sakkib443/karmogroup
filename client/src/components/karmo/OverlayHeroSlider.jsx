@@ -6,6 +6,7 @@ import { Josefin_Sans, Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { TbHexagons, TbRotate360, TbWaveSine } from "react-icons/tb";
 import { mattressTitleOverlay } from "@/components/karmo/chrome/mattressHeroVeil";
 import { overlayStyle } from "@/cms/core";
 import { ProductCycler } from "@/components/karmo/division/DivisionVideoHero";
@@ -49,6 +50,165 @@ const SERIF = "[font-family:var(--font-offer-serif),serif]!";
  * and a framed card on the wall. slide.offerSide "left" puts the strip on the left, the copy gliding in
  * from the left (client, 5 Dec 2026).
  */
+/* The footwear hero's shoe: shown where it stands, floating gently up and down over its shadow — no slide-in,
+   no light or gleam over it (client, 5 Dec 2026). */
+/* A thin leader line from the shoe's collar padding to a round close-up of the closed-cell foam,
+   like the quilting close-up on the mattress pages (client, 5 Dec 2026). Lives inside the shoe's
+   box, so it floats with the shoe. Points are % of that box (x of its width, y of its height); the
+   circle's size is % of its width. Wide screens only (xl): below that the shoe is too small for it. */
+function ShoeLens({ lens, on, reduce }) {
+  const { anchor, elbow, cx, cy, size, src, alt, caption } = lens;
+  const edgeX = cx - size / 2;
+  const t = (d) => ({ duration: reduce ? 0 : 0.8, ease: EASE, delay: reduce || !on ? 0 : d });
+  return (
+    <div className="absolute inset-0 hidden xl:block">
+      {/* The SVG reaches a full box-height above the shoe, so the whole line sits inside its own
+          drawing area — drawn outside it (overflow), Chrome left gaps in the line. Plain polyline, no dashes. */}
+      <motion.svg
+        className="absolute left-0 top-[-100%] h-[200%] w-full"
+        viewBox="0 0 100 200"
+        preserveAspectRatio="none"
+        aria-hidden
+        initial={false}
+        animate={{ opacity: on ? 1 : 0 }}
+        transition={t(0.9)}
+      >
+        <polyline
+          points={`${anchor.x},${anchor.y + 100} ${elbow.x},${cy + 100} ${edgeX},${cy + 100}`}
+          fill="none"
+          stroke="rgba(255,255,255,0.85)"
+          strokeWidth="1.25"
+          vectorEffect="non-scaling-stroke"
+        />
+      </motion.svg>
+      {/* Where the line starts: a small white dot with a slow ring around it. */}
+      <span className="absolute h-0 w-0" style={{ left: `${anchor.x}%`, top: `${anchor.y}%` }}>
+        <span className="absolute -left-[4px] -top-[4px] h-2 w-2 rounded-full bg-white shadow-[0_0_0_3px_rgba(227,30,36,0.9)]" />
+        {!reduce && on ? (
+          <motion.span
+            className="absolute -left-[10px] -top-[10px] h-5 w-5 rounded-full border border-white/70"
+            animate={{ scale: [0.6, 1.6], opacity: [0.9, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut", delay: 1.2 }}
+          />
+        ) : null}
+      </span>
+      <motion.figure
+        className="absolute flex flex-col items-center"
+        style={{ left: `${edgeX}%`, top: `${cy}%`, width: `${size}%`, y: "-50%" }}
+        initial={false}
+        animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 0.85 }}
+        transition={t(1.3)}
+      >
+        <span className="relative block aspect-square w-full overflow-hidden rounded-full border-[4px] border-white shadow-[0_18px_42px_rgba(0,0,0,0.6)] ring-2 ring-brand/90 ring-offset-2 ring-offset-black/60">
+          <Image src={src} alt={alt} fill sizes="240px" className="object-cover scale-[1.15]" />
+          <span aria-hidden className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_26px_rgba(0,0,0,0.55)]" />
+        </span>
+        {caption ? (
+          <figcaption className="absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.22em] text-white/70 xl:text-[10.5px]">
+            {caption}
+          </figcaption>
+        ) : null}
+      </motion.figure>
+    </div>
+  );
+}
+
+function HeroFlyIn({ f, on, reduce, priority }) {
+  const box = { left: f.left, bottom: f.bottom, width: f.width, aspectRatio: `${f.w} / ${f.h}` };
+  const still = reduce || !on;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+      <motion.div
+        className="absolute will-change-transform"
+        style={box}
+        initial={false}
+        animate={{ opacity: on ? 1 : 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        {/* Contact shadow: tightens as the shoe floats up, spreads as it comes down. */}
+        <motion.span
+          className="absolute inset-x-[5%] bottom-[-6%] h-[15%] rounded-[50%]"
+          style={{ background: "radial-gradient(50% 50% at 50% 50%, rgba(20,0,10,0.75) 0%, rgba(20,0,10,0.25) 55%, transparent 100%)", filter: "blur(7px)" }}
+          animate={still ? { scaleX: 1, opacity: 0.85 } : { scaleX: [1, 0.86, 1], opacity: [0.85, 0.55, 0.85] }}
+          transition={still ? { duration: 0.3 } : { duration: 4.8, delay: 0.4, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          className="absolute inset-0"
+          animate={still ? { y: 0 } : { y: [0, -14, 0] }}
+          transition={still ? { duration: 0.3 } : { duration: 4.8, delay: 0.4, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <Image
+            src={f.src}
+            alt=""
+            fill
+            sizes="50vw"
+            quality={95}
+            priority={priority}
+            className="object-contain"
+            style={{ filter: "drop-shadow(0 22px 26px rgba(15,0,8,0.45)) saturate(1.05) contrast(1.04)" }}
+          />
+          {f.lens ? <ShoeLens lens={f.lens} on={on} reduce={reduce} /> : null}
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+/* Brochure-style spec block on the right of a title-card slide (footwear "Closed-cell foam", client, 5 Dec 2026):
+   eyebrow, big title, red subline, a short rule, then three icon rows. Steps in after the shoe has landed. */
+const SPEC_ICONS = { wave: TbWaveSine, cells: TbHexagons, resilient: TbRotate360 };
+function HeroSpec({ spec, on, reduce, Heading }) {
+  const step = (k) => ({
+    initial: reduce ? false : { opacity: 0, y: 22 },
+    animate: on ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 },
+    transition: { duration: reduce ? 0 : 0.75, ease: EASE, delay: reduce || !on ? 0 : 0.35 + k * 0.12 },
+  });
+  return (
+    /* The first layout (eyebrow after a red line, title, red subline, short rule, three icon rows), set in the
+       mattress "Built layer by layer" sizes and weights (client, 5 Dec 2026). */
+    <div className="w-full max-w-[22rem] text-left text-white lg:max-w-[26rem] xl:max-w-[30rem]" style={{ textShadow: "0 2px 18px rgba(0,0,0,0.55)" }}>
+      {spec.eyebrow ? (
+        <motion.p {...step(0)} className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.26em] text-white/70 xl:text-[11px]">
+          <span aria-hidden className="h-px w-10 bg-brand" />
+          {spec.eyebrow}
+        </motion.p>
+      ) : null}
+      <motion.div {...step(1)}>
+        <Heading
+          className="display mt-4 uppercase leading-[1.05] text-white"
+          style={{ fontSize: "clamp(1.7rem, 1.0rem + 2vw, 2.9rem)", fontWeight: 300, fontVariationSettings: '"wght" 300', letterSpacing: "-0.01em" }}
+        >
+          {spec.title}
+        </Heading>
+      </motion.div>
+      {spec.subline ? (
+        <motion.p {...step(2)} className="body-copy mt-4 text-[12.5px] font-medium leading-[1.65] text-brand xl:text-[13.5px]">
+          {spec.subline}
+        </motion.p>
+      ) : null}
+      <motion.span {...step(2.5)} aria-hidden className="mt-4 block h-[2px] w-12 bg-brand" />
+      {spec.features?.length ? (
+        <ul className="mt-6 space-y-3.5 xl:mt-7 xl:space-y-4">
+          {spec.features.map((it, k) => {
+            const Icon = SPEC_ICONS[it.icon] || TbHexagons;
+            return (
+              <motion.li key={it.title} {...step(3 + k)} className="flex items-center gap-3.5">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/35 bg-white/[0.04] xl:h-11 xl:w-11">
+                  <Icon aria-hidden className="h-5 w-5 text-white xl:h-[22px] xl:w-[22px]" strokeWidth={1.4} />
+                </span>
+                <span className="leading-tight">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-white xl:text-[12px]">{it.title}</span>
+                  <span className="mt-1 block text-[11px] leading-[1.45] text-white/55 xl:text-[12px]">{it.body}</span>
+                </span>
+              </motion.li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function OfferBand({ on, reduce, side = "right", ribbon = false }) {
   const left = side === "left";
   const run = on && !reduce;
@@ -540,6 +700,9 @@ export default function OverlayHeroSlider({
                 </>
               ) : null}
               {s.offerBand ? <OfferBand on={on} reduce={reduce} side={s.offerSide} ribbon={s.offerRibbon} /> : null}
+              {/* A cut-out product that glides in from the left and settles on the slide, above the
+                  shade so it stays bright (footwear shoe on the Karmo foam, client, 5 Dec 2026). */}
+              {s.flyIn ? <HeroFlyIn f={s.flyIn} on={on} reduce={reduce} priority={i === 0} /> : null}
               {/* Full-bleed stage — do NOT put `.shell` on `absolute inset-0`
                   (max-width + left:0 pins copy left on wide monitors and makes
                   the hero feel “small” on live). Shell only wraps the copy. */}
@@ -593,7 +756,9 @@ export default function OverlayHeroSlider({
                               } ${copyEnd ? "md:text-right" : "text-left"}`
                     } ${on ? "pointer-events-auto" : "pointer-events-none"} ${s.copyClassName || ""}`}
                   >
-                    {titleCard ? (
+                    {titleCard && s.spec ? (
+                      <HeroSpec spec={s.spec} on={on} reduce={reduce} Heading={Heading} />
+                    ) : titleCard ? (
                       <motion.div
                         initial={reduce ? false : { opacity: 0, y: 26 }}
                         animate={

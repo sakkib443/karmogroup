@@ -14,8 +14,9 @@ import { motion, useReducedMotion } from "framer-motion";
  * for footwear via `data.footwearEndureBand` in DivisionPage.
  */
 const LEFT = {
-  src: "/pages/foam/furniture/mosaic/footwear-spotlight2.webp",
-  alt: "Grey and red Karmo sport shoes on a sunlit foam block",
+  /* Client picture, 5 Dec 2026: the two shoes on a foam block beside rolls of Karmo foam. */
+  src: "/pages/foam/furniture/mosaic/footwear-spotlight-foam-rolls.webp",
+  alt: "Red and grey Karmo sport shoes on a foam block beside rolls of Karmo foam",
 };
 const RIGHT = {
   src: "/pages/foam/furniture/mosaic/footwear-sole-v4.webp",
@@ -36,7 +37,7 @@ export default function FootwearEndureBand() {
     <section className="relative mb-1.5 w-full overflow-hidden">
       {/* 50 / 50 from md up; stacked full-width on phones so each shoe stays big. */}
       <div className="grid grid-cols-1 gap-[6px] md:grid-cols-2">
-        {/* Left — shoes with the heading */}
+        {/* Left — shoes on the foam block; picture only, no title (client, 5 Dec 2026) */}
         <motion.div
           {...reveal}
           transition={{ duration: reduceMotion ? 0 : 0.6 }}
@@ -50,22 +51,6 @@ export default function FootwearEndureBand() {
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover object-center"
           />
-          <span aria-hidden className="absolute inset-0 bg-black/40" />
-          <div className="relative z-[1] flex h-full items-center justify-end px-7 pb-10 pt-7 sm:px-8 lg:px-10">
-            <h3
-              className="display title-card-line max-w-[22rem] text-right uppercase text-white"
-              style={{
-                fontSize: "clamp(1.28rem, 0.96rem + 1.1vw, 1.85rem)",
-                fontWeight: 350,
-                fontVariationSettings: '"wght" 350',
-                letterSpacing: "-0.015em",
-                lineHeight: 1.08,
-                whiteSpace: "nowrap",
-              }}
-            >
-              Designed to endure
-            </h3>
-          </div>
         </motion.div>
 
         {/* Right — second shoe photo */}

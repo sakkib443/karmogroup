@@ -258,14 +258,39 @@ certifications: [
   titleCard: true, // <--- এই একটি লাইন আপনার সব সমস্যা সমাধান করে দেবে!
   align: "right",
   headingLead: "ALL YOUR FOOTWEAR NEEDS",
-  veil: true,
+  veil: false,
+  /* Footwear foams are all closed-cell (client, 5 Dec 2026, brochure page one): black foam, dark and shadowed,
+     the brochure's title, subline and three points on the right. */
+  spec: {
+    eyebrow: "All your footwear needs",
+    title: "Closed-cell foam",
+    subline: "Reliable cushion, lasting protection",
+    features: [
+      { icon: "wave", title: "Shock Absorption", body: "Reduces vibration" },
+      { icon: "cells", title: "Uniform Structure", body: "Protects sensitive parts" },
+      { icon: "resilient", title: "Durable & Resilient", body: "Maintains shape" },
+    ],
+  },
+  /* Phones: the words sit at the top so the shoe has the bottom of the slide to itself. */
+  copyClassName: "self-start pt-10 sm:self-auto sm:pt-0",
+  titleOverlay:
+    "radial-gradient(ellipse 75% 80% at 28% 55%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.25) 60%, rgba(0,0,0,0.7) 100%), linear-gradient(to left, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.2) 40%, rgba(0,0,0,0) 62%), linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 30%)",
   image: {
-    src: "/pages/foam/hero/footwear-hero1.webp",
-    alt: "Footwear foam",
-    width: 1536,
-    height: 1024,
-    position: "object-left",
-    className: "scale-[1.12] -translate-x-[10%] origin-left", // জুতোটি সুন্দরভাবে বামে সরে যাবে
+    src: "/pages/foam/hero/footwear-closed-cell-bg.webp",
+    alt: "A Karmo sports shoe over black closed-cell Karmo foam",
+    width: 2400,
+    height: 1026,
+    position: "object-center",
+  },
+  flyIn: {
+    src: "/pages/foam/hero/footwear-shoe-cutout.webp",
+    /* Leader line from the collar padding to a close-up of the closed-cell foam (client, 5 Dec 2026). % of the shoe box. */
+    lens: { anchor: { x: 45, y: 18 }, elbow: { x: 56 }, cx: 83, cy: -44, size: 20, src: "/pages/home/footwear/foam-microstructure.webp", alt: "Close-up of Karmo closed-cell footwear foam", caption: "Closed-cell foam, up close" },
+    w: 691,
+    h: 244,
+    left: "2.5%",
+    bottom: "13%",
+    width: "max(min(86%, 20rem), min(48%, calc(100% - 50rem)))", // never runs under the words on the right
   },
 },
       // {
