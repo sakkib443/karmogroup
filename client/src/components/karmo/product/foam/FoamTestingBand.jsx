@@ -45,16 +45,31 @@ export function stackFor(slug = "") {
    in the middle; the other three spots stay empty until the client picks new clips.
    Removed for now: foam-compression-test.mp4, foam-made-for-home-10s.mp4, foam-furniture-middle-v4.mp4. */
 const LEFT_CLIPS = [
-  { src: "/shared/videos/shorts/fb-reel-2110335189401088.mp4?v=5", label: "Soft seats that hold their shape", lines: ["Soft seats", "that hold", "their shape"] },
-  { src: "/pages/foam/videos/acoustic-foam-wall-pan.mp4", label: "Open cells that let the foam breathe", lines: ["Open cells", "that let foam", "breathe"] },
+  /* 6 Dec 2026 (client): top-left and middle swapped with the three-clip band above — the soft-seats reel
+     and the "Trusted since 1965" reel went up; Karmo's IFD press test and the compression test came down. */
+  /* 6 Dec 2026 (client): only the black-foam press from Karmo's IFD test, on repeat, cut from the master and
+     upscaled (foam-ifd-press-black-hd.mp4); the white-foam shots were too low resolution. Was foam-ifd-press-test.mp4. */
+  { src: "/pages/foam/detail/foam-ifd-press-black-hd.mp4", label: "Lab hardness test", lines: ["Hardness", "tested in", "our lab"] },
+  /* 6 Dec 2026 (client): the compression test swapped down here from the middle; the turning
+     open-cell clip went to the middle. */
+  { src: "/pages/foam/detail/foam-compression-test-hd.mp4", label: "Karmo foam vs other foam", lines: ["Karmo foam", "vs", "other foam"], compare: true },
 ];
 /* Middle: the Facebook reel 921228060438784 (already on the site; client, 3 Dec 2026). Was foam-ball-drop.mp4. */
-const MIDDLE = { src: "/shared/videos/shorts/fb-reel-921228060438784.mp4", label: "Trusted since 1965", lines: ["Trusted", "since", "1965"] };
+const MIDDLE = { src: "/pages/foam/videos/acoustic-foam-wall-pan-hd.mp4", label: "Open cells that let the foam breathe", lines: ["Open cells", "that let foam", "breathe"] };
+/* -hd files (6 Dec 2026): denoised, upscaled and sharpened with ffmpeg; the originals stay for other pages. */
 const RIGHT_CLIPS = [
   /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */
-  { src: "/pages/foam/detail/foam-ball-drop-vs-labelled.mp4?v=2", label: "Karmo foam vs others", lines: ["Karmo foam", "vs", "others"] },
-  { src: "/shared/videos/shorts/fb-reel-576522538341666.mp4?v=5", label: "Quality you can see inside", lines: ["Quality", "you can see", "inside"] },
+  { src: "/pages/foam/detail/foam-ball-drop-vs-labelled-hd.mp4", label: "Karmo foam vs others", lines: ["Karmo foam", "vs", "others"] },
+  { src: "/shared/videos/shorts/fb-reel-576522538341666-hd.mp4", label: "Quality you can see inside", lines: ["Quality", "you can see", "inside"] },
 ];
+/* Names each tube on the side-by-side compression clip. */
+const ComparePills = () => (
+  <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[9%] z-[1] flex justify-around px-[6%]">
+    {/* Plain words, no red / dark pill behind them (client, 6 Dec 2026). */}
+    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.55)] sm:text-[12px]">Karmo foam</span>
+    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.55)] sm:text-[12px]">Other foam</span>
+  </div>
+);
 /* An empty spot, waiting for a clip. */
 const BlankTile = () => <div aria-hidden className="absolute inset-0 bg-[#ece7df]" />;
 
@@ -62,8 +77,8 @@ export default function FoamTestingBand({ product }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const stack = stackFor(product?.slug);
-  const LEFT = LEFT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <VideoTile {...c} /> }));
-  const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <VideoTile {...c} /> }));
+  const LEFT = LEFT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <>{<VideoTile {...c} lines={undefined} />}{c.compare ? <ComparePills /> : null}</> }));
+  const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <VideoTile {...c} lines={undefined} /> }));
 
   return (
     <section className="relative my-[6px] overflow-x-clip bg-white" aria-label="Inside every Karmo foam">
@@ -139,7 +154,9 @@ export default function FoamTestingBand({ product }) {
               </div>
             ))}
             <div className="relative col-span-2 aspect-[4/5] min-h-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto">
-              <VideoTile {...MIDDLE} />
+              {/* Hover name in one normal line, as on the mattress pages (client, 6 Dec 2026): no big three-line title. */}
+              <VideoTile {...MIDDLE} lines={undefined} />
+              {MIDDLE.compare ? <ComparePills /> : null}
             </div>
             {RIGHT.map((cell, i) => (
               <div key={cell.key} className={`relative aspect-[4/5] min-h-0 sm:aspect-video lg:col-start-3 lg:aspect-auto ${i === 0 ? "lg:row-start-1" : "lg:row-start-2"}`}>
