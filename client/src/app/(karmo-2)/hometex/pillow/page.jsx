@@ -3,6 +3,7 @@ import PillowHero from "@/components/karmo/division/PillowHero";
 import DivisionFeatures from "@/components/karmo/division/DivisionFeatures";
 import DivisionProducts from "@/components/karmo/division/DivisionProducts";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
+import HoverTileRow from "@/components/karmo/division/HoverTileRow";
 import PillowTwoBanners from "@/components/karmo/division/PillowTwoBanners";
 import DivisionAbout from "@/components/karmo/division/DivisionAbout";
 
@@ -23,45 +24,49 @@ const pillowPage = {
      carries it, so this page now just doesn't shadow it. */
 };
 
-function WhyChoosePillows() {
-  const items = [
+/* Client, 7 Dec 2026: same running order as the Comforter page —
+   hero → trust strip → three pictures → one full banner → two pictures → one full banner → products.
+   Picture names show on hover inside an inset white frame (home division tile style). */
+const PILLOW_ROW_THREE = [
+  { img: "/pages/hometex/pillow/why-choose/why-choose-2.webp", title: "Premium Plush Microfiber" },
+  /* Client, 7 Dec 2026: the "hugging the pillow" poster in the middle —
+     corner logos, hotline and free delivery removed, three Plush packs enlarged 1.25x; Bengali text kept. */
+  {
+    img: "/pages/hometex/pillow/karmo-plush-hug-poster-clean.webp",
+    title: "A Hug You Never Let Go",
+    alt: "A young man asleep on a white mattress, hugging a soft Karmo Plush pillow",
+    position: "object-center",
+  },
+  { img: "/pages/hometex/pillow/why-choose/why-choose-3.webp", title: "Pure Comfort For Everyone" },
+];
+const PILLOW_ROW_TWO = [
+  { img: "/pages/hometex/pillow/why-choose/why-choose-1.webp", title: "Unmatched Energy Recovery" },
+  {
+    img: "/pages/hometex/pillow/Minimalist Suitcase Travel Flatlay.webp",
+    title: "Experience Cloud-Like Comfort",
+    position: "object-[88%_center]",
+  },
+];
+/* Last full banner, built like the Comforter page's closing banner (lounge band, one still picture). */
+const LOUNGE_SLIDE = hometex.lounge.slides.find((sl) => sl.id === "lounge-mosaic-blue");
+const pillowLounge = {
+  ...hometex.lounge,
+  slides: [
     {
-      img: "/pages/hometex/pillow/why-choose/why-choose-1.webp",
-      title: "Unmatched Energy Recovery",
+      ...LOUNGE_SLIDE,
+      id: "pillow-lounge",
+      headingLead: "Soft rest, every night",
+      image: {
+        ...LOUNGE_SLIDE.image,
+        src: "/pages/hometex/pillow/karmo-pillow-cane-sideboard-hero.webp",
+        alt: "Two white Karmo pillows on a cane sideboard in soft morning light",
+        width: 2000,
+        height: 700,
+      },
     },
-    {
-      img: "/pages/hometex/pillow/why-choose/why-choose-2.webp",
-      title: "Premium Plush Microfiber",
-    },
-    {
-      img: "/pages/hometex/pillow/why-choose/why-choose-3.webp",
-      title: "Pure Comfort For Everyone",
-    }
-  ];
+  ],
+};
 
-  return (
-    <section className="bg-white pt-8 sm:pt-10 lg:pt-12 pb-3 sm:pb-4 mb-1.5">
-      <div className="mx-auto px-4 sm:px-6 lg:px-8 mb-5 sm:mb-6">
-        <h2 className="display section-heading title-card-line text-center uppercase text-[#17191c]">
-          WHY CHOOSE KARMO PILLOWS?
-        </h2>
-      </div>
-      <div className="w-full flex flex-col md:flex-row gap-[6px]">
-        {items.map((item, idx) => (
-          <div key={idx} className="flex-1 flex flex-col">
-            <div className="relative w-full aspect-[3/2] overflow-hidden group bg-stone-200">
-              <Image src={item.img} alt={item.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-black/20" />
-            </div>
-            <div className="pt-3 pb-1 text-center px-4">
-              <h3 className="text-[12px] sm:text-[13px] lg:text-[14px] font-bold text-[#17191c] uppercase tracking-[0.1em]">{item.title}</h3>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 
 const PILLOW_IMG = "/products/hometex/pillow";
@@ -223,47 +228,21 @@ const pillowCatalogue = [
   },
 ];
 
-const customLounge = {
-  layout: "overlay",
-  // 90vh-tall showcase band. It holds the client's own suitcase flat-lay (the
-  // artwork that was in the hero before the sideboard image), not the original
-  // `bottom-banner.png`. That one was 16:9 and letterboxed with `contain`; this
-  // one is a 2.5:1 banner with the suitcase on the right and empty backdrop on
-  // the left, so it is `cover` anchored right (the suitcase stays whole) — the
-  // same framing the hero used for it.
-  frameClassName: "relative w-full h-[90vh]",
-  slides: [
-    {
-      id: "pillow-lounge",
-      align: "left",
-      // Nudge the copy a little closer to the left edge on desktop (client ask).
-      copyClassName: "lg:-ml-8 xl:-ml-14",
-      headingLead: "Experience Cloud-Like Comfort",
-      headingAccent: "",
-      kicker: "",
-      cta: [],
-      image: {
-        src: "/pages/hometex/pillow/Minimalist Suitcase Travel Flatlay.webp",
-        alt: "A Karmo Plush pillow packed in an open suitcase beside headphones, a wallet, an orange knit and notepad, on a warm cream backdrop",
-        position: "object-[63%_center] lg:object-right",
-      },
-      veil: true,
-    }
-  ]
-};
 
 export default function PillowRoute() {
   return (
     <>
       <PillowHero />
       <DivisionFeatures items={pillowPage.features} />
-      <WhyChoosePillows />
+      <HoverTileRow items={PILLOW_ROW_THREE} label="Why choose Karmo pillows" tileClassName="aspect-square" /* square so the poster shows whole (client, 7 Dec 2026) */ />
       <PillowTwoBanners />
-      <DivisionAbout {...customLounge} />
+      <HoverTileRow items={PILLOW_ROW_TWO} label="Cloud-like comfort" tileClassName="aspect-[3/2] md:aspect-[8/5]" /* shorter tiles so the wide suitcase picture shows zoomed out (client, 7 Dec 2026) */ />
+      {/* "Soft rest, every night" banner hidden (client, 7 Dec 2026): <DivisionAbout {...pillowLounge} /> */}
       <DivisionProducts
-        eyebrow="Best price"
-        headingLead="Hot offer"
-        headingAccent="for you"
+        /* Was "Best price / Hot offer for you" (client, 7 Dec 2026: name the products instead). */
+        eyebrow="Karmo pillows"
+        headingLead="All your"
+        headingAccent="pillow needs"
         offersId="pillow-offers"
         body=""
         items={pillowCatalogue.map((item) => ({ ...item, href: `/hometex/pillow/${item.id}` }))}

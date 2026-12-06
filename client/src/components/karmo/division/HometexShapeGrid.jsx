@@ -570,18 +570,21 @@ function OrganizedSpotlight({ data, reveal }) {
         fill
         unoptimized
         sizes="(min-width: 768px) 65vw, 100vw"
-        className="object-cover object-left"
+        className={`object-cover ${data.position || "object-left"}`}
         priority={false}
       />
-      <span aria-hidden className="absolute inset-0 bg-black/40" />
-      <div className={`relative z-[1] flex h-full ${data.valign === 'center' ? 'items-center' : data.valign === 'start' ? 'items-start' : 'items-end'} ${data.align === 'left' ? 'justify-start' : 'justify-end'} px-7 py-7 sm:px-8 sm:py-8 lg:px-10 lg:py-10`}>
+      <span aria-hidden className={`absolute inset-0 ${data.overlayClassName || "bg-black/40"}`} />
+      <div className={`relative z-[1] flex h-full ${data.valign === 'center' ? 'items-center' : data.valign === 'start' ? 'items-start' : 'items-end'} ${data.align === 'left' ? 'justify-start' : 'justify-end'} px-7 py-7 sm:px-8 sm:py-8 lg:px-10 lg:py-10 ${data.padClassName || ""}`}>
         <div 
           className={`max-w-[22rem] ${data.align === 'left' ? 'text-left' : 'text-right'}`}
           style={data.offsetY ? { marginTop: data.offsetY } : undefined}
         >
+          {/* heroType: same type as the division hero headline (Comforter, client 7 Dec 2026). */}
           <h3
-            className="display title-card-line uppercase text-white"
-            style={{
+            className={data.heroType
+              ? "whitespace-nowrap text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)]"
+              : "display title-card-line uppercase text-white"}
+            style={data.heroType ? undefined : {
               ...SECTION_TYPE,
               whiteSpace: "nowrap",
               fontSize: "clamp(1.28rem, 0.96rem + 1.1vw, 1.85rem)",
@@ -731,7 +734,18 @@ function OrganizedGrid({
   spotlight,
   inside,
   reveal,
+  spotlightFull = false,
 }) {
+  /* Comforter (7 Dec 2026): the spotlight alone, full width, a little taller than the screen. */
+  if (spotlightFull) {
+    return (
+      <div className="relative z-[1] w-full">
+        <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="w-full h-[70svh] md:h-[calc(100dvh_-_112px_+_7vh)]">
+          <OrganizedSpotlight data={spotlight} reveal={reveal} />
+        </motion.div>
+      </div>
+    );
+  }
   return (
     <div className="relative z-[1] w-full">
       <motion.div
@@ -826,6 +840,7 @@ export default function HometexShapeGrid({
   filmAlt = "",
   filmOverlay = false,
   skin = "mosaic",
+  spotlightFull = false,
 }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
@@ -860,6 +875,7 @@ export default function HometexShapeGrid({
           spotlight={spotlight}
           inside={inside}
           reveal={reveal}
+          spotlightFull={spotlightFull}
         />
       ) : (
         <MosaicGrid
