@@ -68,7 +68,7 @@ const page = {
       .filter((sl) => sl.id === "lounge-mosaic-blue")
       .map((sl) => ({
         ...sl,
-        image: { ...sl.image, src: "/pages/hometex/comforter/comforter-blue-bedroom-mustard-sun.webp", width: 2650, height: 1232 },
+        image: { ...sl.image, src: "/pages/hometex/comforter/comforter-orange-bedroom-bags.webp", width: 1839, height: 855 },
       })),
   },
   tileRowAfterGrid: {
