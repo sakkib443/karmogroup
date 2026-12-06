@@ -377,6 +377,14 @@ const foamFurniture = {
       align: "left",
       image: "/pages/foam/bed-automotive/karmo_sofa_633x421.webp",
       alt: "Karmo foam armchair with a magnifying glass on the KARMO label",
+      /* 6 Dec 2026 (client): the hand squeeze test on EVA and PU foam plays here in place of the armchair photo
+         and its "Designed to endure" words. Portrait film; framed a little above centre so the hand and the
+         foam stay in view on phones, where the panel is short and wide. */
+      /* Re-encoded lighter (720×1280, a key frame every second, no sound) so it plays smoothly beside the two other
+         films; the 1080×1920 original stuttered. Same frames, same 30 fps. */
+      film: "/pages/foam/detail/foam-squeeze-test-eva-pu.mp4?v=2",
+      filmAlt: "A hand squeezing EVA foam and PU foam side by side: the PU foam presses down softly and springs back",
+      filmPosition: "50% 40%",
       /* Picture slid left so the whole magnifying glass shows in the narrow column (client, 2 Dec 2026). Was the left edge. */
       imagePosition: "40% center",
       /* The words sit higher on the wall (client, 23 Nov 2026). */

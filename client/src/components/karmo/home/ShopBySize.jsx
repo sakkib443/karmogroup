@@ -86,7 +86,7 @@ export default function ShopBySize() {
             ) : null}
 
             {/* Desktop: rows are shared (subgrid) so the length rule lines up with the pictures. */}
-            <div className="@container mt-5 grid grid-cols-2 gap-3 [--card:calc((100cqw_-_12px)/2)] [--pic:calc(var(--card)*4/3)] sm:gap-4 sm:[--card:calc((100cqw_-_16px)/2)] lg:mt-0 lg:grid-cols-[104px_repeat(4,minmax(0,1fr))] lg:gap-x-5 lg:gap-y-0 lg:[--card:calc((100cqw_-_184px)/4)] lg:[--pic:max(200px,min(calc(var(--card)*4/3),calc(84svh_-_260px)))]">
+            <div className="@container mt-5 grid grid-cols-2 gap-3 [--card:calc((100cqw_-_12px)/2)] [--pic:calc(var(--card)*4/3)] sm:gap-4 sm:[--card:calc((100cqw_-_16px)/2)] lg:mt-0 lg:grid-cols-[136px_repeat(4,minmax(0,1fr))] lg:gap-x-5 lg:gap-y-0 lg:[--card:calc((100cqw_-_216px)/4)] lg:[--pic:max(200px,min(calc(var(--card)*4/3),calc(84svh_-_260px)))]">
               <LengthRule value={c.length} />
               {items.map((size, idx) => (
                 <SizeCard key={`${idx}-${size.name}`} size={size} plain={plain} />
@@ -186,7 +186,9 @@ function LengthRule({ value }) {
         <span className="w-px flex-1 bg-ink/30" />
         <span className="h-px w-3 bg-ink/40" />
       </div>
-      <div className="absolute inset-y-0 left-0 right-7 flex flex-col items-center justify-center gap-2 text-center">
+      {/* LENGTH, then the sizes beside it, then the line, all in the middle (client, 6 Dec 2026).
+          Was the sizes stacked under the LENGTH tag. */}
+      <div className="absolute inset-y-0 left-0 right-7 flex items-center justify-end gap-2.5 text-right">
         <span className="bg-black px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white">
           Length
         </span>

@@ -17,7 +17,7 @@ const DEFAULT_COUNTERS = [
   {
     _id: "default-2",
     title: "Annual Production",
-    value: 50000,
+    value: 980000,
     prefix: "",
     suffix: "+ MT",
     order: 2,
@@ -43,13 +43,24 @@ const DEFAULT_COUNTERS = [
   },
 ];
 
-/* The figure the client circled (5 Dec 2026): always shown, whatever the server's list says. */
-const FAMILIES = { _id: "families", title: "Families Served Every Day", value: 2, prefix: "", suffix: "M+", isActive: true };
+/* The figure the client circled (5 Dec 2026): always shown, whatever the server's list says.
+   30M+ from 6 Dec 2026 (client); was 2M+. Title just "Families Served", no "Every Day" (client, 6 Dec 2026). */
+const FAMILIES = { _id: "families", title: "Families Served", value: 30, prefix: "", suffix: "M+", isActive: true };
+
+/* Figures the client set (6 Dec 2026) that win over the server's list, matched by title:
+   annual production 9,80,000+ MT (was 50,000+). Quality standard stays 100%. */
+const FIXED = { "annual production": { value: 980000, suffix: "+ MT" }, "quality standard": { value: 100, suffix: "%" } };
+const withFixed = (c) => ({ ...c, ...(FIXED[String(c.title || "").trim().toLowerCase()] || {}) });
+
+/* Lakh grouping, as the client writes it: 9,80,000. */
+const fmt = (n) => n.toLocaleString("en-IN");
 
 /** Single counter card with choreographed rise & smooth slow count animation */
 function CounterCard({ item, index, isContainerInView, ready, featured = false }) {
   const numberRef = useRef(null);
   const targetValue = Number(item.value || 0);
+  /* 9,80,000 is wide: a size smaller on phones so it stays inside its card. */
+  const long = fmt(targetValue).length > 6;
   /* The number on screen, so a late change in the target carries on from it, never from 0. */
   const shownRef = useRef(0);
 
@@ -76,7 +87,7 @@ function CounterCard({ item, index, isContainerInView, ready, featured = false }
           if (numberRef.current && next !== lastShown) {
             lastShown = next;
             shownRef.current = next;
-            numberRef.current.textContent = next.toLocaleString();
+            numberRef.current.textContent = fmt(next);
           }
         },
       });
@@ -124,13 +135,13 @@ function CounterCard({ item, index, isContainerInView, ready, featured = false }
             {item.prefix}
           </span>
         ) : null}
-        <span className={`relative inline-grid tabular-nums font-black tracking-tight ${featured ? "text-[#F7931E] text-4xl sm:text-5xl xl:text-[3.4rem]" : "text-white text-3xl sm:text-4xl xl:text-[2.75rem]"}`}>
+        <span className={`relative inline-grid tabular-nums font-black tracking-tight ${featured ? "text-[#F7931E] text-4xl sm:text-5xl xl:text-[3.4rem]" : long ? "text-white text-[1.35rem] sm:text-4xl xl:text-[2.75rem]" : "text-white text-3xl sm:text-4xl xl:text-[2.75rem]"}`}>
           {/* Final number held invisible, so the box is its full width from the first frame. */}
-          <span aria-hidden className="invisible col-start-1 row-start-1">{targetValue.toLocaleString()}</span>
+          <span aria-hidden className="invisible col-start-1 row-start-1">{fmt(targetValue)}</span>
           <span ref={numberRef} className="col-start-1 row-start-1 text-left">0</span>
         </span>
         {item.suffix ? (
-          <span className={`ml-1 font-bold tracking-tight ${featured ? "text-[#F7931E] text-3xl sm:text-4xl xl:text-[2.6rem] font-black" : "text-brand text-xl sm:text-2xl xl:text-[1.75rem]"}`}>
+          <span className={`ml-1 font-bold tracking-tight ${featured ? "text-[#F7931E] text-3xl sm:text-4xl xl:text-[2.6rem] font-black" : long ? "text-brand text-sm sm:text-2xl xl:text-[1.75rem]" : "text-brand text-xl sm:text-2xl xl:text-[1.75rem]"}`}>
             {item.suffix}
           </span>
         ) : null}
@@ -159,7 +170,7 @@ export default function ChemicalCounters() {
 
   const activeCounters =
     serverCounters && serverCounters.length > 0
-      ? serverCounters.filter((c) => c.isActive).slice(0, 4)
+      ? serverCounters.filter((c) => c.isActive).slice(0, 4).map(withFixed)
       : DEFAULT_COUNTERS;
 
   return (
