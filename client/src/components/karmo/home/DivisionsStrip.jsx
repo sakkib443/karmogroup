@@ -49,7 +49,7 @@ function DivisionCard({ division }) {
           className="pointer-events-none absolute inset-[12%] border border-white/0 transition-all duration-500 ease-out group-hover:border-white/95 sm:inset-[14%] lg:inset-[15%]"
         />
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="display translate-y-1 text-[15px] font-semibold uppercase tracking-[0.14em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[16px] lg:text-[18px]">
+          <span className="display translate-y-1 text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
             {division.name}
           </span>
         </span>

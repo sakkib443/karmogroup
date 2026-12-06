@@ -75,20 +75,12 @@ function MaterialCard({ item, slot }) {
         {/* Content centered inside the rectangle frame on hover */}
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
           <span className="flex flex-col items-center px-4 translate-y-1.5 opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85 sm:text-[11px] lg:text-[12px]">
+            {/* Same hover type as the home MATTRESS tile (client, 6 Dec 2026): Josefin, 13/14/15px, semibold, 0.16em. */}
+            <span className="display text-[13px] font-semibold uppercase leading-snug tracking-[0.16em] text-white sm:text-[14px] lg:text-[15px]">
               {item.name}
             </span>
-            <h3
-              className="display title-card-line mt-2 uppercase text-white"
-              style={{
-                fontSize: "clamp(1.15rem, 0.95rem + 0.75vw, 1.65rem)",
-                fontWeight: 350,
-                fontVariationSettings: '"wght" 350',
-                lineHeight: 1.15,
-                letterSpacing: "0.04em",
-              }}
-            >
-              <CmsText value={item.line} size={item.lineSize} />
+            <h3 className="display mt-1 text-[13px] font-semibold uppercase leading-snug tracking-[0.16em] text-white sm:text-[14px] lg:text-[15px]">
+              <CmsText value={item.line} />
             </h3>
           </span>
         </span>

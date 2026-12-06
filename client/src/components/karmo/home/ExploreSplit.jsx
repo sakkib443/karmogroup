@@ -346,10 +346,15 @@ export default function ExploreSplit({
             variants={fade}
             {...reveal}
             viewport={VIEWPORT}
-            className={`explore-band relative overflow-hidden ${current.tone} ${bandH}`}
+            className={`explore-band group relative overflow-hidden ${current.tone} ${bandH}`}
           >
             {shots.map((shot, i) => (
-              <span key={shot.id} aria-hidden={i !== flagshipShot}>
+              /* Gentle zoom on hover, the same as the two panels above (client, 6 Dec 2026). */
+              <span
+                key={shot.id}
+                aria-hidden={i !== flagshipShot}
+                className="absolute inset-0 transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+              >
                 <Image
                   src={shot.src}
                   alt={i === flagshipShot ? shot.alt : ""}

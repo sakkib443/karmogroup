@@ -52,15 +52,22 @@ const LEFT_CLIPS = [
   { src: "/pages/foam/detail/foam-ifd-press-black-hd.mp4", label: "Lab hardness test", lines: ["Hardness", "tested in", "our lab"] },
   /* 6 Dec 2026 (client): the compression test swapped down here from the middle; the turning
      open-cell clip went to the middle. */
-  { src: "/pages/foam/detail/foam-compression-test-hd.mp4", label: "Karmo foam vs other foam", lines: ["Karmo foam", "vs", "other foam"], compare: true },
+  /* 6 Dec 2026 (client): swapped with the top-right clip; the steel-ball drop sits here now. */
+  /* 6 Dec 2026 (client): new labels, printed on the side face of each block as in the client's reference clip,
+     kept inside the middle of the picture so no screen cuts them (Other Foam on two lines). */
+  { src: "/pages/foam/detail/foam-ball-drop-face-labels-hd.mp4?v=2", label: "Karmo Foam vs Other Foam", lines: ["Karmo foam", "vs", "others"], stack: ["Karmo Foam", "Vs", "Other Foam"] },
 ];
 /* Middle: the Facebook reel 921228060438784 (already on the site; client, 3 Dec 2026). Was foam-ball-drop.mp4. */
 const MIDDLE = { src: "/pages/foam/videos/acoustic-foam-wall-pan-hd.mp4", label: "Open cells that let the foam breathe", lines: ["Open cells", "that let foam", "breathe"] };
 /* -hd files (6 Dec 2026): denoised, upscaled and sharpened with ffmpeg; the originals stay for other pages. */
 const RIGHT_CLIPS = [
   /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */
-  { src: "/pages/foam/detail/foam-ball-drop-vs-labelled-hd.mp4", label: "Karmo foam vs others", lines: ["Karmo foam", "vs", "others"] },
-  { src: "/shared/videos/shorts/fb-reel-576522538341666-hd.mp4", label: "Quality you can see inside", lines: ["Quality", "you can see", "inside"] },
+  /* 6 Dec 2026 (client): the tube compression test, swapped up here from the bottom left. */
+  { src: "/pages/foam/detail/foam-compression-test-hd.mp4", label: "Karmo Foam vs Other Foam", lines: ["Karmo foam", "vs", "other foam"], stack: ["Karmo Foam", "Vs", "Other Foam"], compare: true },
+  /* 6 Dec 2026 (client): the ASTM D3574 Test E tensile test, 0:20–0:31 only, in place of the "Quality you can
+     see inside" sofa reel. Shown as it is; anchored to the top so the upper grip is never cut, only a little of
+     the machine's base when the tile is wider than the film. */
+  { src: "/pages/foam/detail/foam-tensile-test-astm-d3574.mp4", start: 20, end: 31, position: "50% 0%", label: "Tensile strength test, ASTM D3574", lines: ["Tensile", "strength", "test"] },
 ];
 /* Names each tube on the side-by-side compression clip. */
 const ComparePills = () => (
@@ -78,7 +85,7 @@ export default function FoamTestingBand({ product }) {
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const stack = stackFor(product?.slug);
   const LEFT = LEFT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <>{<VideoTile {...c} lines={undefined} />}{c.compare ? <ComparePills /> : null}</> }));
-  const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <VideoTile {...c} lines={undefined} /> }));
+  const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <>{<VideoTile {...c} lines={undefined} />}{c.compare ? <ComparePills /> : null}</> }));
 
   return (
     <section className="relative my-[6px] overflow-x-clip bg-white" aria-label="Inside every Karmo foam">

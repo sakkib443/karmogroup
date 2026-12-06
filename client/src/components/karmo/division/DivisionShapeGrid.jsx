@@ -585,7 +585,31 @@ function OrganizedPair({ items = [], reveal }) {
 }
 
 function OrganizedSpotlight({ data, reveal }) {
-  if (!data?.image) return null;
+  if (!data?.image && !data?.film) return null;
+  /* data.film: a test clip fills the panel in place of the photo, shown as it is, with no shade and no
+     words over it (furniture: the EVA / PU squeeze test, client, 6 Dec 2026). */
+  if (data.film) {
+    return (
+      <motion.article
+        variants={fade}
+        {...reveal}
+        viewport={VIEWPORT}
+        className="relative h-full min-h-[260px] overflow-hidden bg-[#8d8f91] md:min-h-0"
+      >
+        <LazyVideo
+          src={data.film}
+          aria-label={data.filmAlt || ""}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ objectPosition: data.filmPosition || "center" }}
+        />
+      </motion.article>
+    );
+  }
   // `align: "left"` puts the words on the left (Furniture); right by default.
   const left = data.align === "left";
 

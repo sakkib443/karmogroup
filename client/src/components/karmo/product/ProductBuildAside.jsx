@@ -63,7 +63,9 @@ const DEFAULT_FEET = { src: "/products/videos/inside/feet-for-king.mp4", label: 
 
 /* lines (optional): [big, small, big] — the name stacked in the middle, as on the foam lab-test clips
    (client, 2 Dec 2026). Without it the one-line label shows, as on the mattress pages. */
-export function HoverChrome({ label, lines }) {
+/* stack: a comparison name on three lines ("Karmo foam" / "vs" / "Others foam"), in the same letters as the
+   home page's division tiles (MATTRESS hover): Josefin, 13–15px, semibold, 0.16em apart (client, 6 Dec 2026). */
+export function HoverChrome({ label, lines, stack }) {
   return (
     <>
       <span
@@ -75,7 +77,15 @@ export function HoverChrome({ label, lines }) {
         className="pointer-events-none absolute inset-[10%] z-[2] border-2 border-white/0 transition-all duration-500 ease-out group-hover:border-white/95 sm:inset-[12%] lg:inset-[13%]"
       />
       <span className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center">
-        {lines ? (
+        {stack ? (
+          /* Written as the client wrote it (6 Dec 2026): "Karmo Foam" / "Vs" / "Other Foam", in ordinary
+             capitals (not all caps), with room between the lines. */
+          <span className="flex max-w-[70%] translate-y-1 flex-col items-center gap-2 text-center text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:gap-3">
+            {stack.map((line, i) => (
+              <span key={i} className="display text-[15px] font-semibold leading-snug tracking-[0.04em] sm:text-[16px] lg:text-[18px]">{line}</span>
+            ))}
+          </span>
+        ) : lines ? (
           <span className="flex max-w-[66%] translate-y-2 flex-col items-center text-center text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
             <span className="display text-[1.35rem] font-semibold uppercase leading-[1.05] tracking-[0.08em] lg:text-[1.7rem]">{lines[0]}</span>
             <span className="my-2 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] text-white/85 lg:text-[12px]">
@@ -193,7 +203,41 @@ export function TallMorph({ focusY = "18%" }) {
 }
 
 /* lift (% of the tile): moves the picture up inside its tile — e.g. so the surface under the bouncing ball shows. The strip it uncovers at the bottom is the same pale colour, and the picture's lower edge fades into it. */
-export function VideoTile({ src, label, lines, lift, drop, position }) { // always fills its relative wrapper
+/* start / end (seconds): play only that part of the file, over and over, exactly as it is in the original
+   (client, 6 Dec 2026: 0:20–0:31 of the ASTM D3574 tensile test). The file itself is not cut or changed. */
+function useClipRange(start, end) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || start == null || end == null) return undefined;
+    let frame = 0;
+    const back = () => { v.currentTime = start; if (v.paused) v.play?.().catch(() => {}); };
+    const toStart = () => { if (v.currentTime < start - 0.05 || v.currentTime >= end) v.currentTime = start; };
+    const watch = (now, meta) => {
+      if ((meta?.mediaTime ?? v.currentTime) >= end) back();
+      frame = v.requestVideoFrameCallback(watch);
+    };
+    const onTime = () => { if (v.currentTime >= end) back(); };
+    v.addEventListener("loadedmetadata", toStart);
+    v.addEventListener("play", toStart);
+    v.addEventListener("ended", back);
+    if (v.requestVideoFrameCallback) frame = v.requestVideoFrameCallback(watch); // every frame, while on screen
+    v.addEventListener("timeupdate", onTime); // back-up when frames are not being drawn
+    if (v.readyState >= 1) toStart();
+    return () => {
+      v.removeEventListener("loadedmetadata", toStart);
+      v.removeEventListener("play", toStart);
+      v.removeEventListener("ended", back);
+      v.removeEventListener("timeupdate", onTime);
+      if (frame && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(frame);
+    };
+  }, [start, end]);
+  return ref;
+}
+
+export function VideoTile({ src, label, lines, stack, lift, drop, position, start, end }) { // always fills its relative wrapper
+  const ranged = start != null && end != null;
+  const rangeRef = useClipRange(start, end);
   const gif = typeof src === "string" && src.split("?")[0].endsWith(".gif");
   const mediaClass =
     "absolute inset-0 h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]";
@@ -220,19 +264,20 @@ export function VideoTile({ src, label, lines, lift, drop, position }) { // alwa
         <img loading="lazy" decoding="async" src={src} alt={label} className={mediaClass} style={mediaStyle} />
       ) : (
         <LazyVideo
+          ref={ranged ? rangeRef : undefined}
           className={mediaClass}
           style={mediaStyle}
           autoPlay
           muted
-          loop
+          loop={!ranged}
           playsInline
           preload="metadata"
           aria-label={label}
         >
-          <source src={src} type="video/mp4" />
+          <source src={ranged ? `${src}#t=${start}` : src} type="video/mp4" />
         </LazyVideo>
       )}
-      <HoverChrome label={label} lines={lines} />
+      <HoverChrome label={label} lines={lines} stack={stack} />
     </div>
   );
 }
