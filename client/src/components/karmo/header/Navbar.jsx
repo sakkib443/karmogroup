@@ -60,22 +60,22 @@ const nav = [
     texture: "foam",
     textureSrc: "/shared/header/foam-side-texture.webp",
     panelAlign: "left",
-    /* Every row icon in the same bordered tile, one size across all three columns (client, 1 Dec 2026). */
+    /* Every row icon the same size across all three columns (client, 1 Dec 2026); no border around them since 6 Dec 2026. */
     tiledIcons: true,
     columns: [
       {
         label: "Furniture & Upholstery",
         href: "/foam/furniture",
-        icon: `${MENU}/set-block.webp`,
+        icon: `${MENU}/set-block-clear.webp`, /* white square taken off, no border now (6 Dec 2026) */
         items: [
-          { name: "Karmo Poly", href: "/foam/poly", icon: `${MENU}/foam-icons/poly-v2.webp` },
-          { name: "Karmo 280", href: "/foam/combo-280", icon: `${MENU}/foam-icons/280-v2.webp` },
-          { name: "Karmo 2001", href: "/foam/combo-2001", icon: `${MENU}/foam-icons/2001-v2.webp` },
-          { name: "Karmo HD", href: "/foam/hd", icon: `${MENU}/foam-icons/hd-v2.webp` },
-          { name: "Karmo 4G", href: "/foam/combo-4g", icon: `${MENU}/foam-icons/4g-v2.webp` },
-          { name: "Karmo 1965", href: "/foam/combo-1965", icon: `${MENU}/foam-icons/1965-v2.webp` },
-          { name: "Karmo Signature", href: "/foam/combo-signature", icon: `${MENU}/grade-signature.webp` },
-          /* Foam (Sit) and Foam (Back) taken off the menu (client, 29 Nov 2026). Grade icons: the client's own line icons (-v2). */
+          { name: "Karmo Poly", href: "/foam/poly", icon: `${MENU}/foam-icons/poly-c.webp` },
+          { name: "Karmo 280", href: "/foam/combo-280", icon: `${MENU}/foam-icons/280-c.webp` },
+          { name: "Karmo 2001", href: "/foam/combo-2001", icon: `${MENU}/foam-icons/2001-c.webp` },
+          { name: "Karmo HD", href: "/foam/hd", icon: `${MENU}/foam-icons/hd-c.webp` },
+          { name: "Karmo 4G", href: "/foam/combo-4g", icon: `${MENU}/foam-icons/4g-c.webp` },
+          { name: "Karmo 1965", href: "/foam/combo-1965", icon: `${MENU}/foam-icons/1965-c.webp` },
+          { name: "Karmo Signature", href: "/foam/combo-signature", icon: `${MENU}/foam-icons/signature-c.webp` },
+          /* Foam (Sit) and Foam (Back) taken off the menu (client, 29 Nov 2026). Grade icons: rounded 3D colour icons in each foam's own colour, the Mattress/HomeTex style (-c, 6 Dec 2026). Earlier: the client's line icons (-v2). */
         ],
       },
       {
@@ -83,24 +83,24 @@ const nav = [
         href: "/foam/bed-automotive",
         icon: `${MENU}/bed-foam-v2.webp?v=2`,
         items: [
-          { name: "Contour Design Foam – Chattogram Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/contour.webp` },
-          { name: "Contour Design Foam – Sylhet Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/contour-egg.webp` },
-          { name: "Contour Design Foam – Dhaka Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/contour.webp` },
-          { name: "Contour Design Foam – Karmo Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/contour-egg.webp` },
-          { name: "Contour Design Foam – Catalogue Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/set-block.webp` },
-          { name: "Acoustic Foam", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/acoustic-line.webp` },
-          { name: "Bed Foam", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-foam-line.webp` },
+          { name: "Contour Design Foam – Chattogram Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/chattogram.webp` },
+          { name: "Contour Design Foam – Sylhet Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/sylhet.webp` },
+          { name: "Contour Design Foam – Dhaka Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/dhaka.webp` },
+          { name: "Contour Design Foam – Karmo Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/karmo-design.webp` },
+          { name: "Contour Design Foam – Catalogue Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/catalogue-design.webp` },
+          { name: "Acoustic Foam", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/acoustic.webp` },
+          { name: "Bed Foam", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/bed-foam.webp` },
         ],
       },
       {
         label: "Footwear",
         href: "/foam/footwear",
-        icon: `${MENU}/footwear.webp`,
+        icon: `${MENU}/footwear-icons/footwear.webp`,
         items: [
-          { name: "Peeling Roll Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/peeling-roll.webp` },
-          { name: "Load Bearing High Density Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/footwear.webp` },
-          { name: "Visco Elastic Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/memory.webp` },
-          { name: "Lamination Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/lamination.webp` },
+          { name: "Peeling Roll Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/footwear-icons/peeling-roll.webp` },
+          { name: "Load Bearing High Density Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/footwear-icons/load-bearing.webp` },
+          { name: "Visco Elastic Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/footwear-icons/visco-elastic.webp` },
+          { name: "Lamination Foam", href: "/foam/footwear#foam-offers", icon: `${MENU}/footwear-icons/lamination.webp` },
         ],
       },
     ],
@@ -147,12 +147,14 @@ const nav = [
     icon: `${MENU}/nav-hometex.webp?v=2`,
     /* Rows sized and spaced like the two-column Mattress menu (client, 2 Dec 2026). Was 36rem. */
     bigRows: true,
+    /* The two heading icons (Pillow, HomeTex) without the bordered tile and bigger, as in Chemicals (client, 6 Dec 2026). */
+    bareHeadings: true,
     panelWidth: "44rem",
     columns: [
       {
         label: "Pillow",
         href: "/hometex/pillow",
-        icon: `${MENU}/pillow.webp`,
+        icon: `${MENU}/hometex-icons/head-pillow.webp`, /* white square and spare space trimmed off (6 Dec 2026). Was pillow.webp */
         items: [
           { name: "Relax Time", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-relax-time.webp` },
           { name: "Plush", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-plush.webp` },
@@ -163,14 +165,15 @@ const nav = [
       },
       {
         label: "HomeTex",
-        href: "/hometex",
-        icon: `${MENU}/nav-hometex.webp?v=2`,
+        /* For now every HomeTex link opens the Comforter page (client, 7 Dec 2026); the old targets are kept in the comments. */
+        href: "/hometex/comforter", // was /hometex
+        icon: `${MENU}/hometex-icons/head-hometex.webp`, /* spare space trimmed so it shows bigger (6 Dec 2026). Was nav-hometex.webp */
         items: [
-          { name: "Bed Sheet", href: "/hometex", icon: `${MENU}/hometex-icons/bedsheet.webp` },
-          { name: "Comforter", href: "/hometex#hometex-offers", icon: `${MENU}/hometex-icons/comforter.webp` },
-          { name: "Quilts & Bed Spreads", href: "/hometex", icon: `${MENU}/hometex-icons/quilt.webp` },
-          { name: "Airflow Mosquito Net", href: "/hometex", icon: `${MENU}/hometex-icons/mosquito-net.webp` },
-          { name: "Wipes / Towels", href: "/hometex", icon: `${MENU}/hometex-icons/towels.webp` },
+          { name: "Bed Sheet", href: "/hometex/comforter" /* was /hometex/bed-sheet */, icon: `${MENU}/hometex-icons/bedsheet.webp` },
+          { name: "Comforter", href: "/hometex/comforter", icon: `${MENU}/hometex-icons/comforter.webp` },
+          { name: "Quilts & Bed Spreads", href: "/hometex/comforter" /* was /hometex/quilts */, icon: `${MENU}/hometex-icons/quilt.webp` },
+          { name: "Airflow Mosquito Net", href: "/hometex/comforter" /* was /hometex/mosquito-net */, icon: `${MENU}/hometex-icons/mosquito-net.webp` },
+          { name: "Wipes / Towels", href: "/hometex/comforter" /* was /hometex/towels */, icon: `${MENU}/hometex-icons/towels.webp` },
         ],
       },
     ],
@@ -271,7 +274,7 @@ const nav = [
   },
   {
     name: "Company",
-    line: "About, media and contact",
+    line: "About, media, contact and careers",
     panelAlign: "right",
     /* Every column here is designed now: "Company" opens /about, and About
        Us, Media Center and Contact Us open their pages (About and Contact
@@ -279,13 +282,17 @@ const nav = [
     linksDisabled: true,
     linkEnabled: true,
     href: "/about",
-    /* Three columns now that Dealership is off (was 56rem for four). */
-    panelWidth: "44rem",
+    /* Four columns with Careers added, each with a big icon on its heading and no border (client, 6 Dec 2026).
+       Was 44rem for three. */
+    panelWidth: "58rem",
+    /* "sm": heading icons 50px, not 70px — the client found 70 too big here (6 Dec 2026). */
+    bareHeadings: "sm",
     columns: [
       {
         label: "About Us",
         heading: "About Us",
         href: "/about",
+        icon: `${MENU}/company-icons/about.webp`,
         enabled: true,
         items: [
           { name: "Company History, Mission & Vision", href: "/about#history" },
@@ -298,6 +305,7 @@ const nav = [
         label: "Media Center",
         heading: "Media Center",
         href: "/media/news",
+        icon: `${MENU}/company-icons/media.webp`,
         enabled: true,
         items: [
           { name: "News & Blogs", href: "/media/news" },
@@ -309,6 +317,7 @@ const nav = [
         label: "Contact Us",
         heading: "Contact Us",
         href: "/contact",
+        icon: `${MENU}/company-icons/contact.webp`,
         /* /contact is designed: each row jumps to its band there. */
         enabled: true,
         items: [
@@ -316,6 +325,19 @@ const nav = [
           { name: "Bulk Order", href: "/contact#bulk" },
           { name: "Address / Map", href: "/contact#address" },
           { name: "FAQs", href: "/contact#faqs" },
+        ],
+      },
+      /* Jobs at Karmo: the vacancy list, apply online from a posting, and the tracking page (client, 6 Dec 2026). */
+      {
+        label: "Careers",
+        heading: "Careers",
+        href: "/career",
+        icon: `${MENU}/company-icons/careers.webp`,
+        enabled: true,
+        items: [
+          { name: "Open Positions", href: "/career" },
+          { name: "Apply Online", href: "/career" },
+          { name: "Track Your Application", href: "/career/track" },
         ],
       },
     ],
@@ -340,10 +362,14 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
             ? "h-[38px] w-[52px]"
           : size === "panelBig"
             ? "h-[66px] w-[66px]"
+          : size === "panelBigSm"
+            ? "h-[63px] w-[63px]"
           : size === "panelTile"
             ? "h-[50px] w-[50px]"
           : size === "panelTileSm"
             ? "h-[40px] w-[40px]"
+          : size === "panelTileLg"
+            ? "h-full w-full"
           : size === "panelHead"
             ? "h-[70px] w-[70px]"
           : size === "panelItem"
@@ -362,10 +388,14 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
             ? 52
           : size === "panelBig"
             ? 66
+          : size === "panelBigSm"
+            ? 63
           : size === "panelTile"
             ? 50
           : size === "panelTileSm"
             ? 40
+          : size === "panelTileLg"
+            ? 58
           : size === "panelHead"
             ? 70
           : size === "panelItem"
@@ -595,8 +625,8 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                               className="group flex min-w-0 items-center gap-2.5 transition-colors hover:text-brand"
                             >
                               {col.icon ? (
-                                <span className={`flex shrink-0 items-center justify-center ${entry.bareIcons ? "h-[72px] w-[72px]" : "h-[54px] w-[54px] rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]"}`}>
-                                  <MenuGlyph icon={col.icon} alt="" size={entry.bareIcons ? "panelHead" : "panelParent"} />
+                                <span className={`flex shrink-0 items-center justify-center ${entry.bareHeadings === "sm" ? "h-[52px] w-[52px]" : entry.bareIcons || entry.bareHeadings ? "h-[72px] w-[72px]" : entry.tiledIcons ? "h-[64px] w-[64px]" : "h-[54px] w-[54px] rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]"}`}>
+                                  <MenuGlyph icon={col.icon} alt="" size={entry.bareHeadings === "sm" ? "panelParent" : entry.bareIcons || entry.bareHeadings ? "panelHead" : entry.tiledIcons ? "panelBig" : "panelParent"} />
                                 </span>
                               ) : null}
                               <span className="display text-[14px] font-extrabold uppercase leading-[1.15] tracking-[0.08em] text-ink group-hover:text-brand lg:text-[15px]">
@@ -607,8 +637,8 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                           ) : (
                             <span className="flex min-w-0 items-center gap-2.5">
                               {col.icon ? (
-                                <span className={`flex shrink-0 items-center justify-center ${entry.bareIcons ? "h-[72px] w-[72px]" : "h-[54px] w-[54px] rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]"}`}>
-                                  <MenuGlyph icon={col.icon} alt="" size={entry.bareIcons ? "panelHead" : "panelParent"} />
+                                <span className={`flex shrink-0 items-center justify-center ${entry.bareHeadings === "sm" ? "h-[52px] w-[52px]" : entry.bareIcons || entry.bareHeadings ? "h-[72px] w-[72px]" : entry.tiledIcons ? "h-[64px] w-[64px]" : "h-[54px] w-[54px] rounded-[5px] border border-ink/20 bg-white shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]"}`}>
+                                  <MenuGlyph icon={col.icon} alt="" size={entry.bareHeadings === "sm" ? "panelParent" : entry.bareIcons || entry.bareHeadings ? "panelHead" : entry.tiledIcons ? "panelBig" : "panelParent"} />
                                 </span>
                               ) : null}
                               <span className="display text-[14px] font-extrabold uppercase leading-[1.15] tracking-[0.08em] text-ink lg:text-[15px]">
@@ -626,21 +656,26 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                             // Mattress rows: a little more air between one row and the next (client, 28 Nov 2026).
                             const airy = !entry.tiledIcons && typeof item.icon === "string" && /\/(mattress|foam|hometex)-icons\//.test(item.icon);
                             const body = (
-                              <span className={`flex min-w-0 items-center ${col.twoCol || entry.bigRows ? "gap-4 py-3" : `gap-2.5 ${col.roomy ? "py-2" : airy ? "py-1.5" : ""}`}`}>
+                              <span className={`flex min-w-0 items-center ${col.twoCol || entry.bigRows ? "gap-4 py-3" : entry.tiledIcons ? "gap-[1.3svh] py-[0.9svh]" : `gap-2.5 ${col.roomy ? "py-2" : airy ? "py-1.5" : ""}`}`}>
                                 {item.icon && entry.bareIcons ? (
                                   /* Row icons a little faded so the colourful set doesn't shout; headings stay full (client, 1 Dec 2026). */
                                   <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center opacity-80 transition-opacity group-hover:opacity-100">
                                     <MenuGlyph icon={item.icon} alt="" size="panelTile" />
                                   </span>
                                 ) : item.icon && entry.tiledIcons ? (
-                                  <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[4px] border border-ink/15 bg-white/55 text-ink/60">
-                                    <MenuGlyph icon={item.icon} alt="" size={/\/foam-icons\//.test(item.icon) ? "panelTileSm" : "panelTile"} />
+                                  /* No tile border any more, icons bigger and filling the space, like the Mattress and
+                                     HomeTex menus (client, 6 Dec 2026). Was a 58px bordered tile, foam icons at 40px. */
+                                  /* Sized from the screen height (svh), not pixels, and a little air above and below each row,
+                                     so browser zoom in/out doesn't change it and every PC screen looks the same (client, 6 Dec 2026). */
+                                  <span className="flex h-[6.2svh] w-[6.2svh] shrink-0 items-center justify-center">
+                                    <MenuGlyph icon={item.icon} alt="" size="panelTileLg" />
                                   </span>
                                 ) : item.icon ? (
                                   /* The mattress line icons are wide drawings: larger, and no tile behind them (client, 28 Nov 2026). */
                                   typeof item.icon === "string" && /\/(mattress|foam|hometex)-icons\//.test(item.icon) ? (
-                                    <span className={`flex shrink-0 items-center justify-center ${col.twoCol || entry.bigRows ? "h-[68px] w-[68px]" : "h-[40px] w-[56px]"}`}>
-                                      <MenuGlyph icon={item.icon} alt="" size={col.twoCol || entry.bigRows ? "panelBig" : "panelWide"} />
+                                    /* HomeTex rows 3px smaller than the Mattress ones (client, 6 Dec 2026). */
+                                    <span className={`flex shrink-0 items-center justify-center ${col.twoCol ? "h-[68px] w-[68px]" : entry.bigRows ? "h-[65px] w-[65px]" : "h-[40px] w-[56px]"}`}>
+                                      <MenuGlyph icon={item.icon} alt="" size={col.twoCol ? "panelBig" : entry.bigRows ? "panelBigSm" : "panelWide"} />
                                     </span>
                                   ) : (
                                     <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[4px] border border-ink/15 bg-white/55 text-ink/60">

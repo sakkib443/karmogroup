@@ -17,6 +17,7 @@ import DivisionProducts from "@/components/karmo/division/DivisionProducts";
 import ExploreSplit from "@/components/karmo/home/ExploreSplit";
 import DivisionRecommended from "@/components/karmo/division/DivisionRecommended";
 import DivisionWhyChoose from "@/components/karmo/division/DivisionWhyChoose";
+import HoverTileRow from "@/components/karmo/division/HoverTileRow";
 import DivisionShapeGrid from "@/components/karmo/division/DivisionShapeGrid";
 import FootwearEndureBand from "@/components/karmo/division/FootwearEndureBand";
 import HometexShapeGrid from "@/components/karmo/division/HometexShapeGrid";
@@ -152,7 +153,10 @@ export default function DivisionPage({ data }) {
       {data.photoFilmSplit && <PhotoFilmSplit {...data.photoFilmSplit} />}
       {data.imagePair && <DivisionImagePair {...data.imagePair} />}
       {data.mattressFilm && !data.mattressFilm.afterProducts && <MattressFilmStage {...data.mattressFilm} />}
-      {data.recommended?.columns && (
+      {/* A page may swap the "Why choose" columns for full-screen hover tiles (Comforter, 7 Dec 2026). */}
+      {data.tileRow ? (
+        <HoverTileRow {...data.tileRow} />
+      ) : data.recommended?.columns && (
         <DivisionRecommended {...data.recommended} />
       )}
       {data.whyChoose?.items?.length > 0 && (
@@ -169,6 +173,8 @@ export default function DivisionPage({ data }) {
         ) : (
           <DivisionShapeGrid {...data.shapeGrid} />
         ))}
+      {/* Optional picture row right under the shape grid (Comforter corner views, 7 Dec 2026). */}
+      {data.tileRowAfterGrid && <HoverTileRow {...data.tileRowAfterGrid} />}
       {data.explore && <ExploreSplit {...data.explore} />}
       {data.lounge && !data.lounge.asHero &&
         (data.lounge.floorStage ? (

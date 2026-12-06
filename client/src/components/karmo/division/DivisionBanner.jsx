@@ -435,9 +435,27 @@ export default function DivisionBanner({
                 : "items-start text-left"
             } ${slide.contentClassName || ""}`}
           >
+            {/* blockLeft: the block stays on its side but its lines read left-aligned (Comforter, client 7 Dec 2026). */}
+            <div className={slide.blockLeft ? "flex flex-col items-start text-left" : "contents"}>
             <h1 className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`}>
               {slide.headline || headline}
             </h1>
+            {/* Optional per-slide subtitle + button (Comforter, client 7 Dec 2026). */}
+            {slide.subtitle && (
+              <p className="mt-4 max-w-[34rem] text-[clamp(0.9rem,1.1vw,1.05rem)] leading-relaxed text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">
+                {slide.subtitle}
+              </p>
+            )}
+            {slide.cta?.href && (
+              <Link
+                href={slide.cta.href}
+                className="mt-7 inline-flex h-[48px] items-center gap-2 bg-brand px-8 text-[12px] font-bold uppercase tracking-[0.1em] text-white transition-colors duration-300 hover:bg-brand-dark"
+              >
+                {slide.cta.label}
+                <FiArrowRight aria-hidden />
+              </Link>
+            )}
+            </div>
           </motion.div>
         </AnimatePresence>
 
