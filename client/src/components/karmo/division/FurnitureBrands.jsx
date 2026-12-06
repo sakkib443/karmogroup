@@ -49,7 +49,8 @@ export default function FurnitureBrands({ heading, sofas = [] }) {
               />
               {sofa.label ? (
                 <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <span className="display translate-y-1 px-3 text-center text-[15px] font-semibold uppercase tracking-[0.14em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[16px] lg:text-[18px]">
+                  {/* Same letters as the home page's division tiles (client, 6 Dec 2026); was 15–18px, 0.14em. */}
+                  <span className="display translate-y-1 px-3 text-center text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
                     {sofa.label}
                   </span>
                 </span>
