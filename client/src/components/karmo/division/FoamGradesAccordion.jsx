@@ -28,19 +28,22 @@ const TYPE_CSS = `.foam-grade-type,.foam-grade-type *{font-family:${condensed.st
 
 const IMG = "/pages/foam/furniture/grades";
 
-/* Catalogue order: Poly, 280, 2001, HD, 4G, Signature, 1965 (480 taken off, blue Signature added before 1965 — client, 24 Nov 2026). top / bottom = the column's gradient —
+/* Catalogue order: Poly, 280, 2001, HD, 4G, 1965, Signature (480 taken off, blue Signature added — client, 24 Nov 2026; Signature moved to the very end, after 1965 — client, 7 Dec 2026). top / bottom = the column's gradient —
    a colour OPPOSITE to the foam (client, 23 Nov 2026), so the foam stands out: grey on red,
    coral on teal, brown on sky blue, purple on yellow, green on magenta, sage on orange,
    yellow on navy. Since 2 Dec 2026 each pair is a PURE colour (client): pure red, teal, yellow, pink,
    orange, brown, blue, a little lighter at the foot. */
+/* Since 7 Dec 2026 every grade carries one of the client's own gradient pictures (bg) in place of
+   the top / bottom gradient: Poly red, 280 purple, 2001 yellow, HD green, 4G orange, 1965 blue,
+   Signature teal. top / bottom stay as the base colour behind, for a grade whose picture is missing. */
 const GRADES = [
-  { id: "poly", lift: 3.5, name: "Poly", sub: "Karmo", colour: "Ash", grade: "Standard Grade", density: "25", top: "#e10600", bottom: "#ff3b30", href: "/foam/poly", src: `${IMG}/foam-poly-orig.webp`, w: 800, h: 605 },
-  { id: "280", name: "280", sub: "Karmo", colour: "Pink", grade: "Semi Rubber Grade", density: "30", top: "#009b8d", bottom: "#00c4b0", href: "/foam/combo-280", src: `${IMG}/foam-280-orig.webp`, w: 800, h: 608 },
-  { id: "2001", lift: 4.5, name: "2001", sub: "Karmo", colour: "Purple", grade: "Full Rubber Grade", density: "37", top: "#ffbf00", bottom: "#ffd83a", href: "/foam/combo-2001", src: `${IMG}/foam-2001-orig.webp`, w: 800, h: 599 },
-  { id: "hd", lift: 1.8, name: "HD", sub: "Karmo", colour: "Lime Green", grade: "Full Rubber Grade", density: "40", top: "#e6007e", bottom: "#ff3d9e", href: "/foam/hd", src: `${IMG}/foam-hd-orig.webp`, w: 800, h: 616 },
-  { id: "4g", lift: 3.8, name: "4G", sub: "Karmo", colour: "Olive", grade: "Pure Rubber Grade", density: "45", top: "#ff6a00", bottom: "#ff9a1f", href: "/foam/combo-4g", src: `${IMG}/foam-4g-orig.webp`, w: 800, h: 600 },
-  { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grade: "Premium Grade", density: "55", top: "#6a1b9a", bottom: "#a03cc4", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
-  { id: "1965", name: "1965", sub: "Karmo", colour: "Bright Yellow", grade: "Full Rubber Grade", density: "50", top: "#0047ff", bottom: "#2f74ff", href: "/foam/combo-1965", src: `${IMG}/foam-1965-orig.webp`, w: 800, h: 607 },
+  { id: "poly", lift: 3.5, name: "Poly", sub: "Karmo", colour: "Ash", grade: "Standard Grade", density: "25", top: "#e10600", bottom: "#ff3b30", bg: `${IMG}/bg-poly-red.webp`, href: "/foam/poly", src: `${IMG}/foam-poly-orig.webp`, w: 800, h: 605 },
+  { id: "280", name: "280", sub: "Karmo", colour: "Pink", grade: "Semi Rubber Grade", density: "30", top: "#24033d", bottom: "#6a1b9a", bg: `${IMG}/bg-280-purple.webp`, bgFit: "38% center / cover", href: "/foam/combo-280", src: `${IMG}/foam-280-orig.webp`, w: 800, h: 608 },
+  { id: "2001", lift: 4.5, name: "2001", sub: "Karmo", colour: "Purple", grade: "Full Rubber Grade", density: "37", top: "#c98f05", bottom: "#ffd83a", bg: `${IMG}/bg-2001-yellow.webp`, bgFit: "center / cover", href: "/foam/combo-2001", src: `${IMG}/foam-2001-orig.webp`, w: 800, h: 599 },
+  { id: "hd", lift: 1.8, name: "HD", sub: "Karmo", colour: "Lime Green", grade: "Full Rubber Grade", density: "40", top: "#010d05", bottom: "#0f7a2e", bg: `${IMG}/bg-hd-green.webp`, bgFit: "88% 38% / cover", href: "/foam/hd", src: `${IMG}/foam-hd-orig.webp`, w: 800, h: 616 },
+  { id: "4g", lift: 3.8, name: "4G", sub: "Karmo", colour: "Olive", grade: "Pure Rubber Grade", density: "45", top: "#a51d01", bottom: "#ff9a1f", bg: `${IMG}/bg-4g-orange.webp`, bgFit: "center / cover", href: "/foam/combo-4g", src: `${IMG}/foam-4g-orig.webp`, w: 800, h: 600 },
+  { id: "1965", name: "1965", sub: "Karmo", colour: "Bright Yellow", grade: "Full Rubber Grade", density: "50", top: "#010119", bottom: "#2f74ff", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover", href: "/foam/combo-1965", src: `${IMG}/foam-1965-orig.webp`, w: 800, h: 607 },
+  { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grade: "Premium Grade", density: "55", top: "#08090b", bottom: "#0f6b74", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
 ];
 
 /* A calm, even swell (about 1.1 s, soft at both ends). */
@@ -157,7 +160,10 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
         /* Stronger fall (client, 24 Nov 2026): a deeper top, a clearly lighter — still coloured — foot. */
         /* Pure colours, darker (client, 2 Dec 2026): the hue's 900 shade at the top fading to its 400 shade at the foot (was 600). */
         /* One shade deeper at the top and one shade lighter at the foot (client, 2 Dec 2026). */
-        background: `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
+        /* A grade with its own picture (bg) shows the whole of it, edge to edge, at every column width;
+           bgFit, when set, places it instead, so a narrow column never squeezes the picture into streaks
+           (the glow of each picture is kept in view: 280 left of middle, HD to the right, Signature to the left). */
+        background: item.bg ? `${item.top} url(${item.bg}) ${item.bgFit || "center / 100% 100%"} no-repeat` : `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
         /* Desktop only (md:): the open column swells, the rest narrow. */
         ["--fg"]: active ? OPEN_GROW : 1,
         transition: `flex-grow ${MS}ms ${EASE}`,

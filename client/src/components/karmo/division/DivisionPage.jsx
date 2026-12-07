@@ -37,6 +37,10 @@ import MattressReviews from "@/components/karmo/division/MattressReviews";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import StandardStrip from "@/components/karmo/home/StandardStrip";
 
+/* Hover on the lounge band: picture and foam stack swell 3 %, the home page's gentle zoom. */
+const LOUNGE_HOVER_ZOOM =
+  "[&_img]:transition-transform [&_video]:transition-transform [&_img]:duration-[1100ms] [&_video]:duration-[1100ms] [&_img]:ease-[cubic-bezier(0.22,1,0.36,1)] [&_video]:ease-[cubic-bezier(0.22,1,0.36,1)] hover:[&_img]:scale-[1.03] hover:[&_video]:scale-[1.03]";
+
 /** Scroll to `#hash` after navigation (Next client router often skips this). */
 function useHashScroll() {
   useEffect(() => {
@@ -178,7 +182,7 @@ export default function DivisionPage({ data }) {
       {data.explore && <ExploreSplit {...data.explore} />}
       {data.lounge && !data.lounge.asHero &&
         (data.lounge.floorStage ? (
-          <div className="relative">
+          <div className={`relative overflow-hidden ${LOUNGE_HOVER_ZOOM}`}>
             <DivisionAbout {...data.lounge} />
             <FoamFloorOverlay {...data.lounge.floorStage} />
           </div>

@@ -208,6 +208,18 @@ const FOAM_GRADE_PIC = {
   "combo-signature": "signature",
 };
 
+/* Each foam page gets the room painted in its own grade colour, the same colour as its
+   column on the furniture page (client, 7 Dec 2026). Poly keeps the red room. */
+const FOAM_ROOM = {
+  poly: "/products/foam/know-your-foam-room-v2.webp",
+  "combo-280": "/products/foam/know-your-foam-room-purple.webp",
+  "combo-2001": "/products/foam/know-your-foam-room-yellow.webp",
+  hd: "/products/foam/know-your-foam-room-green.webp",
+  "combo-4g": "/products/foam/know-your-foam-room-orange.webp",
+  "combo-1965": "/products/foam/know-your-foam-room-blue.webp",
+  "combo-signature": "/products/foam/know-your-foam-room-teal.webp",
+};
+
 function KnowYourFoam({ product }) {
   const reveal = useReveal();
   const c = product.catalogue || {};
@@ -221,7 +233,7 @@ function KnowYourFoam({ product }) {
        on the right. Before: black Poly close-up on the left, numbers on a texture on the right. */
     <section className={`relative mb-[6px] overflow-hidden ${BAND_H}`} aria-label="Know your foam">
       {/* Room slid a little to the right (client, 2 Dec 2026). Was object-[60%_center]. */}
-      <Image src="/products/foam/know-your-foam-room-v2.webp" alt="" fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
+      <Image src={FOAM_ROOM[product.slug] || FOAM_ROOM.poly} alt="" fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-black/5" />
       {/* This page's own foam standing on the rug in front of the chair, with a soft contact shadow
           (client, 2 Dec 2026). Desktop and tablet. */}
