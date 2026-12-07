@@ -99,13 +99,14 @@ const BED_AUTOMOTIVE_SHAPEGRID = {
   ],
   /* Right banner is now a still showcase image (the brand film was dropped at
      the client's ask) — the two banners share the width 50/50. */
-  /* Left: the auto-rickshaw under the lens (client, 24 Nov 2026) — replaces the
-     "Designed to endure" spotlight. Row is about 1.5 : 1 per cell so the square
-     rickshaw and the wide bed both show whole enough. */
+  /* Left: the decorated cycle-rickshaw under the lens (client, 7 Dec 2026; was the green
+     auto-rickshaw) — replaces the "Designed to endure" spotlight. Row is about 1.5 : 1 per
+     cell so the rickshaw and the wide bed both show whole enough. */
   spotlight: {
-    image: "/pages/foam/bed-automotive/karmo-tuktuk-under-the-lens.webp",
-    alt: "A green Karmo auto-rickshaw under a magnifying glass, revealing the foam in its seats",
-    position: "object-[center_60%]",
+    image: "/pages/foam/bed-automotive/karmo-rickshaw-under-the-lens.webp",
+    alt: "A brightly decorated cycle-rickshaw, a magnifying glass revealing the layers of Karmo foam in its seat",
+    /* High in the frame, so the lens over the seat foam is not cut off at the top. */
+    position: "object-[center_18%]",
     overlay: false,
   },
   rowClass: "md:h-[33vw]",
@@ -143,7 +144,8 @@ export function buildFoamCategoryData(key) {
        the chair band ("Premium Automotive Foam") moves up and is the hero instead. */
     bedAutomotiveHero: null,
     /* After the icon strip: four pictures 2 × 2. The baked badge, arrows, tagline and logos were removed and the joins
-       cross-faded (client, 3 Dec 2026); the badge, its turning arrows and the tagline sit on top as separate pictures. Originals in karmo-library. */
+       cross-faded (client, 3 Dec 2026); the badge, its turning arrows and the tagline sit on top as separate pictures. Originals in karmo-library.
+       All four redone from the client's newer pictures; the soft faded middle was taken off, they are plain sharp squares now (client, 7 Dec 2026). */
     quadMosaic: key === "bed-automotive" ? {
       items: [
         { src: "/pages/foam/bed-automotive/mosaic/tl-tuktuk-clean.webp", alt: "Karmo foam in an auto-rickshaw seat, under a magnifying glass" },

@@ -12,7 +12,13 @@ import {
 } from "react-icons/tb";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
 import LazyVideo from "@/components/karmo/LazyVideo";
+
+/* Hover on a tile with a label: the picture or film swells 3 %, the same gentle zoom as the
+   home page's tiles (client, 7 Dec 2026). The hover frame and the line sit still on top. */
+const HOVER_ZOOM =
+  "[&_img]:transition-transform [&_video]:transition-transform [&_img]:duration-[1100ms] [&_video]:duration-[1100ms] [&_img]:ease-[cubic-bezier(0.22,1,0.36,1)] [&_video]:ease-[cubic-bezier(0.22,1,0.36,1)] hover:[&_img]:scale-[1.03] hover:[&_video]:scale-[1.03]";
 
 /**
  * Mattress feature mosaic — Sleep Well claims (short) on top-left,
@@ -375,7 +381,7 @@ function InsidePhotoCard({ photo }) {
     <motion.figure
       ref={wrapRef}
       variants={fade}
-      className="relative h-full min-h-[220px] overflow-hidden bg-[#efe9e3] md:min-h-0"
+      className={`relative h-full min-h-[220px] overflow-hidden bg-[#efe9e3] md:min-h-0 ${photo.hoverLabel ? `group ${HOVER_ZOOM}` : ""}`}
     >
       {photo.src ? (
         <Image
@@ -403,11 +409,13 @@ function InsidePhotoCard({ photo }) {
           {photo.caption}
         </figcaption>
       ) : null}
+      {/* Hover: the same frame and label as the other film tiles (client, 7 Dec 2026). */}
+      {photo.hoverLabel ? <HoverChrome label={photo.hoverLabel} /> : null}
     </motion.figure>
   );
 }
 
-function FilmPanel({ film, still, filmAlt = "", overlay, topImage, topImageFade = ["72%", "82%"], position }) {
+function FilmPanel({ film, still, filmAlt = "", overlay, topImage, topImageFade = ["72%", "82%"], position, label }) {
   const reduceMotion = useReducedMotion();
   const videoRef = useRef(null);
   const wrapRef = useRef(null);
@@ -430,7 +438,7 @@ function FilmPanel({ film, still, filmAlt = "", overlay, topImage, topImageFade 
     <motion.div
       ref={wrapRef}
       variants={fade}
-      className="relative h-full min-h-0 overflow-hidden rounded-none bg-[#0b1a33]"
+      className={`relative h-full min-h-0 overflow-hidden rounded-none bg-[#0b1a33] ${label ? `group ${HOVER_ZOOM}` : ""}`}
     >
       {still ? (
         <Image
@@ -471,6 +479,8 @@ function FilmPanel({ film, still, filmAlt = "", overlay, topImage, topImageFade 
         />
       ) : null}
       {overlay && <div className="absolute inset-0 bg-black/20 pointer-events-none" />}
+      {/* Hover: the same frame and label as the other film tiles (client, 7 Dec 2026). */}
+      {label ? <HoverChrome label={label} /> : null}
     </motion.div>
   );
 }
@@ -594,7 +604,7 @@ function OrganizedSpotlight({ data, reveal }) {
         variants={fade}
         {...reveal}
         viewport={VIEWPORT}
-        className="relative h-full min-h-[260px] overflow-hidden bg-[#8d8f91] md:min-h-0"
+        className={`relative h-full min-h-[260px] overflow-hidden bg-[#8d8f91] md:min-h-0 ${data.filmLabel ? `group ${HOVER_ZOOM}` : ""}`}
       >
         <LazyVideo
           src={data.film}
@@ -607,6 +617,8 @@ function OrganizedSpotlight({ data, reveal }) {
           className="absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: data.filmPosition || "center" }}
         />
+        {/* Hover: the same frame and label as the other film tiles (client, 7 Dec 2026). */}
+        {data.filmLabel ? <HoverChrome label={data.filmLabel} /> : null}
       </motion.article>
     );
   }
@@ -811,7 +823,7 @@ function OrganizedGrid({ highlights, spotlight, inside, reveal, stage }) {
           <OrganizedSpotlight data={spotlight} reveal={reveal} />
           {/* Optional third part in the middle: a film between the picture and the right-hand film
               (client, 26 Nov 2026 — foam furniture). */}
-          {spotlight?.middleFilm ? <FilmPanel film={spotlight.middleFilm} filmAlt={spotlight.middleFilmAlt} topImage={spotlight.middleImage} position={spotlight.middleFilmPosition} /> : null}
+          {spotlight?.middleFilm ? <FilmPanel film={spotlight.middleFilm} filmAlt={spotlight.middleFilmAlt} topImage={spotlight.middleImage} position={spotlight.middleFilmPosition} label={spotlight.middleFilmLabel} /> : null}
           <InsidePhotoCard photo={inside?.photo} />
         </motion.div>
       </div>
