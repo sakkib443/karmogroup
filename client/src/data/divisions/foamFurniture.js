@@ -384,6 +384,8 @@ const foamFurniture = {
          films; the 1080×1920 original stuttered. Same frames, same 30 fps. */
       film: "/pages/foam/detail/foam-squeeze-test-eva-pu.mp4?v=2",
       filmAlt: "A hand squeezing EVA foam and PU foam side by side: the PU foam presses down softly and springs back",
+      /* Hover frame + line, the same as the other film tiles and the home page (client, 7 Dec 2026). */
+      filmLabel: "EPE and PU foam squeeze test",
       filmPosition: "50% 40%",
       /* Picture slid left so the whole magnifying glass shows in the narrow column (client, 2 Dec 2026). Was the left edge. */
       imagePosition: "40% center",
@@ -396,6 +398,7 @@ const foamFurniture = {
       /* v5: clear blue sky with white clouds, no fog, no figure (client, 2 Dec 2026). v4 is still in the videos folder. */
       middleFilm: "/pages/foam/furniture/videos/foam-furniture-middle-v5.mp4",
       middleFilmAlt: "Karmo HD foam stack in a green field",
+      middleFilmLabel: "Karmo HD foam",
       /* v4: a thin slice of the empty haze between the hills and the grass was taken out (seam blended), so the column shows the hills and the moving grass together (client, 26 Nov 2026). */
       middleFilmPosition: "center 50%",
       /* The film itself now carries the foam picture: the still covers everything down to just
@@ -447,6 +450,7 @@ const foamFurniture = {
            so it starts on the picture and fills its half. Original: v1-tisa.mp4. */
         video: "/shared/videos/shorts/v1-tisa-clean.mp4",
         alt: "Tanzin Tisha for Karmo Foam",
+        hoverLabel: "Tanzin Tisha for Karmo",
       },
     },
     faqs: [
