@@ -13,8 +13,9 @@ import ExploreSplit from "@/components/karmo/home/ExploreSplit";
 import DivisionEditorials from "@/components/karmo/home/DivisionEditorials";
 import ChemicalsBand from "@/components/karmo/home/ChemicalsBand";
 import StandardStrip from "@/components/karmo/home/StandardStrip";
-import HeroShowcase from "@/components/karmo/home/HeroShowcase";
-// Previous CMS slider, kept for later: import Hero from "@/components/karmo/home/Hero";
+// Colour-changing showcase hero, hidden for now (client, 9 Dec 2026): import HeroShowcase from "@/components/karmo/home/HeroShowcase";
+import Hero from "@/components/karmo/home/Hero";
+// Room-tour film hero, kept but hidden (client, 9 Dec 2026): import HomeHeroVideo from "@/components/karmo/home/HomeHeroVideo";
 import { CmsScope } from "@/cms/CmsProvider";
 import { getPageContent, CmsAnchor } from "@/cms/server";
 import { pageMetadata, SITE_TITLE, SITE_DESCRIPTION } from "@/config/site";
@@ -40,8 +41,9 @@ export default async function HomePage() {
   return (
     <CmsScope page="home" content={content}>
       <CmsAnchor section="hero" />
-      {/* Colour-changing product hero (client, 2 Dec 2026). Was <Hero />. */}
-      <HeroShowcase />
+      {/* Photo slider hero (client, 9 Dec 2026). Hidden: the colour-changing showcase <HeroShowcase />
+          and the room-tour film <HomeHeroVideo />. */}
+      <Hero />
       <StandardStrip />
       <CmsAnchor section="editorials" />
       <DivisionEditorials />
