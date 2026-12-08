@@ -110,13 +110,13 @@ function foamTarget(item, pw, H, vw) {
   return { width, right };
 }
 
-function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
+function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
   const { textRef, blockRef } = useFitToHeight(active);
 
   /* Target column width for this state (the flex-grow shares). */
   let foamStyle;
   if (geo && geo.W >= 768) {
-    const n = GRADES.length;
+    const n = count;
     const pw =
       mode === "rest" ? geo.W / n : active ? (geo.W * OPEN_GROW) / (OPEN_GROW + n - 1) : geo.W / (OPEN_GROW + n - 1);
     const t = foamTarget(item, pw, geo.H, geo.vw);
@@ -167,7 +167,7 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
       onMouseEnter={onOpen}
       onFocus={onOpen}
       onClick={onClick}
-      aria-label={`Karmo ${item.name} foam — ${item.grade}, ${item.colour}, ${item.density} kg/m³`}
+      aria-label={item.aria || `Karmo ${item.name} foam — ${item.grade}, ${item.colour}, ${item.density} kg/m³`}
       className={`@container relative block min-w-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white md:col-span-1 md:aspect-auto md:h-auto md:min-h-0 md:[flex-basis:0%] md:[flex-grow:var(--fg)] ${active ? "col-span-2 aspect-[4/5]" : wide ? "col-span-2 aspect-[16/10]" : "aspect-[3/4]"}`}
       style={{
         /* Full colour top to bottom: deep at the top, a little lighter at the foot, never white (client, 24 Nov 2026). */
@@ -177,7 +177,7 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
         /* A grade with its own picture (bg) shows the whole of it, edge to edge, at every column width;
            bgFit, when set, places it instead, so a narrow column never squeezes the picture into streaks
            (the glow of each picture is kept in view: 280 left of middle, HD to the right, Signature to the left). */
-        background: item.bg ? `${item.top} url(${item.bg}) ${item.bgFit || "center / 100% 100%"} no-repeat` : `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
+        background: item.grad ? item.grad : item.bg ? `${item.top} url(${item.bg}) ${item.bgFit || "center / 100% 100%"} no-repeat` : `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
         /* Desktop only (md:): the open column swells, the rest narrow. */
         ["--fg"]: active ? OPEN_GROW : 1,
         transition: `flex-grow ${MS}ms ${EASE}`,
@@ -257,7 +257,7 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
       >
         <Image
           src={item.src}
-          alt={`Karmo ${item.name} foam blocks in ${item.colour}`}
+          alt={item.alt || `Karmo ${item.name} foam blocks in ${item.colour}`}
           width={item.w}
           height={item.h}
           sizes="(min-width: 768px) 40vw, 100vw"
@@ -365,7 +365,8 @@ function useSnapBand() {
 /* The music bed that played while this band was on screen, and its speaker button, were removed
    at the client's ask (5 Dec 2026). The tracks are kept in karmo-library. */
 
-export default function FoamGradesAccordion() {
+/* items / id / label: another product line can reuse the band (HomeTex comforter rolls, 9 Dec 2026). */
+export default function FoamGradesAccordion({ items = GRADES, id = "foam-grades", label = "Karmo set foam grades" } = {}) {
   /* None open at rest: all seven equal until one is hovered. */
   const [active, setActive] = useState(null);
   const sectionRef = useSnapBand();
@@ -393,14 +394,14 @@ export default function FoamGradesAccordion() {
     <>
     <style>{TYPE_CSS}</style>
     <section
-      id="foam-grades"
+      id={id}
       ref={sectionRef}
-      aria-label="Karmo set foam grades"
+      aria-label={label}
       onMouseLeave={() => setActive(null)}
       className="relative mb-1.5 grid w-full grid-cols-2 gap-1.5 overflow-hidden bg-white md:flex md:h-[calc(100svh-112px)] md:min-h-[480px] md:flex-row md:gap-0"
     >
-      {GRADES.map((item, i) => (
-        <Panel key={item.id} item={item} active={i === active} mode={mode} geo={geo} wide={i === GRADES.length - 1 && GRADES.length % 2 === 1} onOpen={() => setActive(i)} onClose={() => setActive(null)} />
+      {items.map((item, i) => (
+        <Panel key={item.id} item={item} count={items.length} active={i === active} mode={mode} geo={geo} wide={i === items.length - 1 && items.length % 2 === 1} onOpen={() => setActive(i)} onClose={() => setActive(null)} />
       ))}
     </section>
     </>
