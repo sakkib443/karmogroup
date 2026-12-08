@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Image from "next/image";
-import { Josefin_Sans, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
@@ -36,8 +36,26 @@ const copyItem = {
 
 /* The post's own faces: Josefin Sans for the words, a high-contrast serif for the big "15".
    The site sets `* { font-family: … !important }`, so these go on with an important class. */
-const offerSans = Josefin_Sans({ subsets: ["latin"], weight: ["300", "400", "600", "700"], variable: "--font-offer-sans", display: "swap" });
-const offerSerif = Playfair_Display({ subsets: ["latin"], weight: ["600", "700"], style: ["italic"], variable: "--font-offer-serif", display: "swap" });
+const offerSans = localFont({
+  src: [
+    { path: "../../fonts/josefin-sans.woff2", weight: "300", style: "normal" },
+    { path: "../../fonts/josefin-sans.woff2", weight: "400", style: "normal" },
+    { path: "../../fonts/josefin-sans.woff2", weight: "600", style: "normal" },
+    { path: "../../fonts/josefin-sans.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-offer-sans",
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
+const offerSerif = localFont({
+  src: [
+    { path: "../../fonts/playfair-display-italic.woff2", weight: "600", style: "italic" },
+    { path: "../../fonts/playfair-display-italic.woff2", weight: "700", style: "italic" },
+  ],
+  variable: "--font-offer-serif",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+});
 const SANS = "[font-family:var(--font-offer-sans),sans-serif]!";
 const SERIF = "[font-family:var(--font-offer-serif),serif]!";
 

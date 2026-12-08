@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Barlow_Condensed, Poppins } from "next/font/google";
+import localFont from "next/font/local";
 
 /**
  * Foam page — the seven Karmo set-foam grades as an expanding row, built after the
@@ -18,9 +18,23 @@ import { Barlow_Condensed, Poppins } from "next/font/google";
  * On touch screens the first tap opens a column, the next follows its link. Stacks on phones.
  */
 
-const condensed = Barlow_Condensed({ subsets: ["latin"], weight: ["400", "600", "700"], display: "swap" });
+const condensed = localFont({
+  src: [
+    { path: "../../../fonts/barlow-condensed-400.woff2", weight: "400", style: "normal" },
+    { path: "../../../fonts/barlow-condensed-600.woff2", weight: "600", style: "normal" },
+    { path: "../../../fonts/barlow-condensed-700.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
 /* The outline word "KARMO" is set in Poppins — round and solid, not tall and narrow. */
-const poppins = Poppins({ subsets: ["latin"], weight: ["700"], display: "swap" });
+const poppins = localFont({
+  src: [
+    { path: "../../../fonts/poppins-700.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
 
 /* The site's global type rules win over a plain class, so the condensed face is forced here
    (same trick as the homepage divisions row). */
