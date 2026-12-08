@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Anton, Poppins } from "next/font/google";
+import localFont from "next/font/local";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { rise as fade, VIEWPORT } from "@/components/karmo/motion";
@@ -24,9 +24,21 @@ const CUT = "/pages/home/divisions/cutouts";
 
 /* The outline name behind the product is set in Poppins: the site face draws a
    broken stroke at that size. */
-const poppins = Poppins({ subsets: ["latin"], weight: ["700"], display: "swap" });
+const poppins = localFont({
+  src: [
+    { path: "../../../fonts/poppins-700.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
 /* Poster panels ("MULTI" over "LEAVES") use a tall condensed face, as in the print ad. */
-const anton = Anton({ subsets: ["latin"], weight: ["400"], display: "swap" });
+const anton = localFont({
+  src: [
+    { path: "../../../fonts/anton-400.woff2", weight: "400", style: "normal" },
+  ],
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
 const OUTLINE_CSS = `.division-outline{font-family:${poppins.style.fontFamily} !important}.division-poster,.division-poster *{font-family:${anton.style.fontFamily} !important}`;
 
 /* Per division, by link: panel colour, product cut-out, and the client-approved
