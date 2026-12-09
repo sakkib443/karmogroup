@@ -127,6 +127,10 @@ export default function DivisionPage({ data }) {
   const [categoryId, setCategoryId] = useState("all");
   useHashScroll();
 
+  /* The photo band in the middle of the page. A page that lifts its lounge band to the top as
+     the hero (Bed & Automotive) names its middle band `loungeBand` instead. */
+  const loungeBand = data.lounge?.asHero ? data.loungeBand : data.lounge;
+
   return (
     <>
       {data.bedAutomotiveHero && <BedAutomotiveHero />}
@@ -144,7 +148,7 @@ export default function DivisionPage({ data }) {
       )}
       {data.quadMosaic && <QuadMosaic {...data.quadMosaic} />}
       {data.furnitureBrands && <FurnitureBrands {...data.furnitureBrands} />}
-      {data.furnitureGrades?.accordion && <FoamGradesAccordion />}
+      {data.furnitureGrades?.accordion && <FoamGradesAccordion set={data.furnitureGrades.set} />}
       {data.furnitureGrades && !data.furnitureGrades.accordion && (
         <FurnitureGradesLineup {...data.furnitureGrades} />
       )}
@@ -180,14 +184,14 @@ export default function DivisionPage({ data }) {
       {/* Optional picture row right under the shape grid (Comforter corner views, 7 Dec 2026). */}
       {data.tileRowAfterGrid && <HoverTileRow {...data.tileRowAfterGrid} />}
       {data.explore && <ExploreSplit {...data.explore} />}
-      {data.lounge && !data.lounge.asHero &&
-        (data.lounge.floorStage ? (
+      {loungeBand &&
+        (loungeBand.floorStage ? (
           <div className={`relative overflow-hidden ${LOUNGE_HOVER_ZOOM}`}>
-            <DivisionAbout {...data.lounge} />
-            <FoamFloorOverlay {...data.lounge.floorStage} />
+            <DivisionAbout {...loungeBand} />
+            <FoamFloorOverlay {...loungeBand.floorStage} />
           </div>
         ) : (
-          <DivisionAbout {...data.lounge} />
+          <DivisionAbout {...loungeBand} />
         ))}
       {/* Footwear: the two-shoe band sits under the comfort banner (client, 5 Dec 2026). */}
       {data.footwearEndureBand && <FootwearEndureBand />}

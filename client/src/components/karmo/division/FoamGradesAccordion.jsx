@@ -46,6 +46,27 @@ const GRADES = [
   { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grade: "Premium Grade", density: "55", top: "#08090b", bottom: "#0f6b74", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
 ];
 
+/* Bed & Automotive: the five contour designs of the menu, in the menu's order and colours, each on a
+   contrasting picture (client, 8 Dec 2026). `whole`: the seat always shows complete, never cut by the
+   column. `floor`: its own reflection and shadow, which follow the slanted base of the seat. */
+const CIMG = "/pages/foam/bed-automotive/contour";
+const contour = (id, name, colour, nameScale, h, floorH, bg) => ({
+  id, name, colour, nameScale, whole: true, kicker: "Contour", grade: "Design Foam",
+  label: `Contour Design Foam, ${name} Design`, alt: `Karmo contour seat foam, ${name} design, in ${colour.toLowerCase()}`,
+  href: "#foam-offers", src: `${CIMG}/${id}.webp`, w: 1100, h, floor: { src: `${CIMG}/${id}-floor.webp`, h: floorH }, ...bg,
+});
+const CONTOUR_DESIGNS = [
+  contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { top: "#08090b", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover" }),
+  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { shade: "linear-gradient(180deg, rgba(150,70,0,0.72) 0%, rgba(170,90,0,0.42) 24%, rgba(170,90,0,0) 52%)", top: "#c98f05", bg: `${IMG}/bg-2001-yellow.webp`, bgFit: "center / cover" }),
+  contour("dhaka", "Dhaka", "Olive", 0.7, 955, 1242, { top: "#a51d01", bg: `${IMG}/bg-4g-orange.webp`, bgFit: "center / cover" }),
+  contour("karmo", "Karmo", "Yellow", 0.7, 1024, 1331, { top: "#010119", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover" }),
+  contour("catalogue", "Catalogue", "Blue", 0.44, 1028, 1336, { top: "#e10600", bg: `${IMG}/bg-poly-red.webp`, bgFit: "center / cover" }),
+];
+const SETS = {
+  grades: { items: GRADES, label: "Karmo set foam grades" },
+  contour: { items: CONTOUR_DESIGNS, label: "Karmo contour design foam" },
+};
+
 /* A calm, even swell (about 1.1 s, soft at both ends). */
 const EASE = "cubic-bezier(0.45,0,0.2,1)";
 const MS = 1000;
@@ -82,6 +103,13 @@ function useFitToHeight(active) {
    alongside the column's own (same duration, same easing) — it never zooms first and slides
    after. pw / H: the column's width and height in px; vw: 1% of the viewport width. */
 function foamTarget(item, pw, H, vw) {
+  if (item.whole) {
+    /* The whole seat, centred in its column; open, as big as the height under the name allows. */
+    const nameFs = Math.min(144, 0.26 * pw) * item.nameScale;
+    const room = H * 0.89 - (0.09 * H + Math.min(27.2, 0.075 * pw) * 1.2 + nameFs + 40);
+    const width = Math.max(60, Math.min(0.86 * pw, (room * item.w) / item.h));
+    return { width, right: (pw - width) / 2 };
+  }
   const fit = item.fit || 1;
   let width = 20.5 * vw + 0.258 * pw; /* the design's size: grows a little with the column */
   /* Keep a hair of a gap under the outline name's letters. */
@@ -96,13 +124,13 @@ function foamTarget(item, pw, H, vw) {
   return { width, right };
 }
 
-function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
+function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
   const { textRef, blockRef } = useFitToHeight(active);
 
   /* Target column width for this state (the flex-grow shares). */
   let foamStyle;
   if (geo && geo.W >= 768) {
-    const n = GRADES.length;
+    const n = count;
     const pw =
       mode === "rest" ? geo.W / n : active ? (geo.W * OPEN_GROW) / (OPEN_GROW + n - 1) : geo.W / (OPEN_GROW + n - 1);
     const t = foamTarget(item, pw, geo.H, geo.vw);
@@ -118,8 +146,9 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
     /* Phone: a card in a two-column grid. The foam stands centred at the bottom and swells a
        little when the card is tapped open. */
     foamStyle = {
-      left: wide && !active ? "48%" : "6%",
-      width: wide && !active ? "48%" : "88%",
+      /* A whole seat is taller than a stack: a little smaller, so it stays clear of the words. */
+      left: wide && !active ? "48%" : item.whole ? "15%" : "6%",
+      width: wide && !active ? "48%" : item.whole ? "70%" : "88%",
       transform: `${fitT} scale(${active ? 1.08 : 1})`.trim(),
       transformOrigin: "50% 100%",
       transition: `transform 600ms ${EASE}`,
@@ -153,7 +182,7 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
       onMouseEnter={onOpen}
       onFocus={onOpen}
       onClick={onClick}
-      aria-label={`Karmo ${item.name} foam — ${item.grade}, ${item.colour}, ${item.density} kg/m³`}
+      aria-label={item.label || `Karmo ${item.name} foam — ${item.grade}, ${item.colour}, ${item.density} kg/m³`}
       className={`@container relative block min-w-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white md:col-span-1 md:aspect-auto md:h-auto md:min-h-0 md:[flex-basis:0%] md:[flex-grow:var(--fg)] ${active ? "col-span-2 aspect-[4/5]" : wide ? "col-span-2 aspect-[16/10]" : "aspect-[3/4]"}`}
       style={{
         /* Full colour top to bottom: deep at the top, a little lighter at the foot, never white (client, 24 Nov 2026). */
@@ -163,7 +192,8 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
         /* A grade with its own picture (bg) shows the whole of it, edge to edge, at every column width;
            bgFit, when set, places it instead, so a narrow column never squeezes the picture into streaks
            (the glow of each picture is kept in view: 280 left of middle, HD to the right, Signature to the left). */
-        background: item.bg ? `${item.top} url(${item.bg}) ${item.bgFit || "center / 100% 100%"} no-repeat` : `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
+        /* shade: a deeper top over a bright picture, so the white name reads. */
+        background: item.bg ? `${item.shade ? `${item.shade}, ` : ""}url(${item.bg}) ${item.bgFit || "center / 100% 100%"} no-repeat ${item.top}` : `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
         /* Desktop only (md:): the open column swells, the rest narrow. */
         ["--fg"]: active ? OPEN_GROW : 1,
         transition: `flex-grow ${MS}ms ${EASE}`,
@@ -203,7 +233,7 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
           }}
         >
           <span className="foam-grade-site block whitespace-nowrap" style={{ fontWeight: 700, lineHeight: 1, letterSpacing: "0.14em", fontSize: "min(1.7rem, 7.5cqw)" }}>
-            Karmo
+            {item.kicker || "Karmo"}
           </span>
           <span
             className="foam-grade-outline block whitespace-nowrap"
@@ -238,20 +268,24 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
       {/* The foam, pinned by its right edge, bottom 5%. On desktop its width and right offset are
           set to the end state (see foamTarget) and eased there in one go with the column. */}
       <span
-        className="pointer-events-none absolute bottom-[5%] left-[1.6vw] z-[2] block w-[84%]"
+        className={`pointer-events-none absolute left-[1.6vw] z-[2] block w-[84%] ${item.whole ? "bottom-[11%]" : "bottom-[5%]"}`}
         style={foamStyle}
       >
+        {item.floor && (
+          <Image src={item.floor.src} alt="" aria-hidden width={item.w} height={item.floor.h} sizes="(min-width: 768px) 40vw, 100vw" className="absolute left-0 top-0 block h-auto w-full max-w-none" />
+        )}
         <Image
           src={item.src}
-          alt={`Karmo ${item.name} foam blocks in ${item.colour}`}
+          alt={item.alt || `Karmo ${item.name} foam blocks in ${item.colour}`}
           width={item.w}
           height={item.h}
           sizes="(min-width: 768px) 40vw, 100vw"
           className="relative z-[1] block h-auto w-full"
-          style={{ filter: "drop-shadow(0 6px 6px rgba(0,0,0,0.28))" }}
+          style={item.floor ? undefined : { filter: "drop-shadow(0 6px 6px rgba(0,0,0,0.28))" }}
         />
         {/* Glossy floor: a tight contact shadow right under the stack, and the stack mirrored
             below it, faint, as on a polished surface. */}
+        {!item.floor && (<>
         <span
           aria-hidden
           className="absolute inset-x-[2%] h-[9%]"
@@ -277,6 +311,7 @@ function Panel({ item, active, mode, geo, wide, onOpen, onClose }) {
             maskImage: "linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 38%)",
           }}
         />
+        </>)}
       </span>
     </Link>
   );
@@ -351,8 +386,10 @@ function useSnapBand() {
 /* The music bed that played while this band was on screen, and its speaker button, were removed
    at the client's ask (5 Dec 2026). The tracks are kept in karmo-library. */
 
-export default function FoamGradesAccordion() {
-  /* None open at rest: all seven equal until one is hovered. */
+/* set: "grades" (the seven set-foam grades) or "contour" (the five contour designs). */
+export default function FoamGradesAccordion({ set = "grades" }) {
+  const { items, label } = SETS[set] || SETS.grades;
+  /* None open at rest: all equal until one is hovered. */
   const [active, setActive] = useState(null);
   const sectionRef = useSnapBand();
   /* The band's size, so each column can work out where its foam ends up. */
@@ -381,12 +418,12 @@ export default function FoamGradesAccordion() {
     <section
       id="foam-grades"
       ref={sectionRef}
-      aria-label="Karmo set foam grades"
+      aria-label={label}
       onMouseLeave={() => setActive(null)}
       className="relative mb-1.5 grid w-full grid-cols-2 gap-1.5 overflow-hidden bg-white md:flex md:h-[calc(100svh-112px)] md:min-h-[480px] md:flex-row md:gap-0"
     >
-      {GRADES.map((item, i) => (
-        <Panel key={item.id} item={item} active={i === active} mode={mode} geo={geo} wide={i === GRADES.length - 1 && GRADES.length % 2 === 1} onOpen={() => setActive(i)} onClose={() => setActive(null)} />
+      {items.map((item, i) => (
+        <Panel key={item.id} item={item} count={items.length} active={i === active} mode={mode} geo={geo} wide={i === items.length - 1 && items.length % 2 === 1} onOpen={() => setActive(i)} onClose={() => setActive(null)} />
       ))}
     </section>
     </>
