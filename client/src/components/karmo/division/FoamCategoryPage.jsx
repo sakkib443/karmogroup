@@ -1,5 +1,6 @@
 import DivisionPage from "@/components/karmo/division/DivisionPage";
 import foam from "@/data/divisions/foam";
+import foamFurniture from "@/data/divisions/foamFurniture";
 
 /**
  * Foam category landings — the three mega-menu columns.
@@ -262,8 +263,34 @@ export function buildFoamCategoryData(key) {
       key === "bed-automotive" || key === "footwear"
         ? { hidden: true }
         : foam.products,
+
+    ...(key === "bed-automotive" ? FURNITURE_PATTERN : {}),
   };
 }
+
+/* Bed & Automotive follows the Furniture page's design from the icon strip down (client,
+   8 Dec 2026): the four room pictures, the seven grade columns, the "organized" grid with its
+   films and FAQ, the lounge band with the foam stack, and the offers. The hero slides and the
+   icon strip above it stay exactly as they were. The pictures are Furniture's for now — the
+   client will swap them later. Nothing is written back into foamFurniture, so the Furniture
+   page itself does not change. */
+const FURNITURE_PATTERN = {
+  /* Sections the Furniture page does not have. */
+  quadMosaic: null,
+  recommended: null,
+  zones: null,
+  promise: { hidden: true },
+  /* The Furniture page's own run of sections. */
+  furnitureBrands: foamFurniture.furnitureBrands,
+  /* The five contour designs in place of Furniture's seven grades (client, 8 Dec 2026). */
+  furnitureGrades: { ...foamFurniture.furnitureGrades, set: "contour" },
+  shapeGrid: foamFurniture.shapeGrid,
+  shapeGridVariant: foamFurniture.shapeGridVariant,
+  /* The lounge slot here is taken by the hero at the top, so the middle band comes
+     from its own key (see DivisionPage). */
+  loungeBand: foamFurniture.lounge,
+  products: foamFurniture.products,
+};
 
 export const foamCategoryMeta = CATEGORIES;
 

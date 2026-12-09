@@ -211,10 +211,38 @@ const mattress = {
      The film opens on the client's Pillow Top offer post (its thumbnail too) for 2 s. */
   photoFilmSplit: {
     image: {
-      /* Spine-and-mattress cut-away the client made (5 Dec 2026). Was sleep-comfort-premium-floral-v2.webp. */
-      src: "/pages/mattress/bands/mattress-spine-anatomy-medallion.webp", /* client's second take, with the Karmo label (5 Dec 2026) */
+      /* Spine-and-mattress cut-away the client made (5 Dec 2026). Was sleep-comfort-premium-floral-v2.webp,
+         then the blue take with the Karmo label; now the client's red-gradient take (8 Dec 2026). */
+      src: "/pages/mattress/bands/mattress-spine-red-gradient.webp",
       alt: "A Karmo pocket-spring mattress cut open beside a human spine, with close-ups of the springs and the quilted foam layers",
       position: "center",
+      /* The whole square picture shows — nothing cropped away; a blurred copy of itself fills
+         the strips above and below (client, 8 Dec 2026). */
+      fit: "contain",
+      /* The orange discs along the spine catch fire one after another, from the neck down to the
+         hip, then the run starts again (client, 8 Dec 2026). Only the disc's own shape lights up —
+         the shape comes from mattress-spine-discs-mask.png, cut from this very picture, so the
+         light sits exactly on the orange and nowhere else. x and y are the disc's middle, w and h
+         its size, all as a share of the picture. Both the list and the mask were read off the
+         picture, so a new picture needs both made again. */
+      spineGlowLit: "/pages/mattress/bands/mattress-spine-discs-glow.webp",
+      spineGlow: [
+        { x: 29.51, y: 2.43, w: 5.58, h: 4.86 },
+        { x: 27.27, y: 5.62, w: 4.94, h: 4.39 },
+        { x: 24.32, y: 9.33, w: 7.5, h: 6.86 },
+        { x: 21.65, y: 13.12, w: 5.5, h: 3.27 },
+        { x: 19.98, y: 16.71, w: 6.3, h: 4.23 },
+        { x: 18.7, y: 19.94, w: 7.1, h: 3.99 },
+        { x: 17.22, y: 23.01, w: 7.18, h: 3.11 },
+        { x: 17.11, y: 26.56, w: 8.21, h: 3.35 },
+        { x: 17.46, y: 30.3, w: 9.25, h: 3.03 },
+        { x: 18.54, y: 34.21, w: 9.65, h: 2.55 },
+        { x: 20.33, y: 38.88, w: 9.57, h: 3.91 },
+        { x: 23.64, y: 43.98, w: 10.13, h: 4.7 },
+        { x: 28.59, y: 50.04, w: 11.4, h: 5.02 },
+        { x: 33.05, y: 55.42, w: 9.17, h: 2.87 },
+        { x: 43.42, y: 94.22, w: 19.86, h: 9.81 },
+      ],
       caption: {
         eyebrow: "Karmo Mattress",
         title: "Support that",
@@ -222,9 +250,13 @@ const mattress = {
       },
     },
     video: {
-      src: "/pages/mattress/bands/mattress-brands-film-poster-first.mp4",
-      poster: "/pages/mattress/bands/mattress-brands-film-poster.webp",
+      /* The client's finished mattress film (8 Dec 2026). Square, so it is framed a little above
+         the middle to keep the bed in view in the tall panel. Was the offer film,
+         mattress-brands-film-poster-first.mp4. */
+      src: "/pages/mattress/bands/mattress-final-film.mp4",
+      poster: "/pages/mattress/bands/mattress-final-film-poster.webp",
       alt: "Karmo mattress film",
+      position: "center 42%",
     },
   },
   shapeGrid: {
@@ -463,11 +495,18 @@ const mattress = {
            mattress-serene-sleep-floral, mattress-serene-summer-bedroom, mattress-calm-bedroom-comfort,
            mattress-sunlit-floral-bedroom-petals. */
         id: "summer-comfort-retreat",
-        align: "center",
+        /* The bed sits on the left of the photo, so the words stand on the bare red wall. */
+        align: "right",
         titleCard: true,
         titleOverlay:
           "linear-gradient(to top, rgba(11,21,40,0.32) 0%, rgba(11,21,40,0.18) 50%, rgba(11,21,40,0.14) 100%)",
-        headingLead: "",
+        /* Approved mattress tagline 10 (docs/copy/taglines.md) — the page's own heading type,
+           the same as "Designed for Deeper Sleep" on the slide before it (client, 8 Dec 2026).
+           It replaced "UP TO 15% OFF", which replaced the red offer ribbon. */
+        headingLead: "Comfort that lasts beyond the night",
+        /* Two lines on the bare wall: the shared title card keeps a heading on one line from
+           640 px up, which runs this one off the edge. */
+        headingClassName: "sm:!whitespace-normal max-w-[15ch]",
         /* The client's damask mattress bedroom, with the red 15% OFF / EMI / FREE DELIVERY offer of their
            Karmo Mattress post as a tall panel on the empty right, opening left to right (client, 3 Dec 2026).
            Earlier the same day: the sunlit cane-headboard bedroom (mattress-sunlit-cane-bedroom.webp) with the
@@ -475,10 +514,9 @@ const mattress = {
            /pages/mattress/hero/mattress-peaceful-meditation-v2.webp (1978×875, object-top). */
         /* 5 Dec 2026 (client): the red floral mattress with the blue patchwork quilt; the bed is on the
            right, so the offer strip moves to the left. Was mattress-modern-damask-bedroom.webp (object-bottom). */
-        offerBand: true,
-        /* 5 Dec 2026 (client): red bedroom; the offer is a hanging ribbon on the right, a quarter
-           of the screen wide, sliding in from the right before the words rise. */
-        offerRibbon: true,
+        /* 8 Dec 2026 (client): the red ribbon and its round "Special Offer" seal are gone; the
+           slide carries its own heading instead, like every other slide. To bring the ribbon back,
+           set offerBand: true with offerRibbon: true again. */
         image: {
           /* 5 Dec 2026 (client): rose-pattern Karmo mattress, sheer curtains on the left.
              Was mattress-red-floral-blue-quilt-bedroom.webp (1672×941). */

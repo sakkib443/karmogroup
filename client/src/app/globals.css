@@ -1498,3 +1498,63 @@ svg.app-icon[fill="none"] {
   }
 
 }
+
+/* Mattress band: the orange pads between the vertebrae light up bright, one after another, so
+   the light steps down the back from the neck to the hip, for ever (client, 8 Dec 2026). Only
+   the pads light — no ring, no wash over the bone. The pad shapes come from a picture cut from
+   the photo itself; see PhotoFilmSplit. */
+@keyframes karmo-spine-disc {
+  0% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  11% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes karmo-spine-bloom {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  13% {
+    opacity: 0.7;
+  }
+  24% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.spine-fx {
+  opacity: 0;
+  will-change: opacity;
+}
+
+.spine-disc {
+  animation: karmo-spine-disc var(--spine-trip, 6s) linear infinite;
+}
+
+.spine-bloom {
+  animation: karmo-spine-bloom var(--spine-trip, 6s) ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine-fx {
+    animation: none;
+    opacity: 0;
+  }
+}
