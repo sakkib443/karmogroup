@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
-import { Anton, Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 
 /**
  * Homepage hero, built on the client's reference (brandmotion.dev "FROTH", 2 Dec 2026).
@@ -19,8 +19,22 @@ import { Anton, Instrument_Serif } from "next/font/google";
  * (Hero.jsx) is kept, just not mounted.
  */
 
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["italic"], display: "swap", variable: "--hs-serif" });
-const block = Anton({ subsets: ["latin"], weight: "400", display: "swap", variable: "--hs-block" });
+const serif = localFont({
+  src: [
+    { path: "../../../fonts/instrument-serif-italic-400.woff2", weight: "400", style: "italic" },
+  ],
+  variable: "--hs-serif",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+});
+const block = localFont({
+  src: [
+    { path: "../../../fonts/anton-400.woff2", weight: "400", style: "normal" },
+  ],
+  variable: "--hs-block",
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
 
 const P = "/pages/home/showcase";
 

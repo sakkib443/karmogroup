@@ -149,6 +149,7 @@ export default function DivisionPage({ data }) {
       {data.quadMosaic && <QuadMosaic {...data.quadMosaic} />}
       {data.furnitureBrands && <FurnitureBrands {...data.furnitureBrands} />}
       {data.furnitureGrades?.accordion && <FoamGradesAccordion set={data.furnitureGrades.set} />}
+      {data.rollAccordion && <FoamGradesAccordion {...data.rollAccordion} />}
       {data.furnitureGrades && !data.furnitureGrades.accordion && (
         <FurnitureGradesLineup {...data.furnitureGrades} />
       )}
@@ -167,6 +168,8 @@ export default function DivisionPage({ data }) {
       ) : data.recommended?.columns && (
         <DivisionRecommended {...data.recommended} />
       )}
+      {/* Trial rows under the two tile rows, so the client can compare (Comforter, 9 Dec 2026). */}
+      {data.tileRowTrial && <HoverTileRow {...data.tileRowTrial} />}
       {data.whyChoose?.items?.length > 0 && (
         <DivisionWhyChoose {...data.whyChoose} />
       )}
@@ -183,6 +186,7 @@ export default function DivisionPage({ data }) {
         ))}
       {/* Optional picture row right under the shape grid (Comforter corner views, 7 Dec 2026). */}
       {data.tileRowAfterGrid && <HoverTileRow {...data.tileRowAfterGrid} />}
+      {data.tileRowAfterGridTrial && <HoverTileRow {...data.tileRowAfterGridTrial} />}
       {data.explore && <ExploreSplit {...data.explore} />}
       {loungeBand &&
         (loungeBand.floorStage ? (

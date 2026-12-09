@@ -55,7 +55,7 @@ const pillowCatalogue = [
     image: `${IMG}/4-cushion.webp`,
     hover: `${IMG}/4-cushion-hover.webp`,
     alt: "Four white Karmo Relax Time cushions",
-    summary: "Four square cushion inserts. The fill is PP cotton, closed with a zip so it can be eased.",
+    summary: "Four square cushion inserts. Filled with springy hollow fibre to sit full on the sofa.",
   }),
   row({
     slug: "6-relaxtime-cushion-offer",
@@ -274,7 +274,7 @@ const pillowCatalogue = [
     image: `${IMG}/cushion.webp`,
     hover: `${IMG}/cushion-hover.webp`,
     alt: "Two stacked white Karmo Relax Time cushions",
-    summary: "A small square cushion insert. PP cotton, zippered, cut to fill the cover rather than sit loose inside it.",
+    summary: "A small square cushion insert. Soft hollow fibre, made to fill the cover rather than sit loose inside it.",
   }),
   row({
     slug: "cushion-16x16",
@@ -306,7 +306,7 @@ const pillowCatalogue = [
     image: `${IMG}/cushion.webp`,
     hover: `${IMG}/cushion-hover.webp`,
     alt: "Two stacked white Karmo Relax Time cushions",
-    summary: "The everyday square. Soft PP cotton, a zip along the edge, cut to sit full in the cover.",
+    summary: "The everyday square. Soft hollow fibre, cut to sit full in the cover.",
   }),
   row({
     slug: "cushion-20x20",
@@ -322,7 +322,7 @@ const pillowCatalogue = [
     image: `${IMG}/cushion.webp`,
     hover: `${IMG}/cushion-hover.webp`,
     alt: "Two stacked white Karmo Relax Time cushions",
-    summary: "The largest square cushion. Same PP cotton fill and zip, with more loft in the middle.",
+    summary: "The largest square cushion. Same soft hollow fibre, with more loft in the middle.",
   }),
 ];
 
