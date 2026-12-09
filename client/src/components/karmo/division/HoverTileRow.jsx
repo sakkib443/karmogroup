@@ -33,7 +33,7 @@ export default function HoverTileRow({ items = [], label, tileClassName, mobileT
             <span aria-hidden className="pointer-events-none absolute inset-0 bg-black/20 transition-colors duration-500 ease-out group-hover:bg-black/45" />
             <span aria-hidden className="pointer-events-none absolute inset-[12%] border border-white/0 transition-all duration-500 ease-out group-hover:border-white/95 sm:inset-[14%]" />
             <span className="pointer-events-none absolute inset-0 flex items-center justify-center px-[16%]">
-              <span className="display translate-y-1 text-center text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
+              <span className="display translate-y-1 rounded-full bg-white/20 px-6 py-2.5 text-center backdrop-blur-[2px] ring-1 ring-white/40 text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
                 {item.title}
               </span>
             </span>

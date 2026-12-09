@@ -1,4 +1,4 @@
-import { Josefin_Sans, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 
 import Footer from "@/components/karmo/Footer";
 import CertifiedBy from "@/components/karmo/home/CertifiedBy";
@@ -19,18 +19,27 @@ import { getPageContent } from "@/cms/server";
  * Every option is written out in full — `next/font` needs literal call-site
  * values (Playfair also starts at 400, so it cannot share a weight list).
  */
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+const manrope = localFont({
+  src: [
+    { path: "../../fonts/manrope.woff2", weight: "300", style: "normal" },
+    { path: "../../fonts/manrope.woff2", weight: "400", style: "normal" },
+    { path: "../../fonts/manrope.woff2", weight: "500", style: "normal" },
+    { path: "../../fonts/manrope.woff2", weight: "600", style: "normal" },
+    { path: "../../fonts/manrope.woff2", weight: "700", style: "normal" },
+  ],
   display: "swap",
+  adjustFontFallback: "Arial",
 });
-const josefin = Josefin_Sans({
-  subsets: ["latin"],
+const josefin = localFont({
+  src: [
+    { path: "../../fonts/josefin-sans.woff2", weight: "100 700", style: "normal" },
+  ],
   display: "swap",
+  adjustFontFallback: "Arial",
 });
 /* Only the faces the site uses. The Theme Control panel is off (ThemeControl.jsx,
-   SHOW_PANEL), so its other choices are not loaded — every Google font fetched at
-   build time is one more thing that can fail the deploy. */
+   SHOW_PANEL), so its other choices are not loaded. The files live in src/fonts: next/font/google
+   downloads at build time, and on 7 Dec 2026 a changed Google URL failed the deploy. */
 const FACES = [manrope, josefin];
 
 export default async function KarmoTwoLayout({

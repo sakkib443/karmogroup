@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Barlow_Condensed, Poppins } from "next/font/google";
+import localFont from "next/font/local";
 
 /**
  * Foam page — the seven Karmo set-foam grades as an expanding row, built after the
@@ -18,9 +18,23 @@ import { Barlow_Condensed, Poppins } from "next/font/google";
  * On touch screens the first tap opens a column, the next follows its link. Stacks on phones.
  */
 
-const condensed = Barlow_Condensed({ subsets: ["latin"], weight: ["400", "600", "700"], display: "swap" });
+const condensed = localFont({
+  src: [
+    { path: "../../../fonts/barlow-condensed-400.woff2", weight: "400", style: "normal" },
+    { path: "../../../fonts/barlow-condensed-600.woff2", weight: "600", style: "normal" },
+    { path: "../../../fonts/barlow-condensed-700.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
 /* The outline word "KARMO" is set in Poppins — round and solid, not tall and narrow. */
-const poppins = Poppins({ subsets: ["latin"], weight: ["700"], display: "swap" });
+const poppins = localFont({
+  src: [
+    { path: "../../../fonts/poppins-700.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
 
 /* The site's global type rules win over a plain class, so the condensed face is forced here
    (same trick as the homepage divisions row). */
@@ -182,7 +196,7 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
       onMouseEnter={onOpen}
       onFocus={onOpen}
       onClick={onClick}
-      aria-label={item.label || `Karmo ${item.name} foam — ${item.grade}, ${item.colour}, ${item.density} kg/m³`}
+      aria-label={item.aria || item.label || `Karmo ${item.name} foam — ${item.grade}, ${item.colour}, ${item.density} kg/m³`}
       className={`@container relative block min-w-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white md:col-span-1 md:aspect-auto md:h-auto md:min-h-0 md:[flex-basis:0%] md:[flex-grow:var(--fg)] ${active ? "col-span-2 aspect-[4/5]" : wide ? "col-span-2 aspect-[16/10]" : "aspect-[3/4]"}`}
       style={{
         /* Full colour top to bottom: deep at the top, a little lighter at the foot, never white (client, 24 Nov 2026). */
@@ -192,8 +206,9 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
         /* A grade with its own picture (bg) shows the whole of it, edge to edge, at every column width;
            bgFit, when set, places it instead, so a narrow column never squeezes the picture into streaks
            (the glow of each picture is kept in view: 280 left of middle, HD to the right, Signature to the left). */
-        /* shade: a deeper top over a bright picture, so the white name reads. */
-        background: item.bg ? `${item.shade ? `${item.shade}, ` : ""}url(${item.bg}) ${item.bgFit || "center / 100% 100%"} no-repeat ${item.top}` : `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
+        /* grad: a plain gradient of its own (comforter rolls). shade: a deeper top over a bright
+           picture, so the white name reads. */
+        background: item.grad ? item.grad : item.bg ? `${item.shade ? `${item.shade}, ` : ""}url(${item.bg}) ${item.bgFit || "center / 100% 100%"} no-repeat ${item.top}` : `linear-gradient(180deg, color-mix(in srgb, ${item.top} 84%, #000000) 0%, color-mix(in srgb, ${item.bottom} 80%, #ffffff) 100%)`,
         /* Desktop only (md:): the open column swells, the rest narrow. */
         ["--fg"]: active ? OPEN_GROW : 1,
         transition: `flex-grow ${MS}ms ${EASE}`,
@@ -386,9 +401,13 @@ function useSnapBand() {
 /* The music bed that played while this band was on screen, and its speaker button, were removed
    at the client's ask (5 Dec 2026). The tracks are kept in karmo-library. */
 
-/* set: "grades" (the seven set-foam grades) or "contour" (the five contour designs). */
-export default function FoamGradesAccordion({ set = "grades" }) {
-  const { items, label } = SETS[set] || SETS.grades;
+/* set: "grades" (the seven set-foam grades) or "contour" (the five Bed & Automotive designs).
+   items / id / label: another product line can hand the band its own row instead (HomeTex
+   comforter rolls, 9 Dec 2026). */
+export default function FoamGradesAccordion({ set, items: itemsProp, id = "foam-grades", label: labelProp } = {}) {
+  const preset = SETS[set] || SETS.grades;
+  const items = itemsProp || preset.items;
+  const label = labelProp || preset.label;
   /* None open at rest: all equal until one is hovered. */
   const [active, setActive] = useState(null);
   const sectionRef = useSnapBand();
@@ -416,7 +435,7 @@ export default function FoamGradesAccordion({ set = "grades" }) {
     <>
     <style>{TYPE_CSS}</style>
     <section
-      id="foam-grades"
+      id={id}
       ref={sectionRef}
       aria-label={label}
       onMouseLeave={() => setActive(null)}
