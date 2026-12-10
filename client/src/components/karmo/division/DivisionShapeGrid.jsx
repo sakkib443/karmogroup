@@ -604,8 +604,25 @@ function OrganizedSpotlight({ data, reveal }) {
         variants={fade}
         {...reveal}
         viewport={VIEWPORT}
-        className={`relative h-full min-h-[260px] overflow-hidden bg-[#8d8f91] md:min-h-0 ${data.filmLabel ? `group ${HOVER_ZOOM}` : ""}`}
+        className={`relative h-full min-h-[260px] overflow-hidden md:min-h-0 ${data.filmLabel ? `group ${HOVER_ZOOM}` : ""}`}
+        /* filmBackdrop: what fills the strips a `contain` film leaves. Picked to carry on the
+           film's own wall and floor, so the clip reads as part of the panel. */
+        style={{ background: data.filmBackdrop || "#8d8f91" }}
       >
+        {/* A wide clip shown whole leaves a strip above and below; a blurred, enlarged copy of
+            the clip itself fills them, so the panel still reads full to the edges. */}
+        {data.filmFit === "contain" ? (
+          <LazyVideo
+            src={data.film}
+            aria-hidden
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl"
+          />
+        ) : null}
         <LazyVideo
           src={data.film}
           aria-label={data.filmAlt || ""}
@@ -614,7 +631,9 @@ function OrganizedSpotlight({ data, reveal }) {
           loop
           playsInline
           preload="metadata"
-          className="absolute inset-0 h-full w-full object-cover"
+          /* filmFit: "contain" shows a wide clip whole instead of cropping it to the column
+             (the Karmo "bears every load" advert, client, 9 Dec 2026). */
+          className={`absolute inset-0 h-full w-full ${data.filmFit === "contain" ? "object-contain" : "object-cover"}`}
           style={{ objectPosition: data.filmPosition || "center" }}
         />
         {/* Hover: the same frame and label as the other film tiles (client, 7 Dec 2026). */}
