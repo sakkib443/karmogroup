@@ -1558,3 +1558,22 @@ svg.app-icon[fill="none"] {
     opacity: 0;
   }
 }
+
+/* The turning "NO FILLER" seal on the foam detail band (client, 10 Dec 2026): the ring of words
+   goes round once every 14 s while the arrow inside it stands still. */
+@keyframes karmo-seal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.foam-seal-spin {
+  transform-origin: 100px 100px;
+  animation: karmo-seal-spin 14s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foam-seal-spin {
+    animation: none;
+  }
+}

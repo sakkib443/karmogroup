@@ -47,17 +47,20 @@ const IMG = "/pages/foam/furniture/grades";
    coral on teal, brown on sky blue, purple on yellow, green on magenta, sage on orange,
    yellow on navy. Since 2 Dec 2026 each pair is a PURE colour (client): pure red, teal, yellow, pink,
    orange, brown, blue, a little lighter at the foot. */
-/* Since 7 Dec 2026 every grade carries one of the client's own gradient pictures (bg) in place of
-   the top / bottom gradient: Poly red, 280 purple, 2001 yellow, HD green, 4G orange, 1965 blue,
-   Signature teal. top / bottom stay as the base colour behind, for a grade whose picture is missing. */
+/* Since 9 Dec 2026 (client) the column no longer fights the foam: each grade stands on a deep
+   gradient of its OWN colour family (grad), the darkest at the top so the white name reads, with a
+   soft glow behind the stack. Poly charcoal-graphite, 280 coral-red, 2001 royal purple, HD sage
+   green, 4G earth olive, 1965 golden amber, Signature ocean blue. The client's opposite-colour
+   gradient pictures (bg, 7 Dec 2026) stay in the folder and are what the contour designs below
+   still use; grad simply wins over bg. top / bottom remain the plain fallback. */
 const GRADES = [
-  { id: "poly", lift: 3.5, name: "Poly", sub: "Karmo", colour: "Ash", grade: "Standard Grade", density: "25", top: "#e10600", bottom: "#ff3b30", bg: `${IMG}/bg-poly-red.webp`, href: "/foam/poly", src: `${IMG}/foam-poly-orig.webp`, w: 800, h: 605 },
-  { id: "280", name: "280", sub: "Karmo", colour: "Pink", grade: "Semi Rubber Grade", density: "30", top: "#24033d", bottom: "#6a1b9a", bg: `${IMG}/bg-280-purple.webp`, bgFit: "38% center / cover", href: "/foam/combo-280", src: `${IMG}/foam-280-orig.webp`, w: 800, h: 608 },
-  { id: "2001", lift: 4.5, name: "2001", sub: "Karmo", colour: "Purple", grade: "Full Rubber Grade", density: "37", top: "#c98f05", bottom: "#ffd83a", bg: `${IMG}/bg-2001-yellow.webp`, bgFit: "center / cover", href: "/foam/combo-2001", src: `${IMG}/foam-2001-orig.webp`, w: 800, h: 599 },
-  { id: "hd", lift: 1.8, name: "HD", sub: "Karmo", colour: "Lime Green", grade: "Full Rubber Grade", density: "40", top: "#010d05", bottom: "#0f7a2e", bg: `${IMG}/bg-hd-green.webp`, bgFit: "88% 38% / cover", href: "/foam/hd", src: `${IMG}/foam-hd-orig.webp`, w: 800, h: 616 },
-  { id: "4g", lift: 3.8, name: "4G", sub: "Karmo", colour: "Olive", grade: "Pure Rubber Grade", density: "45", top: "#a51d01", bottom: "#ff9a1f", bg: `${IMG}/bg-4g-orange.webp`, bgFit: "center / cover", href: "/foam/combo-4g", src: `${IMG}/foam-4g-orig.webp`, w: 800, h: 600 },
-  { id: "1965", name: "1965", sub: "Karmo", colour: "Bright Yellow", grade: "Full Rubber Grade", density: "50", top: "#010119", bottom: "#2f74ff", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover", href: "/foam/combo-1965", src: `${IMG}/foam-1965-orig.webp`, w: 800, h: 607 },
-  { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grade: "Premium Grade", density: "55", top: "#08090b", bottom: "#0f6b74", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
+  { id: "poly", lift: 3.5, name: "Poly", sub: "Karmo", colour: "Ash", grad: "radial-gradient(88% 52% at 50% 70%, rgba(150,158,168,0.45) 0%, rgba(150,158,168,0) 72%), linear-gradient(180deg, #0b0d0f 0%, #23282d 70%, #15181b 100%)", grade: "Standard Grade", density: "25", top: "#e10600", bottom: "#ff3b30", href: "/foam/poly", src: `${IMG}/foam-poly-orig.webp`, w: 800, h: 605 },
+  { id: "280", name: "280", sub: "Karmo", colour: "Pink", grad: "radial-gradient(88% 52% at 50% 70%, rgba(255,92,78,0.40) 0%, rgba(255,92,78,0) 72%), linear-gradient(180deg, #2a0306 0%, #94131d 70%, #5c0710 100%)", grade: "Semi Rubber Grade", density: "30", top: "#24033d", bottom: "#6a1b9a", href: "/foam/combo-280", src: `${IMG}/foam-280-orig.webp`, w: 800, h: 608 },
+  { id: "2001", lift: 4.5, name: "2001", sub: "Karmo", colour: "Purple", grad: "radial-gradient(88% 52% at 50% 70%, rgba(176,106,255,0.40) 0%, rgba(176,106,255,0) 72%), linear-gradient(180deg, #19052f 0%, #561a95 70%, #2e0a57 100%)", grade: "Full Rubber Grade", density: "37", top: "#c98f05", bottom: "#ffd83a", href: "/foam/combo-2001", src: `${IMG}/foam-2001-orig.webp`, w: 800, h: 599 },
+  { id: "hd", lift: 1.8, name: "HD", sub: "Karmo", colour: "Lime Green", grad: "radial-gradient(88% 52% at 50% 70%, rgba(86,214,126,0.34) 0%, rgba(86,214,126,0) 72%), linear-gradient(180deg, #03140a 0%, #10682f 70%, #07351a 100%)", grade: "Full Rubber Grade", density: "40", top: "#010d05", bottom: "#0f7a2e", href: "/foam/hd", src: `${IMG}/foam-hd-orig.webp`, w: 800, h: 616 },
+  { id: "4g", lift: 3.8, name: "4G", sub: "Karmo", colour: "Olive", grad: "radial-gradient(88% 52% at 50% 70%, rgba(198,206,104,0.32) 0%, rgba(198,206,104,0) 72%), linear-gradient(180deg, #11150a 0%, #46551b 70%, #262e0f 100%)", grade: "Pure Rubber Grade", density: "45", top: "#a51d01", bottom: "#ff9a1f", href: "/foam/combo-4g", src: `${IMG}/foam-4g-orig.webp`, w: 800, h: 600 },
+  { id: "1965", name: "1965", sub: "Karmo", colour: "Bright Yellow", grad: "radial-gradient(88% 52% at 50% 70%, rgba(255,198,66,0.40) 0%, rgba(255,198,66,0) 72%), linear-gradient(180deg, #241500 0%, #9a6505 70%, #533500 100%)", grade: "Full Rubber Grade", density: "50", top: "#010119", bottom: "#2f74ff", href: "/foam/combo-1965", src: `${IMG}/foam-1965-orig.webp`, w: 800, h: 607 },
+  { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grad: "radial-gradient(88% 52% at 50% 70%, rgba(96,178,255,0.42) 0%, rgba(96,178,255,0) 72%), linear-gradient(180deg, #021128 0%, #0a5ea8 70%, #03305c 100%)", grade: "Premium Grade", density: "55", top: "#08090b", bottom: "#0f6b74", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
 ];
 
 /* Bed & Automotive: the five contour designs of the menu, in the menu's order and colours, each on a

@@ -209,16 +209,69 @@ const FOAM_GRADE_PIC = {
 };
 
 /* Each foam page gets the room painted in its own grade colour, the same colour as its
-   column on the furniture page (client, 7 Dec 2026). Poly keeps the red room. */
+   column on the furniture page (client, 7 Dec 2026). Poly keeps the red room.
+   10 Dec 2026 (client): each grade moves to a room from the client's own pictures — 1965 to the
+   sunlit yellow room, 2001 to the purple-wall one, 280 to the red-wall lounge, poly to the teal
+   room with the leaf shadows, HD to the emerald green one, 4G to the olive-wall lounge. The rooms
+   they left stay in the folder.
+   Later the same day (client): poly moves again, to the dark charcoal-wall interior. */
 const FOAM_ROOM = {
-  poly: "/products/foam/know-your-foam-room-v2.webp",
-  "combo-280": "/products/foam/know-your-foam-room-purple.webp",
-  "combo-2001": "/products/foam/know-your-foam-room-yellow.webp",
-  hd: "/products/foam/know-your-foam-room-green.webp",
-  "combo-4g": "/products/foam/know-your-foam-room-orange.webp",
-  "combo-1965": "/products/foam/know-your-foam-room-blue.webp",
+  poly: "/products/foam/know-your-foam-room-charcoal.webp",
+  "combo-280": "/products/foam/know-your-foam-room-red-lounge.webp",
+  "combo-2001": "/products/foam/know-your-foam-room-purple-armchair.webp",
+  hd: "/products/foam/know-your-foam-room-emerald.webp",
+  "combo-4g": "/products/foam/know-your-foam-room-olive.webp",
+  "combo-1965": "/products/foam/know-your-foam-room-sunlit-yellow.webp",
   "combo-signature": "/products/foam/know-your-foam-room-teal.webp",
 };
+
+/* Where the seal sits on each page. Every room is its own picture, so the chair stands in a
+   slightly different spot on each one — the client tunes the pages one at a time, and a nudge on
+   one page must leave the others alone (client, 10 Dec 2026). Pages not listed take SEAL_POS_DEFAULT.
+   The numbers are percentages of the band, measured against the chair's cream armrest. */
+const SEAL_POS_DEFAULT = { left: "62.8%", top: "57%" };
+const SEAL_POS = {
+  poly: { left: "62.4%", top: "59.2%" },
+  hd: { left: "62.9%", top: "57.8%" },
+  "combo-2001": { left: "65.1%", top: "57%" },
+  "combo-4g": { left: "63%", top: "57.6%" },
+};
+
+/* A turning seal on the right arm of the chair, where the client marked it: "NO FILLER" three
+   times round a ring with an arrow in the middle, in white (client, 10 Dec 2026). It only shows on
+   a grade the catalogue marks as having no filler. The chair is pale cream in every room, so the
+   seal carries a deep drop shadow to hold the white against it. Desktop only: below lg the band is
+   one column and the seal would land on the words. */
+function NoFillerSeal({ slug }) {
+  const pos = SEAL_POS[slug] || SEAL_POS_DEFAULT;
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute z-[2] hidden w-[6.3vw] max-w-[120px] min-w-[82px] lg:block"
+      style={{ left: pos.left, top: pos.top }}
+    >
+      <svg viewBox="0 0 200 200" className="block h-auto w-full" style={{ filter: "drop-shadow(0 2px 10px rgba(0,0,0,0.75))" }}>
+        <defs>
+          {/* The ring the words run along, starting at the top and going clockwise. */}
+          <path id="karmo-no-filler-ring" fill="none" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" />
+        </defs>
+        <g className="foam-seal-spin">
+          <text fill="#ffffff" style={{ fontFamily: "var(--font-heading), sans-serif", fontSize: 20, fontWeight: 600, letterSpacing: "0.14em" }}>
+            {/* textLength pins the three turns to the ring exactly, whatever face is loaded. */}
+            <textPath href="#karmo-no-filler-ring" startOffset="0" textLength="462" lengthAdjust="spacingAndGlyphs">
+              NO FILLER • NO FILLER • NO FILLER •
+            </textPath>
+          </text>
+        </g>
+        {/* The arrow stands still while the words turn around it. */}
+        <g stroke="#ffffff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <line x1="76" y1="100" x2="122" y2="100" />
+          <polyline points="107,85 122,100 107,115" />
+        </g>
+      </svg>
+    </div>
+  );
+}
 
 function KnowYourFoam({ product }) {
   const reveal = useReveal();
@@ -239,7 +292,9 @@ function KnowYourFoam({ product }) {
           (client, 2 Dec 2026). Desktop and tablet. */}
       {/* Far right, on the bare wood floor in front (no rug), small, with a glossy mirror under it
           (client, 2 Dec 2026). */}
-      <div aria-hidden className="pointer-events-none absolute bottom-[4%] right-[6%] z-[1] hidden w-[17vw] md:block">
+      {c.noFiller ? <NoFillerSeal slug={product.slug} /> : null}
+      {/* 10 Dec 2026 (client): the stack stands bigger. Was 17vw. */}
+      <div aria-hidden className="pointer-events-none absolute bottom-[4%] right-[2%] z-[1] hidden w-[17vw] md:block lg:w-[22vw]">
         {(() => {
           const pic = `/pages/foam/furniture/grades/foam-${FOAM_GRADE_PIC[product.slug] || "poly"}-orig.webp`;
           return (

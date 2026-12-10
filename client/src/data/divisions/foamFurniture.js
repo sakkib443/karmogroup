@@ -382,11 +382,17 @@ const foamFurniture = {
          foam stay in view on phones, where the panel is short and wide. */
       /* Re-encoded lighter (720×1280, a key frame every second, no sound) so it plays smoothly beside the two other
          films; the 1080×1920 original stuttered. Same frames, same 30 fps. */
-      film: "/pages/foam/detail/foam-squeeze-test-eva-pu.mp4?v=2",
-      filmAlt: "A hand squeezing EVA foam and PU foam side by side: the PU foam presses down softly and springs back",
+      /* 9 Dec 2026 (client): the Karmo "bears every load" advert plays here in place of the
+         squeeze test. The clip is a wide advert with words across it, so it is shown whole
+         (filmFit) rather than cropped to the column; a blurred copy of itself fills the strips
+         above and below, over this backdrop, so they do not read as bars. The squeeze test is
+         still at /pages/foam/detail/foam-squeeze-test-eva-pu.mp4. */
+      film: "/pages/foam/furniture/videos/karmo-foam-bears-every-load.mp4",
+      filmAlt: "Karmo foam advert: a heavy man sits on a Karmo foam sofa beside a stack of Karmo foam grades",
       /* Hover frame + line, the same as the other film tiles and the home page (client, 7 Dec 2026). */
-      filmLabel: "EPE and PU foam squeeze test",
-      filmPosition: "50% 40%",
+      filmLabel: "Karmo foam bears every load",
+      filmFit: "contain",
+      filmBackdrop: "linear-gradient(180deg, #dccbc1 0%, #dccbc1 58%, #d08a4c 74%, #b8742e 100%)",
       /* Picture slid left so the whole magnifying glass shows in the narrow column (client, 2 Dec 2026). Was the left edge. */
       imagePosition: "40% center",
       /* The words sit higher on the wall (client, 23 Nov 2026). */
