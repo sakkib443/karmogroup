@@ -1568,6 +1568,9 @@ svg.app-icon[fill="none"] {
 }
 
 .foam-seal-spin {
+  /* Safari needs transform-box spelled out before it will honour a transform-origin
+     in user units on an SVG group. */
+  transform-box: view-box;
   transform-origin: 100px 100px;
   animation: karmo-seal-spin 14s linear infinite;
 }

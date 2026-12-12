@@ -214,7 +214,8 @@ const FOAM_GRADE_PIC = {
    sunlit yellow room, 2001 to the purple-wall one, 280 to the red-wall lounge, poly to the teal
    room with the leaf shadows, HD to the emerald green one, 4G to the olive-wall lounge. The rooms
    they left stay in the folder.
-   Later the same day (client): poly moves again, to the dark charcoal-wall interior. */
+   Later the same day (client): poly moves again, to the dark charcoal-wall interior.
+   12 Dec 2026 (client): signature takes the blue-walled nook, matching its blue column. */
 const FOAM_ROOM = {
   poly: "/products/foam/know-your-foam-room-charcoal.webp",
   "combo-280": "/products/foam/know-your-foam-room-red-lounge.webp",
@@ -222,7 +223,7 @@ const FOAM_ROOM = {
   hd: "/products/foam/know-your-foam-room-emerald.webp",
   "combo-4g": "/products/foam/know-your-foam-room-olive.webp",
   "combo-1965": "/products/foam/know-your-foam-room-sunlit-yellow.webp",
-  "combo-signature": "/products/foam/know-your-foam-room-teal.webp",
+  "combo-signature": "/products/foam/know-your-foam-room-blue-nook.webp",
 };
 
 /* Where the seal sits on each page. Every room is its own picture, so the chair stands in a
@@ -235,6 +236,7 @@ const SEAL_POS = {
   hd: { left: "62.9%", top: "57.8%" },
   "combo-2001": { left: "65.1%", top: "57%" },
   "combo-4g": { left: "63%", top: "57.6%" },
+  "combo-signature": { left: "62.8%", top: "57%" },
 };
 
 /* A turning seal on the right arm of the chair, where the client marked it: "NO FILLER" three
@@ -292,7 +294,9 @@ function KnowYourFoam({ product }) {
           (client, 2 Dec 2026). Desktop and tablet. */}
       {/* Far right, on the bare wood floor in front (no rug), small, with a glossy mirror under it
           (client, 2 Dec 2026). */}
-      {c.noFiller ? <NoFillerSeal slug={product.slug} /> : null}
+      {/* Signature has no catalogue entry of its own, but it is pure Karmo foam and the client wants
+         the seal on it too (client, 12 Dec 2026). */}
+      {c.noFiller || product.slug === "combo-signature" ? <NoFillerSeal slug={product.slug} /> : null}
       {/* 10 Dec 2026 (client): the stack stands bigger. Was 17vw. */}
       <div aria-hidden className="pointer-events-none absolute bottom-[4%] right-[2%] z-[1] hidden w-[17vw] md:block lg:w-[22vw]">
         {(() => {

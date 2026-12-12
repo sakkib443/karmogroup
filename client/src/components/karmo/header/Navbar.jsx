@@ -89,6 +89,8 @@ const nav = [
           { name: "Contour Design Foam – Karmo Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/karmo-design.webp` },
           { name: "Contour Design Foam – Catalogue Design", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/catalogue-design.webp` },
           { name: "Acoustic Foam", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/acoustic.webp` },
+          /* Rebonded foam goes in above Bed Foam (client, 12 Dec 2026). */
+          { name: "Rebonded Foam", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/rebonded.webp` },
           { name: "Bed Foam", href: "/foam/bed-automotive#foam-offers", icon: `${MENU}/bed-auto-icons/bed-foam.webp` },
         ],
       },
@@ -115,15 +117,19 @@ const nav = [
     /* One division page — sub-rows are products, not category pages. */
     /* Two columns, roomier rows and bigger icons (client, 1 Dec 2026). Was 25rem, one column. */
     panelWidth: "46rem",
+    /* The heading icon bare and bigger, no bordered tile, as in the HomeTex menu (client, 12 Dec 2026). */
+    bareHeadings: true,
     columns: [
       {
         label: "Mattress",
         twoCol: true,
-        heading: "All mattresses",
+        /* "All Mattress" is the column heading, the way Furniture & Upholstery heads its column
+           in the Foam menu (client, 12 Dec 2026). It used to be a hidden heading, then briefly a
+           row above the products. */
+        heading: "All Mattress",
         href: "/mattress",
-        /* No "All mattresses" heading in the hover panel — the Mattress tab itself opens /mattress (client, 28 Nov 2026). */
-        hideHeading: true,
-        icon: `${MENU}/nav-mattress.webp?v=2`,
+        /* The Bed & Automotive bed, trimmed so it fills its box (client, 12 Dec 2026). */
+        icon: `${MENU}/mattress-icons/all-mattress.webp`,
         /* Colour icons in the Chemicals-menu style (client, 2 Dec 2026). Earlier line icons: the -v4/-v5/-v6 files. */
         items: [
           { name: "Karmo King Mattress", href: "/mattress/king", icon: `${MENU}/mattress-icons/king-c.webp` },

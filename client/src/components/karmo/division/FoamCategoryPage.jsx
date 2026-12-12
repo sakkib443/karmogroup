@@ -274,6 +274,16 @@ export function buildFoamCategoryData(key) {
    icon strip above it stay exactly as they were. The pictures are Furniture's for now — the
    client will swap them later. Nothing is written back into foamFurniture, so the Furniture
    page itself does not change. */
+/* The Bed & Automotive lounge banner (client, 12 Dec 2026). */
+const BED_AUTO_LOUNGE_IMAGE = {
+  src: "/pages/foam/bed-automotive/contour-lounge-banner-v3.webp",
+  alt: "Three Karmo contour foam seats in charcoal and red standing in a sunlit living room",
+  width: 1920,
+  height: 915,
+  unoptimized: true,
+  position: "object-[82%_100%] md:object-[center_100%]",
+};
+
 const FURNITURE_PATTERN = {
   /* Sections the Furniture page does not have. */
   quadMosaic: null,
@@ -281,14 +291,61 @@ const FURNITURE_PATTERN = {
   zones: null,
   promise: { hidden: true },
   /* The Furniture page's own run of sections. */
-  furnitureBrands: foamFurniture.furnitureBrands,
+  /* The four pictures under the icon strip are this page's own four lines, not Furniture's
+     sofa/set/chair/bed rooms (client, 12 Dec 2026): contour design, rebonded, bed and acoustic
+     foam, in that order. Each is made from the client's own material — the Chattogram contour
+     seat on a studio ground, the home page's rebonded block, the sunlit Karmo bedroom cut
+     square round the lens, and a still from the acoustic-wall film.
+     Later the same day (client): rebonded takes the home page's own colourful block, and bed
+     foam moves to the calm sunlit bedroom — the warm orange one read too heavy in the row.
+     Then contour takes the olive Dhaka seat on the orange ground of its own accordion panel,
+     reflection and all, in place of the red Chattogram one (client, 12 Dec 2026). */
+  furnitureBrands: {
+    ...foamFurniture.furnitureBrands,
+    sofas: [
+      {
+        id: "contour",
+        src: "/pages/foam/bed-automotive/rooms/contour-design-foam-v2.webp",
+        alt: "Karmo contour design seat foam in olive, the Dhaka design, on an orange ground",
+        label: "Contour design foam",
+      },
+      {
+        id: "rebonded",
+        src: "/pages/foam/bed-automotive/rooms/rebonded-foam-v2.webp",
+        alt: "A block of Karmo rebonded foam, pink, blue and cream chips pressed together",
+        label: "Rebonded foam",
+      },
+      {
+        id: "bed",
+        src: "/pages/foam/bed-automotive/rooms/bed-foam-v3.webp",
+        alt: "A Karmo mattress on an upholstered bed in a navy blue bedroom, cream linen and a blue throw",
+        label: "Bed foam",
+      },
+      {
+        id: "acoustic",
+        src: "/pages/foam/bed-automotive/rooms/acoustic-foam.webp",
+        alt: "A wall of black Karmo acoustic foam, egg-crate profile close up",
+        label: "Acoustic foam",
+      },
+    ],
+  },
   /* The five contour designs in place of Furniture's seven grades (client, 8 Dec 2026). */
   furnitureGrades: { ...foamFurniture.furnitureGrades, set: "contour" },
   shapeGrid: foamFurniture.shapeGrid,
   shapeGridVariant: foamFurniture.shapeGridVariant,
   /* The lounge slot here is taken by the hero at the top, so the middle band comes
      from its own key (see DivisionPage). */
-  loungeBand: foamFurniture.lounge,
+  /* Bed & Automotive gets its own banner there: the client's living-room photo with the three
+     contour seats already standing on it, reflections and all (client, 12 Dec 2026). The picture
+     is complete, so the separate green HD stack overlay is switched off. Anchored to the bottom
+     so the band aspect only ever crops the empty wall at the top, and to the bottom right on a
+     phone, where the frame is tall and the seats sit on the right. */
+  loungeBand: {
+    ...foamFurniture.lounge,
+    floorStage: false,
+    image: BED_AUTO_LOUNGE_IMAGE,
+    slides: foamFurniture.lounge.slides.map((sl) => ({ ...sl, image: BED_AUTO_LOUNGE_IMAGE })),
+  },
   products: foamFurniture.products,
 };
 
