@@ -91,6 +91,7 @@ const MEASURE_ICON = {
   Size: LuRuler,
   Sold: LuPackage,
   Sit: LuArmchair,
+  Seat: LuArmchair,
   Back: LuSofa,
   Bed: LuBedDouble,
 };
@@ -157,16 +158,19 @@ function Rows({ rows, light = false, clear = false, glass = false, compact = fal
           return (
             <div
               key={label}
-              className="relative flex flex-col overflow-hidden rounded-2xl border border-white/40 bg-[#1a2230]/[0.28] px-4 py-4 shadow-[0_12px_32px_rgba(0,0,0,0.18)] backdrop-blur-md backdrop-saturate-150 last:col-span-2 md:rounded-[0.9vw] md:px-[1vw] md:py-[1vw] md:last:col-span-1"
+              className="relative flex flex-col overflow-hidden rounded-2xl border border-white/40 bg-[#1a2230]/[0.45] px-4 py-4 shadow-[0_12px_32px_rgba(0,0,0,0.18)] backdrop-blur-md backdrop-saturate-150 odd:last:col-span-2 md:rounded-[0.9vw] md:px-[1vw] md:py-[1vw] md:odd:last:col-span-1"
             >
               <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/80 to-transparent" />
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white md:h-[1.9vw] md:w-[1.9vw]">
                 <Icon className="h-[18px] w-[18px] md:h-[0.95vw] md:w-[0.95vw]" aria-hidden />
               </span>
-              <dt className="mt-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)] md:mt-[0.6vw] md:text-[max(9px,0.6vw)]">{label}</dt>
-              <dd className="display mt-1 whitespace-nowrap text-[1.05rem] font-bold leading-tight tabular-nums text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.45)] md:mt-[0.2vw] md:text-[1.05vw]">
-                <CountValue value={value} inView={inView} delay={0.25 + i * 0.08} />
-              </dd>
+              {/* A card with no size under it carries its name at the size's weight. */}
+              <dt className={value ? "mt-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)] md:mt-[0.6vw] md:text-[max(9px,0.6vw)]" : "display mt-auto pt-2.5 text-[1.05rem] font-bold uppercase leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.45)] md:pt-[0.6vw] md:text-[1.05vw]"}>{label}</dt>
+              {value ? (
+                <dd className="display mt-1 whitespace-nowrap text-[1.05rem] font-bold leading-tight tabular-nums text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.45)] md:mt-[0.2vw] md:text-[1.05vw]">
+                  <CountValue value={value} inView={inView} delay={0.25 + i * 0.08} />
+                </dd>
+              ) : null}
             </div>
           );
         })}
@@ -394,11 +398,26 @@ function PhotoPair({ shots }) {
 
 const STANDARD_SET = ["22″ × 22″ × 4″ — 5 sit pieces", "22″ × 18″ × 3″ — 5 back pieces"];
 
+/* The sofa picture beside each grade's close-up: every page has its own (client, 13 Dec 2026).
+   `fit` frames it: the phone box is tall and narrow, so it is aimed at the sofa there. */
+const ROOMS = "/pages/foam/furniture/rooms";
+const SIZE_ROOM = {
+  poly: { src: `${ROOMS}/room-cream-sofa-set.webp`, alt: "A cream sofa set with olive and rust cushions in a sunlit living room", fit: "object-cover object-[66%_center] md:object-center" },
+  "combo-280": { src: `${ROOMS}/room-sofa-blush.webp`, alt: "A pale corner sofa with a low table, an arc lamp and a banana plant", fit: "object-cover object-[45%_center] md:object-center" },
+  "combo-2001": { src: `${ROOMS}/room-sunlit-sectional-clear.webp`, alt: "A cream sectional sofa in a sunlit living room", fit: "object-cover object-[30%_center] md:object-left" },
+  hd: { src: `${ROOMS}/room-sofa-linen.webp`, alt: "A linen corner sofa beside a fiddle-leaf fig", fit: "object-cover object-[60%_center] md:object-center" },
+  "combo-4g": { src: `${ROOMS}/room-sofa-charcoal.webp`, alt: "White ribbed sofas round a marble table in a charcoal living room", fit: "object-cover object-[80%_center] md:object-center" },
+  "combo-1965": { src: `${ROOMS}/room-sofa-tan.webp`, alt: "A white and tan leather corner sofa on a patterned rug", fit: "object-cover object-[50%_center] md:object-center" },
+  /* Three sofas on plain white: shown whole on a phone, at the foot of a white box. */
+  "combo-signature": { src: `${ROOMS}/room-sofa-studio.webp`, alt: "Three quilted sofas in grey, blue and brown", fit: "object-contain object-bottom md:object-cover md:object-center", plain: true },
+};
+
 /* 2 — Two parts: this page's own foam close up at an angle, and the sizes on the sofa room. */
 function MadeToFit({ product }) {
   const reveal = useReveal();
   const catalogue = product.catalogue;
   const grade = FOAM_GRADE_PIC[product.slug] || "poly";
+  const room = SIZE_ROOM[product.slug] || SIZE_ROOM.poly;
   /* A grade with no catalogue entry (Signature) still sells the standard set, the one its buy box shows. */
   const setSizes = (catalogue?.setSizes || STANDARD_SET).filter((s) => s.includes("×"));
   const bedSizes = (catalogue?.bedSizes || []).filter((s) => s !== "Any size on request");
@@ -406,18 +425,17 @@ function MadeToFit({ product }) {
 
   const rows = [
     ...setSizes.map((line, i) => {
-      const [measure, caption] = String(line).split(" — ");
-      return [`${i === 0 ? "Sit" : "Back"} · ${caption || ""}`, measure];
+      const [measure] = String(line).split(" — ");
+      return [i === 0 ? "Seat foam · 5 pieces" : "Back foam · 5 pieces", measure];
     }),
-    ...(bedSizes.length ? [["Bed sheet 72″ × 36″", bedSizes.map((s) => String(s).split("×").pop().trim()).join(" / ")]] : []),
+    ...(bedSizes.length ? [["Bed foam sheet", null]] /* the name only, no sizes (client, 13 Dec 2026) */ : []),
   ];
 
   return (
     /* Split in two (client, 13 Dec 2026). Left: the page's own foam, cut at an angle from its
-       catalogue stack photo, like the Poly slide on the Furniture hero. Right: the client's sofa set
-       picture, made for this box, with the frosted size cards low over the rug. On a phone the
-       cards go up on the wall and the picture is
-       framed on the sofa. Before: one full-width banner,
+       catalogue stack photo, like the Poly slide on the Furniture hero. Right: the grade's
+       sofa picture (SIZE_ROOM) with the frosted size cards low over it; on a phone the cards go up
+       on the wall so the sofa stays clear. Before: one full-width banner,
        rooms/room-sunlit-sectional-2001.webp. */
     <section className={`mb-[6px] grid gap-[6px] md:grid-cols-[44.5fr_55.5fr] ${BAND_H}`} aria-label="Sizes">
       <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto">
@@ -430,16 +448,16 @@ function MadeToFit({ product }) {
           className="object-cover object-center"
         />
       </div>
-      <div className="relative min-h-[70svh] overflow-hidden lg:min-h-0">
+      <div className="relative min-h-[70svh] overflow-hidden bg-white lg:min-h-0">
         <Image
-          src="/pages/foam/furniture/rooms/room-cream-sofa-set.webp"
-          alt="A cream sofa set with olive and rust cushions in a sunlit living room"
+          src={room.src}
+          alt={room.alt}
           fill
           unoptimized
           sizes="(min-width: 768px) 56vw, 100vw"
-          className="object-cover object-[66%_center] md:object-center"
+          className={room.fit}
         />
-        <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-transparent" />
+        {room.plain ? null : <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-transparent" />}
         <motion.div {...reveal} className="absolute inset-x-6 top-8 z-[1] md:inset-x-auto md:top-auto md:bottom-[8.5%] md:left-[5%] md:w-[76%]">
           <motion.div variants={fade}>
             <Rows glass rows={rows} />
