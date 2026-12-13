@@ -37,7 +37,7 @@ const CARDS = [
 
 const THREE = [
   { src: `${C}/detail/woman-asleep-coral-comforter.webp`, label: "Sleep soundly in an AC room", position: "object-[62%_center]" },
-  { src: `${H}/pillow/why-choose/why-choose-2.webp`, label: "Light as a cloud", position: "object-[48%_center]" },
+  { src: `${C}/aesthetic/azure-bloom-bedroom-zoom.webp`, label: "Light as a cloud" },
   { src: `${C}/detail/karmo-makes-you-lazy-square-v2.webp`, label: "Karmo makes you lazy" },
 ];
 const SIDES = [

@@ -326,6 +326,37 @@ const pillowCatalogue = [
   }),
 ];
 
+export const pillowCount = pillowCatalogue.length;
+
+/** One entry per kind of pillow, for the picker on the detail page. Clean photos only, no offer posters. */
+export const PILLOW_KINDS = [
+  { family: "plush-head", label: "Head Pillow", slug: "plush-head-18x24", image: "/pages/hometex/pillow/KARMO Plush Pillow Comfort.webp" },
+  { family: "relaxtime-head", label: "Head Pillow", slug: "relaxtime-head-18x24", image: "/pages/hometex/pillow/aesthetic/relax-time-terracotta.webp" },
+  { family: "plush-combo", label: "Pillow Combo", slug: "plush-pillow-combo-offer", image: `${IMG}/plush-combo-hover.webp` },
+  { family: "relax-combo", label: "Pillow Combo", slug: "relaxtime-pillow-combo-offer", image: "/pages/hometex/pillow/aesthetic/pillow-combo-ribbon.webp" },
+  { family: "side", label: "Side Pillow", slug: "side-pillow-32x27", image: `${IMG}/side-pillow.webp` },
+  { family: "cushion", label: "Cushion", slug: "cushion-16x16", image: `${IMG}/cushion.webp` },
+  { family: "cushion-offer", label: "Cushion Set", slug: "4-relaxtime-cushion-offer", image: `${IMG}/4-cushion-hover.webp` },
+  { family: "plush-combo-2060", label: "Pillow Combo", slug: "plush-pillow-combo-offer-2060", image: `${IMG}/plush-head-hover.webp` },
+  { family: "relax-combo-999", label: "Pillow Combo", slug: "relaxtime-pillow-combo-offer-999", image: `${IMG}/relax-combo-999-hover.webp` },
+];
+
+const FEEL_LABEL = Object.fromEntries(PILLOW_FEELS.map((f) => [f.id, f.label]));
+const COMBO_PACK = { "plush-combo": "Head + bolster", "relax-combo": "Head + bolster", "plush-combo-2060": "2 pillows", "relax-combo-999": "2 pillows" };
+
+/** The product cards on the pillow page. */
+export const pillowShopItems = pillowCatalogue.map((p) => ({
+  id: p.slug,
+  name: p.name,
+  brand: p.line,
+  line: p.summary.split(". ")[0].replace(/\.?$/, "."),
+  image: p.image,
+  alt: p.alt,
+  now: p.now,
+  href: `/hometex/pillow/${p.slug}`,
+  facts: [p.across ? p.size : COMBO_PACK[p.family] || `${p.pieces} pieces`, FEEL_LABEL[p.feel], p.line === "Plush" ? "Microfibre" : "Hollow fibre"],
+}));
+
 const bySlug = new Map(pillowCatalogue.map((p) => [p.slug, p]));
 
 export function getPillowProductSlugs() {
