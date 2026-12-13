@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 
 /**
  * Furniture page — four lifestyle rooms in one row, same hover as
@@ -55,6 +56,7 @@ export default function FurnitureBrands({ heading, sofas = [] }) {
                   </span>
                 </span>
               ) : null}
+              {sofa.href ? <Link href={sofa.href} aria-label={sofa.label} className="absolute inset-0 z-[1]" /> : null}
             </article>
           </li>
         ))}
