@@ -24,6 +24,7 @@ const page = {
     ...hometex.banner,
     /* Client, 7 Dec 2026: slides were changing too fast (default 4.8 s). */
     autoplay: 8000,
+    wash: 0.1, /* only a trace of dark over the photos (client, 14 Dec 2026) */
     slides: [
       /* Slide 2 (client, 6 Dec 2026): the teal rose Karmo comforter in a bright morning bedroom, bed on the
          left and open window light on the right for the headline. Made with OpenRouter (Gemini 3 Pro Image)
@@ -35,8 +36,8 @@ const page = {
          Was comforter-teal-rose-bedroom-soft.webp. */
       /* Client, 7 Dec 2026: this red bedroom is now slide 1; bags moved right and flattened locally
          (bagmove.py in the masters folder), heading raised to the top right over the curtains. */
-      { id: "comforter-2", bg: "/pages/hometex/comforter/hero/comforter-red-damask-bags-wide-v4.webp", headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[18vh]" },
-      { id: "comforter-1", bg: "/pages/hometex/comforter.webp", headline: "Comforters that feel like home", subtitle: "Light, cosy and easy to care for: Karmo comforters bring hotel-soft comfort to your everyday bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "left" },
+      { id: "comforter-2", bg: "/pages/hometex/comforter/hero/comforter-red-damask-bags-wide-v4.webp", headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[22vh] lg:max-w-none! lg:pr-[4vw]!" },
+      /* One banner only: the orange comforter slide was dropped (client, 14 Dec 2026). */
     ],
   },
   /* The comforter rolls, the three "Why choose" tiles and the two up-close posters were removed

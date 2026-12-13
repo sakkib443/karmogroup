@@ -29,7 +29,7 @@ import FoamFeatureTriplet from "@/components/karmo/product/foam/FoamFeatureTripl
 import FoamTestingBand from "@/components/karmo/product/foam/FoamTestingBand";
 
 /* Same band height and gutter as the homepage. */
-const BAND_H = "lg:h-[calc(100svh-32px)]";
+export const BAND_H = "lg:h-[calc(100svh-32px)]";
 const GAP = "gap-1.5";
 const SHELL_L = "lg:pl-[max(4rem,calc((100vw-1600px)/2+4rem))]";
 const SHELL_R = "lg:pr-[max(4rem,calc((100vw-1600px)/2+4rem))]";
@@ -48,7 +48,7 @@ function useReveal() {
 }
 
 /* Eyebrow, two-line heading, leaf rule — the homepage's copy block. `light` on photos. */
-function Copy({ eyebrow, note, line1, line2, tagline, light = false, oneLine = false, children }) {
+export function Copy({ eyebrow, note, line1, line2, tagline, light = false, oneLine = false, children }) {
   return (
     <>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -76,7 +76,7 @@ function Copy({ eyebrow, note, line1, line2, tagline, light = false, oneLine = f
   );
 }
 
-function Body({ light = false, children }) {
+export function Body({ light = false, children }) {
   return <p className={`body-copy mt-5 max-w-xl text-[16px] leading-[1.7] lg:text-[17px] ${light ? "text-white/80" : "text-ink/55"}`}>{children}</p>;
 }
 
@@ -143,9 +143,10 @@ function CountValue({ value, inView, delay = 0 }) {
 
 /* Measures as see-through glass tiles over the photo (the homepage counters' look):
    icon, label, a big value that counts up when the tiles come into view. */
+/* A row is [label, value] or [label, value, Icon]. */
 /* `clear`: see-through tiles, only a faint dark tint and a thin border (client, 28 Nov 2026). */
 /* `glass`: frosted see-through tiles with white type, for a bright photo (client, 28 Nov 2026). */
-function Rows({ rows, light = false, clear = false, glass = false, compact = false }) {
+export function Rows({ rows, light = false, clear = false, glass = false, compact = false }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   if (glass) {
@@ -153,8 +154,8 @@ function Rows({ rows, light = false, clear = false, glass = false, compact = fal
        and spot the client marked over the rug at any screen width (client, 28 Nov 2026). */
     return (
       <dl ref={ref} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-[4.2%]">
-        {rows.map(([label, value], i) => {
-          const Icon = iconFor(label);
+        {rows.map(([label, value, RowIcon], i) => {
+          const Icon = RowIcon || iconFor(label);
           return (
             <div
               key={label}
@@ -179,8 +180,8 @@ function Rows({ rows, light = false, clear = false, glass = false, compact = fal
   }
   return (
     <dl ref={ref} className="mt-8 grid max-w-2xl grid-cols-2 gap-1.5 sm:grid-cols-3">
-      {rows.map(([label, value], i) => {
-        const Icon = iconFor(label);
+      {rows.map(([label, value, RowIcon], i) => {
+        const Icon = RowIcon || iconFor(label);
         return (
           <div
             key={label}
