@@ -192,20 +192,6 @@ const FOAM_CATALOGUE = {
     features: ["Most durable", "Most resilient", "Flexible", "Weighted foam", "Pure rubber grade foam", "Finest cell structure", "High density"],
     use: CUSHION_USE,
   },
-  "foam-sit": {
-    grade: "Sit piece",
-    piece: "22″ × 22″ × 4″",
-    specLabels: ["Size", "Pack", "Place"],
-    setSizes: ["Sold here as 1 piece", "A catalogue set includes 5 of these sit pieces"],
-    note: "This is the sit cushion listed on every furniture grade page. The brochure does not give it a density of its own.",
-  },
-  "foam-back": {
-    grade: "Back piece",
-    piece: "22″ × 18″ × 3″",
-    specLabels: ["Size", "Pack", "Place"],
-    setSizes: ["Sold here as 1 piece", "A catalogue set includes 5 of these back pieces"],
-    note: "This is the back cushion listed on every furniture grade page. The brochure does not give it a density of its own.",
-  },
 };
 
 function toDetail(item) {
@@ -246,7 +232,7 @@ function toDetail(item) {
     fabricTitle: "Foam colour",
     densities: null,
     colors: foamColorOptions,
-    /* Only SKUs with a pricing rule are sized; the rest (Sit, Back) are sold by the piece. */
+    /* Only SKUs with a pricing rule are sized; anything else is sold by the piece. */
     sizes: getFoamPricingRule(item.id) ? foamSizePresetsFor(item.id) : [],
     showCustomSize: Boolean(getFoamPricingRule(item.id)),
     pack: item.thickness || "",

@@ -3,7 +3,7 @@ import { getMattressProductDetail } from '@/components/karmo/product/productDeta
 import { getFoamProductDetail } from '@/components/karmo/product/foamProductDetailData';
 import { getPillowProductDetail, pillowWeightKg, quotePillowUnit } from '@/components/karmo/product/pillow/pillowDetailData';
 import { COMFORTER_WEIGHT_KG, getComforterProductDetail, quoteComforterUnit } from '@/components/karmo/product/comforter/comforterDetailData';
-import { FOAM_SET_PARTS, foamWeightKg, isFoamSet, quoteFoamPart, quoteFoamSetUnit, quoteFoamUnit, quoteMattressUnit } from '@/components/karmo/product/catalogueQuote';
+import { FOAM_PIECES, FOAM_SET_PARTS, foamWeightKg, isFoamSet, quoteFoamPart, quoteFoamPiece, quoteFoamSetUnit, quoteFoamUnit, quoteMattressUnit } from '@/components/karmo/product/catalogueQuote';
 
 /**
  * The price of Karmo catalogue lines (mattress, foam), asked by the order server at
@@ -64,10 +64,11 @@ function quoteLine(line: Line) {
         const product = getFoamProductDetail(slug);
         if (product) {
             const option = String(line.option || '');
-            const part = option in FOAM_SET_PARTS ? option : '';
+            const piece = Object.hasOwn(FOAM_PIECES, option);
+            const part = piece || Object.hasOwn(FOAM_SET_PARTS, option) ? option : '';
             const dims = sized('lwh');
             // Every foam is cut to size now (isFoamSet() is always false); the set branch stays for when one returns.
-            const q = part ? quoteFoamPart(product, part) : isFoamSet() ? quoteFoamSetUnit(product) : quoteFoamUnit(product, dims);
+            const q = piece ? quoteFoamPiece(product, part) : part ? quoteFoamPart(product, part) : isFoamSet() ? quoteFoamSetUnit(product) : quoteFoamUnit(product, dims);
             const weightKg = foamWeightKg(product, part ? { option: part } : dims);
             return { ok: !!q.ok, unit: q.total || 0, mrp: q.base || q.total || 0, name: product.name, division: product.division, weightKg };
         }

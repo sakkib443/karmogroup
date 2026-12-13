@@ -17,8 +17,8 @@ const orderItemValidation = z.object({
         length: z.number().nullable().optional(),
         height: z.number().nullable().optional(),
     }).optional(),
-    /** Foam set: only the sit or only the back half (else the whole set). */
-    option: z.enum(['sit', 'back']).optional(),
+    /** Foam: a single sit or back piece, or the old five-piece halves (else the whole set). */
+    option: z.enum(['sit', 'back', 'sit_pc', 'back_pc']).optional(),
 });
 
 const shippingAddressValidation = z.object({

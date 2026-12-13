@@ -17,8 +17,8 @@ export interface CartItem {
     discount?: number;
     /** Karmo catalogue lines priced by size (inch): the order server re-quotes from these. */
     dims?: { width: number; length: number; height: number };
-    /** Foam set bought in part: only the sit or back half. */
-    option?: 'sit' | 'back';
+    /** Foam: a single sit or back piece ('sit' / 'back' are the old five-piece halves). */
+    option?: 'sit' | 'back' | 'sit_pc' | 'back_pc';
 }
 
 interface CartState {

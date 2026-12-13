@@ -4,21 +4,23 @@
  * Karmo Foam — product hero. Built on the Matrexx buy box's frame and measures
  * (same 1760px stage, square gallery, sticky left column, bordered calculator box,
  * square corners, one quiet texture behind every product), with the foam's
- * specs and a cut-to-size calculator. Pricing is the catalogue's sales calculator.
+ * specs. A combo is bought three ways (client, 13 Dec 2026): the whole set, single sit and
+ * back pieces, or the customer's own sizes — those carry no price; the desk calls back with it.
  */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { FiChevronDown, FiChevronLeft, FiChevronRight, FiMinus, FiPlus, FiShoppingCart } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiMinus, FiPlus, FiShoppingCart } from "react-icons/fi";
 import { toast } from "react-hot-toast";
 
 import { useAppDispatch } from "@/redux";
 import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
-import { FOAM_SET_PARTS, hasFoamParts, quoteFoamPart, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
+import { FOAM_PIECES, FOAM_SET_PARTS, foamSetDims, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
+import FoamCustomOrder from "@/components/karmo/product/foam/FoamCustomOrder";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -36,9 +38,32 @@ const MAX_QTY = 99;
 
 const BUY_OPTIONS = [
   { id: "set", label: "1 Set Foam" },
-  { id: "sit", label: FOAM_SET_PARTS.sit.label },
-  { id: "back", label: FOAM_SET_PARTS.back.label },
+  { id: "single", label: "Single Pcs" },
+  { id: "custom", label: "Custom Size" },
 ];
+
+const SET_ROWS = [
+  { name: "Sit", ...FOAM_SET_PARTS.sit },
+  { name: "Back", ...FOAM_SET_PARTS.back },
+];
+const PIECE_IDS = Object.keys(FOAM_PIECES);
+const inches = (p) => `${p.length}″ × ${p.width}″ × ${p.height}″`;
+
+/** − 1 + */
+function Stepper({ value, onChange, min = 1, name, small = false }) {
+  const btn = `flex ${small ? "h-9 w-9" : "h-11 w-10"} items-center justify-center bg-[#f3f4f6] text-[#555] transition-colors hover:bg-[#e5e7eb] disabled:cursor-not-allowed disabled:opacity-40`;
+  return (
+    <div className="inline-flex shrink-0 overflow-hidden border border-[#e5e7eb]" role="group" aria-label={name}>
+      <button type="button" aria-label={`Decrease ${name}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} className={btn}>
+        <FiMinus size={14} />
+      </button>
+      <span aria-live="polite" className={`flex ${small ? "h-9 text-[15px]" : "h-11 text-[17px]"} min-w-[2.75rem] items-center justify-center bg-white font-bold tabular-nums text-[#222]`}>{value}</span>
+      <button type="button" aria-label={`Increase ${name}`} disabled={value >= MAX_QTY} onClick={() => onChange(Math.min(MAX_QTY, value + 1))} className={btn}>
+        <FiPlus size={14} />
+      </button>
+    </div>
+  );
+}
 
 function ThumbButton({ src, active, onClick, label, className = "" }) {
   return (
@@ -66,18 +91,24 @@ export default function FoamHero({ product }) {
   /* Cover photo first in the left strip, then K-A-R-M-O, so the cover can always be clicked back (client, 2 Dec 2026). */
   const letterGallery = product.letterGallery?.length ? [cover, ...product.letterGallery].filter(Boolean) : [];
   const catalogue = product.catalogue;
-  const ref = (product.sizes || []).find((s) => s.id === "queen") || (product.sizes || [])[0];
   const textureSrc = product.textureSrc || "/products/foam/foam-pore-texture.webp";
   const buyboxIcons = product.buyboxIcons || [];
 
   const [mainSrc, setMainSrc] = useState(cover);
-  const [length, setLength] = useState(String(ref?.l || 72));
-  const [width, setWidth] = useState(String(ref?.w || 48));
-  const [height, setHeight] = useState(String(ref?.h || product.defaultHeight || 4));
   const [qty, setQty] = useState(1);
   const [option, setOption] = useState("set");
   const showOptions = hasFoamParts(product);
-  const part = showOptions ? FOAM_SET_PARTS[option] : null;
+  const single = showOptions && option === "single";
+  const custom = showOptions && option === "custom";
+  /* Single pieces: how many of each. */
+  const [pieces, setPieces] = useState({ sit_pc: 1, back_pc: 1 });
+  /* Custom size starts from the set's own sit and back sizes. */
+  const [cuts, setCuts] = useState(() => Object.fromEntries(PIECE_IDS.map((id) => {
+    const p = FOAM_PIECES[id];
+    return [id, { length: String(p.length), width: String(p.width), height: String(p.height), qty: 1 }];
+  })));
+  const setCut = (id, patch) => setCuts((c) => ({ ...c, [id]: { ...c[id], ...patch } }));
+  const [asking, setAsking] = useState(false);
 
   /* Thumbnail row scrolls with arrows, never a scrollbar. */
   const thumbsRef = useRef(null);
@@ -98,46 +129,67 @@ export default function FoamHero({ product }) {
     setMainSrc(realGallery[(at + dir + realGallery.length) % realGallery.length]);
   };
 
-  // Cheap to work out on every render. The same quote the order server checks against.
-  const quote = part ? quoteFoamPart(product, option) : quoteFoamUnit(product, { length, width, height });
+  // Cheap to work out on every render. The same quotes the order server checks against.
+  const setDims = foamSetDims(product);
+  const quote = quoteFoamUnit(product, setDims);
+  const pieceQuotes = Object.fromEntries(PIECE_IDS.map((id) => [id, quoteFoamPiece(product, id)]));
+  const piecesTotal = PIECE_IDS.reduce((sum, id) => sum + pieceQuotes[id].total * pieces[id], 0);
 
   const unitPrice = quote.total || 0;
   const mrpUnit = quote.base || unitPrice;
-  const lineTotal = unitPrice * qty;
-  const lineMrp = mrpUnit * qty;
-  const savePct = quote.ok && mrpUnit > unitPrice ? Math.round(((mrpUnit - unitPrice) / mrpUnit) * 100) : 0;
-  const partSize = part ? `${part.length}″ × ${part.width}″ × ${part.height}″` : "";
-  const sizeLabel = part
-    ? `${part.label} · ${part.pieces} pcs · ${partSize}`
-    : fixedPrice ? product.pack || "Standard" : `${length} × ${width} × ${height} inch`;
-  const cft = !fixedPrice && !part && quote.ok ? ((Number(length) * Number(width) * Number(height)) / 1728).toFixed(2) : null;
-  const cartId = `${product.slug}_${part ? option : fixedPrice ? "std" : `${width}x${length}x${height}`}`;
+  const lineTotal = single ? piecesTotal : unitPrice * qty;
+  const lineMrp = single ? piecesTotal : mrpUnit * qty;
+  const savePct = !single && quote.ok && mrpUnit > unitPrice ? Math.round(((mrpUnit - unitPrice) / mrpUnit) * 100) : 0;
+  const ready = single ? piecesTotal > 0 : quote.ok;
 
-  const cartItem = () => ({
-    id: cartId,
-    productId: product.slug,
-    name: product.name,
-    price: unitPrice,
-    mrp: mrpUnit || unitPrice,
-    image: cover || mainSrc,
-    category: product.division,
-    quantity: qty,
-    size: sizeLabel,
-    /* The order server re-quotes the price from these (see catalogueQuote). */
-    dims: fixedPrice || part ? undefined : { width: Number(width), length: Number(length), height: Number(height) },
-    option: part ? option : undefined,
-  });
+  const cutOk = (c) => ["length", "width", "height"].every((k) => Number(c[k]) > 0 && Number(c[k]) <= 999);
+  const cftOfCut = (c) => (cutOk(c) ? ((Number(c.length) * Number(c.width) * Number(c.height) * c.qty) / 1728).toFixed(2) : null);
+  const wantedCuts = PIECE_IDS.filter((id) => cuts[id].qty > 0);
+  const customReady = wantedCuts.length > 0 && wantedCuts.every((id) => cutOk(cuts[id]));
+
+  /* The cart lines of what is chosen: the set is one line, single pieces are a line each. */
+  const cartItems = () => {
+    const base = { productId: product.slug, image: cover || mainSrc, category: product.division };
+    if (single) {
+      return PIECE_IDS.filter((id) => pieces[id] > 0).map((id) => ({
+        ...base,
+        id: `${product.slug}_${id}`,
+        name: product.name,
+        price: pieceQuotes[id].total,
+        mrp: pieceQuotes[id].base,
+        quantity: pieces[id],
+        size: `${FOAM_PIECES[id].label} · 1 pc · ${inches(FOAM_PIECES[id])}`,
+        option: id,
+      }));
+    }
+    return [{
+      ...base,
+      id: `${product.slug}_${showOptions ? "set" : "std"}`,
+      name: product.name,
+      price: unitPrice,
+      mrp: mrpUnit || unitPrice,
+      quantity: qty,
+      size: showOptions ? `1 Set · ${SET_ROWS.map((r) => `${r.name} ${inches(r)} × ${r.pieces}`).join(" + ")}` : product.pack || "Standard",
+      /* The order server re-quotes the price from these (see catalogueQuote). */
+      dims: fixedPrice ? undefined : setDims,
+    }];
+  };
 
   const onAdd = () => {
-    dispatch(addToCart(cartItem()));
+    cartItems().forEach((item) => dispatch(addToCart(item)));
     toast.success("Added to cart", { style: { borderRadius: "0", background: "var(--color-brand)", color: "#fff" } });
   };
 
-  /* Order now: straight to checkout with just this product, in exactly this quantity. */
+  /* Order now: straight to checkout with just this product, in exactly this quantity.
+     A custom size has no price yet, so it goes to the desk as a request instead. */
   const onOrder = () => {
-    dispatch(removeFromCart(cartId));
-    dispatch(addToCart(cartItem()));
-    try { localStorage.setItem("karmogroup_selected_cart", JSON.stringify([cartId])); } catch { /* whole cart then */ }
+    if (custom) { setAsking(true); return; }
+    const items = cartItems();
+    items.forEach((item) => {
+      dispatch(removeFromCart(item.id));
+      dispatch(addToCart(item));
+    });
+    try { localStorage.setItem("karmogroup_selected_cart", JSON.stringify(items.map((i) => i.id))); } catch { /* whole cart then */ }
     router.push("/checkout");
   };
 
@@ -164,7 +216,7 @@ export default function FoamHero({ product }) {
           <span className="text-ink/70">{product.name}</span>
         </motion.nav>
 
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
           {/* 1 — Gallery (same frame as the mattress page) */}
           <div className="h-fit lg:sticky lg:top-[128px] lg:col-span-6 lg:z-[1]">
             <motion.div {...fadeIn}>
@@ -317,86 +369,111 @@ export default function FoamHero({ product }) {
                 </div>
               ) : null}
 
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5">
-                  <FiChevronDown className="shrink-0 text-[#555]" size={15} />
-                  <span className="text-[16px] font-semibold text-[#444]">{part ? `${part.pieces} pieces` : fixedPrice ? "Price" : "Cut to size (inch)"}</span>
-                </span>
-                {cft ? <span className="text-[13px] font-medium tabular-nums text-[#555]">≈ {cft} CFT</span> : null}
-              </div>
-
-              {part ? (
-                <p className="text-[15px] font-medium text-[#444]">{partSize} each</p>
-              ) : !fixedPrice ? (
+              {custom ? (
+                <div className="space-y-5">
+                  {PIECE_IDS.map((id) => {
+                    const c = cuts[id];
+                    const label = FOAM_PIECES[id].label;
+                    const off = c.qty === 0;
+                    return (
+                      <fieldset key={id} className="min-w-0">
+                        <legend className="sr-only">{label} custom size</legend>
+                        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                          <div className="flex items-center gap-3">
+                            <span className="text-[15px] font-semibold text-[#333] sm:text-[16px]">{label} Custom Size</span>
+                            <Stepper small min={0} name={`${label} pieces`} value={c.qty} onChange={(n) => setCut(id, { qty: n })} />
+                          </div>
+                          {!off && cftOfCut(c) ? <span className="text-[13px] font-medium tabular-nums text-[#555]">≈ {cftOfCut(c)} CFT</span> : null}
+                        </div>
+                        <div className={`grid grid-cols-3 gap-2.5 transition-opacity ${off ? "opacity-40" : ""}`}>
+                          {[["Length", "length"], ["Width", "width"], ["Height", "height"]].map(([text, key]) => (
+                            <label key={key} className="block min-w-0">
+                              <span className="mb-1.5 block text-[13px] font-medium text-[#555] sm:text-[14px]">{text} (inch)</span>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                min="1"
+                                max="999"
+                                step="any"
+                                disabled={off}
+                                value={c[key]}
+                                onChange={(e) => setCut(id, { [key]: e.target.value })}
+                                className={input}
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    );
+                  })}
+                  <p lang="bn" className="border-t border-[#eee] pt-3 text-[14px] leading-[1.6] text-[#333]" style={{ fontFamily: "var(--font-bangla)" }}>
+                    কাস্টম সাইজের দাম আমরা আপনাকে কল করে জানিয়ে দেব।
+                  </p>
+                </div>
+              ) : (
                 <>
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {[
-                      ["Length (inch)", length, setLength],
-                      ["Width (inch)", width, setWidth],
-                      ["Height (inch)", height, setHeight],
-                    ].map(([label, value, setter]) => (
-                      <label key={label} className="block min-w-0">
-                        <span className="mb-1.5 block text-[14px] font-medium text-[#555]">{label}</span>
-                        <input
-                          type="number"
-                          min="1"
-                          value={value}
-                          onChange={(e) => setter(e.target.value)}
-                          className={input}
-                        />
-                      </label>
-                    ))}
+                  {showOptions ? (
+                    <div style={{ gridTemplateColumns: "repeat(3, auto)" }} className="grid w-fit max-w-full items-center gap-x-2 gap-y-2.5 text-[15px] font-medium text-[#333] sm:gap-x-3 sm:text-[16px]">
+                      {single
+                        ? PIECE_IDS.map((id) => (
+                            <Fragment key={id}>
+                              <span className="font-semibold">{FOAM_PIECES[id].label}</span>
+                              <span className="whitespace-nowrap tabular-nums">= {inches(FOAM_PIECES[id])} =</span>
+                              <Stepper min={0} name={`${FOAM_PIECES[id].label} pieces`} value={pieces[id]} onChange={(n) => setPieces((s) => ({ ...s, [id]: n }))} />
+                            </Fragment>
+                          ))
+                        : SET_ROWS.map((r) => (
+                            <Fragment key={r.name}>
+                              <span className="font-semibold">{r.name}</span>
+                              <span className="whitespace-nowrap tabular-nums">= {inches(r)} =</span>
+                              <span className="whitespace-nowrap tabular-nums">{r.pieces * qty} Pcs</span>
+                            </Fragment>
+                          ))}
+                    </div>
+                  ) : null}
+
+                  <div className={showOptions ? "mt-4" : ""}>
+                    {savePct > 0 && lineMrp > lineTotal ? <s className="block text-[16px] tabular-nums text-[#9ca3af]">{formatTaka(lineMrp)}</s> : null}
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={lineTotal}
+                          initial={reduce ? false : { opacity: 0, y: 3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="text-[1.65rem] font-bold leading-none tabular-nums tracking-tight text-brand sm:text-[1.85rem]"
+                        >
+                          {ready ? formatTaka(lineTotal) : "৳ —"}
+                        </motion.span>
+                      </AnimatePresence>
+                      {savePct > 0 ? <span className="text-[15px] font-bold text-[#16a34a]">({savePct}% OFF)</span> : null}
+                    </div>
+                    <p className="mt-1.5 text-[13px] text-[#555]">
+                      {single
+                        ? ready
+                          ? PIECE_IDS.map((id) => `${FOAM_PIECES[id].label} ${formatTaka(pieceQuotes[id].total)} each`).join(" · ")
+                          : "Choose at least one piece"
+                        : `${formatTaka(unitPrice)} per ${showOptions ? "set" : "piece"}`}
+                    </p>
                   </div>
                 </>
-              ) : null}
-
-              <div className={fixedPrice ? "" : "mt-4"}>
-                {savePct > 0 && lineMrp > lineTotal ? <s className="block text-[16px] tabular-nums text-[#9ca3af]">{formatTaka(lineMrp)}</s> : null}
-                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <AnimatePresence mode="wait">
-                    <motion.span
-                      key={lineTotal}
-                      initial={reduce ? false : { opacity: 0, y: 3 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="text-[1.65rem] font-bold leading-none tabular-nums tracking-tight text-brand sm:text-[1.85rem]"
-                    >
-                      {quote.ok ? formatTaka(lineTotal) : "৳ —"}
-                    </motion.span>
-                  </AnimatePresence>
-                  {savePct > 0 ? <span className="text-[15px] font-bold text-[#16a34a]">({savePct}% OFF)</span> : null}
-                </div>
-                <p className="mt-1 text-[13px] text-[#555]">
-                  {quote.ok ? <>{formatTaka(unitPrice)} {fixedPrice ? "per piece" : part ? "for 5 pieces" : "each"} · {part ? partSize : sizeLabel}</> : "Enter length, width and height to see the price"}
-                </p>
-              </div>
-
-              {!part && rule?.notes?.length ? (
-                <ul className="mt-3 space-y-1 border-t border-[#eee] pt-3">
-                  {rule.notes.map((note) => <li key={note} className="text-[13px] leading-[1.45] text-[#333]">{note}</li>)}
-                </ul>
-              ) : null}
+              )}
 
               <div className="mt-4 flex items-stretch gap-2.5">
-                <div className="inline-flex shrink-0 overflow-hidden border border-[#e5e7eb]">
-                  <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex h-11 w-10 items-center justify-center bg-[#f3f4f6] text-[#555] transition-colors hover:bg-[#e5e7eb]">
-                    <FiMinus size={14} />
-                  </button>
-                  <span className="flex h-11 min-w-[2.75rem] items-center justify-center bg-white text-[17px] font-bold tabular-nums text-[#222]">{qty}</span>
-                  <button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} className="flex h-11 w-10 items-center justify-center bg-[#f3f4f6] text-[#555] transition-colors hover:bg-[#e5e7eb]">
-                    <FiPlus size={14} />
-                  </button>
-                </div>
-                <button type="button" onClick={onOrder} disabled={!quote.ok}
+                {single || custom ? null : <Stepper name="quantity" value={qty} onChange={setQty} />}
+                <button type="button" onClick={onOrder} disabled={custom ? !customReady : !ready}
                   className="inline-flex h-11 flex-1 items-center justify-center bg-brand text-[15px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
                   Order now
                 </button>
               </div>
 
-              <button type="button" onClick={onAdd} disabled={!quote.ok}
-                className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-2 border border-[#d1d5db] bg-white text-[14px] font-semibold uppercase tracking-[0.08em] text-[#444] transition-colors hover:border-ink/30 hover:bg-[#fafafa] disabled:cursor-not-allowed disabled:opacity-50">
-                <FiShoppingCart size={14} />
-                Add to cart
-              </button>
+              {/* No cart for a custom size: it has no price until the desk calls. */}
+              {custom ? null : (
+                <button type="button" onClick={onAdd} disabled={!ready}
+                  className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-2 border border-[#d1d5db] bg-white text-[14px] font-semibold uppercase tracking-[0.08em] text-[#444] transition-colors hover:border-ink/30 hover:bg-[#fafafa] disabled:cursor-not-allowed disabled:opacity-50">
+                  <FiShoppingCart size={14} />
+                  Add to cart
+                </button>
+              )}
             </div>
 
             {buyboxIcons.length ? (
@@ -414,6 +491,14 @@ export default function FoamHero({ product }) {
           </motion.div>
         </div>
       </div>
+
+      {asking ? (
+        <FoamCustomOrder
+          product={product}
+          cuts={wantedCuts.map((id) => ({ label: FOAM_PIECES[id].label, ...cuts[id] }))}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
     </section>
   );
 }

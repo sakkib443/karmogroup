@@ -257,7 +257,7 @@ export function buildFoamCategoryData(key) {
       bodyLead: "Karmo Foam",
       body: ` — ${cat.description}`,
     },
-    /* Live shop foam SKUs are furniture combos + Sit/Back. Bed & Automotive
+    /* Live shop foam SKUs are furniture combos. Bed & Automotive
        and Footwear have no matching shop products on karmogroup.com. */
     products:
       key === "bed-automotive" || key === "footwear"
@@ -299,7 +299,8 @@ const FURNITURE_PATTERN = {
      Later the same day (client): rebonded takes the home page's own colourful block, and bed
      foam moves to the calm sunlit bedroom — the warm orange one read too heavy in the row.
      Then contour takes the olive Dhaka seat on the orange ground of its own accordion panel,
-     reflection and all, in place of the red Chattogram one (client, 12 Dec 2026). */
+     reflection and all, in place of the red Chattogram one (client, 12 Dec 2026).
+     13 Dec 2026 (client): acoustic shows the foam in use, on the walls of a home cinema. */
   furnitureBrands: {
     ...foamFurniture.furnitureBrands,
     sofas: [
@@ -323,8 +324,8 @@ const FURNITURE_PATTERN = {
       },
       {
         id: "acoustic",
-        src: "/pages/foam/bed-automotive/rooms/acoustic-foam.webp",
-        alt: "A wall of black Karmo acoustic foam, egg-crate profile close up",
+        src: "/pages/foam/bed-automotive/rooms/acoustic-foam-v2.webp",
+        alt: "A home cinema with its walls lined in black Karmo pyramid acoustic foam",
         label: "Acoustic foam",
       },
     ],

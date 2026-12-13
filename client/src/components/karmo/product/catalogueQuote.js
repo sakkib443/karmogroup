@@ -83,10 +83,26 @@ export function quoteFoamUnit(product, { width, length, height } = {}) {
     : quoteFoamPrice(product.slug, { length, width, height, discountPct: OFFER_PCT });
 }
 
-/** A foam combo set, as the catalogue lists it. */
+/** A foam combo set, as the catalogue lists it. The page no longer sells the halves, but a cart
+ *  saved before 13 Dec 2026 may still hold one, so they keep their quote. */
 export const FOAM_SET_PARTS = {
   sit: { label: "Only Sit Foam", pieces: 5, length: 22, width: 22, height: 4 },
   back: { label: "Only Back Foam", pieces: 5, length: 22, width: 18, height: 3 },
+};
+
+/** Sit and back sold by the single piece (client, 13 Dec 2026). */
+export const FOAM_PIECES = {
+  sit_pc: { label: "Sit", length: 22, width: 22, height: 4 },
+  back_pc: { label: "Back", length: 22, width: 18, height: 3 },
+};
+
+/**
+ * Price of one piece, in taka.
+ * PLACEHOLDER: ৳10 until the client sends the real prices (client, 13 Dec 2026). Do not go live
+ * with it. A grade can have its own price under its slug; the rest take `default`.
+ */
+export const FOAM_PIECE_PRICE = {
+  default: { sit_pc: 10, back_pc: 10 },
 };
 
 const cftOf = ({ length, width, height, pieces = 1 }) => (pieces * length * width * height) / 1728;
@@ -105,6 +121,18 @@ export function quoteFoamPart(product, option) {
   return { ok: !!set.ok, total: Math.round(set.total * share), base: Math.round(set.base * share) };
 }
 
+/** One sit or back piece at its own price. */
+export function quoteFoamPiece(product, option) {
+  const total = hasFoamParts(product) ? (FOAM_PIECE_PRICE[product.slug] || FOAM_PIECE_PRICE.default)[option] || 0 : 0;
+  return { ok: total > 0, total, base: total };
+}
+
+/** The whole set is the size the catalogue price is quoted at. */
+export function foamSetDims(product) {
+  const ref = refSizeOf(product);
+  return ref ? { width: ref.w, length: ref.l, height: ref.h || product.defaultHeight } : undefined;
+}
+
 const KG_PER_CFT_AT_1_DENSITY = 0.0283168;
 /** Signature has no published density; Sit and Back pieces have none of their own. */
 const FALLBACK_DENSITY = { rule: 50, piece: 30 };
@@ -115,6 +143,7 @@ export function foamWeightKg(product, { option, width, length, height } = {}) {
   const density = parseFloat(product?.catalogue?.technical?.[0]?.value) || FALLBACK_DENSITY[hasRule ? "rule" : "piece"];
   const perCft = density * KG_PER_CFT_AT_1_DENSITY;
 
+  if (FOAM_PIECES[option]) return cftOf(FOAM_PIECES[option]) * perCft;
   if (FOAM_SET_PARTS[option]) return cftOf(FOAM_SET_PARTS[option]) * perCft;
   if (!hasRule) {
     const [l, w, h] = String(product?.catalogue?.piece || "").match(/\d+(\.\d+)?/g)?.map(Number) || [];

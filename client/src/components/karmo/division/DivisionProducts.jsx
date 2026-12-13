@@ -362,6 +362,11 @@ function MattressFloatCard({ item }) {
   );
 }
 
+/* Seven foams since Sit and Back went (client, 13 Dec 2026): a card left alone on the last row
+   stands in the middle, not at the left with empty space beside it. */
+const LONE_LAST_CARD =
+  "lg:[&>*:last-child:nth-child(3n+1)]:col-start-2 sm:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 sm:max-lg:[&>*:last-child:nth-child(odd)]:w-[calc(50%-0.75rem)] sm:max-lg:[&>*:last-child:nth-child(odd)]:justify-self-center";
+
 /** Mattress catalogue card — kept plain: photo, name, rating, price, size icons, order. */
 function MattressCatalogueCard({ item }) {
   const [size, setSize] = useState(item.defaultSize || "Queen");
@@ -797,7 +802,7 @@ export default function DivisionProducts({
                 `relative z-[1] mx-auto grid w-full items-stretch ${catalogue ? "grid-cols-2 gap-3 px-3 sm:px-5" : "grid-cols-1 gap-5 px-5"} sm:grid-cols-2 sm:gap-6 md:px-8 lg:grid-cols-3 lg:px-10 ${
                   comforterGrid
                     ? "max-w-[1540px] lg:gap-8 pt-4 sm:pt-6"
-                    : `max-w-[1680px] lg:gap-7 ${catalogue ? "pt-2 sm:pt-3 lg:pt-3" : "pt-6 sm:pt-8 lg:pt-10"}`
+                    : `max-w-[1680px] lg:gap-7 ${catalogue ? "pt-2 sm:pt-3 lg:pt-3" : "pt-6 sm:pt-8 lg:pt-10"} ${foamGrid ? LONE_LAST_CARD : ""}`
                 }`
               : "relative z-[1] mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-5 px-6 sm:grid-cols-2 sm:gap-6 md:px-10 lg:grid-cols-4 lg:gap-8 lg:px-12"
           }

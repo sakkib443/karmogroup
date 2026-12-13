@@ -21,19 +21,19 @@ export type CatalogueQuoteLine = {
     division?: string;
     dims?: { width?: number; length?: number; height?: number };
     size?: string;
-    /** Foam set: 'sit' or 'back' when only that half is bought. */
+    /** Foam: 'sit_pc' / 'back_pc' for a single piece; 'sit' / 'back' for the old halves. */
     option?: string;
 };
 
 const QUOTE_PATH = '/api/catalogue-quote';
 
 /**
- * Where to ask. Locally the website may run on 3001 or 3000 whatever FRONTEND_URL
- * says, so outside production both are tried after the configured one.
+ * Where to ask. Locally the website may run on 3010, 3001 or 3000 whatever FRONTEND_URL
+ * says, so outside production all are tried after the configured one.
  */
 const endpoints = (): string[] => {
     const list = [config.catalogue_quote_url || `${config.frontend_url.replace(/\/+$/, '')}${QUOTE_PATH}`];
-    if (config.env !== 'production') list.push(`http://localhost:3001${QUOTE_PATH}`, `http://localhost:3000${QUOTE_PATH}`);
+    if (config.env !== 'production') list.push(...[3010, 3001, 3000].map((port) => `http://localhost:${port}${QUOTE_PATH}`));
     return [...new Set(list)];
 };
 
