@@ -24,6 +24,7 @@ import {
 } from "react-icons/lu";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import NoFillerRing from "@/components/karmo/product/foam/NoFillerRing";
 import FoamFeatureTriplet from "@/components/karmo/product/foam/FoamFeatureTriplet";
 import FoamTestingBand from "@/components/karmo/product/foam/FoamTestingBand";
 
@@ -252,25 +253,7 @@ function NoFillerSeal({ slug }) {
       className="pointer-events-none absolute z-[2] hidden w-[6.3vw] max-w-[120px] min-w-[82px] lg:block"
       style={{ left: pos.left, top: pos.top }}
     >
-      <svg viewBox="0 0 200 200" className="block h-auto w-full" style={{ filter: "drop-shadow(0 2px 10px rgba(0,0,0,0.75))" }}>
-        <defs>
-          {/* The ring the words run along, starting at the top and going clockwise. */}
-          <path id="karmo-no-filler-ring" fill="none" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" />
-        </defs>
-        <g className="foam-seal-spin">
-          <text fill="#ffffff" style={{ fontFamily: "var(--font-heading), sans-serif", fontSize: 20, fontWeight: 600, letterSpacing: "0.14em" }}>
-            {/* textLength pins the three turns to the ring exactly, whatever face is loaded. */}
-            <textPath href="#karmo-no-filler-ring" startOffset="0" textLength="462" lengthAdjust="spacingAndGlyphs">
-              NO FILLER • NO FILLER • NO FILLER •
-            </textPath>
-          </text>
-        </g>
-        {/* The arrow stands still while the words turn around it. */}
-        <g stroke="#ffffff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none">
-          <line x1="76" y1="100" x2="122" y2="100" />
-          <polyline points="107,85 122,100 107,115" />
-        </g>
-      </svg>
+      <NoFillerRing />
     </div>
   );
 }
@@ -409,9 +392,15 @@ function PhotoPair({ shots }) {
   );
 }
 
-/* 2 — Sizes on one full banner. */
-function MadeToFit({ catalogue }) {
-  const setSizes = (catalogue?.setSizes || []).filter((s) => s.includes("×"));
+const STANDARD_SET = ["22″ × 22″ × 4″ — 5 sit pieces", "22″ × 18″ × 3″ — 5 back pieces"];
+
+/* 2 — Two parts: this page's own foam close up at an angle, and the sizes on the sofa room. */
+function MadeToFit({ product }) {
+  const reveal = useReveal();
+  const catalogue = product.catalogue;
+  const grade = FOAM_GRADE_PIC[product.slug] || "poly";
+  /* A grade with no catalogue entry (Signature) still sells the standard set, the one its buy box shows. */
+  const setSizes = (catalogue?.setSizes || STANDARD_SET).filter((s) => s.includes("×"));
   const bedSizes = (catalogue?.bedSizes || []).filter((s) => s !== "Any size on request");
   if (!setSizes.length && !bedSizes.length) return null;
 
@@ -424,14 +413,40 @@ function MadeToFit({ catalogue }) {
   ];
 
   return (
-    /* The client's own room picture with Karmo 2001 foam on the floor (client, 28 Nov 2026), and only
-       the three size cards, as frosted glass, on the right. Removed the same day: the "Sizes / Made to
-       fit" heading and text, and the earlier table-less room with a separate foam picture on it. */
-    <Banner src="/pages/foam/furniture/rooms/room-sunlit-sectional-2001.webp" alt="A cream sectional sofa with a stack of purple Karmo 2001 foam on the floor" label="Sizes"
-      copyRight
-      soft>
-      <Rows glass rows={rows} />
-    </Banner>
+    /* Split in two (client, 13 Dec 2026). Left: the page's own foam, cut at an angle from its
+       catalogue stack photo, like the Poly slide on the Furniture hero. Right: the client's sofa set
+       picture, made for this box, with the frosted size cards low over the rug. On a phone the
+       cards go up on the wall and the picture is
+       framed on the sofa. Before: one full-width banner,
+       rooms/room-sunlit-sectional-2001.webp. */
+    <section className={`mb-[6px] grid gap-[6px] md:grid-cols-[44.5fr_55.5fr] ${BAND_H}`} aria-label="Sizes">
+      <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto">
+        <Image
+          src={`/pages/foam/detail/angle/angle-${grade}.webp`}
+          alt={`${product.name}, stacked blocks seen close up at an angle`}
+          fill
+          unoptimized
+          sizes="(min-width: 768px) 45vw, 100vw"
+          className="object-cover object-center"
+        />
+      </div>
+      <div className="relative min-h-[70svh] overflow-hidden lg:min-h-0">
+        <Image
+          src="/pages/foam/furniture/rooms/room-cream-sofa-set.webp"
+          alt="A cream sofa set with olive and rust cushions in a sunlit living room"
+          fill
+          unoptimized
+          sizes="(min-width: 768px) 56vw, 100vw"
+          className="object-cover object-[66%_center] md:object-center"
+        />
+        <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-transparent" />
+        <motion.div {...reveal} className="absolute inset-x-6 top-8 z-[1] md:inset-x-auto md:top-auto md:bottom-[8.5%] md:left-[5%] md:w-[76%]">
+          <motion.div variants={fade}>
+            <Rows glass rows={rows} />
+          </motion.div>
+        </motion.div>
+      </div>
+    </section>
   );
 }
 
@@ -460,12 +475,11 @@ function BuiltToLast({ catalogue }) {
 }
 
 export default function FoamDetailSections({ product }) {
-  const c = product.catalogue;
   return (
     <>
       <KnowYourFoam product={product} />
       <FoamFeatureTriplet product={product} />
-      <MadeToFit catalogue={c} />
+      <MadeToFit product={product} />
       {/* The "Built to last" banner was taken off the foam pages (client, 28 Nov 2026): <BuiltToLast catalogue={c} /> */}
       {/* In its place, the mattress page's "Inside every Karmo" band in foam: heading + five test clips (client, 28 Nov 2026). */}
       <FoamTestingBand product={product} />

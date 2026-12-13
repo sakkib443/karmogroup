@@ -74,13 +74,15 @@ export const editorials = {
     body: "From foam and mattresses to HomeTex and chemicals, Karmo makes every layer of comfort under one roof.",
     bodySize: 100,
     link: { label: "Explore our range", href: "/mattress" },
+    /* Client's order (13 Dec 2026), read left to right: Foam, Mattress, Chemical / Pillow, Comforter, Shoe. */
     shots: [
-      { label: "Mattress", href: "/mattress", image: img("/pages/home/divisions/editorial-v2/mattress-press-pro-fill-hq.webp", "Hand pressing a quilted Karmo mattress on a bright bed", { ...pos("object-[center_62%]"), zoom: 128 }) },
       { label: "Foam", href: "/foam", image: img("/pages/home/divisions/editorial-v2/foam-olive-sofa-hq.webp", "Olive three-seat sofa with Karmo foam in a sunlit living room") },
-      { label: "HomeTex", href: "/hometex", image: img("/pages/home/divisions/editorial-v2/hometex-pillows-sideboard-hq.webp", "White pillows and down feathers styled on a cane sideboard", pos("object-[72%_center]")) },
-      { label: "HomeTex", href: "/hometex", image: img("/pages/home/divisions/editorial-v2/hometex-quilt-stack-hq.webp", "Stacked floral Karmo HomeTex quilts with floating feathers on a white bed") },
-      { label: "Foam", href: "/foam", image: img("/pages/home/divisions/editorial-v2/foam-luxury-arch-sofa-hq.webp", "Mustard wood-frame sofa set with Karmo foam in a sunlit living room", pos("object-[center_42%]")) },
-      { label: "Chemicals", href: "/chemicals", image: img("/pages/home/divisions/editorial-v2/chemicals-tins-hq.webp", "Karmo adhesive tins from the chemicals division") },
+      { label: "Mattress", href: "/mattress", image: img("/pages/home/divisions/editorial-v2/mattress-press-pro-fill-hq.webp", "Hand pressing a quilted Karmo mattress on a bright bed", { ...pos("object-[center_62%]"), zoom: 128 }) },
+      { label: "Chemical", href: "/chemicals", image: img("/pages/home/divisions/editorial-v2/chemicals-tins-hq.webp", "Karmo adhesive tins from the chemicals division") },
+      { label: "Pillow", href: "/hometex/pillow", image: img("/pages/home/divisions/editorial-v2/hometex-pillows-sideboard-hq.webp", "White pillows and down feathers styled on a cane sideboard", pos("object-[72%_center]")) },
+      { label: "Comforter", href: "/hometex/comforter", image: img("/pages/hometex/hometex-first-sub/comforter-6.webp", "Hands holding the bound edge of a sky blue quilted Karmo comforter", pos("object-[12%_center]")) },
+      /* Stand-in until the client sends their own shoe picture. */
+      { label: "Shoe", href: "/foam/footwear", image: img("/pages/foam/furniture/why/footwear-sunset-stride.webp", "Runner in Karmo foam soled shoes on an open road at sunset", pos("object-[68%_center]")) },
     ],
   },
 };

@@ -830,6 +830,33 @@ function OrganizedGrid({ highlights, spotlight, inside, reveal, stage }) {
   const primary = highlights[0];
   const pair = highlights.slice(1, 3);
 
+  /* spotlight.filmRatios: three films in one row, each box cut to its own film's shape
+     (width / height), so every film fills its box with nothing cropped and no strips
+     (client, 13 Dec 2026 — foam furniture). On a phone they stack, each at its own shape. */
+  if (stage === "lower" && spotlight?.filmRatios) {
+    const ratios = spotlight.filmRatios;
+    const films = [
+      <OrganizedSpotlight key="spotlight" data={spotlight} reveal={reveal} />,
+      <FilmPanel key="film" film={spotlight.middleFilm} filmAlt={spotlight.middleFilmAlt} position={spotlight.middleFilmPosition} label={spotlight.middleFilmLabel} />,
+      <InsidePhotoCard key="photo" photo={inside?.photo} />,
+    ];
+    return (
+      <div className="relative z-[1] w-full">
+        <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="flex w-full flex-col gap-[6px] md:flex-row">
+          {films.map((panel, i) => (
+            <div
+              key={panel.key}
+              className="relative w-full min-w-0 md:w-auto"
+              style={{ aspectRatio: String(ratios[i]), flexGrow: ratios[i], flexShrink: 1, flexBasis: "auto" }}
+            >
+              <div className="absolute inset-0 [&>*]:min-h-0!">{panel}</div>
+            </div>
+          ))}
+        </motion.div>
+      </div>
+    );
+  }
+
   if (stage === "lower") {
     return (
       <div className="relative z-[1] w-full">

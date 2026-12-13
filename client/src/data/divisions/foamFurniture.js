@@ -351,14 +351,12 @@ const foamFurniture = {
          films; the 1080×1920 original stuttered. Same frames, same 30 fps. */
       /* 9 Dec 2026 (client): the Karmo "bears every load" advert plays here in place of the
          squeeze test. The clip is a wide advert with words across it, so it is shown whole
-         (filmFit) rather than cropped to the column; a blurred copy of itself fills the strips
-         above and below, over this backdrop, so they do not read as bars. The squeeze test is
+         rather than cropped: its box has the clip's own shape (filmRatios below). The squeeze test is
          still at /pages/foam/detail/foam-squeeze-test-eva-pu.mp4. */
       film: "/pages/foam/furniture/videos/karmo-foam-bears-every-load.mp4",
       filmAlt: "Karmo foam advert: a heavy man sits on a Karmo foam sofa beside a stack of Karmo foam grades",
       /* Hover frame + line, the same as the other film tiles and the home page (client, 7 Dec 2026). */
       filmLabel: "Karmo foam bears every load",
-      filmFit: "contain",
       filmBackdrop: "linear-gradient(180deg, #dccbc1 0%, #dccbc1 58%, #d08a4c 74%, #b8742e 100%)",
       /* Picture slid left so the whole magnifying glass shows in the narrow column (client, 2 Dec 2026). Was the left edge. */
       imagePosition: "40% center",
@@ -367,7 +365,10 @@ const foamFurniture = {
       headingLead: "Designed",
       headingAccent: "to",
       headingEnd: "endure",
-      /* Three parts now (client, 26 Nov 2026): picture, this film in the middle, Tisha film on the right. */
+      /* Three parts (client, 26 Nov 2026). This one is in the middle, the Tisha film (inside.photo) on
+         the right. Each box has its film's own shape (width / height), so the films fill their boxes
+         whole (client, 13 Dec 2026): advert 1012×719, green field cut to 3:4, Tisha 620×449. */
+      filmRatios: [1012 / 719, 3 / 4, 620 / 449],
       /* v5: clear blue sky with white clouds, no fog, no figure (client, 2 Dec 2026). v4 is still in the videos folder. */
       middleFilm: "/pages/foam/furniture/videos/foam-furniture-middle-v5.mp4",
       middleFilmAlt: "Karmo HD foam stack in a green field",
@@ -460,17 +461,22 @@ const foamFurniture = {
     layout: "overlay",
     /* No words on this band (client, 23 Nov 2026). Was: "The comfort you feel every day". */
     headingLead: "",
-    /* The green HD stack on the right, standing on the room's floor with a glossy shadow. */
+    /* The foam stack on the right, standing on the room's floor with a glossy shadow. */
     floorStage: {
       /* No white wedge any more (client): the stacks stand straight on the room's own floor. */
-      /* Moved a little left (client): the room photo has no spare width to slide right. */
+      /* Bigger and further right (client, 13 Dec 2026). Was 18.5vw wide, 15vw from the right. */
       /* Same build as the hero, but the glossy mirror starts strong right under the stack and
          fades away quickly downward (client, 23 Nov 2026). */
-      place: { width: "18.5vw", left: "auto", right: "15vw", bottom: "5%", mirrorOpacity: 0.7, mirrorFade: 30, mirrorSkew: 1.8 },
+      place: { width: "20.5vw", left: "auto", right: "9vw", bottom: "5%", mirrorOpacity: 0.7, mirrorFade: 30, mirrorSkew: 1.8 },
       /* Phone: a bigger stack, still on the right. */
-      mobilePlace: { width: "40vw", left: "auto", right: "5vw", bottom: "5%", mirrorOpacity: 0.7, mirrorFade: 30, mirrorSkew: 1.8 },
-      /* Just the green HD stack, standing still (client, 23 Nov 2026). */
-      products: [{ src: `${IMG}/hero/foam-hd-hero-1200.webp`, w: 800, h: 616 }],
+      mobilePlace: { width: "42vw", left: "auto", right: "4vw", bottom: "5%", mirrorOpacity: 0.7, mirrorFade: 30, mirrorSkew: 1.8 },
+      /* One stack, standing still. Karmo Poly (client, 13 Dec 2026); was the green HD stack, foam-hd-hero-1200.webp. */
+      products: [{ src: `${IMG}/hero/foam-poly-hero-1200.webp`, w: 800, h: 605 }],
+      /* The turning NO FILLER seal from the foam detail pages, on the outer side of the green chair's
+         arm (client, 13 Dec 2026). The seat and the wall above the foam were tried and turned down. */
+      seal: { left: "12.9%", top: "71.7%", width: "clamp(50px, 5.3vw, 102px)" },
+      /* Phone: the photo is sized by the band height there, so the chair is followed by that height. */
+      mobileSeal: { left: "calc(0.25 * clamp(420px, 68svh, 520px))", top: "67.5%", width: "50px" },
     },
     image: {
       src: `${IMG}/mosaic/spotlight-emerald-left-hq.webp`,

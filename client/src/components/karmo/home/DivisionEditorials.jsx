@@ -19,15 +19,17 @@ import { editorials } from "@/cms/pages/home";
 const GAP = "gap-1 md:gap-1.5";
 const DESKTOP_H = "calc(100svh - 32px)";
 
-/* Layout of the six photos (3 columns × 2) — design, not content. The photos,
-   names and links come from Site content → Home → Our craft. */
+/* The six photos read left to right, top row then bottom row, in the order of
+   Site content → Home → Our craft. Each desktop column holds one photo from each
+   row; on a phone the columns dissolve into a plain 2-across grid, where `order`
+   keeps the same 1-6 sequence. */
 const SLOTS = [
-  { ratio: "aspect-[3/4]", grow: "md:flex-[16]" },
-  { ratio: "aspect-[4/5]", grow: "md:flex-[15]" },
-  { ratio: "aspect-[12/11]", grow: "md:flex-[14]" },
-  { ratio: "aspect-[3/5]", grow: "md:flex-[17]" },
-  { ratio: "aspect-[3/4]", grow: "md:flex-[16]" },
-  { ratio: "aspect-[4/5]", grow: "md:flex-[15]" },
+  { order: "order-1", grow: "md:flex-[16]" },
+  { order: "order-2", grow: "md:flex-[14]" },
+  { order: "order-3", grow: "md:flex-[16]" },
+  { order: "order-4", grow: "md:flex-[15]" },
+  { order: "order-5", grow: "md:flex-[17]" },
+  { order: "order-6", grow: "md:flex-[15]" },
 ];
 
 function Shot({ shot, slot }) {
@@ -35,7 +37,7 @@ function Shot({ shot, slot }) {
   return (
     <Link
       href={shot.href || "#"}
-      className={`group relative block w-full min-h-0 overflow-hidden ${slot.ratio} md:aspect-auto md:flex-1 ${slot.grow}`}
+      className={`group relative block w-full min-h-0 overflow-hidden aspect-[4/5] md:order-none lg:aspect-auto ${slot.order} ${slot.grow}`}
     >
       {image.src ? (
         <span className="absolute inset-0 origin-center transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]">
@@ -75,7 +77,7 @@ export default function DivisionEditorials() {
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   if (c.hidden) return null;
   const shots = c.shots || [];
-  const columns = [shots.slice(0, 2), shots.slice(2, 4), shots.slice(4, 6)].filter((col) => col.length);
+  const columns = [0, 1, 2].map((i) => [i, i + 3].filter((n) => shots[n])).filter((col) => col.length);
 
   return (
     <section
@@ -150,14 +152,10 @@ export default function DivisionEditorials() {
           {columns.map((col, i) => (
             <div
               key={`div-col-${i}`}
-              className={
-                i === columns.length - 1
-                  ? `col-span-2 grid min-h-0 grid-cols-2 ${GAP} md:col-span-1 md:flex md:flex-col lg:h-full`
-                  : `flex min-h-0 flex-col lg:h-full ${GAP}`
-              }
+              className={`contents md:flex md:min-h-0 md:flex-col lg:h-full ${GAP}`}
             >
-              {col.map((shot, j) => (
-                <Shot key={`${i}-${j}`} shot={shot} slot={SLOTS[i * 2 + j] || SLOTS[0]} />
+              {col.map((n) => (
+                <Shot key={n} shot={shots[n]} slot={SLOTS[n]} />
               ))}
             </div>
           ))}
