@@ -318,7 +318,7 @@ export default function FoamHero({ product }) {
 
             {/* Rating removed; the catalogue's "NO FILLER" seal instead (client, 2 Dec 2026): a red
                 no-sign with the words across it, and "NO FILLER USED" beside it. */}
-            {catalogue?.noFiller ? (
+            {product.noFiller ? (
               <div className="mt-3 flex items-center gap-3">
                 <svg width="58" height="58" viewBox="0 0 100 100" aria-hidden className="shrink-0">
                   <circle cx="50" cy="50" r="43" fill="#fff" stroke="#E53126" strokeWidth="9" />
@@ -330,7 +330,7 @@ export default function FoamHero({ product }) {
                 </svg>
                 <span className="display text-[15px] font-bold uppercase leading-tight tracking-[0.08em] text-ink sm:text-[16px]">
                   No filler <span className="text-[#E53126]">used</span>
-                  <span className="mt-0.5 block text-[11px] font-semibold tracking-[0.14em] text-ink/50">Pure foam, as in the Karmo catalogue</span>
+                  <span className="mt-0.5 block text-[11px] font-semibold tracking-[0.14em] text-ink/50">{catalogue?.noFiller ? "Pure foam, as in the Karmo catalogue" : "Pure Karmo foam"}</span>
                 </span>
               </div>
             ) : null}

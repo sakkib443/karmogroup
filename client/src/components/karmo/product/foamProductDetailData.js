@@ -230,12 +230,13 @@ function toDetail(item) {
        for a foam stack, each a different grade colour (client, 2 Dec 2026). */
     /* 14 Dec 2026 (client): every grade has its own five, all in its own foam, from the catalogue artwork.
        K A R: two equal upright blocks turned to their printed side, beside the turned stack, the stairs and a
-       single slab. M: the stack with a slab laid in front. O: the stack between two upright blocks.
+       single slab. M: a big and a small plain block turned to the right, beside the stack. O: five blocks in a
+       twisted pile.
        Anything else keeps the shared plates. */
     letterGallery: ["K", "A", "R", "M", "O"].map((l) => {
       const grade = String(item.id).replace(/^combo-/, "");
       return LETTER_GRADES.has(grade)
-        ? `/products/foam/karmo-letters/${grade}/letter-${l}.webp?v=5`
+        ? `/products/foam/karmo-letters/${grade}/letter-${l}.webp?v=16`
         : `/products/foam/karmo-letters/letter-${l}.webp?v=15`;
     }),
     realGallery,
@@ -251,6 +252,8 @@ function toDetail(item) {
     specs: item.specs || [],
     specLabels: catalogue?.specLabels || ["Density", "Colour", "In the set"],
     catalogue,
+    /* Signature has no catalogue entry of its own; the client wants the seal on it too (14 Dec 2026). */
+    noFiller: Boolean(catalogue?.noFiller) || item.id === "combo-signature",
     badge: item.badge || "",
     rating: item.rating || 0,
     reviews: item.reviews || 0,

@@ -284,7 +284,7 @@ function KnowYourFoam({ product }) {
           (client, 2 Dec 2026). */}
       {/* Signature has no catalogue entry of its own, but it is pure Karmo foam and the client wants
          the seal on it too (client, 12 Dec 2026). */}
-      {c.noFiller || product.slug === "combo-signature" ? <NoFillerSeal slug={product.slug} /> : null}
+      {product.noFiller ? <NoFillerSeal slug={product.slug} /> : null}
       {/* 10 Dec 2026 (client): the stack stands bigger. Was 17vw. */}
       <div aria-hidden className="pointer-events-none absolute bottom-[4%] right-[2%] z-[1] hidden w-[17vw] md:block lg:w-[22vw]">
         {(() => {
@@ -398,6 +398,7 @@ function PhotoPair({ shots }) {
 }
 
 const STANDARD_SET = ["22″ × 22″ × 4″ — 5 sit pieces", "22″ × 18″ × 3″ — 5 back pieces"];
+const STANDARD_BED = ["72″ × 36″ × 4″", "72″ × 36″ × 3″", "72″ × 36″ × 2″", "72″ × 36″ × 1″", "72″ × 36″ × ½″"];
 
 /* The sofa picture beside each grade's close-up: three rooms across the seven pages, shared out
    by the client (14 Dec 2026). `fit` frames it: the phone box is tall and narrow, so it is aimed
@@ -424,7 +425,7 @@ function MadeToFit({ product }) {
   const room = SIZE_ROOM[product.slug] || ROOM_CREAM;
   /* A grade with no catalogue entry (Signature) still sells the standard set, the one its buy box shows. */
   const setSizes = (catalogue?.setSizes || STANDARD_SET).filter((s) => s.includes("×"));
-  const bedSizes = (catalogue?.bedSizes || []).filter((s) => s !== "Any size on request");
+  const bedSizes = (catalogue?.bedSizes || STANDARD_BED).filter((s) => s !== "Any size on request");
   if (!setSizes.length && !bedSizes.length) return null;
 
   const rows = [
@@ -432,7 +433,7 @@ function MadeToFit({ product }) {
       const [measure] = String(line).split(" — ");
       return [i === 0 ? "Seat foam · 5 pieces" : "Back foam · 5 pieces", measure];
     }),
-    ...(bedSizes.length ? [["Bed foam sheet", null]] /* the name only, no sizes (client, 13 Dec 2026) */ : []),
+    ...(bedSizes.length ? [["Bed sheet 72″ × 36″", bedSizes.map((s) => String(s).split("×").pop().trim()).join(" / ")]] /* its sizes back, on every foam (client, 14 Dec 2026) */ : []),
   ];
 
   return (
