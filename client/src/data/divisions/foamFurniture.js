@@ -421,8 +421,10 @@ const foamFurniture = {
       photo: {
         src: `${IMG}/inside/cushion-cutaway-hq.webp`,
         /* Re-cut (23 Nov 2026): the black first 1.8 s and the thin black border trimmed off,
-           so it starts on the picture and fills its half. Original: v1-tisa.mp4. */
-        video: "/shared/videos/shorts/v1-tisa-clean.mp4",
+           so it starts on the picture and fills its half. Original: v1-tisa.mp4.
+           14 Dec 2026 (client): it used to end on 1.5 s of black; now it ends on the advert's own
+           কারমো ফোম / KARMO FOAM card, taken from the full TVC (tvc-foam.mp4). */
+        video: "/shared/videos/shorts/v1-tisa-karmo-foam-end.mp4",
         alt: "Tanzin Tisha for Karmo Foam",
         hoverLabel: "Tanzin Tisha for Karmo",
       },
@@ -459,10 +461,13 @@ const foamFurniture = {
 
   lounge: {
     layout: "overlay",
-    /* No words on this band (client, 23 Nov 2026). Was: "The comfort you feel every day". */
+    /* The words come from floorStage below, so the slide itself carries none. */
     headingLead: "",
     /* The foam stack on the right, standing on the room's floor with a glossy shadow. */
     floorStage: {
+      /* Words are back (client, 14 Dec 2026): the heading on the wall, a smaller line on the dresser. */
+      title: ["The comfort", "you feel every day"],
+      smallTitle: "Pure rubber grade",
       /* No white wedge any more (client): the stacks stand straight on the room's own floor. */
       /* Bigger and further right (client, 13 Dec 2026). Was 18.5vw wide, 15vw from the right. */
       /* Same build as the hero, but the glossy mirror starts strong right under the stack and
@@ -479,7 +484,7 @@ const foamFurniture = {
       mobileSeal: { left: "calc(0.25 * clamp(420px, 68svh, 520px))", top: "67.5%", width: "50px" },
     },
     image: {
-      src: `${IMG}/mosaic/spotlight-emerald-left-hq.webp`,
+      src: `${IMG}/mosaic/spotlight-emerald-left-words.webp`,
       alt: "Emerald velvet armchair and oak dresser in a sunlit living room",
       width: 1280,
       height: 720,
@@ -500,7 +505,7 @@ const foamFurniture = {
         /* A little further right on desktop. */
         headingClassName: "lg:translate-x-[3vw]",
         image: {
-          src: `${IMG}/mosaic/spotlight-emerald-left-hq.webp`,
+          src: `${IMG}/mosaic/spotlight-emerald-left-words.webp`,
           alt: "Emerald velvet armchair and oak dresser in a sunlit living room",
           width: 1280,
           height: 720,
