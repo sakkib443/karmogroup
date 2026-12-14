@@ -300,33 +300,35 @@ const FURNITURE_PATTERN = {
      foam moves to the calm sunlit bedroom — the warm orange one read too heavy in the row.
      Then contour takes the olive Dhaka seat on the orange ground of its own accordion panel,
      reflection and all, in place of the red Chattogram one (client, 12 Dec 2026).
-     13 Dec 2026 (client): acoustic shows the foam in use, on the walls of a home cinema. */
+     13 Dec 2026 (client): acoustic shows the foam in use, on the walls of a home cinema.
+     14 Dec 2026 (client): all four now show finished rooms, no bare foam, each taken from what the
+     foam catalogue says the foam is for: a contour chair (the client chose it over coach seats), a firm bed, a patient bed, a recording studio. */
   furnitureBrands: {
     ...foamFurniture.furnitureBrands,
     sofas: [
       {
-        id: "contour",
-        src: "/pages/foam/bed-automotive/rooms/contour-design-foam-v2.webp",
-        alt: "Karmo contour design seat foam in olive, the Dhaka design, on an orange ground",
-        label: "Contour design foam",
-      },
-      {
         id: "rebonded",
-        src: "/pages/foam/bed-automotive/rooms/rebonded-foam-v2.webp",
-        alt: "A block of Karmo rebonded foam, pink, blue and cream chips pressed together",
+        src: "/pages/foam/bed-automotive/rooms/navy-bedroom-full-bed.webp",
+        alt: "A cream upholstered bed with navy cushions and throw in a navy bedroom",
         label: "Rebonded foam",
       },
       {
-        id: "bed",
-        src: "/pages/foam/bed-automotive/rooms/bed-foam-v3.webp",
-        alt: "A Karmo mattress on an upholstered bed in a navy blue bedroom, cream linen and a blue throw",
-        label: "Bed foam",
+        id: "contour",
+        src: "/pages/foam/bed-automotive/rooms/contour-lounge-chair.webp",
+        alt: "An orange contour lounge chair with a rolled headrest in a sunlit living room",
+        label: "Contour design foam",
       },
       {
         id: "acoustic",
-        src: "/pages/foam/bed-automotive/rooms/acoustic-foam-v2.webp",
-        alt: "A home cinema with its walls lined in black Karmo pyramid acoustic foam",
+        src: "/pages/foam/bed-automotive/rooms/acoustic-recording-studio.webp",
+        alt: "A tidy recording studio with a wall of ash-grey pyramid acoustic panels",
         label: "Acoustic foam",
+      },
+      {
+        id: "bed",
+        src: "/pages/foam/bed-automotive/rooms/bed-foam-hospital-room.webp",
+        alt: "A navy mattress on a patient bed in a bright private hospital room",
+        label: "Bed foam",
       },
     ],
   },
