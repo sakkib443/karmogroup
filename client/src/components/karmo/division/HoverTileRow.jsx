@@ -6,9 +6,9 @@ import Image from "next/image";
  * inset white frame over a dim wash — the home division tile style.
  * Used on the Pillow and Comforter pages (client, 7 Dec 2026).
  *
- * items: [{ img, title?, position? }] — 2 to 4 pictures side by side; no title = no hover.
+ * items: [{ img | video + poster, title?, alt?, position? }] — 2 to 4 pictures side by side; no title = no hover.
  */
-export default function HoverTileRow({ items = [], label, tileClassName, mobileTwoCol = false }) {
+export default function HoverTileRow({ items = [], label, tileClassName, mobileTwoCol = false, clear = false }) {
   /* Default: a little taller than the screen on desktop (Pillow). A page can pass its
      own size, e.g. Comforter keeps a shorter landscape tile. */
   const tile = tileClassName || "aspect-[3/2] md:aspect-auto md:h-[calc(100dvh_-_112px_+_7vh)]";
@@ -16,21 +16,35 @@ export default function HoverTileRow({ items = [], label, tileClassName, mobileT
   return (
     <section aria-label={label} className="bg-white mb-1.5">
       <div className={`w-full gap-[6px] ${mobileTwoCol ? "grid grid-cols-2 md:flex md:flex-row" : "flex flex-col md:flex-row"}`}>
-        {items.map((item) => (
+        {items.map((item, i) => (
           <div
-            key={item.img}
+            key={`${item.img || item.video}-${i}`}
             className={`relative w-full md:flex-1 ${tile} overflow-hidden group bg-stone-200`}
           >
-            <Image
-              src={item.img}
-              alt={item.title || item.alt || "Karmo comforter on a bed"}
-              fill
-              sizes={sizes}
-              className={`object-cover ${item.position || "object-center"} transition-transform duration-700 group-hover:scale-105`}
-            />
+            {item.video ? (
+              <video
+                src={item.video}
+                poster={item.poster}
+                aria-label={item.alt || item.title}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className={`absolute inset-0 h-full w-full object-cover ${item.position || "object-center"} transition-transform duration-700 group-hover:scale-105`}
+              />
+            ) : (
+              <Image
+                src={item.img}
+                alt={item.title || item.alt || "Karmo comforter on a bed"}
+                fill
+                sizes={sizes}
+                className={`object-cover ${item.position || "object-center"} transition-transform duration-700 group-hover:scale-105`}
+              />
+            )}
             {item.title ? (
               <>
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-black/20 transition-colors duration-500 ease-out group-hover:bg-black/45" />
+            <span aria-hidden className={`pointer-events-none absolute inset-0 ${clear ? "bg-black/0" : "bg-black/20"} transition-colors duration-500 ease-out group-hover:bg-black/45`} />
             <span aria-hidden className="pointer-events-none absolute inset-[12%] border border-white/0 transition-all duration-500 ease-out group-hover:border-white/95 sm:inset-[14%]" />
             <span className="pointer-events-none absolute inset-0 flex items-center justify-center px-[16%]">
               <span className="display translate-y-1 text-center text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">

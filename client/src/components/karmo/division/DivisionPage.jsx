@@ -28,6 +28,7 @@ import MattressBrandReels from "@/components/karmo/division/MattressBrandReels";
 import DivisionImagePair from "@/components/karmo/division/DivisionImagePair";
 import MattressLayers from "@/components/karmo/division/MattressLayers";
 import FurnitureBrands from "@/components/karmo/division/FurnitureBrands";
+import PictureStory from "@/components/karmo/division/PictureStory";
 import FurnitureGradesLineup from "@/components/karmo/division/FurnitureGradesLineup";
 import QuadMosaic from "@/components/karmo/division/QuadMosaic";
 import FoamFloorOverlay from "@/components/karmo/division/FoamFloorOverlay";
@@ -148,6 +149,7 @@ export default function DivisionPage({ data }) {
       )}
       {data.quadMosaic && <QuadMosaic {...data.quadMosaic} />}
       {data.furnitureBrands && <FurnitureBrands {...data.furnitureBrands} />}
+      {data.pictureStory && <PictureStory {...data.pictureStory} />}
       {data.furnitureGrades?.accordion && <FoamGradesAccordion set={data.furnitureGrades.set} />}
       {data.rollAccordion && <FoamGradesAccordion {...data.rollAccordion} />}
       {data.furnitureGrades && !data.furnitureGrades.accordion && (

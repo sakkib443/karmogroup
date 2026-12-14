@@ -340,6 +340,8 @@ export default function DivisionBanner({
      A named variant (same idea as FoamPromise's filmMode) so the choice stays a
      data flag while the treatment itself lives here, shared by all four pages. */
   overlay = "dark",
+  /* simple-slider only: how dark the wash over the photo is, 0 to 1. */
+  wash = 0.42,
   badge,
   eyebrowStart = "Bangladesh’s",
   eyebrowEnd,
@@ -394,6 +396,8 @@ export default function DivisionBanner({
   }
 
   if (style === "simple-slider") {
+    /* With almost no wash the white copy needs its own shadow to read on bright photos. */
+    const lightWash = wash < 0.3 ? { color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,0.55), 0 2px 14px rgba(0,0,0,0.55), 0 0 34px rgba(0,0,0,0.4)" } : undefined;
     return (
       <section className={`relative w-full overflow-hidden bg-ink ${VIEW_H}`}>
         <AnimatePresence initial={false}>
@@ -415,7 +419,8 @@ export default function DivisionBanner({
             />
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.42)]"
+              className="pointer-events-none absolute inset-0"
+              style={{ backgroundColor: `rgba(0,0,0,${wash})` }}
             />
           </motion.div>
         </AnimatePresence>
@@ -437,12 +442,12 @@ export default function DivisionBanner({
           >
             {/* blockLeft: the block stays on its side but its lines read left-aligned (Comforter, client 7 Dec 2026). */}
             <div className={slide.blockLeft ? "flex flex-col items-start text-left" : "contents"}>
-            <h1 className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`}>
+            <h1 className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`} style={lightWash}>
               {slide.headline || headline}
             </h1>
             {/* Optional per-slide subtitle + button (Comforter, client 7 Dec 2026). */}
             {slide.subtitle && (
-              <p className="mt-4 max-w-[34rem] text-[clamp(0.9rem,1.1vw,1.05rem)] leading-relaxed text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">
+              <p className="mt-4 max-w-[34rem] text-[clamp(0.9rem,1.1vw,1.05rem)] leading-relaxed text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]" style={lightWash}>
                 {slide.subtitle}
               </p>
             )}

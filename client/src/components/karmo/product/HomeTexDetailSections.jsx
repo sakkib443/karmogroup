@@ -14,7 +14,7 @@ import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
 
 /* Sections shared by the pillow and comforter detail pages. */
 
-const MAX_QTY = 99;
+export const MAX_QTY = 99;
 
 /* Same lettering as the Home / HomeTex / Pillow hero headings. */
 const TITLE = {
@@ -25,15 +25,11 @@ const TITLE = {
   lineHeight: 1.2,
 };
 
-/**
- * Photos on the left, name / price / choices / facts / buttons on the right.
- * `cart` is the cart line without its quantity; `children` is the size or print picker.
- */
-export function BuyBox({ crumb, title, price, was, summary, photos, specs, cart, children }) {
+/* Quantity, add to cart and order now, for a cart line given without its quantity. */
+export function useBuy(cart) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [qty, setQty] = useState(1);
-  const [at, setAt] = useState(0);
   const item = () => ({ ...cart, quantity: qty });
 
   const onAdd = () => {
@@ -46,6 +42,16 @@ export function BuyBox({ crumb, title, price, was, summary, photos, specs, cart,
     try { localStorage.setItem("karmogroup_selected_cart", JSON.stringify([cart.id])); } catch { /* checkout reads the cart */ }
     router.push("/checkout");
   };
+  return { qty, setQty, onAdd, onOrder };
+}
+
+/**
+ * Photos on the left, name / price / choices / facts / buttons on the right.
+ * `cart` is the cart line without its quantity; `children` is the size or print picker.
+ */
+export function BuyBox({ crumb, title, price, was, summary, photos, specs, cart, children }) {
+  const { qty, setQty, onAdd, onOrder } = useBuy(cart);
+  const [at, setAt] = useState(0);
   const step = (dir) => setAt((i) => (i + dir + photos.length) % photos.length);
 
   const arrow = "absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm transition-opacity hover:text-brand focus-visible:opacity-100 lg:opacity-0 lg:group-hover/main:opacity-100";

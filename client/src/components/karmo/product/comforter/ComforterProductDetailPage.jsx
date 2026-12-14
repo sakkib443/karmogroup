@@ -1,14 +1,15 @@
 "use client";
 
-import { Banner, BuyBox, TestBand } from "@/components/karmo/product/HomeTexDetailSections";
+import ComforterHero from "@/components/karmo/product/comforter/ComforterHero";
+import ComforterStory from "@/components/karmo/product/comforter/ComforterStory";
 import ProductDescription from "@/components/karmo/product/ProductDescription";
 import { comforterDescription } from "@/components/karmo/product/productDescriptions";
 import ProductPromiseStrip from "@/components/karmo/product/ProductPromiseStrip";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 
 /**
- * Comforter detail, rebuilt 9 Dec 2026 on the pillow page's running order:
- * buy box → description → promise strip → banner → three pictures → closing banner → contact.
+ * Comforter detail. Under the icon strip it follows the Foam detail page (client, 14 Dec 2026):
+ * buy box → description → promise strip → banner → three → two → five → contact (ComforterStory).
  * Ten prints have Karmo's own photos from three angles (on the bed, with the bag, folded);
  * originals in karmo-library/05-originals-masters/pillow-comforter-aesthetic-2026-12-09/Comforter.
  */
@@ -38,12 +39,6 @@ const WIDE = {
   "multi-leaves": { src: `${H}/comforter-live/leaf-room.webp`, position: "object-right" },
 };
 const ROOM = { src: `${H}/comforter.webp`, alt: "A Karmo comforter on a bed in a warm, sunlit room", position: "object-right" };
-const BAGS = { src: `${C}/comforter-orange-bedroom-bags.webp`, alt: "Two blue Karmo Comforter bags beside a bed with a blue patchwork comforter", position: "object-center" };
-
-const TOUCH = { src: `${C}/up-close/comforter-hand-floral-quilt-nologo.webp`, alt: "A hand resting on a soft quilted floral comforter", label: "Touch test · Soft to the hand" };
-const SLEEP = { src: `${C}/up-close/comforter-ac-quilt-sleeping-nologo.webp`, alt: "A woman asleep under a Karmo comforter", label: "Sleep test · Warm in an AC room" };
-const PILE = { src: `${H}/comfort-5.webp`, alt: "Folded Karmo comforters stacked on a white bed with feathers", label: "Loft test · Full, yet light" };
-
 /* Prints with the three-angle photo set. */
 const SHOT = new Set(["autumn-grace", "azure-bloom", "crimson-royale", "floral-harmony", "floral-reverie", "ivory-mosaic", "maple-springveil", "rosavelle", "rose-royal", "sapphire-mosaic"]);
 const printId = (product) => product.slug.replace(/^comforter-/, "");
@@ -70,9 +65,15 @@ export default function ComforterProductDetailPage({ product }) {
   const id = printId(product);
   const wide = WIDE[id];
   const banner = wide ? { position: "object-center", alt: `Karmo ${product.print} comforter on a bed`, ...wide } : ROOM;
-  const third = SHOT.has(id)
-    ? { src: `${VIEWS}/${id}-stack.webp`, alt: `Karmo ${product.print} comforter, folded`, label: "Loft test · Full, yet light" }
-    : PILE;
+  const pair = SHOT.has(id)
+    ? [
+        { src: `${VIEWS}/${id}-stack.webp`, alt: `Karmo ${product.print} comforter, folded` },
+        { src: `${VIEWS}/${id}-bag.webp`, alt: `Karmo ${product.print} comforter on a bed with its carry bag` },
+      ]
+    : [
+        { src: `${C}/rolls/${id}.webp`, alt: `Karmo ${product.print} comforter, rolled`, contain: true },
+        { src: `${C}/hero/comforter-teal-rose-bedroom-soft.webp`, alt: "A Karmo comforter on a bed in a bright bedroom" },
+      ];
   const cart = {
     id: product.slug,
     productId: product.slug,
@@ -85,22 +86,10 @@ export default function ComforterProductDetailPage({ product }) {
   };
   return (
     <>
-      <BuyBox
-        key={product.slug}
-        crumb={{ href: "/hometex/comforter", label: "Comforter" }}
-        title={`${product.print} Comforter`}
-        price={product.price}
-        was={product.mrp}
-        summary="Soft, light and warm. A quilted microfiber comforter for winter nights and air-conditioned rooms."
-        photos={photosOf(product, id)}
-        specs={[["Design", product.print], ["Fabric", "Polyester microfiber"], ["Filling", "220 GSM microfiber"], ["In the pack", "1 comforter"]]}
-        cart={cart}
-      />
+      <ComforterHero key={product.slug} product={product} photos={photosOf(product, id)} cart={cart} />
       <ProductDescription description={comforterDescription(product)} />
       <ProductPromiseStrip items={PROMISES} />
-      <Banner image={banner} right={banner.right} title={["Warm nights,", "soft mornings"]} />
-      <TestBand square lead="Touch it. Sleep in it." accent="Feel the warmth." tests={[TOUCH, SLEEP, third]} />
-      <Banner image={BAGS} ratio="aspect-[4/3] sm:aspect-[1839/855]" />
+      <ComforterStory print={product.print} banner={banner} pair={pair} />
       <OrderAndContact />
     </>
   );
