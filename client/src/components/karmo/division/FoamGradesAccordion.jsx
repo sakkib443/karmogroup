@@ -67,17 +67,23 @@ const GRADES = [
    contrasting picture (client, 8 Dec 2026). `whole`: the seat always shows complete, never cut by the
    column. `floor`: its own reflection and shadow, which follow the slanted base of the seat. */
 const CIMG = "/pages/foam/bed-automotive/contour";
-const contour = (id, name, colour, nameScale, h, floorH, bg) => ({
+/* Shapes and colours follow the client's own contour sheet (14 Dec 2026): Dhaka in purple, Karmo with
+   its straight back (it had the Catalogue design's slanted one), Catalogue in olive. `file`: the picture,
+   when it is not named after the design. `mini`: a smaller seat of the same design, in another of its
+   colours, at the same angle as the big one, standing further back. It is always there, just past the edge of
+   the narrow column, so the column opening uncovers it (client: first two and the last design). */
+const mini = (id, colour, w, h, floorH) => ({ src: `${CIMG}/${id}-small.webp`, colour, w, h, floor: { src: `${CIMG}/${id}-small-floor.webp`, h: floorH } });
+const contour = (id, name, colour, nameScale, h, floorH, { file = id, ...bg }) => ({
   id, name, colour, nameScale, whole: true, kicker: "Contour", grade: "Design Foam",
   label: `Contour Design Foam, ${name} Design`, alt: `Karmo contour seat foam, ${name} design, in ${colour.toLowerCase()}`,
-  href: "#foam-offers", src: `${CIMG}/${id}.webp`, w: 1100, h, floor: { src: `${CIMG}/${id}-floor.webp`, h: floorH }, ...bg,
+  href: "#foam-offers", src: `${CIMG}/${file}.webp`, w: 1100, h, floor: { src: `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
 });
 const CONTOUR_DESIGNS = [
-  contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { top: "#08090b", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover" }),
-  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { shade: "linear-gradient(180deg, rgba(150,70,0,0.72) 0%, rgba(170,90,0,0.42) 24%, rgba(170,90,0,0) 52%)", top: "#c98f05", bg: `${IMG}/bg-2001-yellow.webp`, bgFit: "center / cover" }),
-  contour("dhaka", "Dhaka", "Olive", 0.7, 955, 1242, { top: "#a51d01", bg: `${IMG}/bg-4g-orange.webp`, bgFit: "center / cover" }),
-  contour("karmo", "Karmo", "Yellow", 0.7, 1024, 1331, { top: "#010119", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover" }),
-  contour("catalogue", "Catalogue", "Blue", 0.44, 1028, 1336, { top: "#e10600", bg: `${IMG}/bg-poly-red.webp`, bgFit: "center / cover" }),
+  contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { mini: mini("chattogram", "Purple", 640, 621, 807), top: "#08090b", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover" }),
+  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { mini: mini("sylhet", "Pink", 467, 432, 562), shade: "linear-gradient(180deg, rgba(150,70,0,0.72) 0%, rgba(170,90,0,0.42) 24%, rgba(170,90,0,0) 52%)", top: "#c98f05", bg: `${IMG}/bg-2001-yellow.webp`, bgFit: "center / cover" }),
+  contour("dhaka", "Dhaka", "Purple", 0.7, 955, 1242, { file: "dhaka-purple", top: "#a51d01", bg: `${IMG}/bg-4g-orange.webp`, bgFit: "center / cover" }),
+  contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", top: "#010119", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover" }),
+  contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", mini: mini("catalogue", "Bright Yellow", 640, 596, 775), top: "#e10600", bg: `${IMG}/bg-poly-red.webp`, bgFit: "center / cover" }),
 ];
 const SETS = {
   grades: { items: GRADES, label: "Karmo set foam grades" },
@@ -141,6 +147,11 @@ function foamTarget(item, pw, H, vw) {
   return { width, right };
 }
 
+/* The small second seat: one fixed spot, the one it has in the OPEN column. A closed column is far
+   narrower than that, so the seat waits outside it and is uncovered as the column widens. */
+const MINI_LEFT = 0.765;
+const MINI_WIDTH = 0.21;
+
 function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
   const { textRef, blockRef } = useFitToHeight(active);
 
@@ -158,6 +169,7 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
       transition: `width ${MS}ms ${EASE}, right ${MS}ms ${EASE}`,
     };
   }
+  const openW = !geo ? 0 : geo.W >= 768 ? (geo.W * OPEN_GROW) / (OPEN_GROW + count - 1) : geo.W;
   const fitT = item.fit ? `translateY(${item.drop || 0}%) scale(${item.fit})` : "";
   if (!foamStyle) {
     /* Phone: a card in a two-column grid. The foam stands centred at the bottom and swells a
@@ -177,6 +189,11 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
   /* Touch screens have no hover: the first tap opens the column, the next one follows the link. */
   /* Phones / touch: a tap never leaves the page — it opens the card big (full row, taller)
      and a second tap closes it again (client, 23 Nov 2026). */
+  /* A tap also sends mouse-enter and focus just before its click; they must not open the card, or the
+     click that follows would find it open and close it at once. */
+  const openOnHover = () => {
+    if (!window.matchMedia("(hover: none)").matches) onOpen();
+  };
   const onClick = (e) => {
     if (typeof window !== "undefined" && window.matchMedia("(hover: none)").matches) {
       e.preventDefault();
@@ -196,8 +213,8 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
   return (
     <Link
       href={item.href}
-      onMouseEnter={onOpen}
-      onFocus={onOpen}
+      onMouseEnter={openOnHover}
+      onFocus={openOnHover}
       onClick={onClick}
       aria-label={item.aria || item.label || `Karmo ${item.name} foam — ${item.grade}, ${item.colour}, ${item.density} kg/m³`}
       className={`@container relative block min-w-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white md:col-span-1 md:aspect-auto md:h-auto md:min-h-0 md:[flex-basis:0%] md:[flex-grow:var(--fg)] ${active ? "col-span-2 aspect-[4/5]" : wide ? "col-span-2 aspect-[16/10]" : "aspect-[3/4]"}`}
@@ -282,6 +299,22 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
         </span>
       </span>
       </span>
+
+      {item.mini && geo && (
+        <span
+          className="pointer-events-none absolute top-[26%] z-[1] block md:top-[12%]"
+          style={{
+            left: `${openW * MINI_LEFT}px`,
+            width: `${Math.min(openW * MINI_WIDTH, (geo.W >= 768 ? geo.H * 0.3 : openW * 0.3) * (item.mini.w / item.mini.h))}px`,
+            /* Phone: the last card is full width even when closed, so there it fades in instead. */
+            opacity: geo.W >= 768 || active ? 1 : 0,
+            transition: geo.W >= 768 ? undefined : `opacity 600ms ${EASE}`,
+          }}
+        >
+          <Image src={item.mini.floor.src} alt="" aria-hidden width={item.mini.w} height={item.mini.floor.h} sizes="(min-width: 768px) 14vw, 30vw" className="absolute left-0 top-0 block h-auto w-full max-w-none" />
+          <Image src={item.mini.src} alt={`The same ${item.name} design in ${item.mini.colour.toLowerCase()}`} width={item.mini.w} height={item.mini.h} sizes="(min-width: 768px) 14vw, 30vw" className="relative block h-auto w-full" />
+        </span>
+      )}
 
       {/* The foam, pinned by its right edge, bottom 5%. On desktop its width and right offset are
           set to the end state (see foamTarget) and eased there in one go with the column. */}
