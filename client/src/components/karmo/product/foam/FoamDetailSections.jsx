@@ -232,18 +232,21 @@ const FOAM_ROOM = {
   "combo-signature": "/products/foam/know-your-foam-room-blue-nook.webp",
 };
 
-/* Where the seal sits on each page. Every room is its own picture, so the chair stands in a
-   slightly different spot on each one — the client tunes the pages one at a time, and a nudge on
-   one page must leave the others alone (client, 10 Dec 2026). Pages not listed take SEAL_POS_DEFAULT.
-   The numbers are percentages of the band, measured against the chair's cream armrest. */
-const SEAL_POS_DEFAULT = { left: "62.8%", top: "57%" };
+/* Where the seal sits on each page: its centre and width, in % of the ROOM PICTURE (not of the band), so it
+   stays on the same spot of the chair at every screen size. The client picked the 280 page as the right
+   one (14 Dec 2026): just under the corner of the right arm. The others are that same spot measured
+   against their own chair. */
 const SEAL_POS = {
-  poly: { left: "62.4%", top: "59.2%" },
-  hd: { left: "62.9%", top: "57.8%" },
-  "combo-2001": { left: "65.1%", top: "57%" },
-  "combo-4g": { left: "63%", top: "57.6%" },
-  "combo-signature": { left: "62.8%", top: "57%" },
+  "combo-280": { left: "64.85%", top: "64.06%", width: "5.83%" },
+  poly: { left: "65.94%", top: "62.33%", width: "5.85%" },
+  hd: { left: "65.53%", top: "62.88%", width: "5.75%" },
+  "combo-2001": { left: "67.14%", top: "64.54%", width: "5.94%" },
+  "combo-4g": { left: "66.66%", top: "63.60%", width: "5.86%" },
+  "combo-1965": { left: "66.57%", top: "63.88%", width: "5.93%" },
+  "combo-signature": { left: "66.25%", top: "64.39%", width: "6.02%" },
 };
+/* The room pictures are all 1915 x 821 and cover the band from 52% across (see KnowYourFoam). */
+const ROOM_RATIO = 1915 / 821;
 
 /* A turning seal on the right arm of the chair, where the client marked it: "NO FILLER" three
    times round a ring with an arrow in the middle, in white (client, 10 Dec 2026). It only shows on
@@ -251,14 +254,19 @@ const SEAL_POS = {
    seal carries a deep drop shadow to hold the white against it. Desktop only: below lg the band is
    one column and the seal would land on the words. */
 function NoFillerSeal({ slug }) {
-  const pos = SEAL_POS[slug] || SEAL_POS_DEFAULT;
+  const pos = SEAL_POS[slug] || SEAL_POS.poly;
+  const w = `max(100cqw, ${ROOM_RATIO} * 100cqh)`;
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute z-[2] hidden w-[6.3vw] max-w-[120px] min-w-[82px] lg:block"
-      style={{ left: pos.left, top: pos.top }}
-    >
-      <NoFillerRing />
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-[2] hidden overflow-hidden lg:block" style={{ containerType: "size" }}>
+      {/* A box laid exactly over the room picture: the same "cover" size and the same 52% / 50% anchor. */}
+      <div
+        className="absolute"
+        style={{ width: w, aspectRatio: ROOM_RATIO, left: `calc((100cqw - ${w}) * 0.52)`, top: `calc((100cqh - ${w} / ${ROOM_RATIO}) / 2)` }}
+      >
+        <div className="absolute -translate-x-1/2 -translate-y-1/2" style={pos}>
+          <NoFillerRing />
+        </div>
+      </div>
     </div>
   );
 }
