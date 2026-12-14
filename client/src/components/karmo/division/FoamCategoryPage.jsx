@@ -366,7 +366,32 @@ const FURNITURE_PATTERN = {
   },
   /* The five contour designs in place of Furniture's seven grades (client, 8 Dec 2026). */
   furnitureGrades: { ...foamFurniture.furnitureGrades, set: "contour" },
-  shapeGrid: foamFurniture.shapeGrid,
+  /* The left film is this page's own: a finished contour chair slides in from the left, three contour
+     foams from the right, and a lens shows the foam inside the chair (client, 14 Dec 2026). Made by code;
+     script and parts in karmo-library/05-originals-masters/contour-seat-motion-2026-12-14/. Furniture keeps
+     its "bears every load" advert. */
+  shapeGrid: {
+    ...foamFurniture.shapeGrid,
+    spotlight: {
+      ...foamFurniture.shapeGrid.spotlight,
+      film: "/pages/foam/bed-automotive/videos/contour-foam-seat-motion.mp4",
+      filmAlt: "A contour chair beside three Karmo contour foams; a magnifying glass shows the foam inside the chair. Bears every load, never loses its shape.",
+      filmLabel: "Karmo contour foam",
+      filmBackdrop: "linear-gradient(180deg, #e3d9cf 0%, #e3d9cf 81%, #8d6a4b 82%, #8d6a4b 100%)",
+    },
+    /* Right film, also this page's own: foam chips fly in, a press squeezes them into one rebonded block,
+       then a finished bed slides in (client, 14 Dec 2026). Made by code; parts in karmo-library/
+       05-originals-masters/rebonded-press-motion-2026-12-14/. Furniture keeps the Tisha film. */
+    inside: {
+      ...foamFurniture.shapeGrid.inside,
+      photo: {
+        src: "/pages/foam/bed-automotive/videos/rebonded-foam-press-poster.webp",
+        video: "/pages/foam/bed-automotive/videos/rebonded-foam-press-motion.mp4",
+        alt: "Foam chips pressed into one Karmo rebonded foam block beside a finished bed. Small pieces, one strong block.",
+        hoverLabel: "Karmo rebonded foam",
+      },
+    },
+  },
   shapeGridVariant: foamFurniture.shapeGridVariant,
   /* The lounge slot here is taken by the hero at the top, so the middle band comes
      from its own key (see DivisionPage). */
