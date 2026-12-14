@@ -63,6 +63,9 @@ export const FOAM_BUYBOX_ICONS = [
   },
 ];
 
+/** Grades with their own K-A-R-M-O pictures (public/products/foam/karmo-letters/<grade>/). */
+const LETTER_GRADES = new Set(["poly", "280", "2001", "hd", "4g", "1965", "signature"]);
+
 /** Shared letter strip — reuse Matrexx KARMO plates until foam letters ship. */
 export const FOAM_LETTER_GALLERY = [
   "/products/foam/gallery/gallery-3.webp",
@@ -225,7 +228,16 @@ function toDetail(item) {
        (Signature blue, HD green, 1965 yellow, 2001 purple). */
     /* Same plates as the mattress K-A-R-M-O (letters, lines, dots, arrows), model and mattress swapped
        for a foam stack, each a different grade colour (client, 2 Dec 2026). */
-    letterGallery: ["K", "A", "R", "M", "O"].map((l) => `/products/foam/karmo-letters/letter-${l}.webp?v=15`),
+    /* 14 Dec 2026 (client): every grade has its own five, all in its own foam, from the catalogue artwork.
+       K A R: two equal upright blocks turned to their printed side, beside the turned stack, the stairs and a
+       single slab. M: the stack with a slab laid in front. O: the stack between two upright blocks.
+       Anything else keeps the shared plates. */
+    letterGallery: ["K", "A", "R", "M", "O"].map((l) => {
+      const grade = String(item.id).replace(/^combo-/, "");
+      return LETTER_GRADES.has(grade)
+        ? `/products/foam/karmo-letters/${grade}/letter-${l}.webp?v=5`
+        : `/products/foam/karmo-letters/letter-${l}.webp?v=15`;
+    }),
     realGallery,
     gallery: realGallery,
     fabrics: foamColorOptions,

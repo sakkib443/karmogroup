@@ -398,18 +398,21 @@ function PhotoPair({ shots }) {
 
 const STANDARD_SET = ["22″ × 22″ × 4″ — 5 sit pieces", "22″ × 18″ × 3″ — 5 back pieces"];
 
-/* The sofa picture beside each grade's close-up: every page has its own (client, 13 Dec 2026).
-   `fit` frames it: the phone box is tall and narrow, so it is aimed at the sofa there. */
+/* The sofa picture beside each grade's close-up: three rooms across the seven pages, shared out
+   by the client (14 Dec 2026). `fit` frames it: the phone box is tall and narrow, so it is aimed
+   at the sofa there. */
 const ROOMS = "/pages/foam/furniture/rooms";
+const ROOM_CREAM = { src: `${ROOMS}/room-cream-sofa-set.webp`, alt: "A cream sofa set with olive and rust cushions in a sunlit living room", fit: "object-cover object-[66%_center] md:object-center" };
+const ROOM_SHELF = { src: `${ROOMS}/room-sofa-shelf-v2.webp`, alt: "A cream corner sofa with a knitted throw, a wood coffee table and a plant shelf", fit: "object-cover object-[65%_center] md:object-right" };
+const ROOM_SUNLIT = { src: `${ROOMS}/room-sunlit-sectional-clear.webp`, alt: "A cream sectional sofa in a sunlit living room", fit: "object-cover object-[30%_center] md:object-left" };
 const SIZE_ROOM = {
-  poly: { src: `${ROOMS}/room-cream-sofa-set.webp`, alt: "A cream sofa set with olive and rust cushions in a sunlit living room", fit: "object-cover object-[66%_center] md:object-center" },
-  "combo-280": { src: `${ROOMS}/room-sofa-blush.webp`, alt: "A pale corner sofa with a low table, an arc lamp and a banana plant", fit: "object-cover object-[45%_center] md:object-center" },
-  "combo-2001": { src: `${ROOMS}/room-sunlit-sectional-clear.webp`, alt: "A cream sectional sofa in a sunlit living room", fit: "object-cover object-[30%_center] md:object-left" },
-  hd: { src: `${ROOMS}/room-sofa-linen.webp`, alt: "A linen corner sofa beside a fiddle-leaf fig", fit: "object-cover object-[60%_center] md:object-center" },
-  "combo-4g": { src: `${ROOMS}/room-sofa-charcoal.webp`, alt: "White ribbed sofas round a marble table in a charcoal living room", fit: "object-cover object-[80%_center] md:object-center" },
-  "combo-1965": { src: `${ROOMS}/room-sofa-tan.webp`, alt: "A white and tan leather corner sofa on a patterned rug", fit: "object-cover object-[50%_center] md:object-center" },
-  /* Three sofas on plain white: shown whole on a phone, at the foot of a white box. */
-  "combo-signature": { src: `${ROOMS}/room-sofa-studio.webp`, alt: "Three quilted sofas in grey, blue and brown", fit: "object-contain object-bottom md:object-cover md:object-center", plain: true },
+  poly: ROOM_CREAM,
+  "combo-280": ROOM_SHELF,
+  "combo-2001": ROOM_SUNLIT,
+  hd: ROOM_CREAM,
+  "combo-4g": ROOM_SUNLIT,
+  "combo-1965": ROOM_SHELF,
+  "combo-signature": ROOM_SUNLIT,
 };
 
 /* 2 — Two parts: this page's own foam close up at an angle, and the sizes on the sofa room. */
@@ -417,7 +420,7 @@ function MadeToFit({ product }) {
   const reveal = useReveal();
   const catalogue = product.catalogue;
   const grade = FOAM_GRADE_PIC[product.slug] || "poly";
-  const room = SIZE_ROOM[product.slug] || SIZE_ROOM.poly;
+  const room = SIZE_ROOM[product.slug] || ROOM_CREAM;
   /* A grade with no catalogue entry (Signature) still sells the standard set, the one its buy box shows. */
   const setSizes = (catalogue?.setSizes || STANDARD_SET).filter((s) => s.includes("×"));
   const bedSizes = (catalogue?.bedSizes || []).filter((s) => s !== "Any size on request");
@@ -448,7 +451,7 @@ function MadeToFit({ product }) {
           className="object-cover object-center"
         />
       </div>
-      <div className="relative min-h-[70svh] overflow-hidden bg-white lg:min-h-0">
+      <div className="relative min-h-[70svh] overflow-hidden lg:min-h-0">
         <Image
           src={room.src}
           alt={room.alt}
@@ -457,7 +460,7 @@ function MadeToFit({ product }) {
           sizes="(min-width: 768px) 56vw, 100vw"
           className={room.fit}
         />
-        {room.plain ? null : <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-transparent" />}
+        <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-transparent" />
         <motion.div {...reveal} className="absolute inset-x-6 top-8 z-[1] md:inset-x-auto md:top-auto md:bottom-[8.5%] md:left-[5%] md:w-[76%]">
           <motion.div variants={fade}>
             <Rows glass rows={rows} />
@@ -496,7 +499,7 @@ export default function FoamDetailSections({ product }) {
   return (
     <>
       <KnowYourFoam product={product} />
-      <FoamFeatureTriplet product={product} />
+      <FoamFeatureTriplet />
       <MadeToFit product={product} />
       {/* The "Built to last" banner was taken off the foam pages (client, 28 Nov 2026): <BuiltToLast catalogue={c} /> */}
       {/* In its place, the mattress page's "Inside every Karmo" band in foam: heading + five test clips (client, 28 Nov 2026). */}

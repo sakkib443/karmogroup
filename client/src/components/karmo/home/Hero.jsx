@@ -22,6 +22,8 @@ export default function Hero() {
         id: s.id || `slide-${i}`,
         align: s.align || "center",
         titleCard: true,
+        /* Centred words sit high, on the wall, clear of the products (14 Dec 2026). */
+        ...((s.align || "center") === "center" ? { valign: "top", topPad: "13vh" } : {}),
         headingLead: s.heading,
         headingScale: s.headingSize,
         overlay: s.overlay,

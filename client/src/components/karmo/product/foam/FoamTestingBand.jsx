@@ -48,8 +48,9 @@ const LEFT_CLIPS = [
   /* 6 Dec 2026 (client): top-left and middle swapped with the three-clip band above — the soft-seats reel
      and the "Trusted since 1965" reel went up; Karmo's IFD press test and the compression test came down. */
   /* 6 Dec 2026 (client): only the black-foam press from Karmo's IFD test, on repeat, cut from the master and
-     upscaled (foam-ifd-press-black-hd.mp4); the white-foam shots were too low resolution. Was foam-ifd-press-test.mp4. */
-  { src: "/pages/foam/detail/foam-ifd-press-black-hd.mp4", label: "Lab hardness test", lines: ["Hardness", "tested in", "our lab"] },
+     upscaled (foam-ifd-press-black-hd.mp4); the white-foam shots were too low resolution. Was foam-ifd-press-test.mp4.
+     14 Dec 2026 (client): the Karmo Foam logo printed in its top right corner painted out (-clean-hd). */
+  { src: "/pages/foam/detail/foam-ifd-press-black-clean-hd.mp4", label: "Lab hardness test", lines: ["Hardness", "tested in", "our lab"] },
   /* 6 Dec 2026 (client): the compression test swapped down here from the middle; the turning
      open-cell clip went to the middle. */
   /* 6 Dec 2026 (client): swapped with the top-right clip; the steel-ball drop sits here now. */
@@ -66,8 +67,10 @@ const RIGHT_CLIPS = [
   { src: "/pages/foam/detail/foam-compression-test-hd.mp4", label: "Karmo Foam vs Other Foam", lines: ["Karmo foam", "vs", "other foam"], stack: ["Karmo Foam", "Vs", "Other Foam"], compare: true },
   /* 6 Dec 2026 (client): the ASTM D3574 Test E tensile test, 0:20–0:31 only, in place of the "Quality you can
      see inside" sofa reel. Shown as it is; anchored to the top so the upper grip is never cut, only a little of
-     the machine's base when the tile is wider than the film. */
-  { src: "/pages/foam/detail/foam-tensile-test-astm-d3574.mp4", start: 20, end: 31, position: "50% 0%", label: "Tensile strength test, ASTM D3574", lines: ["Tensile", "strength", "test"] },
+     the machine's base when the tile is wider than the film.
+     14 Dec 2026 (client): the red caption bars ("Test Speed", "Continue until break") painted out; the file
+     is now just those 11 seconds, cut from foam-tensile-test-astm-d3574.mp4. */
+  { src: "/pages/foam/detail/foam-tensile-test-clean.mp4", position: "50% 0%", label: "Tensile strength test, ASTM D3574", lines: ["Tensile", "strength", "test"] },
 ];
 /* Names each tube on the side-by-side compression clip. */
 const ComparePills = () => (

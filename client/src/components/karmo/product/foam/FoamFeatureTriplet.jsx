@@ -6,7 +6,6 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
-import { stackFor } from "@/components/karmo/product/foam/FoamTestingBand";
 import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
 
 /**
@@ -62,16 +61,15 @@ function PlayOnceInView({ className, src, label }) {
   return <video ref={ref} className={className} src={src} muted playsInline preload="auto" aria-label={label} />;
 }
 
-export default function FoamFeatureTriplet({ product }) {
+export default function FoamFeatureTriplet() {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
-  const stack = stackFor(product?.slug);
 
   return (
     <section className="relative my-1.5 flex flex-col bg-[#f7f3ee]" aria-label="Karmo foam, three ways">
       <div className="relative shrink-0 overflow-hidden">
         {/* The mattress page's own heading strip (ProductFeatureSlides): the Karmo damask pattern on cream,
-            plus this grade's foam stack, faint on the left (moved from the right, client 28 Nov 2026), as in the "Inside every Karmo foam" band
+            plus a foam picture, faint on the left (moved from the right, client 28 Nov 2026), as in the "Inside every Karmo foam" band
             (client, 28 Nov 2026). Tried and dropped the same day: a light foam-grain strip with a colour
             bar, a KARMO watermark strip, a dark studio strip, and a darkened curled-foam photo. */}
         <div className="pointer-events-none absolute inset-0" aria-hidden>
@@ -89,8 +87,22 @@ export default function FoamFeatureTriplet({ product }) {
               maskImage: "linear-gradient(to right, transparent 55%, rgba(0,0,0,0.5) 72%, #000 92%)",
             }}
           />
-          <div className="absolute inset-y-0 left-0 hidden w-[56%] items-center justify-start pl-[4%] md:flex">
-            <Image src={stack} alt="" width={1200} height={870} sizes="26vw" className="h-[88%] w-auto max-w-[62%] object-contain opacity-[0.26]" />
+          {/* The client's foam range picture (14 Dec 2026), in place of this grade's own stack. Its slabs run off
+              the picture's left side, so it sits flush with the screen edge; the white melts into the cream
+              (multiply) and the right side fades out. Fainter below 1400px, where the heading runs over it. */}
+          <div className="absolute inset-y-0 left-0 hidden mix-blend-multiply md:block">
+            <Image
+              src="/pages/foam/detail/foam-range-strip.webp"
+              alt=""
+              width={1200}
+              height={741}
+              unoptimized
+              className="h-full w-auto max-w-none opacity-25 min-[1400px]:opacity-70"
+              style={{
+                WebkitMaskImage: "linear-gradient(to right, #000 80%, transparent 100%)",
+                maskImage: "linear-gradient(to right, #000 80%, transparent 100%)",
+              }}
+            />
           </div>
         </div>
         <div className="relative z-[1] px-6 py-9 text-center sm:px-10 sm:py-7 lg:py-8">

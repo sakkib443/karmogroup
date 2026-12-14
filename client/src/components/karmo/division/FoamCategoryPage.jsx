@@ -246,6 +246,38 @@ export function buildFoamCategoryData(key) {
         /* Smaller, on the bare floor right of the carpet (client, 3 Dec 2026). */
         productRow: { right: "2vw", bottom: "9%", height: "8.3vw", gap: "0.35vw" },
         veil: true
+      }, {
+        /* Two room pictures with the Karmo foam cut open (client, 14 Dec 2026). The foams are already
+           in the pictures, so no product row; the words sit on the bare wall at the top right. */
+        id: "bed-auto-bed-layers",
+        align: "right",
+        valign: "top",
+        topPad: "12vh",
+        headingLead: "Layers of",
+        headingAccent: "better sleep",
+        kicker: "Karmo foam inside your mattress",
+        cta: null,
+        image: {
+          src: "/pages/foam/bed-automotive/hero-bed-foam-layers.webp",
+          alt: "A bed with its mattress cut open to show three layers of Karmo foam, beside a layered foam block and a foam roll",
+          position: "object-[38%_50%] md:object-center"
+        },
+        veil: true
+      }, {
+        id: "bed-auto-chair-seat",
+        align: "right",
+        valign: "top",
+        topPad: "12vh",
+        headingLead: "Shaped foam",
+        headingAccent: "for every seat",
+        kicker: "For office chairs and car seats",
+        cta: null,
+        image: {
+          src: "/pages/foam/bed-automotive/hero-chair-car-seat-foam.webp",
+          alt: "A leather office chair and a car seat cut open to show the Karmo foam inside, beside a moulded seat foam and a stack of Karmo Signature foam",
+          position: "object-[80%_50%] md:object-center"
+        },
+        veil: true
       }]
     } : key === "footwear" ? footwearLounge() : foam.lounge,
     about: {

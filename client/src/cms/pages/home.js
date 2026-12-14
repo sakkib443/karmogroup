@@ -26,7 +26,6 @@ const slideFields = [
 const video = (src, poster, extra = {}) => ({ type: "video", src, poster: poster || "", rate: 1, fit: "cover", x: 50, y: 50, zoom: 100, ...extra });
 const photo = (src, alt, extra = {}) => ({ type: "image", ...img(src, alt), ...extra });
 const noOverlay = { color: "#000000", opacity: 0 };
-const veil = { color: "#000000", opacity: 32 };
 
 export const hero = {
   key: "hero",
@@ -39,12 +38,13 @@ export const hero = {
   defaults: {
     autoplaySec: 4.5,
     slides: [
-      { id: "home-journey-1965", media: photo("/pages/home/hero/home-hero-slide-01-teal-mustard-v2-hq.webp", "Mustard sofa in a blue-walled living room with plants and wood shelves", pos("object-bottom")), heading: "The Journey Since 1965", headingSize: 100, align: "center", overlay: veil },
-      { id: "home-living-scandi", media: photo("/pages/home/hero/home-hero-slide-living-scandi-v3-hq.webp", "Warm living room with a cream sofa, wood shelves and round coffee table"), heading: "The Journey Since 1965", headingSize: 100, align: "center", overlay: veil },
-      { id: "home-chemicals-warehouse", media: photo("/pages/home/hero/home-hero-slide-chemicals-hero-hq.webp", "Organized Karmo chemicals warehouse with blue drums in cinematic light"), heading: "Industrial chemistry built to last", headingSize: 100, align: "left", overlay: noOverlay },
-      { id: "home-hometex-quilts", media: photo("/pages/home/hero/home-hero-slide-hometex-quilts-v2-hq.webp", "Stacked Karmo HomeTex floral quilts on a sunlit bed"), heading: "Moments that make a house", headingSize: 100, align: "left", overlay: noOverlay },
-      { id: "home-foam-room", media: photo("/pages/home/hero/home-hero-slide-foam-real-v23-hq.webp", "KARMO HD and KARMO 280 foam stacks in a sunlit mustard living room", pos("object-left")), heading: "Foam crafted for living", headingSize: 100, align: "center", overlay: veil },
-      { id: "home-mattress-cat", media: photo("/shared/hero/cooling-cat-karmo-handle-hq.webp", "Karmo mattress in a calm bedroom with a sleeping cat"), heading: "Crafted for nights that last", headingSize: 100, align: "right", overlay: noOverlay },
+      /* The client's own six (14 Dec 2026). x keeps the product in view when a phone crops the sides. */
+      { id: "home-foam-1965", media: photo("/pages/home/hero/home-hero-foam-1965-2026.webp", "A stack of yellow KARMO 1965 foam in a sunlit mustard living room with a cream sofa", { x: 19, y: 50 }), heading: "The Journey Since 1965", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
+      { id: "home-foam-materials", media: photo("/pages/home/hero/home-hero-foam-materials-2026.webp", "Karmo foam rolls, sheets, blocks and shoe soles laid out in a bright showroom", { x: 50, y: 50 }), heading: "Foam crafted for living", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
+      { id: "home-mattress-green-leaf", media: photo("/pages/home/hero/home-hero-mattress-green-leaf-2026.webp", "Karmo green leaf pillow top mattress on a wooden bed in a calm evening bedroom", { x: 60, y: 50 }), heading: "Crafted for nights that last", headingSize: 100, align: "center", overlay: noOverlay },
+      { id: "home-comforter-mosaic", media: photo("/pages/home/hero/home-hero-comforter-mosaic-2026.webp", "Karmo comforter with a red, grey and yellow mosaic print on a bed, its carry bag in front", { x: 88, y: 50 }), heading: "Moments that make a house", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
+      { id: "home-pillow-airflow", media: photo("/pages/home/hero/home-hero-pillow-airflow-2026.webp", "Two white Karmo pillows on a bed, the top one open to show its soft microfibre filling", { x: 51, y: 50 }), heading: "Soft support, all night", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 20 } },
+      { id: "home-chemicals-warehouse", media: photo("/pages/home/hero/home-hero-chemicals-warehouse-2026.webp", "Karmo chemicals warehouse with blue drums stacked on long racks", { x: 84, y: 50 }), heading: "Industrial chemistry built to last", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
     ],
   },
 };
