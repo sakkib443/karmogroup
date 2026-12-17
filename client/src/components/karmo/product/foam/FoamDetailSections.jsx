@@ -231,6 +231,16 @@ const FOAM_ROOM = {
   "combo-1965": "/products/foam/know-your-foam-room-sunlit-yellow.webp",
   "combo-signature": "/products/foam/know-your-foam-room-blue-nook.webp",
 };
+/* Wall colour of each room, for its alt text. */
+const FOAM_ROOM_WALL = {
+  poly: "charcoal",
+  "combo-280": "red",
+  "combo-2001": "purple",
+  hd: "green",
+  "combo-4g": "olive green",
+  "combo-1965": "yellow",
+  "combo-signature": "blue",
+};
 
 /* Where the seal sits on each page: its centre and width, in % of the ROOM PICTURE (not of the band), so it
    stays on the same spot of the chair at every screen size. The client picked the 280 page as the right
@@ -284,7 +294,7 @@ function KnowYourFoam({ product }) {
        on the right. Before: black Poly close-up on the left, numbers on a texture on the right. */
     <section className={`relative mb-[6px] overflow-hidden ${BAND_H}`} aria-label="Know your foam">
       {/* Room slid a little to the right (client, 2 Dec 2026). Was object-[60%_center]. */}
-      <Image src={FOAM_ROOM[product.slug] || FOAM_ROOM.poly} alt="" fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
+      <Image src={FOAM_ROOM[product.slug] || FOAM_ROOM.poly} alt={`Cream armchair and wooden side table in front of a ${FOAM_ROOM_WALL[product.slug] || FOAM_ROOM_WALL.poly} wall`} fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-black/5" />
       {/* This page's own foam standing on the rug in front of the chair, with a soft contact shadow
           (client, 2 Dec 2026). Desktop and tablet. */}
@@ -411,8 +421,8 @@ const STANDARD_SET = ["22″ × 22″ × 4″ — 5 sit pieces", "22″ × 18″
    by the client (14 Dec 2026). `fit` frames it: the phone box is tall and narrow, so it is aimed
    at the sofa there. */
 const ROOMS = "/pages/foam/furniture/rooms";
-const ROOM_CREAM = { src: `${ROOMS}/room-cream-sofa-set.webp`, alt: "A cream sofa set with olive and rust cushions in a sunlit living room", fit: "object-cover object-[66%_center] md:object-center" };
-const ROOM_SHELF = { src: `${ROOMS}/room-sofa-shelf-v2.webp`, alt: "A cream corner sofa with a knitted throw, a wood coffee table and a plant shelf", fit: "object-cover object-[65%_center] md:object-right" };
+const ROOM_CREAM = { src: `${ROOMS}/cream-sofa-set-olive-rust-cushions.webp`, alt: "A cream sofa set with olive and rust cushions in a sunlit living room", fit: "object-cover object-[66%_center] md:object-center" };
+const ROOM_SHELF = { src: `${ROOMS}/cream-corner-sofa-plant-shelf.webp`, alt: "A cream corner sofa with a knitted throw, a wood coffee table and a plant shelf", fit: "object-cover object-[65%_center] md:object-right" };
 const ROOM_SUNLIT = { src: `${ROOMS}/room-sunlit-sectional-clear.webp`, alt: "A cream sectional sofa in a sunlit living room", fit: "object-cover object-[30%_center] md:object-left" };
 const SIZE_ROOM = {
   poly: ROOM_CREAM,
@@ -452,8 +462,8 @@ function MadeToFit({ product }) {
     <section className={`mb-[6px] grid gap-[6px] md:grid-cols-[44.5fr_55.5fr] ${BAND_H}`} aria-label="Sizes">
       <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto">
         <Image
-          src={`/pages/foam/detail/angle/angle-${grade}.webp`}
-          alt={`${product.name}, stacked blocks seen close up at an angle`}
+          src={`/pages/foam/detail/angle/karmo-${grade}-foam-embossed-blocks.webp`}
+          alt={`Close-up of stacked Karmo ${product.name.replace(/\s*Combo Offer$/i, "")} blocks embossed with the Karmo name`}
           fill
           unoptimized
           sizes="(min-width: 768px) 45vw, 100vw"

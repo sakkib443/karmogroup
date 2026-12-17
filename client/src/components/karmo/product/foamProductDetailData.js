@@ -66,6 +66,24 @@ export const FOAM_BUYBOX_ICONS = [
 /** Grades with their own K-A-R-M-O pictures (public/products/foam/karmo-letters/<grade>/). */
 const LETTER_GRADES = new Set(["poly", "280", "2001", "hd", "4g", "1965", "signature"]);
 
+/* What each plate shows, for its alt text: the colour as seen in the photo, and the five set-ups. */
+const FOAM_LOOKS = {
+  poly: "dark grey",
+  "280": "coral red",
+  "2001": "purple",
+  hd: "green",
+  "4g": "olive green",
+  "1965": "yellow",
+  signature: "blue",
+};
+const LETTER_SETUPS = {
+  K: "two upright blocks beside a turned stack",
+  A: "two upright blocks beside a stepped stack",
+  R: "two upright blocks beside a single slab",
+  M: "a slab laid in front of a stack",
+  O: "a stack between two upright blocks",
+};
+
 /** Shared letter strip — reuse Matrexx KARMO plates until foam letters ship. */
 export const FOAM_LETTER_GALLERY = [
   "/products/foam/gallery/gallery-3.webp",
@@ -198,11 +216,17 @@ const FOAM_CATALOGUE = {
 };
 
 function toDetail(item) {
+  const grade = String(item.id).replace(/^combo-/, "");
   const price = parseTaka(item.now);
   const mrp = parseTaka(item.was) || price;
   const realGallery = buildRealGallery(item);
   const cover = item.image || realGallery[0];
   const catalogue = FOAM_CATALOGUE[item.id] || null;
+  const letterGallery = ["K", "A", "R", "M", "O"].map((l) =>
+    LETTER_GRADES.has(grade)
+      ? `/products/foam/karmo-letters/${grade}/karmo-${grade}-foam-blocks-letter-${l.toLowerCase()}.webp`
+      : `/products/foam/karmo-letters/letter-${l}.webp?v=15`
+  );
   const densityValue = catalogue?.technical?.find((row) => row.label === "Density")?.value;
 
   return {
@@ -232,12 +256,7 @@ function toDetail(item) {
        K A R: two equal upright blocks turned to their printed side, beside the turned stack, the stairs and a
        single slab. M: the stack with a slab laid in front. O: the stack between two upright blocks.
        Anything else keeps the shared plates. */
-    letterGallery: ["K", "A", "R", "M", "O"].map((l) => {
-      const grade = String(item.id).replace(/^combo-/, "");
-      return LETTER_GRADES.has(grade)
-        ? `/products/foam/karmo-letters/${grade}/letter-${l}.webp?v=5`
-        : `/products/foam/karmo-letters/letter-${l}.webp?v=15`;
-    }),
+    letterGallery,
     realGallery,
     gallery: realGallery,
     fabrics: foamColorOptions,
@@ -262,6 +281,17 @@ function toDetail(item) {
     defaultHeight: defaultFoamHeightFor(item.id),
     features: foamProductFeatures,
     imageAlt: item.alt,
+    /** { src: alt } for every picture the buy box can show. */
+    imageAlts: {
+      ...(FOAM_LOOKS[grade] &&
+        Object.fromEntries(
+          Object.entries(LETTER_SETUPS).map(([l, setup], i) => [
+            letterGallery[i],
+            `Karmo ${String(item.name).replace(/\s*Combo Offer$/i, "")} in ${FOAM_LOOKS[grade]}, ${setup}, large red ${l}`,
+          ])
+        )),
+      ...(item.image && { [item.image]: item.alt }),
+    },
     buyboxIcons: FOAM_BUYBOX_ICONS,
     textureSrc: "/products/foam/foam-pore-texture.webp",
     pricingFamily: "foam",

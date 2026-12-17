@@ -65,7 +65,8 @@ function Stepper({ value, onChange, min = 1, name, small = false }) {
   );
 }
 
-function ThumbButton({ src, active, onClick, label, className = "" }) {
+/** `alt` names the picture for image search; a screen reader hears the button's own `label`. */
+function ThumbButton({ src, active, onClick, label, alt = "", className = "" }) {
   return (
     <button
       type="button"
@@ -74,7 +75,7 @@ function ThumbButton({ src, active, onClick, label, className = "" }) {
       aria-pressed={active}
       className={`relative block overflow-hidden border transition-colors ${active ? "border-brand" : "border-ink/10 hover:border-ink/30"} ${className}`}
     >
-      <Image src={src} alt="" fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
+      <Image src={src} alt={alt} fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
     </button>
   );
 }
@@ -90,6 +91,10 @@ export default function FoamHero({ product }) {
   const cover = product.cover || realGallery[0];
   /* Cover photo first in the left strip, then K-A-R-M-O, so the cover can always be clicked back (client, 2 Dec 2026). */
   const letterGallery = product.letterGallery?.length ? [cover, ...product.letterGallery].filter(Boolean) : [];
+  /* The big picture and every thumbnail are named after what they show. The big picture already
+     carries the cover's alt, so the cover's thumbnail stays silent. */
+  const altOf = (src) => product.imageAlts?.[src] || product.imageAlt || product.name;
+  const thumbAlt = (src) => (src === cover ? "" : altOf(src));
   const catalogue = product.catalogue;
   const textureSrc = product.textureSrc || "/products/foam/foam-pore-texture.webp";
   const buyboxIcons = product.buyboxIcons || [];
@@ -224,9 +229,9 @@ export default function FoamHero({ product }) {
               <div className="flex items-start gap-3">
               {letterGallery.length ? (
                 <ul className="hidden w-[68px] shrink-0 flex-col gap-2 xl:flex xl:w-[76px]">
-                  {letterGallery.map((src, i) => (
+                  {letterGallery.map((src) => (
                     <li key={`letter-${src}`}>
-                      <ThumbButton src={src} active={mainSrc === src} onClick={() => setMainSrc(src)} label={i === 0 ? "Cover photo" : `KARMO letter view ${i}`} className="aspect-square w-full" />
+                      <ThumbButton src={src} active={mainSrc === src} onClick={() => setMainSrc(src)} label={altOf(src)} alt={thumbAlt(src)} className="aspect-square w-full" />
                     </li>
                   ))}
                 </ul>
@@ -246,7 +251,7 @@ export default function FoamHero({ product }) {
                           className="absolute inset-0"
                         >
                           {mainSrc ? (
-                            <Image src={mainSrc} alt={product.imageAlt || product.name} fill unoptimized priority quality={90} sizes="(min-width: 1024px) 48vw, 100vw" className="object-contain object-center" />
+                            <Image src={mainSrc} alt={altOf(mainSrc)} fill unoptimized priority quality={90} sizes="(min-width: 1024px) 48vw, 100vw" className="object-contain object-center" />
                           ) : null}
                         </motion.div>
                       </AnimatePresence>
@@ -272,9 +277,9 @@ export default function FoamHero({ product }) {
                   {realGallery.length > 1 ? (
                     <div className="relative mt-3">
                       <ul ref={thumbsRef} className="flex justify-start gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        {realGallery.map((src, i) => (
+                        {realGallery.map((src) => (
                           <li key={`real-${src}`} className="w-[64px] shrink-0 sm:w-[72px] xl:w-[80px]">
-                            <ThumbButton src={src} active={mainSrc === src} onClick={() => setMainSrc(src)} label={i === 0 ? "Cover photo" : `Product photo ${i + 1}`} className="aspect-square w-full" />
+                            <ThumbButton src={src} active={mainSrc === src} onClick={() => setMainSrc(src)} label={altOf(src)} className="aspect-square w-full" />
                           </li>
                         ))}
                       </ul>

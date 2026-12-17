@@ -20,7 +20,7 @@ export const aboutBanner = {
   src: "/pages/about/karmo-timeless-comfort-cover.webp",
   width: 2056,
   height: 765,
-  alt: "Karmo, timeless comfort since 1965 — foam, cotton, thread and a Karmo mattress over sketches of the factory floor",
+  alt: "Karmo, timeless comfort since 1965: cotton, thread, fabric and a red Karmo mattress over factory sketches",
   eyebrow: "About us",
   title: "The Journey Since 1965",
   line: "The first company in Bangladesh to produce polyurethane — and still the one the country builds its comfort on.",
@@ -49,7 +49,7 @@ export const aboutStory = {
       line: "The chemistry of comfort",
       href: "/foam",
       image: "/pages/home/divisions/editorial-v2/foam-luxury-arch-sofa-hq.webp",
-      alt: "A sofa built on Karmo Foam in a sunlit arched room",
+      alt: "Mustard yellow sofa and round armchair with wooden frames in a sunlit room",
     },
     {
       index: "02",
@@ -57,7 +57,7 @@ export const aboutStory = {
       line: "Complete bedding solution",
       href: "/mattress",
       image: "/pages/home/divisions/editorial-v2/mattress-press-pro-fill-hq.webp",
-      alt: "A Karmo mattress pressed to show its fill",
+      alt: "Hand pressing the corner of a quilted yellow Karmo mattress",
     },
     {
       index: "03",
@@ -65,7 +65,7 @@ export const aboutStory = {
       line: "Where comfort meets elegance",
       href: "/hometex",
       image: "/pages/home/divisions/editorial-v2/hometex-quilt-stack-hq.webp",
-      alt: "A stack of Karmo HomeTex quilts and comforters",
+      alt: "Stack of folded floral Karmo HomeTex quilts on a white bed",
     },
     {
       index: "04",
@@ -73,7 +73,7 @@ export const aboutStory = {
       line: "Quality that sticks",
       href: "/chemicals/polyurethane",
       image: "/pages/home/divisions/editorial-v2/chemicals-tins-hq.webp",
-      alt: "Karmo adhesive tins",
+      alt: "Red and yellow Karmo Adhesive tins in five sizes",
     },
   ],
 };
@@ -159,7 +159,7 @@ export const aboutReach = {
   figureLabel: "dealer points across the country",
   map: {
     src: "/pages/about/dealer-map-bangladesh.webp",
-    alt: "Map of Bangladesh with Karmo dealer points in every division",
+    alt: "Map of Bangladesh with Karmo dealer points marked around Dhaka and six other divisions",
   },
   divisions: ["Dhaka", "Chittagong", "Rajshahi", "Rangpur", "Khulna", "Sylhet", "Barishal"],
   office: {

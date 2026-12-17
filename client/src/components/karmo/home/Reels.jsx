@@ -11,6 +11,7 @@ import TextureSlides from "@/components/karmo/home/TextureSlides";
 import { useSection, CmsText } from "@/cms/CmsProvider";
 import { reels } from "@/cms/pages/home";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import { filmBySrc } from "@/data/films";
 
 /**
  * Home films / shorts band — same shell split as DivisionEditorials
@@ -24,7 +25,8 @@ const GAP_PX = 6;
 /* Desktop: ~2.55 tiles in view (wider than strict 3). Mobile: ~1.05.
    Films and copy: Admin → Site content → Home → Films. */
 
-function ReelTile({ film, still, onOpen, active }) {
+/** `copy`: the second run of the same films in the moving strip — skipped by screen readers and the Tab key. */
+function ReelTile({ film, still, onOpen, active, copy = false }) {
   const tileRef = useRef(null);
   const videoRef = useRef(null);
   const onScreen = useInView(tileRef, { amount: 0.15, margin: "60px 0px" });
@@ -47,7 +49,9 @@ function ReelTile({ film, still, onOpen, active }) {
       ref={tileRef}
       type="button"
       onClick={(event) => onOpen(film, event.currentTarget)}
-      aria-label={`Play ${film.title}`}
+      aria-label={film.label ? `Play ${film.title}: ${film.label}` : `Play ${film.title}`}
+      aria-hidden={copy || undefined}
+      tabIndex={copy ? -1 : undefined}
       className="group relative h-full min-h-0 w-full overflow-hidden bg-ink text-left"
     >
       <LazyVideo
@@ -59,6 +63,7 @@ function ReelTile({ film, still, onOpen, active }) {
         playsInline
         autoPlay={shouldPlay}
         preload="metadata"
+        aria-hidden
         tabIndex={-1}
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
       />
@@ -84,7 +89,7 @@ export default function Reels() {
     () =>
       (c.films || [])
         .filter((f) => f?.video?.src)
-        .map((f, i) => ({ id: `film-${i}`, src: f.video.src, poster: f.video.poster || undefined, title: f.title || "", tag: f.tag || "" })),
+        .map((f, i) => ({ id: `film-${i}`, src: f.video.src, poster: f.video.poster || filmBySrc(f.video.src)?.poster, title: f.title || "", tag: f.tag || "", label: filmBySrc(f.video.src)?.label })),
     [c.films],
   );
   const reduceMotion = useReducedMotion();
@@ -109,7 +114,7 @@ export default function Reels() {
   const loopFilms = useMemo(
     () => [
       ...activeFilms.map((f) => ({ ...f, key: `${f.id}-a` })),
-      ...activeFilms.map((f) => ({ ...f, key: `${f.id}-b` })),
+      ...activeFilms.map((f) => ({ ...f, key: `${f.id}-b`, copy: true })),
     ],
     [activeFilms],
   );
@@ -234,6 +239,7 @@ export default function Reels() {
                   <ReelTile
                     film={film}
                     still={false}
+                    copy={film.copy}
                     active={sectionInView}
                     onOpen={openFilm}
                   />
@@ -247,7 +253,7 @@ export default function Reels() {
       {open ? (
         <VideoModal
           src={open.src}
-          label={open.title}
+          label={open.label || open.title}
           caption={`${open.tag} · ${open.title}`}
           onClose={closeFilm}
         />

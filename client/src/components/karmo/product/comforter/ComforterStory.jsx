@@ -36,27 +36,27 @@ const CARDS = [
 ];
 
 const THREE = [
-  { src: `${C}/detail/woman-asleep-coral-comforter.webp`, label: "Sleep soundly in an AC room", position: "object-[62%_center]" },
-  { src: `${C}/aesthetic/azure-bloom-bedroom-zoom.webp`, label: "Light as a cloud" },
-  { src: `${C}/detail/karmo-makes-you-lazy-square-v2.webp`, label: "Karmo makes you lazy" },
+  { src: `${C}/detail/woman-asleep-coral-comforter.webp`, alt: "A woman asleep under a coral floral Karmo comforter, her head on a white pillow", label: "Sleep soundly in an AC room", position: "object-[62%_center]" },
+  { src: `${C}/aesthetic/karmo-azure-bloom-comforter-bedroom.webp`, alt: "Aqua comforter with pink roses, loosely folded back on a bed by a brick wall", label: "Light as a cloud" },
+  { src: `${C}/detail/karmo-makes-you-lazy-square-v2.webp`, alt: "Poster reading Karmo Makes You Lazy: a rolled comforter with two arms stretching out of it", label: "Karmo makes you lazy" },
 ];
 const SIDES = [
-  { src: `${C}/detail/hand-on-floral-comforter.webp`, label: "Soft to the hand", position: "object-[62%_center]", at: "lg:col-start-1 lg:row-start-1" },
-  { src: `${H}/hometex-first-sub/sleep.webp`, label: "Warm all night", position: "object-[62%_center]", at: "lg:col-start-1 lg:row-start-2" },
-  { src: `${H}/hometex-first-sub/comforter-6.webp`, label: "Fine, even quilting", at: "lg:col-start-3 lg:row-start-1" },
-  { src: `${H}/comfort-5.webp`, label: "Full, yet light", position: "object-[center_60%]", at: "lg:col-start-3 lg:row-start-2" },
+  { src: `${C}/detail/hand-on-blue-floral-comforter.webp`, alt: "A hand resting on a cream Karmo comforter with blue flowers", label: "Soft to the hand", position: "object-[62%_center]", at: "lg:col-start-1 lg:row-start-1" },
+  { src: `${H}/hometex-first-sub/woman-asleep-black-gold-comforter.webp`, alt: "A woman asleep under a black Karmo comforter with golden palm leaves", label: "Warm all night", position: "object-[62%_center]", at: "lg:col-start-1 lg:row-start-2" },
+  { src: `${H}/hometex-first-sub/aqua-comforter-quilted-edge.webp`, alt: "Hands holding the stitched edge of an aqua quilted comforter", label: "Fine, even quilting", at: "lg:col-start-3 lg:row-start-1" },
+  { src: `${H}/folded-floral-comforters-feathers.webp`, alt: "Floral comforters folded in a pile on a white bed, feathers floating around them", label: "Full, yet light", position: "object-[center_60%]", at: "lg:col-start-3 lg:row-start-2" },
 ];
-const FILM = { video: `${C}/videos/comforter-hand-press.mp4`, poster: `${C}/videos/comforter-hand-press-poster.webp`, label: "Feel the softness" };
+const FILM = { video: `${C}/videos/comforter-hand-press.mp4`, poster: `${C}/videos/comforter-hand-press-poster.webp`, alt: "Hands pressing into a soft white Karmo comforter with pale flowers", label: "Feel the softness" };
 
-function Tile({ src, video, poster, label, position = "object-center", className, sizes }) {
+function Tile({ src, alt, video, poster, label, position = "object-center", className, sizes }) {
   return (
     <div className={`group relative overflow-hidden bg-stone-200 ${className}`}>
       {video ? (
-        <LazyVideo className={`${MEDIA} ${position}`} autoPlay muted loop playsInline preload="metadata" poster={poster} aria-label={label}>
+        <LazyVideo className={`${MEDIA} ${position}`} autoPlay muted loop playsInline preload="metadata" poster={poster} aria-label={alt || label}>
           <source src={video} type="video/mp4" />
         </LazyVideo>
       ) : (
-        <Image src={src} alt={label} fill unoptimized sizes={sizes} className={`${MEDIA} ${position}`} />
+        <Image src={src} alt={alt || label} fill unoptimized sizes={sizes} className={`${MEDIA} ${position}`} />
       )}
       <HoverChrome label={label} />
     </div>
@@ -69,7 +69,7 @@ function Strip({ eyebrow, lead, accent, pic, right = false, children }) {
     <div className="relative overflow-hidden bg-[#f7f3ee]">
       <Image src="/products/mattress/mosaic/karmo-pattern-texture.webp" alt="" aria-hidden fill sizes="100vw" className="object-cover opacity-[0.07]" />
       <div aria-hidden className={`pointer-events-none absolute inset-y-0 hidden items-center lg:flex ${right ? "right-[4%]" : "left-[4%]"}`}>
-        <Image src={pic} alt="" width={900} height={540} sizes="20vw" className="h-full w-auto object-contain opacity-[0.45] mix-blend-multiply [mask-image:radial-gradient(closest-side,#000_45%,transparent)]" />
+        <Image src={pic} alt="" aria-hidden width={900} height={540} sizes="20vw" className="h-full w-auto object-contain opacity-[0.45] mix-blend-multiply [mask-image:radial-gradient(closest-side,#000_45%,transparent)]" />
       </div>
       <div className="relative z-[1] px-6 py-9 text-center sm:px-10 sm:py-7 lg:py-8">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{eyebrow}</p>

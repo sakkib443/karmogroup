@@ -78,20 +78,20 @@ const foam = {
     columns: [
       {
         id: "firm",
-        image: "/pages/foam/furniture/why/why-1.webp",
-        alt: "Upright seating on a firm high-density foam sofa",
+        image: "/pages/foam/furniture/why/running-shoe-foam-sole-at-sunset.webp",
+        alt: "Runner's shoe with a layered foam sole pushing off the road at sunset",
         caption: "IF YOU NEED HIGH-IMPACT SUPPORT & ENERGY RETURN",
       },
       {
         id: "density",
-        image: "/pages/foam/furniture/why/why-4.webp",
-        alt: "Hand pressing into dense Karmo foam showing rebound",
+        image: "/pages/foam/furniture/why/flexible-running-shoe-beside-foam-roll.webp",
+        alt: "Hand bending a running shoe to show its flexible foam sole, beside a roll of white foam",
         caption: "IF YOU WANT DENSITY THAT LASTS FOR YEARS",
       },
       {
         id: "airflow",
-        image: "/pages/foam/furniture/why/why-6.webp",
-        alt: "Bright living room with breathable foam seating",
+        image: "/pages/foam/furniture/why/shoe-foam-density-collar-tongue-insole.webp",
+        alt: "Running shoe cut open to show mid density collar foam, low density tongue foam and a high density insole",
         caption: "IF YOU PREFER COOL, OPEN AIRFLOW COMFORT",
       },
     ],
@@ -127,8 +127,8 @@ const foam = {
       },
     ],
     spotlight: {
-      image: "/pages/foam/furniture/mosaic/footwear-spotlight2.webp",
-      alt: "A calm living room with deep foam sofa seating",
+      image: "/pages/foam/furniture/mosaic/running-shoes-beside-karmo-foam-rolls.webp",
+      alt: "Red and grey running shoes on a cream foam block beside rolls of foam",
       overlay: "bg-[#0b1a33]/20",
       headingLead: "DESIGNED TO ENDURE",
       headingAccent: "",
@@ -178,13 +178,13 @@ certifications: [
     ],
     film: null,
     still:  "/pages/foam/furniture/mosaic/footwear-sole-v4.webp",
-    filmAlt: "Karmo Footwear Foam Quality",
+    filmAlt: "Blue running shoe with a thick white foam sole on a rocky shore at sunset",
     filmOverlay: true,
   },
 
   zones: {
     src: "/pages/foam/furniture/bands/footwear-layers-cutaway.webp",
-    alt: "Layered foam cutaway showing soft top, dense core and base foam",
+    alt: "Shoe sole taken apart: perforated insole, blue cushioning foam and a grey rubber outsole",
     width: 1536,
     height: 864,
     heading: "Built density by density",
@@ -207,7 +207,7 @@ certifications: [
     cta: null,
     image: {
       src: "/pages/foam/furniture/bands/footwear-comfort-lounge2.webp",
-      alt: "Comfortable footwear foam for everyday walking",
+      alt: "Man in cushioned running shoes relaxing on a cream sofa in a sunlit living room",
       position: "object-[center_40%]",
       width: 1920,
       height: 1080,
@@ -223,7 +223,7 @@ certifications: [
         veil: true,
         image: {
       src: "/pages/foam/furniture/bands/footwear-comfort-lounge2.webp",
-      alt: "Comfortable footwear foam for everyday walking",
+      alt: "Man in cushioned running shoes relaxing on a cream sofa in a sunlit living room",
       position: "object-[center_40%]",
           width: 1920,
           height: 1080,

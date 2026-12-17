@@ -51,7 +51,6 @@ function FilmWithCover({ video }) {
           alt=""
           aria-hidden
           fill
-          priority
           sizes="(min-width: 1024px) 60vw, 100vw"
           className={`pointer-events-none object-cover transition-opacity duration-[900ms] ease-out ${coverGone ? "opacity-0" : "opacity-100"}`}
           style={video.position ? { objectPosition: video.position } : undefined}

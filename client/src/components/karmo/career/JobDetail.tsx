@@ -63,13 +63,15 @@ function Prose({ title, html }: { title: string; html?: string }) {
     );
 }
 
-export default function JobDetail({ slug }: { slug: string }) {
+export default function JobDetail({ slug, title }: { slug: string; title: string }) {
     const { data, isLoading, isError } = useGetPublicJobQuery(slug);
     const job: any = data?.data;
 
     if (isLoading) {
         return (
             <div className="shell py-20">
+                {/* The page is served in this state, so search engines get its heading here. */}
+                <h1 className="sr-only">{title}</h1>
                 <div className="mx-auto h-8 w-2/3 animate-pulse rounded bg-cream" />
                 <div className="mx-auto mt-4 h-64 animate-pulse rounded-lg bg-cream" />
             </div>

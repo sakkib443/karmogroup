@@ -108,6 +108,7 @@ export default function OrderAndContact({ textureSlides = false }) {
           <Image
             src="/products/mattress/mosaic/karmo-pattern-texture.webp"
             alt=""
+            aria-hidden
             fill
             sizes="100vw"
             className="object-cover object-center opacity-[0.22]"

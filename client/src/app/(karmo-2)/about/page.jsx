@@ -1,12 +1,17 @@
 import AboutPage from "@/components/karmo/about/AboutPage";
 import { getPageContent } from "@/cms/server";
+import { pageMetadata } from "@/config/site";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/lib/schema";
 
-export const metadata = {
-  title: "About Karmo — Foam, Mattress, HomeTex & Chemicals since 1965",
+export const metadata = pageMetadata({
+  title: "About Karmo Group | Foam & Mattress Maker since 1965",
   description:
-    "Karmo Group of Industries is the first company in Bangladesh to produce polyurethane, manufacturing since 1965. Four industries, three international accreditations and 747 dealer points nationwide.",
-  alternates: { canonical: "/about" },
-};
+    "The story of Karmo Group: foam, mattress, HomeTex and chemicals made in Bangladesh since 1965, our industrial parks and 747 dealer points nationwide.",
+  path: "/about",
+  image: "/pages/about/karmo-timeless-comfort-cover.webp",
+  imageAlt: "Karmo, timeless comfort since 1965",
+});
 
 /**
  * `/about` — lives in (karmo-2) so it inherits HeaderTwo, the header offset and
@@ -15,5 +20,10 @@ export const metadata = {
 export default async function AboutRoute() {
   // The partners strip is the homepage's, so it shows what Admin → Home saved.
   const homeContent = await getPageContent("home");
-  return <AboutPage homeContent={homeContent} />;
+  return (
+    <>
+      <JsonLd data={breadcrumbSchema([["About Us", "/about"]])} />
+      <AboutPage homeContent={homeContent} />
+    </>
+  );
 }

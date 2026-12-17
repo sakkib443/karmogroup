@@ -27,7 +27,6 @@ export const SITE_KEYWORDS = [
   "karmo mattress",
 ];
 
-/** Hero photograph — wide enough for WhatsApp / Facebook link previews. */
 /** Link-preview picture (1200×630 JPG — social apps read JPG everywhere). */
 export const OG_IMAGE = "/og-image.jpg";
 
@@ -44,7 +43,8 @@ export const rootMetadata: Metadata = {
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
   applicationName: SITE_NAME,
-  alternates: { canonical: "/" },
+  /* No canonical here: every page without its own inherited "/", which told Google the division pages
+     were copies of the homepage (found 17 Dec 2026). Each page sets its own through pageMetadata. */
   icons: {
     icon: [
       { url: "/favicon.png?v=5", type: "image/png", sizes: "512x512" },
@@ -62,8 +62,8 @@ export const rootMetadata: Metadata = {
     images: [
       {
         url: OG_IMAGE,
-        width: 1920,
-        height: 800,
+        width: 1200,
+        height: 630,
         alt: OG_IMAGE_ALT,
       },
     ],
@@ -77,32 +77,45 @@ export const rootMetadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-/** Per-page metadata — merges title/description/path into the Karmo OG defaults. */
+/**
+ * Per-page metadata — merges title/description/path into the Karmo OG defaults.
+ * A title that already names Karmo Group is used as it is; any other gets "| Karmo Group" added.
+ * `image` + `imageAlt` set the picture shown when the link is shared.
+ */
 export function pageMetadata({
   title,
   description = SITE_DESCRIPTION,
   path = "/",
+  image,
+  imageAlt,
 }: {
   title: string;
   description?: string;
   path?: string;
+  image?: string;
+  imageAlt?: string;
 }): Metadata {
   const url = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
+  const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+  const images = image ? [{ url: image, alt: imageAlt || title }] : rootMetadata.openGraph?.images;
   return {
-    title,
+    title: { absolute: fullTitle },
     description,
     alternates: { canonical: path },
     openGraph: {
-      title,
+      type: "website",
+      locale: "en_US",
+      title: fullTitle,
       description,
       url,
       siteName: SITE_NAME,
-      images: rootMetadata.openGraph?.images,
+      images,
     },
     twitter: {
-      title,
+      card: "summary_large_image",
+      title: fullTitle,
       description,
-      images: [OG_IMAGE],
+      images: [image || OG_IMAGE],
     },
   };
 }

@@ -837,7 +837,7 @@ function OrganizedGrid({ highlights, spotlight, inside, reveal, stage }) {
     const ratios = spotlight.filmRatios;
     const films = [
       <OrganizedSpotlight key="spotlight" data={spotlight} reveal={reveal} />,
-      <FilmPanel key="film" film={spotlight.middleFilm} filmAlt={spotlight.middleFilmAlt} position={spotlight.middleFilmPosition} label={spotlight.middleFilmLabel} />,
+      <FilmPanel key="film" film={spotlight.middleFilm} still={spotlight.middleStill} filmAlt={spotlight.middleFilmAlt} position={spotlight.middleFilmPosition} label={spotlight.middleFilmLabel} />,
       <InsidePhotoCard key="photo" photo={inside?.photo} />,
     ];
     return (

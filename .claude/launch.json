@@ -4,37 +4,92 @@
     {
       "name": "karmo-client",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "client", "--", "--port", "3010"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "client",
+        "--",
+        "--port",
+        "3010"
+      ],
       "port": 3010,
       "autoPort": false
     },
     {
       "name": "karmo-client-3001",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "client", "--", "--port", "3001"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "client",
+        "--",
+        "--port",
+        "3001"
+      ],
       "port": 3001,
       "autoPort": false
     },
     {
       "name": "karmo-backend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "start:dev", "--prefix", "backend"],
+      "runtimeArgs": [
+        "run",
+        "start:dev",
+        "--prefix",
+        "backend"
+      ],
       "port": 5000,
       "autoPort": false
     },
     {
       "name": "karmo-reference",
       "runtimeExecutable": "node",
-      "runtimeArgs": [".claude/static-server.js", "recource/Karmo Website"],
+      "runtimeArgs": [
+        ".claude/static-server.js",
+        "recource/Karmo Website"
+      ],
       "port": 5501,
       "autoPort": true
     },
     {
       "name": "meeting-doc",
       "runtimeExecutable": "node",
-      "runtimeArgs": [".claude/static-server.js", "karmo-library/06-info/meeting-2026-11-21", "5520"],
+      "runtimeArgs": [
+        ".claude/static-server.js",
+        "karmo-library/06-info/meeting-2026-11-21",
+        "5520"
+      ],
       "port": 5520,
       "autoPort": true
+    },
+    {
+      "name": "bestielts-server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start:dev",
+        "--prefix",
+        "C:/Web Development Project/My Project/bestieltsbd/bestieltsbd-live/backend"
+      ],
+      "port": 5000,
+      "autoPort": false
+    },
+    {
+      "name": "bestielts-client",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "C:/Web Development Project/My Project/bestieltsbd/bestieltsbd-live/frontend",
+        "--",
+        "--port",
+        "3000"
+      ],
+      "port": 3000,
+      "autoPort": false
     }
   ]
 }

@@ -22,14 +22,15 @@ import { partners } from "@/cms/pages/home";
     Admin → Site content → Home → Partners & clients. */
 const ROWS = 3;
 
-function LogoTile({ item }) {
+/** `copy`: the second run of the same logos in the moving row — not read out twice. */
+function LogoTile({ item, copy = false }) {
   const logo = item.logo || {};
   if (!logo.src) return null;
   return (
     <span className="group relative mr-3 flex h-[4.75rem] shrink-0 items-center justify-center border border-ink/8 bg-white px-7 transition-colors duration-300 hover:border-brand/30 sm:h-[5.25rem] sm:px-8 lg:mr-4 lg:h-[5.75rem] lg:px-10">
       <Image
         src={logo.src}
-        alt={item.name || logo.alt || ""}
+        alt={copy ? "" : item.name ? `${item.name} logo` : logo.alt || ""}
         width={logo.width || 300}
         height={logo.height || 120}
         sizes="220px"
@@ -66,7 +67,7 @@ function Row({ items, direction, still }) {
         ))}
         <span aria-hidden className="flex">
           {items.map((item, i) => (
-            <LogoTile key={`${i}-${item.name}-copy`} item={item} />
+            <LogoTile key={`${i}-${item.name}-copy`} item={item} copy />
           ))}
         </span>
       </div>

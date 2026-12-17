@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/config/site';
 import LegalPageLayout from '@/components/shared/LegalPageLayout';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: "Privacy Policy",
-    description: "Learn how Karmo Group collects, uses, and protects your personal data when you use our online marketplace.",
-    alternates: { canonical: "/privacy" },
-};
+    description: "How Karmo Group collects, uses and protects your personal information when you visit karmogroup.com or place an order.",
+    path: "/privacy",
+});
 
 const CONTENT = `
 <p>Karmo Group respects your privacy and is committed to protecting your personal information. This Privacy Policy explains what we collect, how we use it, and the choices you have when you visit or shop at karmogroup.com.</p>

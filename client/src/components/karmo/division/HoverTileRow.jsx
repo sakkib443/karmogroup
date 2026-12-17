@@ -36,7 +36,7 @@ export default function HoverTileRow({ items = [], label, tileClassName, mobileT
             ) : (
               <Image
                 src={item.img}
-                alt={item.title || item.alt || "Karmo comforter on a bed"}
+                alt={item.alt || item.title || "Karmo comforter on a bed"}
                 fill
                 sizes={sizes}
                 className={`object-cover ${item.position || "object-center"} transition-transform duration-700 group-hover:scale-105`}

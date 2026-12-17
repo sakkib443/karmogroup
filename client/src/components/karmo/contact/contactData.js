@@ -59,7 +59,7 @@ export const contactBulk = {
   ],
   image: {
     src: "/pages/home/hero/home-hero-slide-chemicals-hero-hq.webp",
-    alt: "Karmo's chemicals warehouse with blue industrial drums",
+    alt: "Blue industrial drums stacked on pallets along a warehouse aisle",
   },
 };
 
@@ -75,7 +75,7 @@ export const contactFaqs = {
     line: "Talk to the team — every day except Friday.",
     image: {
       src: "/pages/home/promo-band/promo-couple-bedroom-hq.webp",
-      alt: "A couple relaxing in a bedroom on a Karmo mattress",
+      alt: "Couple reading together on a rug beside a bed in a warm bedroom",
     },
   },
   items: [

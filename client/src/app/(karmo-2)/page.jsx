@@ -18,11 +18,14 @@ import Hero from "@/components/karmo/home/Hero";
 // Room-tour film hero, kept but hidden (client, 9 Dec 2026): import HomeHeroVideo from "@/components/karmo/home/HomeHeroVideo";
 import { CmsScope } from "@/cms/CmsProvider";
 import { getPageContent, CmsAnchor } from "@/cms/server";
-import { pageMetadata, SITE_TITLE, SITE_DESCRIPTION } from "@/config/site";
+import { pageMetadata } from "@/config/site";
+import JsonLd from "@/components/seo/JsonLd";
+import { organizationSchema, websiteSchema } from "@/lib/schema";
 
 export const metadata = pageMetadata({
-  title: SITE_TITLE,
-  description: SITE_DESCRIPTION,
+  title: "Karmo Group | Foam, Mattress & Bedding in Bangladesh",
+  description:
+    "Karmo Group makes foam, mattresses, pillows, comforters and industrial chemicals in Bangladesh since 1965. See the full range and shop online.",
   path: "/",
 });
 
@@ -40,6 +43,7 @@ export default async function HomePage() {
 
   return (
     <CmsScope page="home" content={content}>
+      <JsonLd data={[organizationSchema(), websiteSchema()]} />
       <CmsAnchor section="hero" />
       {/* Photo slider hero (client, 9 Dec 2026). Hidden: the colour-changing showcase <HeroShowcase />
           and the room-tour film <HomeHeroVideo />. */}

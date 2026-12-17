@@ -11,28 +11,32 @@ const taka = (label) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/* [id, print name, what the print shows]. The third one feeds the picture alts and the page description. */
 const PRINTS = [
-  ["azure-bloom", "Azure Bloom"],
-  ["crimson-royale", "Crimson Royale"],
-  ["floral-harmony", "Floral Harmony"],
-  ["floral-reverie", "Floral Reverie"],
-  ["ivory-mosaic", "Ivory Mosaic"],
-  ["maple-springveil", "Maple Springveil"],
-  ["rosavelle", "Rosavelle"],
-  ["rose-royal", "Rose Royal"],
-  ["sapphire-mosaic", "Sapphire Mosaic"],
-  ["autumn-grace", "Autumn Grace"],
-  ["golden-weave", "Golden Weave"],
-  ["red-stripe", "Red Stripe"],
-  ["black-diamond", "Black Diamond"],
-  ["multi-leaves", "Multi Leaves"],
-  ["pink-flower", "Pink Flower"],
-  ["blue-mandala", "Blue Mandala"],
-  ["mist-flower", "Mist Flower"],
-  ["ivory-flower", "Ivory Flower"],
+  ["azure-bloom", "Azure Bloom", "pink roses on soft aqua"],
+  ["crimson-royale", "Crimson Royale", "gold medallions on deep red"],
+  ["floral-harmony", "Floral Harmony", "aqua and magenta flowers on soft pink"],
+  ["floral-reverie", "Floral Reverie", "large red flowers and green leaves on white"],
+  ["ivory-mosaic", "Ivory Mosaic", "grey, red, black and mustard hexagons"],
+  ["maple-springveil", "Maple Springveil", "orange maple leaves on misty grey"],
+  ["rosavelle", "Rosavelle", "red flowers on pale grey"],
+  ["rose-royal", "Rose Royal", "pink and lilac bands with small flowers"],
+  ["sapphire-mosaic", "Sapphire Mosaic", "a blue patchwork of patterned squares"],
+  ["autumn-grace", "Autumn Grace", "cream flowers and blue leaves on rust orange"],
+  ["golden-weave", "Golden Weave", "golden orange with brown flowers and white diamonds"],
+  ["red-stripe", "Red Stripe", "white and peach petals with stripes on bright red"],
+  ["black-diamond", "Black Diamond", "golden leaves on black"],
+  ["multi-leaves", "Multi Leaves", "blue, yellow and cream leaves on navy"],
+  ["pink-flower", "Pink Flower", "pink roses on a red and cream lace print"],
+  ["blue-mandala", "Blue Mandala", "blue and green mandalas on cream"],
+  ["mist-flower", "Mist Flower", "shadowy flowers on blue-grey stripes"],
+  ["ivory-flower", "Ivory Flower", "pink and grey flowers on ivory"],
 ];
 
-const row = (id, print) => {
+/** Prints with Karmo's own three-angle photo set (bed, bag, folded) in views/. */
+export const VIEW_PRINTS = new Set(["autumn-grace", "azure-bloom", "crimson-royale", "floral-harmony", "floral-reverie", "ivory-mosaic", "maple-springveil", "rosavelle", "rose-royal", "sapphire-mosaic"]);
+
+const row = (id, print, look) => {
   const name = `Comforter ${print}`;
   const now = "৳ 2,200";
   const was = "৳ 3,150";
@@ -41,6 +45,7 @@ const row = (id, print) => {
     id: `comforter-${id}`,
     name,
     print,
+    look,
     line: "Premium Comforter",
     size: "1 piece",
     division: "hometex",
@@ -50,14 +55,16 @@ const row = (id, print) => {
     price: taka(now),
     mrp: taka(was),
     image: `${IMG}/${id}.webp`,
-    alt: `Karmo ${name}, rolled, with the print name on the photo`,
+    alt: `Karmo ${print} comforter, rolled up: ${look}`,
+    seoTitle: `${print} Comforter Price in BD | Karmo Group`,
+    seoDescription: `Karmo ${print} comforter in Bangladesh: ${look}. Quilted microfiber, 220 GSM filling, warm in every season.`,
     summary:
       "A Karmo premium comforter in 100% polyester microfiber. One piece, made for a warm, quiet night in every season.",
     category: "comforters",
   };
 };
 
-export const comforterCatalogue = PRINTS.map(([id, print]) => row(id, print));
+export const comforterCatalogue = PRINTS.map(([id, print, look]) => row(id, print, look));
 
 /** Shape the HomeTex product grid already renders. */
 export const comforterShopItems = comforterCatalogue.map((item) => ({
@@ -84,7 +91,9 @@ export function getComforterProductDetail(slug) {
   if (!product) return null;
   const at = comforterCatalogue.findIndex((p) => p.slug === product.slug);
   const related = [1, 2, 3, 4].map((step) => comforterCatalogue[(at + step) % comforterCatalogue.length]);
-  return { ...product, gallery: [product.image], related };
+  const id = product.slug.replace(/^comforter-/, "");
+  const views = VIEW_PRINTS.has(id) ? ["bed", "bag", "stack"].map((view) => `${IMG}/views/${id}-${view}.webp`) : [];
+  return { ...product, gallery: [...views, product.image], related };
 }
 
 /** Shipping weight of one comforter. An estimate until the packed weight is confirmed. */

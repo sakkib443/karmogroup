@@ -116,7 +116,7 @@ const mattress = {
     body: "From Imperial euro-top luxury to everyday Bonnell spring — seven Karmo ranges, each built for a different kind of sleep. Pick a brand to see its sizes and prices.",
     link: { label: "Find your mattress", href: "#mattress-offers" },
     image: "/pages/mattress/brochure/page-03-brands.webp",
-    imageAlt: "Karmo luxury mattress showroom interior",
+    imageAlt: "Karmo mattress in red fabric with white flowers on a low wooden bed in a sunlit bedroom",
     /* Bedroom photo, a soft dark shade on its left quarter, words on top and the
        logos below in two columns (client's ask, 17 Nov). The earlier showroom photo
        with logos baked in: set composed: true, shaded: false and background back to
@@ -383,7 +383,7 @@ const mattress = {
   /* Full-width pocket-spring cutaway: solid left rail + image (brochure facts). */
   zones: {
     src: "/pages/mattress/bands/layers-cutaway-sleep-science.webp",
-    alt: "Karmo pillow-top pocket-spring mattress cutaway showing real layered construction",
+    alt: "Karmo pillow-top pocket-spring mattress cut open to show its foam layers and springs, a woman asleep on top",
     width: 2032,
     height: 774,
     /* Editorial treatment — navy copy panel bleeding into the cutaway, with
@@ -481,7 +481,7 @@ const mattress = {
         headingLead: "Designed for Deeper Sleep",
         image: {
           src: "/pages/mattress/hero/mattress-by-the-serene-shore-v1.webp",
-          alt: "Karmo mattress on a serene shore",
+          alt: "White floral Karmo mattress on a sandy beach beside the sea",
           width: 1916,
           height: 821,
           /* Anchor to the bottom: when the frame crops the photo on a short
@@ -680,9 +680,10 @@ const mattress = {
         name: "King Mattress",
         shortName: "King",
         href: "/mattress/king",
-        image: "/pages/mattress/divisions/karmo-king-mattress-main.webp", // was karmo-king-mattress-v3.webp (client, 25 Nov 2026)
-        imageHover: "/pages/mattress/divisions/karmo-king-mattress-hover-v2.webp", // was karmo-king-mattress-hover.webp (client, 25 Nov 2026)
-        alt: "Karmo King floral mattress in a luxury bedroom",
+        image: "/pages/mattress/divisions/karmo-king-size-luxury-mattress.webp", // was karmo-king-mattress-v3.webp (client, 25 Nov 2026)
+        imageHover: "/pages/mattress/divisions/karmo-king-mattress-navy-floral-front.webp", // was karmo-king-mattress-hover.webp (client, 25 Nov 2026)
+        alt: "Karmo King size luxury bed mattress in Bangladesh",
+        hoverAlt: "Karmo King Mattress in navy floral fabric on a cream bed base, seen from the front",
         was: "৳ 11,320",
         now: "৳ 9,622",
         line: "Spacious comfort for deeper, shared rest",
@@ -700,9 +701,10 @@ const mattress = {
         name: "Prestige Mattress",
         shortName: "Prestige",
         href: "/mattress/prestige",
-        image: "/pages/mattress/divisions/karmo-prestige-mattress-main.webp", // was karmo-prestige-mattress-v3.webp (client, 25 Nov 2026)
-        imageHover: "/pages/mattress/divisions/karmo-prestige-mattress-hover.webp", // was /products/mattress/prestige-hover-vintage-damask.webp
-        alt: "Karmo Prestige floral mattress in a luxury bedroom",
+        image: "/pages/mattress/divisions/karmo-prestige-premium-mattress.webp", // was karmo-prestige-mattress-v3.webp (client, 25 Nov 2026)
+        imageHover: "/pages/mattress/divisions/karmo-prestige-mattress-cream-red-floral-front.webp", // was /products/mattress/prestige-hover-vintage-damask.webp
+        alt: "Karmo Prestige luxury cushioned bed mattress",
+        hoverAlt: "Karmo Prestige Mattress in cream fabric with red flowers on a cream bed base",
         was: "৳ 12,290",
         now: "৳ 10,447",
         line: "Balanced support with a refined sleep surface",
@@ -720,9 +722,10 @@ const mattress = {
         name: "Orthopedic Mattress",
         shortName: "Orthopedic",
         href: "/mattress/orthopedic",
-        image: "/pages/mattress/divisions/karmo-orthopedic-mattress.jpeg", // was /products/mattress/orthopedic-cover-luxury-dark-lit.webp
-        imageHover: "/products/mattress/orthopedic-hover-burgundy-showcase.webp",
-        alt: "Karmo Orthopedic mattress in a dark luxury bedroom",
+        image: "/pages/mattress/divisions/karmo-orthopaedic-mattress-bangladesh.webp", // was /products/mattress/orthopedic-cover-luxury-dark-lit.webp
+        imageHover: "/products/mattress/karmo-orthopedic-mattress-brown-floral-front.webp",
+        alt: "Karmo Orthopaedic medicated mattress for back pain support",
+        hoverAlt: "Karmo Orthopedic Mattress in brown and orange floral fabric on a cream bed base",
         was: "৳ 14,231",
         now: "৳ 12,096",
         line: "Spine-aware firmness for healthier nights",
@@ -740,9 +743,10 @@ const mattress = {
         name: "Imperial Euro Top Mattress",
         shortName: "Imperial Euro Top",
         href: "/mattress/imperial-eurotop",
-        image: "/pages/mattress/divisions/karmo-imperial-euro-top-mattress-main.webp", // was karmo-imperial-euro-top-mattress-v2.webp (client, 25 Nov 2026)
-        imageHover: "/pages/mattress/divisions/karmo-imperial-euro-top-mattress-hover.webp", // was /products/mattress/imperial-hover-navy-studio.webp
-        alt: "Karmo Imperial Euro Top mattress on a curved boucle bed",
+        image: "/pages/mattress/divisions/karmo-euro-top-luxury-mattress.webp", // was karmo-imperial-euro-top-mattress-v2.webp (client, 25 Nov 2026)
+        imageHover: "/pages/mattress/divisions/karmo-imperial-euro-top-mattress-navy-front.webp", // was /products/mattress/imperial-hover-navy-studio.webp
+        alt: "Karmo Euro Top plush quilted luxury mattress",
+        hoverAlt: "Karmo Imperial Euro Top Mattress in navy floral fabric, the stitched top layer in view",
         was: "৳ 19,406",
         now: "৳ 16,495",
         line: "Plush euro top over durable core support",
@@ -760,9 +764,10 @@ const mattress = {
         name: "Bonnell Spring Mattress",
         shortName: "Bonnell Spring",
         href: "/mattress/bonnell-spring",
-        image: "/pages/mattress/divisions/karmo-bonnell-spring-mattress-main.webp", // was karmo-bonnell-spring-mattress.jpeg (client, 25 Nov 2026)
+        image: "/pages/mattress/divisions/karmo-bonnell-spring-mattress.webp", // was karmo-bonnell-spring-mattress.jpeg (client, 25 Nov 2026)
         imageHover: "/products/mattress/bonnell-hover-red-showcase.webp",
-        alt: "Karmo Bonnell Spring mattress on a cream boucle bed",
+        alt: "Karmo Bonnell spring mattress with quilted fabric top",
+        hoverAlt: "Karmo Bonnell Spring Mattress in red fabric with white flowers on a cream bed base",
         was: "৳ 23,675",
         now: "৳ 20,124",
         line: "Breathable open-coil comfort, crafted to last",
@@ -780,9 +785,10 @@ const mattress = {
         name: "Pillow Top Pocket Spring Mattress",
         shortName: "Pillow Top Pocket",
         href: "/mattress/pillow-top-pocket-spring",
-        image: "/pages/mattress/divisions/karmo-pillow-top-pocket-spring-mattress-main.webp", // was karmo-pillow-top-pocket-spring-mattress-v2.webp (client, 25 Nov 2026)
+        image: "/pages/mattress/divisions/karmo-pocket-spring-mattress.webp", // was karmo-pillow-top-pocket-spring-mattress-v2.webp (client, 25 Nov 2026)
         imageHover: "/products/mattress/pillowtop-hover-leaf-display.webp",
-        alt: "Karmo Pillow Top Pocket Spring mattress in a luxury bedroom",
+        alt: "Karmo Pocket spring luxury mattress in Bangladesh",
+        hoverAlt: "Karmo Pillow Top Pocket Spring Mattress in teal leaf fabric, seen from the corner",
         was: "৳ 52,396",
         now: "৳ 44,537",
         line: "Independent coils under a cloud-soft pillow top",
@@ -800,11 +806,12 @@ const mattress = {
         name: "Euro Top Pocket Spring Mattress",
         shortName: "Euro Top Pocket",
         href: "/mattress/euro-top-pocket-spring",
-        image: "/pages/mattress/divisions/karmo-euro-top-pocket-spring-mattress-main.webp", // was karmo-euro-top-pocket-spring-mattress.jpeg (client, 25 Nov 2026)
-        imageHover: "/pages/mattress/divisions/karmo-euro-top-pocket-spring-hover-v2.webp", // was karmo-euro-top-pocket-spring-hover.webp (client, 25 Nov 2026)
+        image: "/pages/mattress/divisions/karmo-euro-top-pocket-spring-mattress.webp", // was karmo-euro-top-pocket-spring-mattress.jpeg (client, 25 Nov 2026)
+        imageHover: "/pages/mattress/divisions/karmo-euro-top-pocket-spring-mattress-damask-side.webp", // was karmo-euro-top-pocket-spring-hover.webp (client, 25 Nov 2026)
         /* hoverZoom: 1.25 was for the old hover photo; the new one already fills the frame,
            so the zoom cut off both sides of the mattress (client, 26 Nov 2026). */
-        alt: "Karmo Euro Top Pocket Spring mattress in a luxury bedroom",
+        alt: "Karmo Euro Top pocket spring hybrid mattress",
+        hoverAlt: "Karmo Euro Top Pocket Spring Mattress in grey and yellow damask, seen from the corner",
         was: "৳ 48,515",
         now: "৳ 41,238",
         line: "Pocketed coils under a plush euro pillow top",
@@ -822,9 +829,10 @@ const mattress = {
         name: "Mattress Topper",
         shortName: "Topper",
         href: "/mattress/topper",
-        image: "/pages/mattress/divisions/karmo-mattress-topper.jpeg", // was /products/mattress/topper-cover-on-bed-folded.webp
+        image: "/pages/mattress/divisions/karmo-memory-microfiber-mattress-topper.webp", // was /products/mattress/topper-cover-on-bed-folded.webp
         imageHover: "/products/mattress/topper-hover-elegant-bedroom.webp",
-        alt: "Karmo mattress topper on the bed, with a folded topper beside",
+        alt: "Karmo plush mattress topper pad for extra bed comfort",
+        hoverAlt: "Two folded Karmo mattress toppers, one navy and one cream with red flowers, on a made bed",
         was: "৳ 5,821",
         now: "৳ 4,948",
         line: "Add a softer layer to any mattress you already own",

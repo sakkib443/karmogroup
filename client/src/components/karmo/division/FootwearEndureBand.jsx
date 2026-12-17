@@ -15,12 +15,12 @@ import { motion, useReducedMotion } from "framer-motion";
  */
 const LEFT = {
   /* Client picture, 5 Dec 2026: the two shoes on a foam block beside rolls of Karmo foam. */
-  src: "/pages/foam/furniture/mosaic/footwear-spotlight-foam-rolls.webp",
-  alt: "Red and grey Karmo sport shoes on a foam block beside rolls of Karmo foam",
+  src: "/pages/foam/furniture/mosaic/karmo-industrial-peeling-roll-foam.webp",
+  alt: "Karmo industrial peeling foam roll for footwear manufacturing",
 };
 const RIGHT = {
   src: "/pages/foam/furniture/mosaic/footwear-sole-v4.webp",
-  alt: "A blue Karmo running shoe on a rocky shore at sunset",
+  alt: "Blue running shoe with a thick white foam sole on a rocky shore at sunset",
 };
 
 export default function FootwearEndureBand() {

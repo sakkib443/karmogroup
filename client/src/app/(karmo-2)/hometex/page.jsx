@@ -1,11 +1,19 @@
 import DivisionPage from "@/components/karmo/division/DivisionPage";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/config/site";
 import hometex from "@/data/divisions/hometex";
+import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
 
-export const metadata = {
-  title: "HomeTex — Karmo Group",
-  description:
-    "Karmo HomeTex — premium cotton bed sheets, comforters, pillows and coordinated bedding. Soft, breathable home comfort, made in Bangladesh since 1965.",
-};
+const DESCRIPTION =
+  "Shop Karmo HomeTex in Bangladesh: microfiber comforters in 18 prints, soft pillows, sofa cushions and bedding sets, made by Karmo Group since 1965.";
+
+export const metadata = pageMetadata({
+  title: "Comforter, Bed Sheet & Pillow Price in BD | Karmo Group",
+  description: DESCRIPTION,
+  path: "/hometex",
+  image: "/pages/hometex/orange-patchwork-comforter-bedroom.webp",
+  imageAlt: "Orange patchwork Karmo comforter on a bed in a sunlit room",
+});
 
 const PILLOW = "/pages/hometex/pillow";
 const VIEWS = "/products/hometex/comforter/views";
@@ -23,7 +31,7 @@ const page = {
     heading: "Karmo HomeTex in the room",
     sofas: [
       { id: "comforter", src: `${VIEWS}/azure-bloom-bed.webp`, alt: "Karmo Azure Bloom comforter on a bed with white pillows", label: "Comforter", href: "/hometex/comforter" },
-      { id: "pillow", src: `${PILLOW}/aesthetic/relax-time-window.webp`, alt: "Two white Karmo pillows on a bed by the window", label: "Pillow", href: "/hometex/pillow" },
+      { id: "pillow", src: `${PILLOW}/aesthetic/relax-time-window.webp`, alt: "Two white Karmo pillows stacked on a bed by a bright window", label: "Pillow", href: "/hometex/pillow" },
       { id: "cushion", src: `${PILLOW}/pillow-banner.webp`, alt: "White Karmo cushions on a grey sofa", label: "Cushion", href: "/hometex/pillow/cushion-16x16" },
       { id: "bedding", src: "/shared/divisions/hometex-karmo-bedding-set.webp", alt: "Karmo pillow, folded sheet and rolled comforter on a bed", label: "Bedding set", href: "/hometex/bed-sheet" },
     ],
@@ -36,9 +44,9 @@ const page = {
     trio: {
       label: "Why Karmo HomeTex",
       items: [
-        { src: `${SUB}/sleep.webp`, alt: "A woman asleep under a black and gold Karmo comforter", label: "Deep, peaceful sleep", position: "object-[55%_center]" },
-        { src: `${SUB}/hometex-why-chose-us.webp`, alt: "A green floral Karmo comforter folded into a glass jar", label: "Soft and full", position: "object-[43%_center]" },
-        { src: `${SUB}/comforter-6.webp`, alt: "Hands holding the quilted edge of a blue Karmo comforter", label: "Quilted with care" },
+        { src: `${SUB}/woman-asleep-black-gold-comforter.webp`, alt: "A woman asleep under a black and gold Karmo comforter", label: "Deep, peaceful sleep", position: "object-[55%_center]" },
+        { src: `${SUB}/green-floral-comforter-glass-jar.webp`, alt: "A green floral Karmo comforter folded into a glass jar", label: "Soft and full", position: "object-[43%_center]" },
+        { src: `${SUB}/aqua-comforter-quilted-edge.webp`, alt: "Hands holding the quilted edge of an aqua Karmo comforter", label: "Quilted with care" },
       ],
     },
     bottom: {
@@ -54,5 +62,16 @@ const page = {
  * Lives in (karmo-2) so it shares HeaderTwo + Footer with the homepage.
  */
 export default function HomeTexRoute() {
-  return <DivisionPage data={page} />;
+  const items = [...page.furnitureBrands.sofas.map((s) => ({ name: s.label, path: s.href, image: s.src })), ...page.products.items.map((p) => ({ name: `Comforter ${p.name}`, path: p.href, image: p.image }))];
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbSchema([["HomeTex", "/hometex"]]),
+          collectionSchema({ name: "Karmo HomeTex", description: DESCRIPTION, path: "/hometex", items }),
+        ]}
+      />
+      <DivisionPage data={page} />
+    </>
+  );
 }

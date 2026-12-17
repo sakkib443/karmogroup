@@ -452,7 +452,7 @@ export default function FoamPromise({
         />
       ) : (
         <div aria-hidden className="absolute inset-0 z-0 overflow-hidden">
-          <Image src={still} alt="" fill sizes="100vw" className="object-cover" priority={false} />
+          <Image src={still} alt="" aria-hidden fill sizes="100vw" className="object-cover" priority={false} />
         </div>
       )}
 

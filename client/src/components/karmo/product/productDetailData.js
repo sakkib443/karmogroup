@@ -131,19 +131,19 @@ export const INSIDE_CLIPS = {
     Earlier set: /products/common/fabrics/fabric1…6.webp */
 const FAB = "/products/mattress/fabrics";
 export const fabricOptions = [
-  { id: "9-9r", label: "9-9R", image: `${FAB}/9-9r.webp` },
-  { id: "19-2b", label: "19-2B", image: `${FAB}/19-2b.webp` },
-  { id: "alpona", label: "Alpona", image: `${FAB}/alpona.webp` },
-  { id: "blue-3", label: "Blue-3", image: `${FAB}/blue-3.webp` },
-  { id: "green-leaf", label: "Green Leaf", image: `${FAB}/green-leaf.webp` },
-  { id: "l-white", label: "L. White", image: `${FAB}/l-white.webp` },
-  { id: "nakshi-kalas", label: "Nakshi Kalas", image: `${FAB}/nakshi-kalas.webp` },
-  { id: "navy-blue", label: "Navy Blue", image: `${FAB}/navy-blue.webp` },
-  { id: "off-white-02", label: "Off White 02", image: `${FAB}/off-white-02.webp` },
-  { id: "off-white", label: "Off White", image: `${FAB}/off-white.webp` },
-  { id: "pink", label: "Pink", image: `${FAB}/pink.webp` },
-  { id: "red-wf", label: "Red-WF", image: `${FAB}/red-wf.webp` },
-  { id: "yellow-rose", label: "Yellow Rose", image: `${FAB}/yellow-rose.webp` },
+  { id: "9-9r", label: "9-9R", pattern: "red with gold flowers", image: `${FAB}/9-9r.webp` },
+  { id: "19-2b", label: "19-2B", pattern: "blue with white flowers", image: `${FAB}/19-2b.webp` },
+  { id: "alpona", label: "Alpona", pattern: "black and white scrollwork", image: `${FAB}/alpona.webp` },
+  { id: "blue-3", label: "Blue-3", pattern: "royal blue with turquoise flowers", image: `${FAB}/blue-3.webp` },
+  { id: "green-leaf", label: "Green Leaf", pattern: "dark green with pink roses", image: `${FAB}/green-leaf.webp` },
+  { id: "l-white", label: "L. White", pattern: "white with teal leaves", image: `${FAB}/l-white.webp` },
+  { id: "nakshi-kalas", label: "Nakshi Kalas", pattern: "grey and yellow damask", image: `${FAB}/nakshi-kalas.webp` },
+  { id: "navy-blue", label: "Navy Blue", pattern: "navy with pink and white flowers", image: `${FAB}/navy-blue.webp` },
+  { id: "off-white-02", label: "Off White 02", pattern: "off-white with red roses", image: `${FAB}/off-white-02.webp` },
+  { id: "off-white", label: "Off White", pattern: "off-white with blue flowers", image: `${FAB}/off-white.webp` },
+  { id: "pink", label: "Pink", pattern: "cream with deep pink roses", image: `${FAB}/pink.webp` },
+  { id: "red-wf", label: "Red-WF", pattern: "red with white flowers", image: `${FAB}/red-wf.webp` },
+  { id: "yellow-rose", label: "Yellow Rose", pattern: "brown check with orange roses", image: `${FAB}/yellow-rose.webp` },
 ];
 
 /**
@@ -228,31 +228,62 @@ export const KARMO_LETTER_GALLERY = ["K", "A", "R", "M", "O"].map(
 );
 
 /** Per-product K-A-R-M-O strips — the letters on a mattress in that product's own fabric. */
-const lettersIn = (folder) =>
+const lettersIn = (folder, name) =>
   ["K", "A", "R", "M", "O"].map(
-    (letter) => `/products/mattress/karmo-letters/${folder}/letter-${letter}.webp`
+    (letter) => `/products/mattress/karmo-letters/${folder}/karmo-${name}-mattress-letter-${letter.toLowerCase()}.webp`
   );
 /* New K-A-R-M-O sets from /pages/mattress/mattress left side iamge karmo (client, 25 Nov 2026).
    Earlier: eurotop, bonnell, pillowtop folders; King, Prestige, Orthopedic and Imperial used the shared set.
    King, Prestige and Orthopedic were given the same five pictures ("classic"). The topper keeps the shared set. */
-const CLASSIC_LETTERS = lettersIn("classic");
+const CLASSIC_LETTERS = lettersIn("classic", "foam");
 const LETTERS_BY_ID = {
   king: CLASSIC_LETTERS,
   prestige: CLASSIC_LETTERS,
   orthopedic: CLASSIC_LETTERS,
-  "imperial-eurotop": lettersIn("imperial"),
-  "euro-top-pocket-spring": lettersIn("eurotop-v2"),
-  "bonnell-spring": lettersIn("bonnell-v2"),
-  "pillow-top-pocket-spring": lettersIn("pillowtop-v2"),
+  "imperial-eurotop": lettersIn("imperial", "imperial-euro-top"),
+  "euro-top-pocket-spring": lettersIn("eurotop-v2", "euro-top-pocket-spring"),
+  "bonnell-spring": lettersIn("bonnell-v2", "bonnell-spring"),
+  "pillow-top-pocket-spring": lettersIn("pillowtop-v2", "pillow-top-pocket-spring"),
+};
+
+/* What each plate shows, for its alt text: the same five poses on every set, each on its own cloth. */
+const LETTER_POSES = {
+  K: "a woman sitting on it with a coffee mug",
+  A: "a woman on it with a laptop and a cup",
+  R: "a woman jumping on it",
+  M: "a mother and daughter hugging on it",
+  O: "a woman meditating on it",
+};
+const DAMASK = "grey and yellow damask";
+const CLASSIC_CLOTHS = [DAMASK, "red and gold floral", "green leaf print", "navy blue floral", "brown and orange floral"];
+const LETTER_CLOTHS = {
+  king: CLASSIC_CLOTHS,
+  prestige: CLASSIC_CLOTHS,
+  orthopedic: CLASSIC_CLOTHS,
+  "imperial-eurotop": ["navy floral", "red and gold floral", "cream with red flowers", "red with white flowers", "dark blue floral"],
+  "euro-top-pocket-spring": [DAMASK, "navy floral", "red with white flowers", "white with blue flowers", "teal leaf print"],
+  "bonnell-spring": ["red with white flowers", DAMASK, "green leaf print", "navy blue floral", "brown and orange floral"],
+  "pillow-top-pocket-spring": ["teal leaf print", "cream with red flowers", "white with red roses", "white with blue flowers", "red with white flowers"],
+  topper: [DAMASK, "red and gold floral", "green leaf print", "red with white flowers", "navy floral"],
 };
 
 /** King — bottom row: catalogue thumb first, then fresh multi-angle shots. */
 export const KING_REAL_GALLERY = [
-  "/pages/mattress/divisions/karmo-king-mattress-main.webp",
-  "/products/mattress/king-gallery/angle-front-v4.webp",
-  "/products/mattress/king-gallery/angle-side-v4.webp",
-  "/products/mattress/king-gallery/angle-detail-v4.webp",
+  "/pages/mattress/divisions/karmo-king-size-luxury-mattress.webp",
+  "/products/mattress/king-gallery/karmo-king-mattress-front-corner.webp",
+  "/products/mattress/king-gallery/karmo-king-mattress-side-view.webp",
+  "/products/mattress/king-gallery/karmo-king-mattress-corner-label-close-up.webp",
 ];
+
+const SHARED_ROOM_SHOT = "/products/mattress/karmo-euro-top-mattress-green-pillows-wood-bed.webp";
+
+/** Alt text of the gallery pictures that are not a catalogue photo. */
+const GALLERY_ALTS = {
+  [KING_REAL_GALLERY[1]]: "Karmo King Mattress in navy fabric with blue flowers, seen from the front corner",
+  [KING_REAL_GALLERY[2]]: "Side view of the Karmo King Mattress with white piping and the Karmo label",
+  [KING_REAL_GALLERY[3]]: "Close-up of the Karmo label and quilted corner of the Karmo King Mattress",
+  [SHARED_ROOM_SHOT]: "Karmo euro top mattress in grey and yellow damask with green pillows on a carved wood base",
+};
 
 const REAL_BY_ID = {
   king: KING_REAL_GALLERY,
@@ -274,8 +305,25 @@ function buildRealGallery(item) {
      the fabric swatches show them (FABRIC_RENDERS). */
   const base = REAL_BY_ID[item.id]
     ? REAL_BY_ID[item.id]
-    : [item.image, item.imageHover, "/products/mattress/matrex-p1.webp"].filter(Boolean);
+    : [item.image, item.imageHover, SHARED_ROOM_SHOT].filter(Boolean);
   return [...new Set(base)];
+}
+
+/** Alt text for every picture the buy box can show: { src: alt }, with the product named. */
+function altsFor(item, letterGallery, fabrics) {
+  const name = `Karmo ${item.name}`;
+  /* The topper page borrows plates photographed on a full mattress, so they are not called a topper. */
+  const plateName = item.id === "topper" ? "Karmo mattress" : name;
+  const cloths = LETTER_CLOTHS[item.id] || LETTER_CLOTHS.topper;
+  return {
+    ...GALLERY_ALTS,
+    ...Object.fromEntries(
+      Object.entries(LETTER_POSES).map(([letter, pose], i) => [letterGallery[i], `${plateName} in ${cloths[i]}, ${pose}, large red ${letter}`])
+    ),
+    ...Object.fromEntries(fabrics.filter((f) => f.scene).map((f) => [f.scene, `${name} in ${f.label} fabric, ${f.pattern}, in a bedroom`])),
+    ...(item.imageHover && { [item.imageHover]: item.hoverAlt || name }),
+    ...(item.image && { [item.image]: item.alt }),
+  };
 }
 
 function toDetail(item) {
@@ -285,6 +333,13 @@ function toDetail(item) {
   const letterGallery = LETTERS_BY_ID[item.id] || KARMO_LETTER_GALLERY;
   /* PDP opens on the catalogue thumbnail (first real gallery shot). */
   const cover = item.image || realGallery[0] || letterGallery[0];
+  const fabrics =
+    item.id === "topper"
+      ? fabricOptions
+      : fabricOptions.map((fabric) => ({
+          ...fabric,
+          scene: FABRIC_RENDERS_BY_ID[item.id]?.[fabric.id] || FABRIC_RENDERS[fabric.id] || cover,
+        }));
 
   return {
     slug: item.id,
@@ -310,13 +365,7 @@ function toDetail(item) {
     realGallery,
     /** Legacy combined list (buy-box still works if anything reads `gallery`). */
     gallery: realGallery,
-    fabrics:
-      item.id === "topper"
-        ? fabricOptions
-        : fabricOptions.map((fabric) => ({
-            ...fabric,
-            scene: FABRIC_RENDERS_BY_ID[item.id]?.[fabric.id] || FABRIC_RENDERS[fabric.id] || cover,
-          })),
+    fabrics,
     /** Lay the 13 swatches out as a bigger 7-column grid (7 + 6). */
     fabricGrid: true,
     densities: null,
@@ -341,6 +390,7 @@ function toDetail(item) {
     /** Feature bands that apply to this mattress. */
     featureBands: productFeatureBands.filter((f) => !f.only || f.only.includes(item.id)),
     imageAlt: item.alt,
+    imageAlts: altsFor(item, letterGallery, fabrics),
   };
 }
 

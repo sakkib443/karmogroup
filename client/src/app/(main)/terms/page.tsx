@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/config/site';
 import LegalPageLayout from '@/components/shared/LegalPageLayout';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: "Terms & Conditions",
-    description: "Read the Terms & Conditions for using Karmo Group's online marketplace and shopping services in Bangladesh.",
-    alternates: { canonical: "/terms" },
-};
+    description: "The terms for using the Karmo Group website and buying our products in Bangladesh: orders, prices, delivery, warranty and returns.",
+    path: "/terms",
+});
 
 const CONTENT = `
 <p>Welcome to Karmo Group. By accessing or using our website and purchasing products from us, you agree to be bound by the following Terms and Conditions. Please read them carefully before placing an order.</p>
