@@ -127,6 +127,38 @@ const FOOTWEAR_LOUNGE_IMAGE = {
   width: 1672,
   height: 941,
 };
+/* Four pictures in one row right under the icon strip, the same section the Furniture page has
+   (client, 15 Dec 2026). The pictures are ours for now; the client may swap them. */
+const FOOTWEAR_TILES = "/pages/foam/footwear/tiles";
+const FOOTWEAR_PICTURES = {
+  heading: "Footwear foam in use",
+  sofas: [
+    {
+      id: "running-shoe",
+      src: `${FOOTWEAR_TILES}/running-shoe.webp`,
+      alt: "A blue sports shoe on pebbles beside a roll of Karmo foam",
+      label: "Sports shoe foam",
+    },
+    {
+      id: "sole-layers",
+      src: `${FOOTWEAR_TILES}/sole-layers.webp`,
+      alt: "The sole of a sports shoe opened into three layers, a blue foam cushion in the middle",
+      label: "Sole foam",
+    },
+    {
+      id: "insole-fitting",
+      src: `${FOOTWEAR_TILES}/insole-fitting.webp`,
+      alt: "A shoemaker setting a foam insole onto a sports shoe sole",
+      label: "Insole foam",
+    },
+    {
+      id: "peeling-rolls",
+      src: `${FOOTWEAR_TILES}/peeling-rolls.webp`,
+      alt: "White peeling foam rolls stacked on each other",
+      label: "Peeling roll foam",
+    },
+  ],
+};
 function footwearLounge() {
   return {
     ...foam.lounge,
@@ -163,6 +195,7 @@ export function buildFoamCategoryData(key) {
     // Footwear-only: drop the shared shape-grid feature cards and show just the
     // two "Designed to endure" shoe photos, full-bleed 50/50.
     footwearEndureBand: key === "footwear" ? true : null,
+    ...(key === "footwear" ? { furnitureBrands: FOOTWEAR_PICTURES } : {}),
     // Footwear and Bed & Automotive both drop the generic
     // "Built density by density" zones band.
     zones:
