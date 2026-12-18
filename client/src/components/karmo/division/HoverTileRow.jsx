@@ -19,7 +19,8 @@ export default function HoverTileRow({ items = [], label, tileClassName, mobileT
         {items.map((item, i) => (
           <div
             key={`${item.img || item.video}-${i}`}
-            className={`relative w-full md:flex-1 ${tile} overflow-hidden group bg-stone-200`}
+            id={item.id}
+            className={`relative w-full scroll-mt-[7.5rem] md:flex-1 ${tile} overflow-hidden group bg-stone-200`}
           >
             {item.video ? (
               <video

@@ -52,7 +52,6 @@ const BED_AUTOMOTIVE_SHAPEGRID = {
       title: "No Filler",
       overview:
         "100% pure rubber-grade foam — maximum density, clean finish and strength that stands through daily use.",
-      background: "/pages/foam/bed-automotive/train.webp",
     },
     {
       id: "long-durability",
@@ -229,74 +228,25 @@ export function buildFoamCategoryData(key) {
       asHero: true,
       image: {
         ...foam.lounge.image,
-        src: "/pages/foam/bed-automotive/executive-office-karmo-leather-chair.webp",
+        src: "/pages/foam/bed-automotive/hero-automotive-bus-seats.webp",
         position: "object-center"
       },
+      /* The client's own two pictures, nothing else (18 Dec 2026). The foams are already in them. */
       slides: [{
-        /* First slide (client, 3 Dec 2026): coach seats, the magnifier showing the Karmo foam inside.
-           Made from the client's "Karmo Poly" poster with its logos and text removed. */
-        id: "bed-auto-seats",
+        id: "bed-auto-bus-seats",
         align: "left",
         valign: "top",
-        topPad: "25vh",
+        topPad: "13vh",
         headingLead: "Comfort for",
         headingAccent: "every journey",
         kicker: "Seat foam for buses, cars and coaches",
         cta: null,
         image: {
-          src: "/pages/foam/bed-automotive/hero-seats-magnifier-v3.webp",
-          alt: "Three blue coach seats; a magnifying glass on the middle seat shows the dark Karmo foam inside",
-          position: "object-center"
+          src: "/pages/foam/bed-automotive/hero-automotive-bus-seats.webp",
+          alt: "Blue coach seats, a magnifying glass showing the Karmo Poly foam inside one, beside a Karmo Poly stack and two contour seat foams",
+          position: "object-[20%_50%] md:object-center"
         },
-        /* The poster's three foams stand side by side on the floor at the left (client, 3 Dec 2026). */
-        products: [
-          { src: "/products/foam/catalogue-cutouts/grades/poly-stack.webp", w: 1400, h: 1060 },
-          { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash.webp", w: 437, h: 404, rowH: "10.6vw", drop: "0.5vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash-reflect.webp?v=2", h: 606 } },
-          { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red.webp", w: 467, h: 424, rowH: "10.6vw", drop: "0.5vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red-left-reflect.webp", h: 636 } },
-        ],
-        productRow: { left: "4vw", bottom: "9%", height: "9.5vw", gap: "0.5vw" },
-        /* Stays longer than the other slides (client, 3 Dec 2026); the default first turn is 2.6 s. */
-        holdMs: 9000,
-        veil: true
-      }, {
-        id: "bed-auto-lounge",
-        align: "right",
-        headingLead: "Premium",
-        headingAccent: "automotive foam",
-        kicker: "Firm support that keeps its shape",
-        cta: null,
-        image: { 
-          src: "/pages/foam/bed-automotive/executive-office-karmo-leather-chair.webp", 
-          alt: "A brown Karmo leather executive office chair beside a wooden desk in a sunlit modern office",
-          position: "object-center"
-        },
-        /* The same three foams, mirrored and facing the other way, at the bottom right (client, 3 Dec 2026).
-           The poly stack is not flipped, so its KARMO POLY lettering still reads. */
-        products: [
-          { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red.webp", w: 467, h: 424, rowH: "9.2vw", drop: "0.45vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/sylhet-280-red-right-reflect.webp", h: 636 } },
-          { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash.webp", w: 437, h: 404, rowH: "9.2vw", drop: "0.45vw", reflect: { src: "/products/foam/catalogue-cutouts/contour/chattogram-ash-right-reflect.webp", h: 606 } },
-          { src: "/products/foam/catalogue-cutouts/grades/poly-stack.webp", w: 1400, h: 1060 },
-        ],
-        /* Smaller, on the bare floor right of the carpet (client, 3 Dec 2026). */
-        productRow: { right: "2vw", bottom: "9%", height: "8.3vw", gap: "0.35vw" },
-        veil: true
-      }, {
-        /* Two room pictures with the Karmo foam cut open (client, 14 Dec 2026). The foams are already
-           in the pictures, so no product row; the words sit on the bare wall at the top right. */
-        id: "bed-auto-bed-layers",
-        align: "right",
-        valign: "top",
-        topPad: "12vh",
-        headingLead: "Layers of",
-        headingAccent: "better sleep",
-        kicker: "Karmo foam inside your mattress",
-        cta: null,
-        image: {
-          src: "/pages/foam/bed-automotive/hero-bed-foam-layers.webp",
-          alt: "A bed with its mattress cut open to show three layers of Karmo foam, beside a layered foam block and a foam roll",
-          position: "object-[38%_50%] md:object-center"
-        },
-        veil: true
+        holdMs: 5500
       }, {
         id: "bed-auto-chair-seat",
         align: "right",
@@ -307,11 +257,11 @@ export function buildFoamCategoryData(key) {
         kicker: "For office chairs and car seats",
         cta: null,
         image: {
-          src: "/pages/foam/bed-automotive/hero-chair-car-seat-foam.webp",
-          alt: "A leather office chair and a car seat cut open to show the Karmo foam inside, beside a moulded seat foam and a stack of Karmo Signature foam",
+          src: "/pages/foam/bed-automotive/hero-office-chair-car-seat.webp",
+          alt: "A leather office chair and a car seat cut open to show the Karmo foam inside, beside a Karmo 2001 contour seat and a stack of Karmo Signature foam",
           position: "object-[80%_50%] md:object-center"
         },
-        veil: true
+        holdMs: 5500
       }]
     } : key === "footwear" ? footwearLounge() : foam.lounge,
     about: {
@@ -400,6 +350,18 @@ const FURNITURE_PATTERN = {
   },
   /* The five contour designs in place of Furniture's seven grades (client, 8 Dec 2026). */
   furnitureGrades: { ...foamFurniture.furnitureGrades, set: "contour" },
+  /* Three foams side by side between the contour columns and the films, the Comforter page's
+     three-picture row (client, 18 Dec 2026). */
+  tileRow: {
+    clear: true,
+    label: "Acoustic, rebonded and bed foam",
+    tileClassName: "aspect-square",
+    items: [
+      { id: "acoustic-foam", img: "/pages/foam/bed-automotive/foams/acoustic-foam.webp", title: "Acoustic Foam" },
+      { id: "rebonded-foam", img: "/pages/foam/bed-automotive/foams/rebonded-foam.webp", title: "Rebonded Foam" },
+      { id: "bed-foam", img: "/pages/foam/bed-automotive/foams/bed-foam.webp", title: "Bed Foam" },
+    ],
+  },
   /* The left film is this page's own: a finished contour chair slides in from the left, three contour
      foams from the right, and a lens shows the foam inside the chair (client, 14 Dec 2026). Made by code;
      script and parts in karmo-library/05-originals-masters/contour-seat-motion-2026-12-14/. Furniture keeps
