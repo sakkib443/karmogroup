@@ -51,8 +51,7 @@ const IMG = "/pages/foam/furniture/grades";
    gradient of its OWN colour family (grad), the darkest at the top so the white name reads, with a
    soft glow behind the stack. Poly charcoal-graphite, 280 coral-red, 2001 royal purple, HD sage
    green, 4G earth olive, 1965 golden amber, Signature ocean blue. The client's opposite-colour
-   gradient pictures (bg, 7 Dec 2026) stay in the folder and are what the contour designs below
-   still use; grad simply wins over bg. top / bottom remain the plain fallback. */
+   gradient pictures (bg, 7 Dec 2026) stay in the folder, unused; grad wins over bg. top / bottom remain the plain fallback. */
 const GRADES = [
   { id: "poly", lift: 3.5, name: "Poly", sub: "Karmo", colour: "Ash", grad: "radial-gradient(88% 52% at 50% 70%, rgba(150,158,168,0.45) 0%, rgba(150,158,168,0) 72%), linear-gradient(180deg, #0b0d0f 0%, #23282d 70%, #15181b 100%)", grade: "Standard Grade", density: "25", top: "#e10600", bottom: "#ff3b30", href: "/foam/poly", src: `${IMG}/foam-poly-orig.webp`, w: 800, h: 605 },
   { id: "280", name: "280", sub: "Karmo", colour: "Pink", grad: "radial-gradient(88% 52% at 50% 70%, rgba(255,92,78,0.40) 0%, rgba(255,92,78,0) 72%), linear-gradient(180deg, #2a0306 0%, #94131d 70%, #5c0710 100%)", grade: "Semi Rubber Grade", density: "30", top: "#24033d", bottom: "#6a1b9a", href: "/foam/combo-280", src: `${IMG}/foam-280-orig.webp`, w: 800, h: 608 },
@@ -63,8 +62,8 @@ const GRADES = [
   { id: "signature", name: "Signature", nameScale: 0.48, sub: "Karmo", colour: "Blue", grad: "radial-gradient(88% 52% at 50% 70%, rgba(96,178,255,0.42) 0%, rgba(96,178,255,0) 72%), linear-gradient(180deg, #021128 0%, #0a5ea8 70%, #03305c 100%)", grade: "Premium Grade", density: "55", top: "#08090b", bottom: "#0f6b74", href: "/foam/combo-signature", src: `${IMG}/foam-signature-orig.webp`, w: 800, h: 637 },
 ];
 
-/* Bed & Automotive: the five contour designs of the menu, in the menu's order and colours, each on a
-   contrasting picture (client, 8 Dec 2026). `whole`: the seat always shows complete, never cut by the
+/* Bed & Automotive: the five contour designs of the menu, in the menu's order and colours, each on the
+   ground of its own foam colour. `whole`: the seat always shows complete, never cut by the
    column. `floor`: its own reflection and shadow, which follow the slanted base of the seat. */
 const CIMG = "/pages/foam/bed-automotive/contour";
 /* Shapes and colours follow the client's own contour sheet (14 Dec 2026): Dhaka in purple, Karmo with
@@ -83,12 +82,16 @@ const contour = (id, name, colour, nameScale, h, floorH, { file = id, alt, ...bg
   label: `Contour Design Foam, ${name} Design`, alt: alt || `Karmo contour sofa seat and back foam ${name} design`,
   href: `#contour-${id}`, src: `${CIMG}/karmo-contour-sofa-foam-${id}.webp`, w: 1100, h, floor: { src: `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
 });
+/* Each design stands on the Furniture background of its own foam colour, as the grades do there (client,
+   18 Dec 2026): red on 280, purple on 2001, yellow on 1965, olive on 4G; Sylhet, purple too, on Poly. From GRADES, so the two
+   pages always match. */
+const gradeGround = (id) => GRADES.find((g) => g.id === id).grad;
 const CONTOUR_DESIGNS = [
-  contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { mates: mates("chattogram", [["2001", "Purple", 621, 808], ["4g", "Olive", 602, 782], ["ash", "Ash", 620, 806]]), top: "#08090b", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover" }),
-  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { mates: mates("sylhet", [["280", "Pink", 592, 770], ["ash", "Ash", 589, 766]]), shade: "linear-gradient(180deg, rgba(150,70,0,0.72) 0%, rgba(170,90,0,0.42) 24%, rgba(170,90,0,0) 52%)", top: "#c98f05", bg: `${IMG}/bg-2001-yellow.webp`, bgFit: "center / cover" }),
-  contour("dhaka", "Dhaka", "Purple", 0.7, 955, 1242, { file: "dhaka-purple", mates: mates("dhaka", [["280", "Pink", 645, 838], ["ash", "Ash", 588, 764]]), top: "#a51d01", bg: `${IMG}/bg-4g-orange.webp`, bgFit: "center / cover" }),
-  contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", alt: "Karmo exclusive contoured sofa foam set", mates: mates("karmo", [["2001", "Purple", 610, 794], ["4g", "Olive", 595, 773]]), top: "#010119", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover" }),
-  contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", alt: "Karmo custom contour sofa foam designs catalogue", mates: mates("catalogue", [["1965", "Bright Yellow", 596, 776], ["2001", "Purple", 598, 777]]), top: "#e10600", bg: `${IMG}/bg-poly-red.webp`, bgFit: "center / cover" }),
+  contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { mates: mates("chattogram", [["2001", "Purple", 621, 808], ["4g", "Olive", 602, 782], ["ash", "Ash", 620, 806]]), grad: gradeGround("280") }),
+  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { mates: mates("sylhet", [["280", "Pink", 592, 770], ["ash", "Ash", 589, 766]]), grad: gradeGround("poly") }),
+  contour("dhaka", "Dhaka", "Purple", 0.7, 955, 1242, { file: "dhaka-purple", mates: mates("dhaka", [["280", "Pink", 645, 838], ["ash", "Ash", 588, 764]]), grad: gradeGround("2001") }),
+  contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", alt: "Karmo exclusive contoured sofa foam set", mates: mates("karmo", [["2001", "Purple", 610, 794], ["4g", "Olive", 595, 773]]), grad: gradeGround("1965") }),
+  contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", alt: "Karmo custom contour sofa foam designs catalogue", mates: mates("catalogue", [["1965", "Bright Yellow", 596, 776], ["2001", "Purple", 598, 777]]), grad: gradeGround("4g") }),
 ];
 const SETS = {
   grades: { items: GRADES, label: "Karmo set foam grades" },
