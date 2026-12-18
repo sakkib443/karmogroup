@@ -1,10 +1,17 @@
 import DivisionPage from "@/components/karmo/division/DivisionPage";
+import { comforterCatalogue } from "@/components/karmo/product/comforter/comforterDetailData";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/config/site";
 import hometex from "@/data/divisions/hometex";
+import { seoProductForPage } from "@/data/seo/products";
+import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
 
-export const metadata = {
-  title: "Comforter — HomeTex | Karmo Group",
-  description: "Karmo HomeTex Comforter — soft, breathable home comfort, made in Bangladesh since 1965.",
-};
+const PATH = "/hometex/comforter";
+const HERO = "/pages/hometex/comforter/hero/karmo-microfiber-comforter-set.webp";
+/* Title, description and picture alt from the client's SEO list. */
+const SEO = seoProductForPage(PATH);
+
+export const metadata = pageMetadata({ title: SEO.title, description: SEO.description, path: PATH, image: HERO, imageAlt: SEO.alt });
 
 /* Three comforter moments cut from the client's own advert (14 Dec 2026): spreading it, the hand on it, asleep under it.
    The full advert is in karmo-library/05-originals-masters/comforter-film-2026-12-14/. */
@@ -36,7 +43,7 @@ const page = {
          Was comforter-teal-rose-bedroom-soft.webp. */
       /* Client, 7 Dec 2026: this red bedroom is now slide 1; bags moved right and flattened locally
          (bagmove.py in the masters folder), heading raised to the top right over the curtains. */
-      { id: "comforter-2", bg: "/pages/hometex/comforter/hero/comforter-red-damask-bags-wide-v4.webp", headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[22vh] lg:max-w-none! lg:pr-[4vw]!" },
+      { id: "comforter-2", bg: HERO, alt: SEO.alt, headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[22vh] lg:max-w-none! lg:pr-[4vw]!" },
       /* One banner only: the orange comforter slide was dropped (client, 14 Dec 2026). */
     ],
   },
@@ -54,10 +61,10 @@ const page = {
     mobileTwoCol: true,
     tileClassName: "aspect-square", /* the photos are square, so they show whole (client, 9 Dec 2026) */
     items: [
-      { img: "/pages/hometex/comforter/aesthetic/maple-springveil-autumn-bedroom.webp", title: "Maple Springveil" },
-      { img: "/pages/hometex/comforter/aesthetic/ivory-mosaic-top-view-v5.webp", title: "Ivory Mosaic" },
-      { img: "/pages/hometex/comforter/aesthetic/crimson-royale-bedroom.webp", title: "Crimson Royale" },
-      { img: "/pages/hometex/comforter/aesthetic/azure-bloom-bedroom-zoom.webp", title: "Azure Bloom" },
+      { img: "/pages/hometex/comforter/aesthetic/karmo-maple-springveil-comforter-bedroom.webp", title: "Maple Springveil", alt: "Karmo Maple Springveil comforter with orange maple leaves on a wooden bed" },
+      { img: "/pages/hometex/comforter/aesthetic/karmo-ivory-mosaic-comforter-top-view.webp", title: "Ivory Mosaic", alt: "Karmo Ivory Mosaic hexagon comforter on a bed, seen from above" },
+      { img: "/pages/hometex/comforter/aesthetic/crimson-royale-bedroom.webp", title: "Crimson Royale", alt: "Karmo Crimson Royale comforter in deep red with gold medallions on a bed" },
+      { img: "/pages/hometex/comforter/aesthetic/karmo-azure-bloom-comforter-bedroom.webp", title: "Azure Bloom", alt: "Karmo Azure Bloom comforter, pink roses on aqua, on a bed with white pillows" },
     ],
   },
   /* The "Designed to endure" band under the tiles: the left picture alone, full width
@@ -89,7 +96,7 @@ const page = {
         /* Same size, weight and left edge (6vw) as the hero and "Designed to endure" titles (client, 14 Dec 2026). */
         headingClassName: "text-white lg:ml-[calc(6vw-5rem-max(0px,(100vw-1600px)/2))]",
         headingStyle: { ...sl.headingStyle, fontSize: "clamp(1.2rem, 2.5vw, 2.2rem)", letterSpacing: "0.1em", whiteSpace: "pre-line", lineHeight: 1.3 },
-        image: { ...sl.image, /* bed seen from above, AI (client, 14 Dec 2026); was comforter-orange-bedroom-bags.webp */ src: "/pages/hometex/comforter/comforter-blue-top-view-sage-v2.webp", width: 2300, height: 1032, position: "object-[58%_center] md:object-center" },
+        image: { ...sl.image, /* bed seen from above, AI (client, 14 Dec 2026); was comforter-orange-bedroom-bags.webp */ src: "/pages/hometex/comforter/comforter-blue-top-view-sage-v2.webp", width: 2300, height: 1032, position: "object-[58%_center] md:object-center", alt: "A bed seen from above with a blue patchwork Karmo comforter on a sage green floor" },
       })),
   },
   /* Trial (client, 9 Dec 2026): more of the client's picks; three pictures since 14 Dec 2026. */
@@ -98,13 +105,28 @@ const page = {
     label: "More Karmo comforter designs",
     tileClassName: "aspect-square", /* square photos shown whole (client, 9 Dec 2026) */
     items: [
-      { img: "/products/hometex/comforter/views/rose-royal-bed.webp", title: "Rose Royal" },
+      { img: "/products/hometex/comforter/views/rose-royal-bed.webp", title: "Rose Royal", alt: "Karmo Rose Royal comforter in pink and lilac bands on an upholstered bed" },
       SOFT_TOUCH_FILM,
-      { img: "/products/hometex/comforter/views/floral-reverie-bed.webp", title: "Floral Reverie" },
+      { img: "/products/hometex/comforter/views/floral-reverie-bed.webp", title: "Floral Reverie", alt: "Karmo Floral Reverie comforter with large red flowers in a loft bedroom" },
     ],
   },
 };
 
 export default function ComforterRoute() {
-  return <DivisionPage data={page} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbSchema([["HomeTex", "/hometex"], ["Comforter", PATH]]),
+          collectionSchema({
+            name: "Karmo Comforter",
+            description: SEO.description,
+            path: PATH,
+            items: comforterCatalogue.map((p) => ({ name: p.name, path: `${PATH}/${p.slug}`, image: p.image })),
+          }),
+        ]}
+      />
+      <DivisionPage data={page} />
+    </>
+  );
 }

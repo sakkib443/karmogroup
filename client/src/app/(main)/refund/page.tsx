@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/config/site';
 import LegalPageLayout from '@/components/shared/LegalPageLayout';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: "Refund & Return Policy",
-    description: "Understand Karmo Group's refund and return policy — how to request a refund, eligibility, and timelines for orders in Bangladesh.",
-    alternates: { canonical: "/refund" },
-};
+    description: "How to return or exchange a Karmo Group product within 7 days in Bangladesh: what qualifies, the conditions and how refunds work.",
+    path: "/refund",
+});
 
 const CONTENT = `
 <p>We want you to be completely satisfied with your purchase. If something isn't right, here is how our refund and return process works.</p>

@@ -1,13 +1,13 @@
 import type { MetadataRoute } from 'next';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+import { SITE_URL } from '@/config/site';
 
 export default function robots(): MetadataRoute.Robots {
     return {
         rules: {
             userAgent: '*',
             allow: '/',
-            disallow: '/dashboard',
+            // Private or per-visitor pages: nothing there belongs in search results.
+            disallow: ['/dashboard', '/cart', '/checkout', '/payment', '/wishlist', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auto-login'],
         },
         sitemap: `${SITE_URL}/sitemap.xml`,
     };

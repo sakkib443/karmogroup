@@ -36,20 +36,20 @@ const Y_TO = "-0.6%";
 const SLIDES = [
   {
     id: "sleep-01",
-    src: "/products/common/lifestyle/build-morph/karmo-morph-v3-01.webp",
-    alt: "Back sleep on a Karmo navy floral mattress — pillow and katha",
+    src: "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp",
+    alt: "Woman asleep on her back on a navy floral Karmo mattress, under a cream blanket",
     label: "Quiet rest",
   },
   {
     id: "sleep-02",
-    src: "/products/common/lifestyle/build-morph/karmo-morph-v3-02.webp",
-    alt: "Side sleep on a Karmo navy floral mattress — pillow hug with katha",
+    src: "/products/common/lifestyle/build-morph/woman-sleeping-on-side-hugging-pillow-karmo-mattress.webp",
+    alt: "Woman asleep on her side on a navy floral Karmo mattress, hugging a pillow",
     label: "Pillow hug",
   },
   {
     id: "sleep-03",
-    src: "/products/common/lifestyle/build-morph/karmo-morph-v3-03.webp",
-    alt: "Deep sleep on a Karmo navy floral mattress — pillow and light cover",
+    src: "/products/common/lifestyle/build-morph/man-sleeping-on-side-karmo-mattress.webp",
+    alt: "Man asleep on his side on a navy floral Karmo mattress",
     label: "Deep sleep",
   },
 ];

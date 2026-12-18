@@ -18,7 +18,7 @@ const SLIDES = [
   {
     id: "pillow-1",
     src: "/pages/hometex/pillow/pillow-banner.webp",
-    alt: "A sunlit living room with a grey sofa piled with white Karmo pillows and a knit throw, soft feathers drifting in the air, framed by panelled walls, potted plants and a bright window",
+    alt: "Grey sofa piled with white Karmo pillows and a knit throw in a sunlit living room",
     title: "PREMIUM COMFORT",
     align: "center",
     position: "object-center",
@@ -26,7 +26,7 @@ const SLIDES = [
   {
     id: "pillow-2",
     src: "/pages/hometex/pillow/hero/pillow-floating-cloud-feathers-wide.webp",
-    alt: "Two white KARMO Plush pillows, the top one floating above the other, on cloud-soft cream fabric in warm golden light with feathers drifting around them",
+    alt: "Two white Karmo Plush pillows on soft cream fabric in golden light, with feathers drifting around them",
     title: "SOFT AS A CLOUD",
     align: "left",
     position: "object-center",

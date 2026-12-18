@@ -351,6 +351,8 @@ export default function DivisionBanner({
   autoplay = 4800,
   showControls = true,
   style,
+  /* What the photo shows. The simple slider takes it from each slide instead. */
+  alt = "",
 }) {
   const reduce = useReducedMotion();
   const [active, setActive] = useState(0);
@@ -411,7 +413,7 @@ export default function DivisionBanner({
           >
             <Image
               src={slide.bg || bg}
-              alt=""
+              alt={slide.alt || ""}
               fill
               priority
               sizes="100vw"
@@ -511,7 +513,7 @@ export default function DivisionBanner({
       <section className={`relative w-full overflow-hidden bg-ink ${VIEW_H}`}>
         <Image
           src={bg}
-          alt=""
+          alt={alt}
           fill
           priority
           sizes="100vw"

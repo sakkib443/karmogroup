@@ -1,10 +1,14 @@
 import CareerList from "@/components/karmo/career/CareerList";
+import { pageMetadata } from "@/config/site";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/lib/schema";
 
-export const metadata = {
-  title: "Career — Karmo Group",
+export const metadata = pageMetadata({
+  title: "Careers & Job Openings in Bangladesh | Karmo Group",
   description:
-    "Join Karmo Group. Open positions across Foam, Mattress, HomeTex and Chemicals — apply online with your CV. Manufacturing in Bangladesh since 1965.",
-};
+    "See open jobs at Karmo Group in foam, mattress, HomeTex and chemicals. Filter by division or job type and apply online with your CV, no account needed.",
+  path: "/career",
+});
 
 /**
  * `/career` — the public vacancy list, reached from the footer.
@@ -14,5 +18,10 @@ export const metadata = {
  * header, because the filters in it drive the query.
  */
 export default function CareerRoute() {
-  return <CareerList />;
+  return (
+    <>
+      <JsonLd data={breadcrumbSchema([["Career", "/career"]])} />
+      <CareerList />
+    </>
+  );
 }

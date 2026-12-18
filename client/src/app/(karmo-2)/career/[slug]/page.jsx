@@ -1,15 +1,23 @@
 import JobDetail from "@/components/karmo/career/JobDetail";
+import { pageMetadata } from "@/config/site";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/lib/schema";
 
-export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const title = String(slug || "")
+/** "sales-executive" → "Sales Executive" */
+const titleFromSlug = (slug) =>
+  String(slug || "")
     .split("-")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
-  return {
-    title: `${title} — Career at Karmo Group`,
-    description: `Apply for ${title} at Karmo Group. Manufacturing foam, mattress, HomeTex and chemicals in Bangladesh since 1965.`,
-  };
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const title = titleFromSlug(slug);
+  return pageMetadata({
+    title: `${title} Job`,
+    description: `Apply for ${title} at Karmo Group, makers of foam, mattress, HomeTex and chemicals in Bangladesh since 1965. Send your CV online.`,
+    path: `/career/${slug}`,
+  });
 }
 
 /**
@@ -18,8 +26,15 @@ export async function generateMetadata({ params }) {
  * The posting is fetched in the client component rather than here: the same
  * query powers the form's validation state (deadline, accepting-applications),
  * so fetching twice would risk the two disagreeing.
+ *
+ * No JobPosting data: the page does not show the date a job was posted, which Google requires.
  */
 export default async function JobDetailRoute({ params }) {
   const { slug } = await params;
-  return <JobDetail slug={slug} />;
+  return (
+    <>
+      <JsonLd data={breadcrumbSchema([["Career", "/career"], [titleFromSlug(slug), `/career/${slug}`]])} />
+      <JobDetail slug={slug} title={titleFromSlug(slug)} />
+    </>
+  );
 }

@@ -322,6 +322,7 @@ export default function ShoeSole() {
         <Image
           src={c.background.src}
           alt=""
+          aria-hidden
           fill
           sizes="100vw"
           quality={90}

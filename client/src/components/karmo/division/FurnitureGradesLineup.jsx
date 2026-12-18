@@ -24,7 +24,6 @@ export default function FurnitureGradesLineup({
         src={lineup}
         alt={alt}
         fill
-        priority
         unoptimized
         sizes="100vw"
         className="object-cover"

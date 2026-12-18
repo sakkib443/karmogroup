@@ -6,6 +6,10 @@ import {
   getFoamProductDetail,
   getFoamProductSlugs,
 } from "@/components/karmo/product/foamProductDetailData";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/config/site";
+import { seoProductForPage } from "@/data/seo/products";
+import { breadcrumbSchema, productSchema } from "@/lib/schema";
 
 /**
  * `/foam/[slug]` — Karmo Foam product detail for one catalogue SKU.
@@ -19,13 +23,17 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const product = getFoamProductDetail(slug);
   if (!product) {
-    return { title: "Foam — Karmo Group" };
+    return { title: "Foam" };
   }
-  return {
-    title: `${product.name} — Karmo Foam | Karmo`,
-    description: product.description || product.line,
-    alternates: { canonical: `/foam/${product.slug}` },
-  };
+  const path = `/foam/${product.slug}`;
+  const seo = seoProductForPage(path);
+  return pageMetadata({
+    title: seo?.title || `Karmo ${product.name}`,
+    description: seo?.description || product.description,
+    path,
+    image: product.cover,
+    imageAlt: product.imageAlt,
+  });
 }
 
 export default async function FoamProductPage({ params }) {
@@ -33,5 +41,25 @@ export default async function FoamProductPage({ params }) {
   const product = getFoamProductDetail(slug);
   if (!product) notFound();
 
-  return <FoamProductDetailPage product={product} />;
+  const path = `/foam/${product.slug}`;
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbSchema([["Foam", "/foam"], [product.name, path]]),
+          productSchema({
+            name: `Karmo ${product.name}`,
+            description: seoProductForPage(path)?.description || product.description,
+            images: [product.cover, ...product.realGallery.slice(1), ...product.letterGallery],
+            sku: product.sku,
+            path,
+            price: product.price,
+            brand: product.brand,
+            category: "Foam",
+          }),
+        ]}
+      />
+      <FoamProductDetailPage product={product} />
+    </>
+  );
 }

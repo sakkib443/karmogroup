@@ -16,9 +16,9 @@ export const brand = {
   ],
   defaults: {
     /* The client's new agency logo (factory with smoke, KARMO® GROUP), 28 Nov 2026; was /brand/logo-group.png. */
-    headerLogo: img("/brand/logo-group-2026.png", "Karmo Group", { fit: "contain", width: 2544, height: 640 }),
-    headerLogoCompact: img("/brand/logo-compact.png", "Karmo", { fit: "contain", width: 412, height: 120 }),
-    footerLogo: img("/brand/logo.png", "Karmo", { fit: "contain", width: 384, height: 53 }),
+    headerLogo: img("/brand/logo-group-2026.png", "Karmo Group logo", { fit: "contain", width: 2544, height: 640 }),
+    headerLogoCompact: img("/brand/logo-compact.png", "Karmo logo", { fit: "contain", width: 412, height: 120 }),
+    footerLogo: img("/brand/logo.png", "Karmo Group logo", { fit: "contain", width: 384, height: 53 }),
   },
 };
 
@@ -122,7 +122,7 @@ export const certified = {
     headingSize: 100,
     intro: "Number one in Bangladesh — with ISO 9001, UKAS and Moody International certification behind every batch.",
     pillars: [
-      { title: "Number one brand", body: "Leading on lasting comfort across foam, mattress, HomeTex and adhesives — the brand Bangladesh trusts for everyday rest.", image: img("/shared/trust/badge-number-one-gold-fullheight.webp", "Bangladesh’s number one comfort brand badge", { fit: "contain" }) },
+      { title: "Number one brand", body: "Leading on lasting comfort across foam, mattress, HomeTex and adhesives — the brand Bangladesh trusts for everyday rest.", image: img("/shared/trust/badge-number-one-gold-fullheight.webp", "Gold number one badge with a red ribbon and laurel wreath", { fit: "contain" }) },
       { title: "ISO 9001", body: "International Organization for Standardization — the international standard for quality management.", image: img("/shared/certified/logos/logo-iso-9001-gold-v9.webp", "ISO 9001 quality management gold seal", { fit: "contain" }) },
       { title: "UKAS Quality Management", body: "Registration Number 014 — registered name Karmo Foam & Adhesive Industries Ltd.", image: img("/shared/certified/logos/logo-ukas-gold-v14.webp", "UKAS Quality Management gold badge, registration number 014", { fit: "contain" }) },
       { title: "Moody International", body: "ISO 9001 Approved — independent certification of the quality-management system.", image: img("/shared/certified/logos/logo-moody-gold-sharp.webp", "Moody International gold mark — ISO 9001 Approved", { fit: "contain" }) },

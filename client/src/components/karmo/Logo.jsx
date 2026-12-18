@@ -30,11 +30,14 @@ export default function Logo({
   width = LOGO_W,
   height = LOGO_H,
   quality = 75,
+  /* Empty when the same logo is already read out beside it (the header's scrolled mark). */
+  alt = "Karmo Group logo",
 }) {
   return (
     <Image
       src={src}
-      alt="Karmo"
+      alt={alt}
+      aria-hidden={alt ? undefined : true}
       width={width}
       height={height}
       quality={quality}

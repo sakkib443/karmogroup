@@ -48,7 +48,7 @@ const EASE = [0.22, 1, 0.36, 1];
 /* Photos where the mattress already fills the frame — the big picture shows them at
    their own size instead of the usual 1.12 zoom, so no edge is cut (client, 26 Nov 2026). */
 const FULL_FRAME_SHOTS = new Set([
-  "/pages/mattress/divisions/karmo-euro-top-pocket-spring-hover-v2.webp",
+  "/pages/mattress/divisions/karmo-euro-top-pocket-spring-mattress-damask-side.webp",
 ]);
 
 const SIZE_ICONS = {
@@ -71,7 +71,8 @@ function OptionBlock({ title, children }) {
   );
 }
 
-function ThumbButton({ src, active, onClick, label, className = "" }) {
+/** `alt` names the picture for image search; a screen reader hears the button's own `label`. */
+function ThumbButton({ src, active, onClick, label, alt = "", className = "" }) {
   return (
     <button
       type="button"
@@ -82,7 +83,7 @@ function ThumbButton({ src, active, onClick, label, className = "" }) {
         active ? "border-brand" : "border-ink/10 hover:border-ink/30"
       } ${className}`}
     >
-      <Image src={src} alt="" fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
+      <Image src={src} alt={alt} fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
     </button>
   );
 }
@@ -93,7 +94,7 @@ function ThumbButton({ src, active, onClick, label, className = "" }) {
  * a square arrow shows at whichever end still has pictures to reveal.
  */
 /** `fill`: a fixed short set (the five K-A-R-M-O letters) — equal tiles that share the full width, no scrolling. */
-function ThumbStrip({ items, mainSrc, onPick, labelFor, film, className = "", itemClassName = "w-[68px] xl:w-[76px]", fill = false }) {
+function ThumbStrip({ items, mainSrc, onPick, labelFor, altFor = () => "", filmLabel = "Play product video", film, className = "", itemClassName = "w-[68px] xl:w-[76px]", fill = false }) {
   const ref = useRef(null);
   const [edges, setEdges] = useState({ prev: false, next: false });
 
@@ -132,7 +133,7 @@ function ThumbStrip({ items, mainSrc, onPick, labelFor, film, className = "", it
             <button
               type="button"
               onClick={() => onPick(film.src)}
-              aria-label="Play product video"
+              aria-label={filmLabel}
               aria-pressed={mainSrc === film.src}
               className={`relative block aspect-square w-full overflow-hidden border transition-colors ${
                 mainSrc === film.src ? "border-brand" : "border-ink/10 hover:border-ink/30"
@@ -153,7 +154,8 @@ function ThumbStrip({ items, mainSrc, onPick, labelFor, film, className = "", it
               src={src}
               active={mainSrc === src}
               onClick={() => onPick(src)}
-              label={labelFor(i)}
+              label={labelFor(src, i)}
+              alt={altFor(src)}
               className="aspect-square w-full"
             />
           </li>
@@ -193,6 +195,10 @@ export default function ProductHero({ product }) {
     ? product.realGallery
     : product.gallery || [];
   const cover = product.cover || realGallery[0] || letterGallery[0];
+  /* The big picture and every thumbnail are named after what they show. The big picture already
+     carries the cover's alt, so the cover's thumbnail stays silent. */
+  const altOf = (src) => product.imageAlts?.[src] || product.imageAlt || product.name;
+  const thumbAlt = (src) => (src === cover ? "" : altOf(src));
   const sizes = product.sizes || [];
   const defaultSize = sizes.find((s) => s.id === "queen") || sizes[0];
   const isFoam = product.pricingFamily === "foam";
@@ -396,7 +402,8 @@ export default function ProductHero({ product }) {
                         src={src}
                         active={mainSrc === src}
                         onClick={() => setMainSrc(src)}
-                        label={`KARMO letter view ${i + 1}`}
+                        label={altOf(src)}
+                        alt={thumbAlt(src)}
                         className="aspect-square w-full"
                       />
                     </li>
@@ -433,7 +440,7 @@ export default function ProductHero({ product }) {
                         ) : mainSrc ? (
                           <Image
                             src={mainSrc}
-                            alt={product.name}
+                            alt={altOf(mainSrc)}
                             fill
                             unoptimized
                             priority
@@ -487,7 +494,9 @@ export default function ProductHero({ product }) {
                       film={product.film}
                       mainSrc={mainSrc}
                       onPick={setMainSrc}
-                      labelFor={(i) => (i === 0 ? "Cover photo" : `Product photo ${i + 1}`)}
+                      labelFor={altOf}
+                      altFor={thumbAlt}
+                      filmLabel={`Play the ${product.name} video`}
                       className="order-3 lg:order-2"
                     />
                   ) : null}
@@ -497,7 +506,7 @@ export default function ProductHero({ product }) {
                       items={letterGallery}
                       mainSrc={mainSrc}
                       onPick={setMainSrc}
-                      labelFor={(i) => `KARMO letter view ${i + 1}`}
+                      labelFor={altOf}
                       className="order-2 lg:order-3 xl:hidden"
                       fill
                       itemClassName="w-full"
@@ -594,7 +603,7 @@ export default function ProductHero({ product }) {
                           >
                             <Image
                               src={f.image}
-                              alt=""
+                              alt={f.pattern ? `Quilted mattress fabric ${f.label}, ${f.pattern}` : ""}
                               fill
                               sizes={product.fabricGrid ? "96px" : "56px"}
                               className="object-cover"

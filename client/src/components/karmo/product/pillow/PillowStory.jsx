@@ -21,17 +21,17 @@ const MEDIA = "absolute inset-0 h-full w-full object-cover transition-transform 
 /* Where the four side pictures stand around the film. */
 const AT = ["lg:col-start-1 lg:row-start-1", "lg:col-start-1 lg:row-start-2", "lg:col-start-3 lg:row-start-1", "lg:col-start-3 lg:row-start-2"];
 /* Two hands on one spot, cut from the client's own advert. */
-const FILM = { video: `${P}/videos/pillow-hand-press.mp4`, poster: `${P}/videos/pillow-hand-press-poster.webp`, label: "Feel the softness" };
+const FILM = { video: `${P}/videos/pillow-hand-press.mp4`, poster: `${P}/videos/pillow-hand-press-poster.webp`, alt: "Hands smoothing and pressing a Karmo pillow in a floral cover", label: "Feel the softness" };
 
-function Tile({ src, video, poster, label, position = "object-center", className, sizes }) {
+function Tile({ src, alt, video, poster, label, position = "object-center", className, sizes }) {
   return (
     <div className={`group relative overflow-hidden bg-stone-200 ${className}`}>
       {video ? (
-        <LazyVideo className={`${MEDIA} ${position}`} autoPlay muted loop playsInline preload="metadata" poster={poster} aria-label={label}>
+        <LazyVideo className={`${MEDIA} ${position}`} autoPlay muted loop playsInline preload="metadata" poster={poster} aria-label={alt || label}>
           <source src={video} type="video/mp4" />
         </LazyVideo>
       ) : (
-        <Image src={src} alt={label} fill unoptimized sizes={sizes} className={`${MEDIA} ${position}`} />
+        <Image src={src} alt={alt || label} fill unoptimized sizes={sizes} className={`${MEDIA} ${position}`} />
       )}
       <HoverChrome label={label} />
     </div>
@@ -44,7 +44,7 @@ function Strip({ eyebrow, lead, accent, pic, right = false, children }) {
     <div className="relative overflow-hidden bg-[#f7f3ee]">
       <Image src="/products/mattress/mosaic/karmo-pattern-texture.webp" alt="" aria-hidden fill sizes="100vw" className="object-cover opacity-[0.07]" />
       <div aria-hidden className={`pointer-events-none absolute inset-y-0 hidden items-center lg:flex ${right ? "right-[4%]" : "left-[4%]"}`}>
-        <Image src={pic} alt="" width={900} height={540} sizes="20vw" className="h-full w-auto object-contain opacity-[0.45] mix-blend-multiply [mask-image:radial-gradient(closest-side,#000_45%,transparent)]" />
+        <Image src={pic} alt="" aria-hidden width={900} height={540} sizes="20vw" className="h-full w-auto object-contain opacity-[0.45] mix-blend-multiply [mask-image:radial-gradient(closest-side,#000_45%,transparent)]" />
       </div>
       <div className="relative z-[1] px-6 py-9 text-center sm:px-10 sm:py-7 lg:py-8">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{eyebrow}</p>

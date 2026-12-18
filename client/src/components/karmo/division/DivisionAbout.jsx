@@ -52,6 +52,8 @@ export default function DivisionAbout({
   cta = [],
   image,
   images,
+  /* Alt texts of the collage pictures, in the order of `images`. */
+  imageAlts,
   slides,
   layout = "split",
   asHero = false,
@@ -110,25 +112,25 @@ export default function DivisionAbout({
           <motion.div variants={fade} className="grid grid-cols-4 grid-rows-2 gap-[6px] w-full h-screen">
             {images?.[0] && (
               <div className="relative col-span-2 row-span-2 overflow-hidden bg-[#EFE9E3]">
-                <Image src={images[0]} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+                <Image src={images[0]} alt={imageAlts?.[0] || ""} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
                 <div className="absolute inset-0 bg-black/20 pointer-events-none" />
               </div>
             )}
             {images?.[1] && (
               <div className="relative col-span-1 row-span-1 overflow-hidden bg-[#EFE9E3]">
-                <Image src={images[1]} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+                <Image src={images[1]} alt={imageAlts?.[1] || ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
                 <div className="absolute inset-0 bg-black/20 pointer-events-none" />
               </div>
             )}
             {images?.[2] && (
               <div className="relative col-span-1 row-span-2 overflow-hidden bg-[#EFE9E3]">
-                <Image src={images[2]} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+                <Image src={images[2]} alt={imageAlts?.[2] || ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
                 <div className="absolute inset-0 bg-black/20 pointer-events-none" />
               </div>
             )}
             {images?.[3] && (
               <div className="relative col-span-1 row-span-1 overflow-hidden bg-[#EFE9E3]">
-                <Image src={images[3]} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+                <Image src={images[3]} alt={imageAlts?.[3] || ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
                 <div className="absolute inset-0 bg-black/20 pointer-events-none" />
               </div>
             )}

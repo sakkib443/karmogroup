@@ -34,7 +34,7 @@ const DEFAULT_PANELS = [
     id: "mattress",
     href: "/mattress",
     src: "/shared/explore/mattress-panel-v2.webp",
-    alt: "A Karmo floral mattress styled in a calm grey bedroom",
+    alt: "White floral Karmo mattress on a light wood floor beside a potted palm",
     line1: "Mattress made",
     line2: "for deep rest",
     /* Copy sits on the open wall toward the centre gutter. */
@@ -45,7 +45,7 @@ const DEFAULT_PANELS = [
     id: "hometex",
     href: "/hometex",
     src: "/shared/explore/hometex-panel-v2.webp",
-    alt: "A cream sofa in a mustard yellow HomeTex living room",
+    alt: "Curved cream sofa and round stone table in a mustard yellow living room",
     line1: "HomeTex for",
     line2: "every room",
     /* Sofa left — keep copy on the open yellow wall at right. */
@@ -59,8 +59,8 @@ const DEFAULT_PANELS = [
 const FLAGSHIP_SHOTS = [
   {
     id: "banner",
-    src: "/shared/banners/magnific-3zztfkcrey.webp",
-    alt: "A Karmo Magnific lifestyle scene",
+    src: "/shared/banners/light-grey-armchair-bright-room.webp",
+    alt: "Light grey armchair between a potted palm and a small side table in a bright room",
     position: "object-center",
     tone: "bg-[#d8d8d8]",
     wash: "bg-gradient-to-r from-shade-deep/25 via-shade-deep/20 to-shade-deep/45",
@@ -68,7 +68,7 @@ const FLAGSHIP_SHOTS = [
   {
     id: "sunlit",
     src: "/pages/home/explore/foam-living-room-showcase-v2.webp",
-    alt: "Karmo foam living room showcase",
+    alt: "Cream armchair in a warm living room with purple and green Karmo foam blocks in front",
     position: "object-bottom",
     tone: "bg-white",
     wash: "bg-gradient-to-l from-shade-deep/28 via-shade-deep/10 to-transparent",

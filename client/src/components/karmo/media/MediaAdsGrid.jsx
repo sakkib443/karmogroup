@@ -31,17 +31,19 @@ function AdsReelTile({ film, onOpen }) {
       ref={tileRef}
       type="button"
       onClick={(event) => onOpen(film, event.currentTarget)}
-      aria-label={`Play ${film.title}`}
+      aria-label={`Play ${film.title}: ${film.label}`}
       className="group relative aspect-[9/16] w-full overflow-hidden bg-ink text-left"
     >
       <LazyVideo
         ref={videoRef}
         src={film.src}
+        poster={film.poster}
         loop
         muted
         playsInline
         autoPlay={shouldPlay}
         preload="metadata"
+        aria-hidden
         tabIndex={-1}
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
       />
@@ -90,7 +92,7 @@ export default function MediaAdsGrid() {
       {open ? (
         <VideoModal
           src={open.src}
-          label={open.title}
+          label={open.label}
           caption={`${open.tag} · ${open.title}`}
           onClose={closeFilm}
         />

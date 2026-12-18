@@ -133,6 +133,7 @@ export default function Footer() {
                 src={logo.src}
                 width={logo.width || 384}
                 height={logo.height || 53}
+                alt={logo.alt || undefined}
                 className="h-8 w-auto sm:h-9 lg:h-10"
               />
             ) : null}

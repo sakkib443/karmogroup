@@ -10,7 +10,7 @@ for f in $(git diff --cached --name-only --diff-filter=ACM); do
   case "$f" in
     # The guard's own files/docs name these tokens on purpose (detection rules),
     # and build scripts legitimately use node built-ins — never scan those.
-    .githooks/*|client/scripts/*|SECURITY.md|.gitattributes) continue ;;
+    .githooks/*|client/scripts/*.js|client/scripts/*.mjs|SECURITY.md|.gitattributes) continue ;;
   esac
   # Read the STAGED blob (what would actually be committed), not the worktree.
   if git show ":$f" 2>/dev/null | grep -Eq "$SIGNATURE"; then

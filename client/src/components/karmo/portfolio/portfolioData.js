@@ -24,7 +24,7 @@ export const portfolioItems = [
     title: "Karmo Foam sofa blocks",
     line: "Furniture foam, studio",
     image: "/shared/divisions/foam-karmo-sofa-blocks-studio.webp",
-    alt: "A Karmo Foam sofa with lavender cushions and stacked foam blocks in a studio setting",
+    alt: "Beige sofa with lavender Karmo Foam seat cushions in a light grey room",
     href: "/foam",
   },
   {
@@ -33,7 +33,7 @@ export const portfolioItems = [
     title: "Lavender block cushions",
     line: "Furniture foam",
     image: "/pages/portfolio/divisions/foam-karmo-sofa-lavender-blocks.webp",
-    alt: "Lavender foam cushions stacked beside a Karmo sofa",
+    alt: "Stack of five purple Karmo Foam blocks in front of a sofa with matching seats",
     href: "/foam",
   },
   {
@@ -41,8 +41,8 @@ export const portfolioItems = [
     division: "foam",
     title: "Karmo Zuti sofa",
     line: "Furniture foam",
-    image: "/pages/portfolio/divisions/foam-karmo-zuti-sofa-olive.webp",
-    alt: "An olive-toned Karmo Zuti foam sofa",
+    image: "/pages/portfolio/divisions/foam-karmo-purple-cushion-sofa.webp",
+    alt: "Wide view of a beige sofa with purple Karmo foam seats, foam blocks and a plant",
     href: "/foam",
   },
   {
@@ -51,7 +51,7 @@ export const portfolioItems = [
     title: "Blue velvet, foam core",
     line: "Furniture foam",
     image: "/pages/portfolio/foam-story/foam-blue-velvet-sofa.webp",
-    alt: "A blue velvet sofa built on Karmo Foam",
+    alt: "Blue velvet three-seat sofa with a Karmo label in a mustard living room",
     href: "/foam",
   },
   {
@@ -60,7 +60,7 @@ export const portfolioItems = [
     title: "Floral bedroom suite",
     line: "Mattress",
     image: "/shared/divisions/mattress-karmo-floral-bedroom.webp",
-    alt: "A Karmo floral mattress on an upholstered bed in an elegant bedroom",
+    alt: "Floral Karmo mattress with two Karmo pillows on a grey upholstered bed",
     href: "/mattress",
   },
   {
@@ -69,7 +69,7 @@ export const portfolioItems = [
     title: "Karmo Pro Foam Mattress",
     line: "Mattress",
     image: "/shared/divisions/mattress-karmo-pro-foam-room.webp",
-    alt: "A Karmo Pro Foam Mattress styled in a bedroom",
+    alt: "Red floral Karmo mattress on a carpet in front of a light wood sideboard",
     href: "/mattress",
   },
   {
@@ -78,7 +78,7 @@ export const portfolioItems = [
     title: "Cross-section, spring & foam",
     line: "Mattress",
     image: "/products/common/spotlight-mattress-cutaway.webp",
-    alt: "A cutaway view of a Karmo mattress showing its spring and foam layers",
+    alt: "Cutaway of a maroon mattress showing foam layers over pocket springs",
     href: "/mattress",
   },
   {
@@ -87,7 +87,7 @@ export const portfolioItems = [
     title: "280 Foam Combo",
     line: "Mattress",
     image: "/products/common/karmo-280-scene.webp",
-    alt: "The Karmo 280 Foam Combo styled in a bedroom scene",
+    alt: "Two red foam blocks on a wooden table with thread and scissors in a living room",
     href: "/mattress",
   },
   {
@@ -96,7 +96,7 @@ export const portfolioItems = [
     title: "Bedding, styled room",
     line: "HomeTex",
     image: "/shared/divisions/hometex-karmo-bedding-room.webp",
-    alt: "Karmo HomeTex bedding in a styled bedroom",
+    alt: "Karmo HomeTex pillow, rolled red flower comforter and folded grey quilt on a bed",
     href: "/hometex",
   },
   {
@@ -105,7 +105,7 @@ export const portfolioItems = [
     title: "Bedding, studio set",
     line: "HomeTex",
     image: "/shared/divisions/hometex-karmo-bedding-studio.webp",
-    alt: "A Karmo HomeTex bedding set photographed in studio",
+    alt: "Small HomeTex set of a pillow, teal floral comforter and grey quilt in a bright room",
     href: "/hometex",
   },
   {
@@ -114,7 +114,7 @@ export const portfolioItems = [
     title: "Comforter & pillow set",
     line: "HomeTex",
     image: "/shared/divisions/hometex-karmo-bedding-set.webp",
-    alt: "A Karmo comforter and pillow set",
+    alt: "White and red pillow beside a floral comforter under a bedside lamp",
     href: "/hometex",
   },
   {
@@ -123,7 +123,7 @@ export const portfolioItems = [
     title: "Adhesive tins, showroom",
     line: "Chemicals",
     image: "/shared/divisions/chemicals-karmo-adhesive-tins.webp",
-    alt: "Karmo Adhesive tins arranged in a showroom setting",
+    alt: "Five red and yellow Karmo Adhesive tins on a concrete floor with plants",
     href: "/chemicals",
   },
   {
@@ -131,8 +131,8 @@ export const portfolioItems = [
     division: "chemicals",
     title: "Resin bottles, product line",
     line: "Chemicals",
-    image: "/shared/divisions/chemicals-karmo-resin-bottles.webp",
-    alt: "A line-up of Karmo resin bottles",
+    image: "/shared/divisions/hometex-karmo-teal-comforter-pillow.webp",
+    alt: "Rolled teal floral comforter, red and white pillow and grey quilt, close view",
     href: "/chemicals",
   },
   {
@@ -140,8 +140,8 @@ export const portfolioItems = [
     division: "chemicals",
     title: "Adhesive, close-up",
     line: "Chemicals",
-    image: "/shared/divisions/chemicals-karmo-product.webp",
-    alt: "A close view of a Karmo adhesive product",
+    image: "/shared/divisions/foam-karmo-sofa-orange-wall.webp",
+    alt: "Beige sofa with lavender Karmo Foam seats against an orange wall",
     href: "/chemicals",
   },
 ];

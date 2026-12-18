@@ -68,22 +68,22 @@ const GRADES = [
    column. `floor`: its own reflection and shadow, which follow the slanted base of the seat. */
 const CIMG = "/pages/foam/bed-automotive/contour";
 /* Shapes and colours follow the client's own contour sheet (14 Dec 2026): Dhaka in purple, Karmo with
-   its straight back (it had the Catalogue design's slanted one), Catalogue in olive. `file`: the picture,
-   when it is not named after the design. `mini`: a smaller seat of the same design, in another of its
+   its straight back (it had the Catalogue design's slanted one), Catalogue in olive. `file`: the floor
+   picture, when it is not named after the design. `mini`: a smaller seat of the same design, in another of its
    colours, at the same angle as the big one, standing further back. It is always there, just past the edge of
    the narrow column, so the column opening uncovers it (client: first two and the last design). */
 const mini = (id, colour, w, h, floorH) => ({ src: `${CIMG}/${id}-small.webp`, colour, w, h, floor: { src: `${CIMG}/${id}-small-floor.webp`, h: floorH } });
-const contour = (id, name, colour, nameScale, h, floorH, { file = id, ...bg }) => ({
+const contour = (id, name, colour, nameScale, h, floorH, { file = id, alt, ...bg }) => ({
   id, name, colour, nameScale, whole: true, kicker: "Contour", grade: "Design Foam",
-  label: `Contour Design Foam, ${name} Design`, alt: `Karmo contour seat foam, ${name} design, in ${colour.toLowerCase()}`,
-  href: `#contour-${id}`, src: `${CIMG}/${file}.webp`, w: 1100, h, floor: { src: `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
+  label: `Contour Design Foam, ${name} Design`, alt: alt || `Karmo contour sofa seat and back foam ${name} design`,
+  href: `#contour-${id}`, src: `${CIMG}/karmo-contour-sofa-foam-${id}.webp`, w: 1100, h, floor: { src: `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
 });
 const CONTOUR_DESIGNS = [
   contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { mini: mini("chattogram", "Purple", 640, 621, 807), top: "#08090b", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover" }),
   contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { mini: mini("sylhet", "Pink", 467, 432, 562), shade: "linear-gradient(180deg, rgba(150,70,0,0.72) 0%, rgba(170,90,0,0.42) 24%, rgba(170,90,0,0) 52%)", top: "#c98f05", bg: `${IMG}/bg-2001-yellow.webp`, bgFit: "center / cover" }),
   contour("dhaka", "Dhaka", "Purple", 0.7, 955, 1242, { file: "dhaka-purple", top: "#a51d01", bg: `${IMG}/bg-4g-orange.webp`, bgFit: "center / cover" }),
-  contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", top: "#010119", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover" }),
-  contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", mini: mini("catalogue", "Bright Yellow", 640, 596, 775), top: "#e10600", bg: `${IMG}/bg-poly-red.webp`, bgFit: "center / cover" }),
+  contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", alt: "Karmo exclusive contoured sofa foam set", top: "#010119", bg: `${IMG}/bg-1965-blue.webp`, bgFit: "center / cover" }),
+  contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", alt: "Karmo custom contour sofa foam designs catalogue", mini: mini("catalogue", "Bright Yellow", 640, 596, 775), top: "#e10600", bg: `${IMG}/bg-poly-red.webp`, bgFit: "center / cover" }),
 ];
 const SETS = {
   grades: { items: GRADES, label: "Karmo set foam grades" },
@@ -313,7 +313,7 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
           }}
         >
           <Image src={item.mini.floor.src} alt="" aria-hidden width={item.mini.w} height={item.mini.floor.h} sizes="(min-width: 768px) 14vw, 30vw" className="absolute left-0 top-0 block h-auto w-full max-w-none" />
-          <Image src={item.mini.src} alt={`The same ${item.name} design in ${item.mini.colour.toLowerCase()}`} width={item.mini.w} height={item.mini.h} sizes="(min-width: 768px) 14vw, 30vw" className="relative block h-auto w-full" />
+          <Image src={item.mini.src} alt={`${item.mini.colour} Karmo contour foam seat, ${item.name} design`} width={item.mini.w} height={item.mini.h} sizes="(min-width: 768px) 14vw, 30vw" className="relative block h-auto w-full" />
         </span>
       )}
 
@@ -328,7 +328,7 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
         )}
         <Image
           src={item.src}
-          alt={item.alt || `Karmo ${item.name} foam blocks in ${item.colour}`}
+          alt={item.alt || `Karmo ${item.name} foam blocks in ${item.colour.toLowerCase()}, stacked and embossed with the Karmo name`}
           width={item.w}
           height={item.h}
           sizes="(min-width: 768px) 40vw, 100vw"

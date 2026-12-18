@@ -418,6 +418,7 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
       <img
         src={icon}
         alt={alt}
+        aria-hidden={alt ? undefined : true} /* always beside its own text label */
         width={px}
         height={px}
         loading="lazy"
@@ -905,6 +906,7 @@ export default function Navbar({ scrolled = false }) {
             src={logos.headerLogo?.src || "/brand/logo-group-2026.png"}
             width={logos.headerLogo?.width || 2544}
             height={logos.headerLogo?.height || 640}
+            alt={logos.headerLogo?.alt || undefined}
             quality={100}
             className={`absolute left-0 top-1/2 origin-left -translate-y-[60%] h-[52px] w-auto sm:h-[80px] lg:h-[108px] xl:h-[92px] min-[1700px]:h-[108px] transition-[opacity,transform] ${LOGO_EASE} ${
               scrolled
@@ -917,6 +919,7 @@ export default function Navbar({ scrolled = false }) {
             src={logos.headerLogoCompact?.src || "/brand/logo-compact.png"}
             width={logos.headerLogoCompact?.width || 412}
             height={logos.headerLogoCompact?.height || 120}
+            alt=""
             quality={100}
             className={`absolute left-0 top-1/2 origin-left -translate-y-1/2 h-[50px] w-auto sm:h-[66px] transition-[opacity,transform] ${LOGO_EASE} ${
               scrolled

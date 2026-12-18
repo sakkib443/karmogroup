@@ -84,7 +84,7 @@ const pillowCatalogue = [
     now: "৳ 2,599",
     image: `${IMG}/plush-combo.webp`,
     hover: `${IMG}/plush-combo-hover.webp`,
-    alt: "Karmo Plush pillow combo tied with a red ribbon",
+    alt: "Karmo Plush combo: two head pillows and a bolster tied with a red ribbon",
     summary: "A Plush set, packed as one offer. Soft through the head, ready to put on the bed.",
   }),
   row({
@@ -99,7 +99,7 @@ const pillowCatalogue = [
     now: "৳ 1,599",
     image: `${IMG}/relax-combo.webp`,
     hover: `${IMG}/relax-combo-hover.webp`,
-    alt: "Karmo Relax Time pillow combo",
+    alt: "Karmo RelaxTime combo: two head pillows and one bolster with a ribbon",
     summary: "A RelaxTime set. Medium soft — it supports, then gives a little.",
   }),
   row({
@@ -114,7 +114,7 @@ const pillowCatalogue = [
     now: "৳ 999",
     image: `${IMG}/relax-combo-999.webp`,
     hover: `${IMG}/relax-combo-999-hover.webp`,
-    alt: "Karmo Relax Time pillow combo offer",
+    alt: "Offer of two Karmo RelaxTime head pillows on a red background",
     summary: "The smaller RelaxTime combo. Same medium-soft feel, sold as one offer.",
   }),
   row({
@@ -129,7 +129,7 @@ const pillowCatalogue = [
     now: "৳ 2,060",
     image: `${IMG}/plush-combo-2060.webp`,
     hover: `${IMG}/plush-head-hover.webp`,
-    alt: "Karmo Plush pillow combo offer",
+    alt: "Offer of two Karmo Plush 18 by 26 inch head pillows on a dark background",
     summary: "A Plush combo at the mid offer. Soft fill, finished and ready to use.",
   }),
   row({
@@ -143,9 +143,9 @@ const pillowCatalogue = [
     down: "18″",
     feel: "soft",
     now: "৳ 1,030",
-    image: `${IMG}/plush-head.webp`,
+    image: `${IMG}/karmo-plush-luxury-sleeping-pillow.webp`,
     hover: `${IMG}/plush-head-hover.webp`,
-    alt: "Two stacked white Karmo Plush head pillows",
+    alt: "Karmo Plush soft cushioned bed pillow",
     summary: "A head pillow in the Plush line. It gives under the head and keeps a soft edge.",
   }),
   row({
@@ -161,7 +161,7 @@ const pillowCatalogue = [
     now: "৳ 1,050",
     image: `${IMG}/plush-head.webp`,
     hover: `${IMG}/plush-head-hover.webp`,
-    alt: "Two stacked white Karmo Plush head pillows",
+    alt: "Two Karmo Plush 18 by 26 inch head pillows with black piping",
     summary: "The middle Plush head pillow. Same soft fill, a longer rest for the shoulders.",
   }),
   row({
@@ -177,7 +177,7 @@ const pillowCatalogue = [
     now: "৳ 1,080",
     image: `${IMG}/plush-head.webp`,
     hover: `${IMG}/plush-head-hover.webp`,
-    alt: "Two stacked white Karmo Plush head pillows",
+    alt: "Two stacked Karmo Plush 18 by 28 inch head pillows",
     summary: "The longest Plush head pillow. Soft through the middle, wide enough for a turn.",
   }),
   row({
@@ -191,9 +191,9 @@ const pillowCatalogue = [
     down: "18″",
     feel: "medium",
     now: "৳ 500",
-    image: `${IMG}/relaxtime-head.webp`,
+    image: `${IMG}/karmo-relax-time-sleeping-pillow.webp`,
     hover: `${IMG}/relax-combo-999-hover.webp`,
-    alt: "Three stacked white Karmo Relax Time head pillows",
+    alt: "Karmo Relax Time white microfiber sleeping pillow",
     summary: "A RelaxTime head pillow. Medium soft — the fill supports, then gives.",
   }),
   row({
@@ -209,7 +209,7 @@ const pillowCatalogue = [
     now: "৳ 550",
     image: `${IMG}/relaxtime-head-26.webp`,
     hover: `${IMG}/relax-combo-999-hover.webp`,
-    alt: "White Karmo Relax Time head pillows",
+    alt: "Three Karmo RelaxTime 18 by 26 inch head pillows in a stack",
     summary: "The middle RelaxTime head pillow. A firmer hand than Plush, still easy to settle into.",
   }),
   row({
@@ -225,7 +225,8 @@ const pillowCatalogue = [
     now: "৳ 570",
     image: `${IMG}/relaxtime-head.webp`,
     hover: `${IMG}/relaxtime-head-28-hover.webp`,
-    alt: "Three stacked white Karmo Relax Time head pillows",
+    hoverAlt: "One Karmo RelaxTime head pillow from the front, with black piping and a corner label",
+    alt: "Three stacked Karmo RelaxTime 18 by 28 inch head pillows with black piping",
     summary: "The longest RelaxTime head pillow. Medium soft, cut for a wider bed.",
   }),
   row({
@@ -241,7 +242,7 @@ const pillowCatalogue = [
     now: "৳ 630",
     image: `${IMG}/side-pillow.webp`,
     hover: `${IMG}/side-pillow-hover.webp`,
-    alt: "Two white Karmo Relax Time side pillows",
+    alt: "Two round white Karmo RelaxTime side pillows, 32 by 27 inch",
     summary: "A side pillow, wider than a head pillow, with a firmer fill for reading or sleeping on your side.",
   }),
   row({
@@ -257,7 +258,7 @@ const pillowCatalogue = [
     now: "৳ 730",
     image: `${IMG}/side-pillow.webp`,
     hover: `${IMG}/side-pillow-hover.webp`,
-    alt: "Two white Karmo Relax Time side pillows",
+    alt: "Two larger Karmo RelaxTime side pillows, 38 by 32 inch",
     summary: "The larger side pillow. Firm enough to hold a shoulder, long enough to hug.",
   }),
   row({
@@ -273,7 +274,7 @@ const pillowCatalogue = [
     now: "৳ 220",
     image: `${IMG}/cushion.webp`,
     hover: `${IMG}/cushion-hover.webp`,
-    alt: "Two stacked white Karmo Relax Time cushions",
+    alt: "Two white Karmo RelaxTime 14 inch square cushions, stacked",
     summary: "A small square cushion insert. Soft hollow fibre, made to fill the cover rather than sit loose inside it.",
   }),
   row({
@@ -287,9 +288,9 @@ const pillowCatalogue = [
     down: "16″",
     feel: "soft",
     now: "৳ 260",
-    image: `${IMG}/cushion.webp`,
+    image: `${IMG}/karmo-soft-sofa-bed-cushion.webp`,
     hover: `${IMG}/cushion-hover.webp`,
-    alt: "Two stacked white Karmo Relax Time cushions",
+    alt: "Karmo microfiber cushion filler and decorative sofa cushion",
     summary: "A 16 inch square cushion insert. The fill is slightly larger than the cover, so the corners stay full.",
   }),
   row({
@@ -305,7 +306,7 @@ const pillowCatalogue = [
     now: "৳ 280",
     image: `${IMG}/cushion.webp`,
     hover: `${IMG}/cushion-hover.webp`,
-    alt: "Two stacked white Karmo Relax Time cushions",
+    alt: "Two white Karmo RelaxTime 18 inch square cushions, stacked",
     summary: "The everyday square. Soft hollow fibre, cut to sit full in the cover.",
   }),
   row({
@@ -321,16 +322,37 @@ const pillowCatalogue = [
     now: "৳ 310",
     image: `${IMG}/cushion.webp`,
     hover: `${IMG}/cushion-hover.webp`,
-    alt: "Two stacked white Karmo Relax Time cushions",
+    alt: "Two white Karmo RelaxTime 20 inch square cushions, stacked",
     summary: "The largest square cushion. Same soft hollow fibre, with more loft in the middle.",
   }),
 ];
+
+/* Page title and description for search. The three sizes in the client's master list
+   (src/data/seo/products.js) take theirs from there, so they are not repeated here. */
+const PILLOW_SEO = {
+  "2-relaxtime-cushion-offer": { title: "2 Pcs Cushion Set Price in BD | Karmo Group", description: "Buy 2 Karmo RelaxTime cushions together in Bangladesh. Square inserts with springy hollow fibre that sit full in the cover on your sofa or bed." },
+  "4-relaxtime-cushion-offer": { title: "4 Pcs Sofa Cushion Set Price in BD | Karmo Group", description: "Buy a set of 4 Karmo RelaxTime sofa cushions in Bangladesh. Square hollow fibre inserts that stay full, sold together as one offer." },
+  "6-relaxtime-cushion-offer": { title: "6 Pcs Sofa Cushion Set Price in BD | Karmo Group", description: "Buy 6 Karmo RelaxTime cushions for a full sofa in Bangladesh. The same cut and the same springy hollow fibre fill, in one offer." },
+  "plush-pillow-combo-offer": { title: "Plush Pillow & Bolster Combo in BD | Karmo Group", description: "Karmo Plush combo in Bangladesh: 2 soft microfibre head pillows and 1 bolster in one offer, ready to put on the bed or to give as a gift." },
+  "relaxtime-pillow-combo-offer": { title: "RelaxTime Pillow & Bolster Combo BD | Karmo Group", description: "Karmo RelaxTime combo in Bangladesh: 2 head pillows and 1 bolster in hollow fibre. Medium soft, so it supports first and then gives a little." },
+  "relaxtime-pillow-combo-offer-999": { title: "RelaxTime 2 Pillow Offer in BD | Karmo Group", description: "Buy 2 Karmo RelaxTime head pillows as one offer in Bangladesh. Hollow fibre fill with a medium-soft feel for everyday sleep." },
+  "plush-pillow-combo-offer-2060": { title: "Plush 2 Pillow Offer in BD | Karmo Group", description: "Buy 2 Karmo Plush head pillows as one offer in Bangladesh. Soft microfibre fill that gives under the head and keeps a soft edge." },
+  "plush-head-18x26": { title: "Plush Pillow 18×26 Price in BD | Karmo Group", description: "Karmo Plush head pillow, 18 × 26 inch, in Bangladesh. Soft microfibre fill with a longer rest for the shoulders than the 24 inch size." },
+  "plush-head-18x28": { title: "Plush Pillow 18×28 Price in BD | Karmo Group", description: "Karmo Plush head pillow, 18 × 28 inch, in Bangladesh. The longest Plush size: soft through the middle and wide enough for a turn." },
+  "relaxtime-head-18x26": { title: "RelaxTime Pillow 18×26 Price in BD | Karmo Group", description: "Karmo RelaxTime head pillow, 18 × 26 inch, in Bangladesh. Medium-soft hollow fibre, a firmer hand than Plush and easy to settle into." },
+  "relaxtime-head-18x28": { title: "RelaxTime Pillow 18×28 Price in BD | Karmo Group", description: "Karmo RelaxTime head pillow, 18 × 28 inch, in Bangladesh. The longest RelaxTime size, medium soft and cut for a wider bed." },
+  "side-pillow-32x27": { title: "Side Pillow 32×27 Price in BD | Karmo Group", description: "Karmo side pillow (kol balish), 32 × 27 inch, in Bangladesh. A round, firmer pillow to hug or lean on when you sleep on your side." },
+  "side-pillow-38x32": { title: "Side Pillow 38×32 Price in BD | Karmo Group", description: "Karmo large side pillow (kol balish), 38 × 32 inch, in Bangladesh. Firm enough to hold a shoulder and long enough to hug." },
+  "cushion-14x14": { title: "Cushion 14×14 Price in BD | Karmo Group", description: "Karmo 14 × 14 inch cushion insert in Bangladesh. A small square filled with soft hollow fibre, made to fill the cover." },
+  "cushion-18x18": { title: "Cushion 18×18 Price in BD | Karmo Group", description: "Karmo 18 × 18 inch cushion insert in Bangladesh. The everyday sofa size, with soft hollow fibre that sits full in the cover." },
+  "cushion-20x20": { title: "Cushion 20×20 Price in BD | Karmo Group", description: "Karmo 20 × 20 inch cushion insert in Bangladesh. The largest square, with soft hollow fibre and more loft in the middle." },
+};
 
 export const pillowCount = pillowCatalogue.length;
 
 /** One entry per kind of pillow, for the picker on the detail page. Clean photos only, no offer posters. */
 export const PILLOW_KINDS = [
-  { family: "plush-head", label: "Head Pillow", slug: "plush-head-18x24", image: "/pages/hometex/pillow/KARMO Plush Pillow Comfort.webp" },
+  { family: "plush-head", label: "Head Pillow", slug: "plush-head-18x24", image: "/pages/hometex/pillow/karmo-plush-pillows-microfibre-bowl.webp" },
   { family: "relaxtime-head", label: "Head Pillow", slug: "relaxtime-head-18x24", image: "/pages/hometex/pillow/aesthetic/relax-time-terracotta.webp" },
   { family: "plush-combo", label: "Pillow Combo", slug: "plush-pillow-combo-offer", image: `${IMG}/plush-combo-hover.webp` },
   { family: "relax-combo", label: "Pillow Combo", slug: "relaxtime-pillow-combo-offer", image: "/pages/hometex/pillow/aesthetic/pillow-combo-ribbon.webp" },
@@ -372,7 +394,7 @@ export function getPillowProductDetail(slug) {
     .map((p) => ({ slug: p.slug, label: p.size, price: p.price }));
   const at = pillowCatalogue.findIndex((p) => p.slug === product.slug);
   const related = [1, 2, 3, 4].map((step) => pillowCatalogue[(at + step) % pillowCatalogue.length]);
-  return { ...product, gallery, sizes, related };
+  return { ...product, gallery, sizes, related, seo: PILLOW_SEO[product.slug] || null };
 }
 
 /** Shipping weight of one offer. Estimates until the packed weights are confirmed. */

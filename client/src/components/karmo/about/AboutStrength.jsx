@@ -68,7 +68,9 @@ export default function AboutStrength() {
                   {image?.src ? (
                     <Image
                       src={image.src}
-                      alt={image.alt || title || ""}
+                      /* Its title is right under it, and the awards band below shows the same badge with its alt. */
+                      alt=""
+                      aria-hidden
                       fill
                       unoptimized
                       sizes="(min-width: 1280px) 184px, 208px"

@@ -1,21 +1,51 @@
 import type { MetadataRoute } from 'next';
 import { API_URL, API_CONFIGURED } from '@/config/api';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+import { SITE_URL } from '@/config/site';
+import { getFoamProductSlugs } from '@/components/karmo/product/foamProductDetailData';
+import { getMattressProductSlugs } from '@/components/karmo/product/productDetailData';
+import { getPillowProductSlugs } from '@/components/karmo/product/pillow/pillowDetailData';
+import { getComforterProductSlugs } from '@/components/karmo/product/comforter/comforterDetailData';
+// Content pictures of each page, written by scripts/collect-page-images.mjs.
+import pageImages from '@/data/seo/pageImages.json';
 const API_BASE = API_URL;
 
 // Revalidate the sitemap hourly so new products/categories show up.
 export const revalidate = 3600;
 
+const DIVISIONS = ['/foam', '/mattress', '/hometex', '/chemicals'];
+const SECTIONS = [
+    '/foam/furniture', '/foam/bed-automotive', '/foam/footwear',
+    '/hometex/comforter', '/hometex/pillow', '/hometex/bed-sheet', '/hometex/quilts', '/hometex/mosquito-net', '/hometex/towels',
+    '/chemicals/polyurethane', '/chemicals/specialized', '/chemicals/karmo-adhesive', '/chemicals/evergain', '/chemicals/sodium-silicate',
+];
+const COMPANY = ['/about', '/contact', '/portfolio', '/career', '/media/news', '/media/ads', '/media/memory', '/privacy', '/terms', '/refund'];
+const cataloguePaths = [
+    ...getFoamProductSlugs().map((s: string) => `/foam/${s}`),
+    ...getMattressProductSlugs().map((s: string) => `/mattress/${s}`),
+    ...getPillowProductSlugs().map((s: string) => `/hometex/pillow/${s}`),
+    ...getComforterProductSlugs().map((s: string) => `/hometex/comforter/${s}`),
+];
+
+/** Next writes picture addresses into the XML as they are, so spaces and & must already be safe. */
+const xmlSafe = (src: string) => encodeURI(src).replace(/&/g, '&amp;');
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const now = new Date();
+    const page = (path: string, priority: number): MetadataRoute.Sitemap[number] => ({
+        url: path === '/' ? SITE_URL : `${SITE_URL}${path}`,
+        changeFrequency: 'weekly',
+        priority,
+        images: (pageImages as Record<string, string[]>)[path]?.map((src) => `${SITE_URL}${xmlSafe(src)}`),
+    });
 
     // ── Static routes (always present) ──────────────────────────────
     const staticRoutes: MetadataRoute.Sitemap = [
-        { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
-        { url: `${SITE_URL}/products`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-        { url: `${SITE_URL}/shop`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-        { url: `${SITE_URL}/track`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+        page('/', 1),
+        ...DIVISIONS.map((path) => page(path, 0.9)),
+        ...SECTIONS.map((path) => page(path, 0.8)),
+        ...cataloguePaths.map((path) => page(path, 0.8)),
+        page('/products', 0.7),
+        ...COMPANY.map((path) => page(path, 0.5)),
     ];
 
     const dynamicRoutes: MetadataRoute.Sitemap = [];

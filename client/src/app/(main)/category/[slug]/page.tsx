@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/config/site';
 import CategoryPage from '@/components/category/CategoryPage';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
     const pretty = slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-    return {
-        title: `${pretty} — Karmo Group`,
-        description: `Shop ${pretty} on Karmo Group. Browse products, filter by price, rating and availability, sorted by best match.`,
-        alternates: { canonical: `/category/${slug}` },
-    };
+    return pageMetadata({
+        title: `${pretty} Price in BD`,
+        description: `Shop Karmo ${pretty} in Bangladesh. Compare products and prices, and order online from Karmo Group.`,
+        path: `/category/${slug}`,
+    });
 }
 
 export default async function CategoryRoutePage({ params }: { params: Promise<{ slug: string }> }) {

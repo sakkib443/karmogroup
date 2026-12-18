@@ -324,26 +324,26 @@ const FURNITURE_PATTERN = {
     sofas: [
       {
         id: "rebonded",
-        src: "/pages/foam/bed-automotive/rooms/navy-bedroom-full-bed.webp",
+        src: "/pages/foam/bed-automotive/rooms/karmo-rebonded-foam-bed-navy-bedroom.webp",
         alt: "A cream upholstered bed with navy cushions and throw in a navy bedroom",
         label: "Rebonded foam",
       },
       {
         id: "contour",
-        src: "/pages/foam/bed-automotive/rooms/contour-lounge-chair.webp",
+        src: "/pages/foam/bed-automotive/rooms/karmo-contour-foam-lounge-chair.webp",
         alt: "An orange contour lounge chair with a rolled headrest in a sunlit living room",
         label: "Contour design foam",
       },
       {
         id: "acoustic",
-        src: "/pages/foam/bed-automotive/rooms/acoustic-recording-studio.webp",
-        alt: "A tidy recording studio with a wall of ash-grey pyramid acoustic panels",
+        src: "/pages/foam/bed-automotive/rooms/karmo-acoustic-soundproof-foam-bd.webp",
+        alt: "Karmo acoustic soundproofing foam panel for studio walls",
         label: "Acoustic foam",
       },
       {
         id: "bed",
-        src: "/pages/foam/bed-automotive/rooms/bed-foam-hospital-room.webp",
-        alt: "A navy mattress on a patient bed in a bright private hospital room",
+        src: "/pages/foam/bed-automotive/rooms/karmo-high-density-bed-foam.webp",
+        alt: "Karmo high density foam sheet for bed and mattress",
         label: "Bed foam",
       },
     ],
@@ -357,9 +357,9 @@ const FURNITURE_PATTERN = {
     label: "Acoustic, rebonded and bed foam",
     tileClassName: "aspect-square",
     items: [
-      { id: "acoustic-foam", img: "/pages/foam/bed-automotive/foams/acoustic-foam.webp", title: "Acoustic Foam" },
-      { id: "rebonded-foam", img: "/pages/foam/bed-automotive/foams/rebonded-foam.webp", title: "Rebonded Foam" },
-      { id: "bed-foam", img: "/pages/foam/bed-automotive/foams/bed-foam.webp", title: "Bed Foam" },
+      { id: "acoustic-foam", img: "/pages/foam/bed-automotive/foams/acoustic-foam.webp", title: "Acoustic Foam", alt: "Six Karmo acoustic foam patterns in charcoal: pyramid, egg-crate, wave and wedge" },
+      { id: "rebonded-foam", img: "/pages/foam/bed-automotive/foams/rebonded-foam.webp", title: "Rebonded Foam", alt: "Karmo rebonded foam as a block, sheets and a roll, made from pressed foam chips" },
+      { id: "bed-foam", img: "/pages/foam/bed-automotive/foams/bed-foam.webp", title: "Bed Foam", alt: "Grey and white Karmo bed foam sheets, folded and rolled" },
     ],
   },
   /* The left film is this page's own: a finished contour chair slides in from the left, three contour
@@ -371,9 +371,15 @@ const FURNITURE_PATTERN = {
     spotlight: {
       ...foamFurniture.shapeGrid.spotlight,
       film: "/pages/foam/bed-automotive/videos/contour-foam-seat-motion.mp4",
-      filmAlt: "A contour chair beside three Karmo contour foams; a magnifying glass shows the foam inside the chair. Bears every load, never loses its shape.",
+      filmAlt: "Contour chair beside three Karmo contour foams, a magnifying glass showing the foam inside the chair",
       filmLabel: "Karmo contour foam",
       filmBackdrop: "linear-gradient(180deg, #e3d9cf 0%, #e3d9cf 81%, #8d6a4b 82%, #8d6a4b 100%)",
+      /* Middle tile: the client's picture of a coach seat on an open road, in place of the HD foam in a
+         field, which stays on Furniture (client, 14 Dec 2026). */
+      middleFilm: undefined,
+      middleStill: "/pages/foam/bed-automotive/rooms/karmo-automotive-foam-coach-seat.webp",
+      middleFilmAlt: "A blue coach seat with grey armrests standing on an open country road between green fields",
+      middleFilmLabel: "Karmo automotive foam",
     },
     /* Right film, also this page's own: foam chips fly in, a press squeezes them into one rebonded block,
        then a finished bed slides in (client, 14 Dec 2026). Made by code; parts in karmo-library/

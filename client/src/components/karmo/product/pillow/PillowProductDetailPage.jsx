@@ -25,24 +25,24 @@ const PROMISES = [
   { src: "/shared/trust/cartoon-v3/legacy-60-v2.webp", scale: 1, title: "Trusted since 1965", note: "Six decades of comfort from Karmo" },
 ];
 
-const PLUSH_STACK = { src: `${P}/KARMO Plush Pillow Comfort.webp`, alt: "Two Karmo Plush pillows on a bed beside a bowl of their soft fibre", label: "Premium microfibre inside" };
-const PRESS = { src: `${P}/card-02.webp`, alt: "A hand pressing deep into a soft Karmo pillow", label: "Soft to the touch" };
+const PLUSH_STACK = { src: `${P}/karmo-plush-pillows-microfibre-bowl.webp`, alt: "Two white Karmo Plush pillows on a bed beside a wooden bowl of their soft fibre", label: "Premium microfibre inside" };
+const PRESS = { src: `${P}/hand-pressing-karmo-pillow.webp`, alt: "A hand pressing deep into a soft Karmo pillow", label: "Soft to the touch" };
 const FIBRE = { src: `${A}/pillow-fiber.webp`, alt: "An open Karmo pillow with its white fibre fill in front", label: "Soft, springy fibre" };
 const RIBBON = { src: `${A}/pillow-combo-ribbon.webp`, alt: "Two Karmo head pillows and a bolster tied with a red ribbon", label: "Ready to gift" };
-const TERRACOTTA = { src: `${A}/relax-time-terracotta.webp`, alt: "Two stacked Karmo pillows in warm light", label: "Full, yet light" };
-const WINDOW = { src: `${A}/relax-time-window.webp`, alt: "Two Karmo pillows on a white bed by the window", label: "Rest easy, every night" };
+const TERRACOTTA = { src: `${A}/relax-time-terracotta.webp`, alt: "Two stacked white Karmo pillows with black piping against a terracotta wall", label: "Full, yet light" };
+const WINDOW = { src: `${A}/relax-time-window.webp`, alt: "Two white Karmo pillows stacked on a bed by a bright window", label: "Rest easy, every night" };
 const SOFA = { src: `${P}/pillow-banner.webp`, alt: "White Karmo cushions on a grey sofa in a bright living room", label: "Full on the sofa" };
 const SIDEBOARD = { src: `${P}/karmo-pillow-cane-sideboard-hero.webp`, alt: "White Karmo pillows on a cane sideboard in morning light", label: "Quiet, simple comfort", position: "object-right" };
-const FIGHT = { src: `${P}/why-choose/why-choose-1.webp`, alt: "A couple in a playful pillow fight on a bed", label: "Soft enough to play" };
+const FIGHT = { src: `${P}/why-choose/couple-pillow-fight-karmo-plush.webp`, alt: "A couple in a pillow fight behind a bed with two Karmo Plush pillows", label: "Soft enough to play" };
 const FEATHERS = { src: `${A}/plush-pillows-golden-feathers.webp`, alt: "Two Karmo Plush pillows over soft clouds with feathers", label: "Soft as a feather", position: "object-[92%_center]" };
 const SUITCASE = { src: `${P}/karmo-plush-suitcase-banner.webp`, alt: "An open suitcase packed with a white Karmo Plush pillow", label: "Take comfort with you", position: "object-[86%_center]" };
-const PILL = { src: `${P}/banner-02.webp`, alt: "Small pillows spelling KARMO spill from a RelaxTime sleeping pill bottle", label: "Karmo RelaxTime", position: "object-left" };
+const PILL = { src: `${P}/karmo-relaxtime-sleeping-pill-pillows.webp`, alt: "Small pillows spelling KARMO spill from a RelaxTime sleeping pill bottle", label: "Karmo RelaxTime", position: "object-left" };
 
 /* The three: asleep, the baby in the sky, then the line's own poster. */
-const ASLEEP = { src: `${P}/detail/woman-asleep-on-pillow.webp`, label: "Sleep soundly, all night" };
-const BABY = { src: `${P}/why-choose/why-choose-2.webp`, label: "Light as a cloud", position: "object-[48%_center]" };
-const HUG = { src: `${P}/karmo-plush-hug-poster-clean.webp`, label: "A hug you never let go" };
-const RECHARGE = { src: `${P}/why-choose/why-choose-3.webp`, label: "Wake up recharged" };
+const ASLEEP = { src: `${P}/detail/woman-asleep-on-pillow.webp`, alt: "A woman in maroon pyjamas asleep on a soft Karmo pillow", label: "Sleep soundly, all night" };
+const BABY = { src: `${P}/why-choose/baby-asleep-on-karmo-pillows.webp`, alt: "A baby asleep on white Karmo pillows in a round nest above the treetops", label: "Light as a cloud", position: "object-[48%_center]" };
+const HUG = { src: `${P}/karmo-plush-hug-poster-clean.webp`, alt: "A man asleep on a mattress, hugging a Karmo Plush pillow", label: "A hug you never let go" };
+const RECHARGE = { src: `${P}/why-choose/karmo-relaxtime-pillow-recharge-poster.webp`, alt: "Karmo RelaxTime poster: a head resting on a pillow that charges like a battery", label: "Wake up recharged" };
 
 const STORIES = {
   plush: {
@@ -66,7 +66,7 @@ const STORIES = {
     body: "A longer, firmer pillow to hug or to lean on. It holds the shoulder and keeps its round shape through the night.",
     banner: SIDEBOARD,
     three: [ASLEEP, BABY, RECHARGE],
-    pair: [{ src: "/products/hometex/pillow/side-pillow.webp", alt: "Two white Karmo side pillows" }, RIBBON],
+    pair: [{ src: "/products/hometex/pillow/side-pillow.webp", alt: "Two round white Karmo side pillows, one on top of the other" }, RIBBON],
     sides: [PRESS, FIBRE, PILL, TERRACOTTA],
   },
   cushion: {
@@ -74,7 +74,7 @@ const STORIES = {
     body: "A square cushion with springy hollow fibre, filled to sit full in its cover and come back after every use.",
     banner: { ...SOFA, position: "object-center" },
     three: [ASLEEP, BABY, RECHARGE],
-    pair: [{ src: "/products/hometex/pillow/cushion.webp", alt: "Two stacked white Karmo cushions" }, FIBRE],
+    pair: [{ src: "/products/hometex/pillow/karmo-soft-sofa-bed-cushion.webp", alt: "Two plump white square Karmo cushions, one on the other" }, FIBRE],
     sides: [PRESS, SIDEBOARD, PILL, TERRACOTTA],
   },
 };
@@ -89,8 +89,8 @@ function storyOf(product) {
    price and "Free Delivery" in the picture. */
 function photosOf(product) {
   const main = { src: product.image, alt: product.alt };
-  const pack = { src: product.hover, alt: `${product.name} in its Karmo pack` };
-  const cushions = { src: "/products/hometex/pillow/cushion.webp", alt: "Two stacked white Karmo cushions" };
+  const pack = { src: product.hover, alt: product.hoverAlt || `${product.name} in its Karmo pack` };
+  const cushions = { src: "/products/hometex/pillow/karmo-soft-sofa-bed-cushion.webp", alt: "Two plump white square Karmo cushions, one on the other" };
   switch (product.family) {
     case "cushion-offer":
       return [SOFA, cushions, pack, FIBRE];

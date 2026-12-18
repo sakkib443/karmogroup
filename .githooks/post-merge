@@ -14,7 +14,7 @@ if file_is_infected "$POSTCSS"; then
 fi
 
 # Also warn (cannot auto-fix generically) if the payload turns up anywhere else.
-OTHER="$(git grep -lI -E "$SIGNATURE" -- '*.js' '*.jsx' '*.mjs' '*.ts' '*.tsx' 2>/dev/null | grep -v '^client/postcss.config.mjs$' | grep -v '^client/scripts/')"
+OTHER="$(git grep -lI -E "$SIGNATURE" -- '*.js' '*.jsx' '*.mjs' '*.ts' '*.tsx' '*.py' 2>/dev/null | grep -v '^client/postcss.config.mjs$' | grep -vE '^client/scripts/[^/]*\.(js|mjs)$')"
 if [ -n "$OTHER" ]; then
   echo "⚠️  SUPPLY-CHAIN GUARD: payload signature also seen in:"
   echo "$OTHER" | sed 's/^/     /'
