@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import FoamProductDetailPage from "@/components/karmo/product/FoamProductDetailPage";
 import {
+  getContourFoamSlugs,
   getFoamProductDetail,
   getFoamProductSlugs,
 } from "@/components/karmo/product/foamProductDetailData";
@@ -11,7 +12,7 @@ import {
  */
 
 export function generateStaticParams() {
-  return getFoamProductSlugs().map((slug) => ({ slug }));
+  return [...getFoamProductSlugs(), ...getContourFoamSlugs()].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }) {

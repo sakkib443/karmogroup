@@ -102,6 +102,8 @@ export function present(order: any, v: Viewer) {
     o.jobs = (o.jobs || []).map((j: any) => presentJob(j, items));
 
     if (!isTop(v)) o.items = items.map(({ cost, ...it }: any) => it);
+    if (!isTop(v) && v.role !== 'manager') delete o.client;
+    delete o.checkoutKey;
 
     if (v.role === 'factory') {
         o.items = o.items
@@ -110,11 +112,29 @@ export function present(order: any, v: Viewer) {
         o.items.forEach((it: any) => { delete it.price; delete it.total; });
         o.jobs = o.jobs.filter((j: any) => mayFactorySee(v, j.division));
         for (const k of ['subtotal', 'shippingCost', 'discount', 'total', 'couponCode', 'couponCodes', 'paymentDetails',
-            'transactionId', 'paymentStatus', 'paymentMethod', 'shippingFreeReason', 'courierFee', 'sms', 'memo']) delete o[k];
+            'transactionId', 'paymentStatus', 'paymentMethod', 'shippingFreeReason', 'courierFee', 'sms', 'memo', 'risk', 'demoPayment', 'paidAt']) delete o[k];
         const a = o.shippingAddress || {};
         o.shippingAddress = { fullName: a.fullName, phone: a.phone };
         if (o.user && typeof o.user === 'object') o.user = { _id: o.user._id, firstName: o.user.firstName, lastName: o.user.lastName };
     }
+    return o;
+}
+
+/** Timeline lines only staff read. */
+const STAFF_LINES = ['admin_note', 'fraud_check'];
+export const publicTimeline = (timeline: any[], fake = false) => (timeline || [])
+    .filter((t: any) => !STAFF_LINES.includes(t.status))
+    .map((t: any) => ({ status: t.status, note: fake && t.status === 'cancelled' ? '' : t.note, createdAt: t.createdAt }));
+
+/** The order as its customer may see it: no buying prices, staff notes, names or fake-order check. */
+export function customerView(order: any) {
+    const o: any = typeof order?.toObject === 'function' ? order.toObject({ virtuals: true }) : { ...order };
+    const fake = o.risk?.verdict === 'fake';
+    o.items = (o.items || []).map(({ cost, ...it }: any) => it);
+    o.timeline = publicTimeline(o.timeline, fake);
+    if (fake) o.cancelReason = '';
+    for (const k of ['risk', 'client', 'checkoutKey', 'adminNote', 'jobs', 'memo', 'sms', 'confirmedBy', 'cancelledBy', 'createdBy',
+        'courierFee', 'courierReturnFee', 'courierCod', 'courierPayout', 'courierPaidAt']) delete o[k];
     return o;
 }
 

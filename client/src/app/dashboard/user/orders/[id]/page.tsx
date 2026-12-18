@@ -32,6 +32,14 @@ import {
     paymentMethodLabel,
 } from '@/lib/orderStatus';
 import OrderProgress from '@/components/order/OrderProgress';
+import PayChoices from '@/components/payment/PayChoices';
+import { CLOSED_ORDER } from '@/components/payment/gateways';
+
+/** The desk has words for most events; anything else reads as plain text ("payment received"). */
+const eventLabel = (code = '') => {
+    const { label } = getStatusConfig(code);
+    return label !== 'Unknown' ? label : code.charAt(0).toUpperCase() + code.slice(1).replace(/_/g, ' ');
+};
 
 export default function OrderDetailPage() {
     const params = useParams();
@@ -58,6 +66,12 @@ export default function OrderDetailPage() {
     // Only before our call centre confirms it — after that the factory may already be making it.
     const canCancel = order?.status === 'pending';
     const canReturn = order?.status === 'delivered';
+    // Not for someone who already sent the money by hand and gave us the transaction id:
+    // our team is checking that one, and they must not pay twice.
+    const canPay = Boolean(order)
+        && !['paid', 'refunded'].includes(order.paymentStatus)
+        && !CLOSED_ORDER.includes(order.status)
+        && !order.paymentDetails?.transactionId;
 
     const resetReturnForm = () => {
         setSelectedItemIdx({});
@@ -277,6 +291,26 @@ export default function OrderDetailPage() {
                 </div>
             </div>
 
+            {/* Not paid yet → pay it from here, also a cash-on-delivery order */}
+            {canPay && (
+                <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+                    <div className="grid gap-5 md:grid-cols-2 md:items-center">
+                        <div>
+                            <h2 className="text-lg font-bold text-gray-900">
+                                {order.paymentMethod === 'cod' ? 'Want to pay online instead?' : order.paymentStatus === 'failed' ? 'Your payment did not go through' : 'This order is not paid yet'}
+                            </h2>
+                            <p className="mt-1 text-sm leading-relaxed text-gray-500">
+                                {order.paymentMethod === 'cod'
+                                    ? 'You chose cash on delivery. You can leave it like that, or pay now and have nothing to pay at the door.'
+                                    : 'Your order is saved. Choose how you would like to pay.'}
+                            </p>
+                            <p className="mt-3 text-2xl font-bold text-[var(--color-primary)]">৳{order.total?.toLocaleString()}</p>
+                        </div>
+                        <PayChoices orderId={order._id} method={order.paymentMethod} showCash={order.paymentMethod !== 'cod'} />
+                    </div>
+                </div>
+            )}
+
             {/* Order journey — professional animated responsive stepper */}
             <OrderProgress status={order.status} timeline={order.timeline} />
 
@@ -466,6 +500,17 @@ export default function OrderDetailPage() {
                                     {order.paymentStatus || 'pending'}
                                 </span>
                             </div>
+                            {order.demoPayment && (
+                                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+                                    <b>Demo payment.</b> No real money was taken for this order.
+                                </p>
+                            )}
+                            {order.paidAt && (
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-gray-400">Paid on</span>
+                                    <span className="text-xs text-gray-600">{new Date(order.paidAt).toLocaleString('en-US')}</span>
+                                </div>
+                            )}
                             {order.paymentDetails?.senderNumber && (
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-400">Sender No.</span>
@@ -496,7 +541,7 @@ export default function OrderDetailPage() {
                                     <div key={idx} className="flex gap-3">
                                         <div className="w-2 h-2 rounded-full bg-[var(--color-primary)] mt-1.5 flex-shrink-0"></div>
                                         <div>
-                                            <p className="text-xs font-semibold text-gray-700 capitalize">{event.status || event.action}</p>
+                                            <p className="text-xs font-semibold text-gray-700">{eventLabel(event.status || event.action)}</p>
                                             {event.note && <p className="text-[11px] text-gray-500 mt-0.5">{event.note}</p>}
                                             <p className="text-[11px] text-gray-400 mt-0.5">
                                                 {new Date(event.createdAt || event.timestamp || event.date).toLocaleString('en-US')}

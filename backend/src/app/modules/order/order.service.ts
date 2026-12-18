@@ -10,7 +10,9 @@ import QueryBuilder from '../../utils/QueryBuilder';
 import { notifyOrderToWhatsApp } from '../../utils/whatsappNotify';
 import { emitFinanceUpdate } from '../../utils/socket';
 import { computeShippingCost } from '../shipping/shipping.service';
-import { type Viewer, actorOf, scopeFor, present, assertVisible, assertTransition, ensureJobs, dhakaDayStart } from './order.desk';
+import { type Viewer, actorOf, scopeFor, present, publicTimeline, assertVisible, assertTransition, ensureJobs, dhakaDayStart } from './order.desk';
+import { normPhone, riskFilter } from '../fraud/fraud.service';
+import { type Client, assessAndSave, guardCheckout } from '../fraud/fraud.risk';
 import { divisionOf } from '../../constants/roles';
 import { type CatalogueQuote, addProductToParcel, addToParcel, isProductId, parcelOfLines, quoteCatalogueLines } from './order.quote';
 
@@ -162,11 +164,20 @@ function catalogueLine(item: any, quote: CatalogueQuote | undefined) {
     };
 }
 
+/**
+ * Move the order's status in one step, only if it still is what we just read. Of two clicks
+ * at the same moment one wins; the other stops here, before any stock is given back.
+ */
+const claimStatus = async (order: any, to: string) => {
+    const r = await Order.updateOne({ _id: order._id, status: order.status }, { $set: { status: to } });
+    if (!r.modifiedCount) throw new AppError(409, 'This order has just been changed. Please reload the page.');
+};
+
 const OrderService = {
     async getAllOrders(query: Record<string, unknown>, viewer: Viewer) {
         // The order desk's own filters are pulled out here; everything else (status,
         // paymentStatus, paymentMethod, items.product…) goes to QueryBuilder.filter() as is.
-        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, zonePlaces, ...rest } = query;
+        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, zonePlaces, risk, ...rest } = query;
         const where: Record<string, any> = {};
         const and: Record<string, any>[] = [];
         const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -192,6 +203,8 @@ const OrderService = {
         // What this viewer may see at all (agency: pending; factory: its divisions…).
         const scope = scopeFor(viewer);
         if (Object.keys(scope).length) and.push(scope);
+        // ?risk=review|high|fake|genuine — the fake-order check.
+        if (risk && risk !== 'all') and.push(riskFilter(String(risk)));
         if (and.length) where.$and = and;
 
         // Placed between two moments — the browser sends the start / end of its local days.
@@ -248,9 +261,17 @@ const OrderService = {
             normalizedQuery.searchTerm = normalizedQuery.search;
         }
 
+        // Only what the page itself asks for. Any other field would let a customer filter or
+        // sort by what we keep from them (their risk level) and read it from the result.
+        const asked: Record<string, unknown> = {};
+        for (const key of ['searchTerm', 'status', 'paymentStatus', 'page', 'limit']) {
+            if (['string', 'number'].includes(typeof normalizedQuery[key])) asked[key] = normalizedQuery[key];
+        }
+        if (['createdAt', '-createdAt', 'total', '-total'].includes(String(normalizedQuery.sort))) asked.sort = normalizedQuery.sort;
+
         const orderQuery = new QueryBuilder(
             Order.find({ user: userId }).populate('items.product', 'name thumbnail slug'),
-            normalizedQuery
+            asked
         )
             .search(['orderId'])   // enable "My Orders" search by human order id (ABM-XXXX)
             .filter()              // enable the status tabs (?status=shipped, etc.)
@@ -273,8 +294,22 @@ const OrderService = {
         return order;
     },
 
-    async createOrder(userId: string, payload: any) {
-        const { items, shippingAddress, deliveryArea, paymentMethod, paymentDetails, couponCode, couponCodes, note } = payload;
+    async createOrder(userId: string, payload: any, client: Client = {}) {
+        const { items, deliveryArea, paymentMethod, paymentDetails, couponCode, couponCodes, note, checkoutKey } = payload;
+
+        // The same checkout sent twice (double click, a resend after a lost reply) is one order.
+        if (checkoutKey) {
+            const placed = await Order.findOne({ checkoutKey });
+            if (placed) {
+                if (String(placed.user) !== String(userId)) throw new AppError(409, 'Please reload the page and place the order again.');
+                return placed;
+            }
+        }
+
+        const phone = normPhone(payload.shippingAddress?.phone);
+        if (!/^01\d{9}$/.test(phone)) throw new AppError(400, 'Enter an 11-digit mobile number starting with 01');
+        const shippingAddress = { ...payload.shippingAddress, phone };
+        await guardCheckout(phone, client);
 
         // Guard: an order must contain at least one item (defense-in-depth —
         // the guest-checkout route also validates, but any caller is protected here).
@@ -409,9 +444,54 @@ const OrderService = {
         discount = Math.min(discount, subtotal);
         const total = subtotal - discount + shippingCost;
 
+        // Take the products off the shelf first, only where enough are left, so two people
+        // buying the last one at the same moment cannot both get it. Put back if anything fails.
+        // (Catalogue lines have no stock record.)
+        const taken: any[] = [];
+        const counted: any[] = [];
+        const putBack = () => Promise.all([
+            ...taken.map((i) => Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity, totalSold: -i.quantity } })),
+            ...counted.map((c) => Coupon.updateOne({ _id: c._id }, { $inc: { usedCount: -1 } })),
+        ]);
+        // The last piece or the last coupon use may have gone to this same checkout, sent twice
+        // at once: then the customer gets that order, not an error.
+        const sameCheckout = async () => {
+            if (!checkoutKey) return null;
+            await new Promise((done) => setTimeout(done, 800));
+            return Order.findOne({ checkoutKey, user: userId });
+        };
+        // Count every coupon now, and only while it has a use left, so a one-use coupon
+        // cannot serve five orders placed at the same moment.
+        for (const c of appliedCoupons) {
+            const r = await Coupon.updateOne(
+                { _id: c._id, ...(c.usageLimit ? { usedCount: { $lt: c.usageLimit } } : {}) },
+                { $inc: { usedCount: 1 } },
+            );
+            if (!r.modifiedCount) {
+                await putBack();
+                const twin = await sameCheckout();
+                if (twin) return twin;
+                throw new AppError(400, `Coupon ${c.code} has just been used up. Please remove it and try again.`);
+            }
+            counted.push(c);
+        }
+        for (const item of orderItems) {
+            if (!item.product) continue;
+            const r = await Product.updateOne({ _id: item.product, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity, totalSold: item.quantity } });
+            if (!r.modifiedCount) {
+                await putBack();
+                const twin = await sameCheckout();
+                if (twin) return twin;
+                throw new AppError(400, `Insufficient stock for: ${item.name}`);
+            }
+            taken.push(item);
+        }
+
         // Create order
         const order = await Order.create({
             user: userId,
+            client: { ip: client.ip || '', userAgent: String(client.userAgent || '').slice(0, 300), device: client.device || '' },
+            ...(checkoutKey ? { checkoutKey } : {}),
             items: orderItems,
             shippingAddress,
             subtotal,
@@ -426,23 +506,17 @@ const OrderService = {
             transactionId: paymentDetails?.transactionId || '',
             note: note || '',
             timeline: [{ status: 'pending', note: 'Order placed successfully' }],
+        }).catch(async (e: any) => {
+            await putBack();
+            // The same checkout arrived twice at once: the other one was saved.
+            const twin = checkoutKey && e?.code === 11000 ? await Order.findOne({ checkoutKey, user: userId }) : null;
+            if (twin) return Object.assign(twin, { $isTwin: true });
+            throw e;
         });
+        if ((order as any).$isTwin) return order;
 
-        // Count usage for every applied coupon (so each usageLimit is enforced).
-        if (appliedCoupons.length > 0) {
-            await Coupon.updateMany(
-                { _id: { $in: appliedCoupons.map((c) => c._id) } },
-                { $inc: { usedCount: 1 } },
-            );
-        }
+        const assessed = assessAndSave(order._id);
 
-        // Update stock and product sold count (catalogue lines have no stock record)
-        for (const item of orderItems) {
-            if (!item.product) continue;
-            await Product.findByIdAndUpdate(item.product, {
-                $inc: { stock: -item.quantity, totalSold: item.quantity },
-            });
-        }
 
         // Update user stats
         await User.findByIdAndUpdate(userId, { $inc: { totalOrders: 1, totalSpent: total } });
@@ -492,7 +566,7 @@ const OrderService = {
                 await NotificationService.notifyRoles(['superadmin', 'admin', 'manager', 'agency'], {
                     type: 'new_order',
                     title: 'New order placed',
-                    message: `A new order ${order.orderId || orderIdStr} was placed (৳${total}).`,
+                    message: `A new order ${order.orderId || orderIdStr} was placed (৳${total}).${['cod'].includes(paymentMethod) || paymentDetails?.transactionId ? '' : ' Online payment not finished yet.'}`,
                     link: '/dashboard/admin/orders/' + orderIdStr,
                     meta: { orderId: orderIdStr, total },
                 });
@@ -503,11 +577,12 @@ const OrderService = {
             // never block order flow
         }
 
+        await assessed;
         return order;
     },
 
     // ── Guest checkout: auto-create user + place order ────────────────
-    async createGuestOrder(payload: any) {
+    async createGuestOrder(payload: any, client: Client = {}) {
         const { shippingAddress, password } = payload;
         const { fullName, email, phone } = shippingAddress;
 
@@ -515,7 +590,9 @@ const OrderService = {
             throw new AppError(400, 'Full name and phone number are required for checkout');
         }
 
-        const cleanPhone = String(phone).replace(/[\s-]/g, '');
+        const cleanPhone = normPhone(phone);
+        if (!/^01\d{9}$/.test(cleanPhone)) throw new AppError(400, 'Enter an 11-digit mobile number starting with 01');
+        await guardCheckout(cleanPhone, client);   // before an account is made for a blocked number
         const placeholderEmail = `${cleanPhone}@guest.karmogroup.com`;
         const typedEmail = String(email || '').trim().toLowerCase();
 
@@ -523,10 +600,11 @@ const OrderService = {
         // account is signed in here. Typing someone else's phone or email (a customer's,
         // or a staff member's) must never hand out a login for that account — the order
         // is still saved to the customer, who signs in with their own password to see it.
-        let user = await User.findOne({
+        const findShopper = () => User.findOne({
             role: 'user',
-            $or: [{ phone: cleanPhone }, ...(typedEmail ? [{ email: typedEmail }] : [])],
+            $or: [{ phone: cleanPhone }, { email: placeholderEmail }, ...(typedEmail ? [{ email: typedEmail }] : [])],
         });
+        let user = await findShopper();
         let isNewUser = false;
 
         if (!user) {
@@ -546,14 +624,23 @@ const OrderService = {
                 role: 'user',
                 status: 'active',
                 isEmailVerified: false,
-            });
-            isNewUser = true;
+            }).then((u: any) => { isNewUser = true; return u; }, async (e: any) => {
+                // A double click: the other request has just made this account.
+                const made = e?.code === 11000 ? await findShopper() : null;
+                if (made) return made;
+                throw e;
+            }) as any;
         } else if (user.status === 'blocked') {
             throw new AppError(403, 'We could not place this order. Please call us to order.');
         }
 
         // Now create order using the existing createOrder method
-        const order = await this.createOrder(user._id!.toString(), payload);
+        // If the order is refused (price changed, out of stock…), the account just made for it
+        // goes too — else the next try says "you already have an account" to a new customer.
+        const order = await this.createOrder(user._id!.toString(), payload, client).catch(async (e: any) => {
+            if (isNewUser && !(await Order.exists({ user: user._id }))) await User.deleteOne({ _id: user._id });
+            throw e;
+        });
 
         // Only the account just created is signed in (see the SECURITY note above).
         if (!isNewUser) return { order, isNewUser };
@@ -746,9 +833,10 @@ const OrderService = {
 
         const by = actorOf(viewer);
         const now = new Date();
+        const reason = String(note || '').trim();
+        if (status === 'cancelled' && reason.length < 3) throw new AppError(400, 'Say why the order is cancelled');
+        await claimStatus(order, status);
         if (status === 'cancelled') {
-            const reason = String(note || '').trim();
-            if (reason.length < 3) throw new AppError(400, 'Say why the order is cancelled');
             order.cancelReason = reason;
             order.cancelledAt = now;
             order.cancelledBy = by;
@@ -766,9 +854,11 @@ const OrderService = {
         order.status = status as any;
         order.timeline.push({ status, note: note || '', by, createdAt: now } as any);
 
-        // Update payment status when delivered (COD collected on delivery)
-        if (status === 'delivered' && order.paymentMethod === 'cod') {
+        // Cash collected on delivery — also for an online order whose payment never finished
+        // and which went out with cash to collect.
+        if (status === 'delivered' && order.paymentStatus !== 'paid' && (order.paymentMethod === 'cod' || order.courierCod > 0)) {
             order.paymentStatus = 'paid';
+            order.paidAt = now;
         }
         // Refund flips the payment status to refunded
         if (status === 'refunded') {
@@ -793,6 +883,7 @@ const OrderService = {
     },
 
     async cancelOrder(id: string, userId: string) {
+        if (!Types.ObjectId.isValid(id)) throw new AppError(404, 'Order not found');
         const order: any = await Order.findOne({ _id: id, user: userId });
         if (!order) throw new AppError(404, 'Order not found');
         // Once the desk has confirmed it by phone, the factory may already be making it —
@@ -801,6 +892,7 @@ const OrderService = {
             throw new AppError(400, 'This order is already confirmed. Please call us to cancel it.');
         }
 
+        await claimStatus(order, 'cancelled');
         order.status = 'cancelled';
         order.cancelReason = 'Cancelled by the customer';
         order.cancelledAt = new Date();
@@ -811,8 +903,9 @@ const OrderService = {
         // Restore stock (catalogue lines have none)
         for (const item of order.items) {
             if (!item.product) continue;
-            await Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } });
+            await Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity, totalSold: -item.quantity } });
         }
+        const refundDue = order.paymentStatus === 'paid' && !order.demoPayment;
 
         // Tell the admins straight away — otherwise they keep packing an order
         // the customer has already cancelled. Fire-and-forget.
@@ -822,7 +915,7 @@ const OrderService = {
             NotificationService.notifyAdmins({
                 type: 'order_cancelled',
                 title: 'Order cancelled by customer',
-                message: `Order ${order.orderId || orderIdStr} was cancelled by the customer (৳${order.total}).`,
+                message: `Order ${order.orderId || orderIdStr} was cancelled by the customer (৳${order.total}).${refundDue ? ' It was already paid online — send the money back from the order page.' : ''}`,
                 link: '/dashboard/admin/orders/' + orderIdStr,
                 meta: { orderId: orderIdStr, total: order.total },
             }).catch(() => {});
@@ -841,6 +934,8 @@ const OrderService = {
         order.paymentStatus = paymentStatus as any;
         if (paymentStatus === 'paid') {
             order.transactionId = order.transactionId || `PAY-${Date.now()}`;
+            order.paidAt = order.paidAt || new Date();
+            order.demoPayment = false;   // a person says the money really came
         }
         order.timeline.push({ status: `payment_${paymentStatus}`, note: `Payment marked as ${paymentStatus}`, by: actorOf(viewer), createdAt: new Date() } as any);
         await order.save();
@@ -1287,7 +1382,7 @@ const OrderService = {
             trackingNumber: o.trackingNumber || '',
             carrier: o.carrier || '',
             courierStatus: o.courierStatus || '',   // raw courier state (e.g. hub transit) for the tracker
-            timeline: (o.timeline || []).map((t: any) => ({ status: t.status, note: t.note, createdAt: t.createdAt })),
+            timeline: publicTimeline(o.timeline, o.risk?.verdict === 'fake'),
         };
     },
 };

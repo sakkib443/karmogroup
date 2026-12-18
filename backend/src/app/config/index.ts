@@ -54,7 +54,11 @@ export default {
         app_secret: process.env.BKASH_APP_SECRET || '',
         username: process.env.BKASH_USERNAME || '',
         password: process.env.BKASH_PASSWORD || '',
-        base_url: process.env.BKASH_BASE_URL || 'https://tokenized.sandbox.bka.sh/v1.2.0-beta',
+        // Test host until BKASH_SANDBOX=false; BKASH_BASE_URL overrides either.
+        base_url: process.env.BKASH_BASE_URL
+            || (process.env.BKASH_SANDBOX === 'false'
+                ? 'https://tokenized.pay.bka.sh/v1.2.0-beta'
+                : 'https://tokenized.sandbox.bka.sh/v1.2.0-beta'),
         sandbox: process.env.BKASH_SANDBOX ? process.env.BKASH_SANDBOX === 'true' : true,
     },
 
@@ -62,6 +66,8 @@ export default {
         store_id: process.env.SSLCZ_STORE_ID || '',
         store_passwd: process.env.SSLCZ_STORE_PASSWD || '',
         sandbox: process.env.SSLCZ_SANDBOX ? process.env.SSLCZ_SANDBOX === 'true' : true,
+        // Only for testing against a stand-in gateway; leave empty.
+        base_url: process.env.SSLCZ_BASE_URL || '',
     },
 
     // Nagad merchant checkout. Add these + set NAGAD_LIVE=true to go live; until
@@ -88,9 +94,25 @@ export default {
 
     // Base URLs used to build gateway callback + redirect URLs.
     payment: {
-        backend_url: process.env.PAYMENT_BACKEND_URL || 'http://localhost:5000',
-        frontend_url: process.env.PAYMENT_FRONTEND_URL || 'http://localhost:3000',
+        backend_url: process.env.PAYMENT_BACKEND_URL || process.env.BACKEND_URL || 'http://localhost:5000',
+        frontend_url: process.env.PAYMENT_FRONTEND_URL || process.env.FRONTEND_URL || 'http://localhost:3000',
+        // The demo payment screen marks an order paid without any money, so on a live
+        // (NODE_ENV=production) server it is off unless PAYMENT_DEMO=true says otherwise.
+        demo: process.env.PAYMENT_DEMO
+            ? process.env.PAYMENT_DEMO === 'true'
+            : (process.env.NODE_ENV || 'development') !== 'production',
     },
+
+    // Fake-order protection: the most website orders taken in an hour from one internet
+    // connection (a whole mobile network can share one, so keep it high) and one browser.
+    orders: {
+        max_per_ip_hour: Number(process.env.ORDERS_PER_IP_HOUR) || 40,
+        max_per_device_hour: Number(process.env.ORDERS_PER_DEVICE_HOUR) || 8,
+    },
+
+    // How many proxies stand in front of the API (Coolify / Render: 1). Needed to see the
+    // customer's own address instead of the proxy's.
+    trust_proxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : 1,
 
     // Google OAuth — "Sign in with Google". Authorization-code (popup) flow:
     // the browser returns a one-time code, the server exchanges it for tokens

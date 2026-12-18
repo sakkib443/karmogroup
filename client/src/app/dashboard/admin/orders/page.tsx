@@ -34,6 +34,8 @@ import { orderSummaryText, orderDocumentText, orderDivisions, divisionLabel, ope
 import PrintOrdersModal, { type PrintJob, type PrintKind } from '@/components/admin/print/PrintOrdersModal';
 import { CancelOrderModal, SmsButton, CANCEL_REASONS } from '@/components/admin/orders/OrderActions';
 import { can, nextStatuses } from '@/components/admin/access';
+import { RiskBadge, DemoMark, UnfinishedPayment } from '@/components/admin/orders/orderRisk';
+import PageGuide from '@/components/admin/PageGuide';
 import { useViewRole } from '@/components/admin/viewRole';
 
 /* ─── Small corners ──────────────────────────────────────── */
@@ -68,6 +70,8 @@ const PAYMENT_OPTIONS = Object.entries(PAYMENT).map(([value, p]) => ({ value, la
 const METHOD_OPTIONS = ['cod', 'bkash', 'nagad', 'rocket', 'sslcommerz'].map((m) => ({ value: m, label: paymentMethodLabel(m) }));
 const DIVISION_OPTIONS = ['foam', 'mattress', 'fiber_pillow', 'hometex', 'chemicals'].map((d) => ({ value: d, label: divisionLabel(d) }));
 const COURIER_OPTIONS = [{ value: 'unbooked', label: 'Not booked yet' }, { value: 'booked', label: 'Booked with courier' }];
+/** The fake-order check: what it stopped at, and what people answered. */
+const RISK_OPTIONS = [{ value: 'review', label: 'To check' }, { value: 'high', label: 'High risk' }, { value: 'fake', label: 'Fake' }, { value: 'genuine', label: 'Genuine' }];
 
 const DATE_PRESETS = [
     { value: 'all', label: 'All time' },
@@ -245,7 +249,8 @@ export default function OrdersPage() {
 
 function OrdersPageInner() {
     // ?status=pending (the Dashboard's links) pre-selects the status filter;
-    // ?search=017… (Order insights' customer links) pre-fills the search box.
+    // ?search=017… (Order insights' customer links) pre-fills the search box;
+    // ?risk=review opens the orders that may be fake.
     const params = useSearchParams();
     const statusParam = params.get('status');
 
@@ -259,6 +264,7 @@ function OrdersPageInner() {
     const [productFilter, setProductFilter] = useState('all');
     const [divisionFilter, setDivisionFilter] = useState('all');
     const [courierFilter, setCourierFilter] = useState('all');
+    const [riskFilter, setRiskFilter] = useState(() => RISK_OPTIONS.some((r) => r.value === params.get('risk')) ? params.get('risk')! : 'all');
     const [datePreset, setDatePreset] = useState('all');
     const [customFrom, setCustomFrom] = useState('');
     const [customTo, setCustomTo] = useState('');
@@ -328,6 +334,7 @@ function OrdersPageInner() {
         'items.product': productFilter !== 'all' ? productFilter : undefined,
         division: divisionFilter !== 'all' ? divisionFilter : undefined,
         courier: courierFilter !== 'all' ? courierFilter : undefined,
+        risk: riskFilter !== 'all' ? riskFilter : undefined,
         searchTerm: q.trim() || undefined,
         dateFrom: range.from,
         dateTo: range.to,
@@ -365,6 +372,7 @@ function OrdersPageInner() {
         'items.product': productFilter !== 'all' ? productFilter : undefined,
         division: divisionFilter !== 'all' ? divisionFilter : undefined,
         courier: courierFilter !== 'all' ? courierFilter : undefined,
+        risk: riskFilter !== 'all' ? riskFilter : undefined,
         searchTerm: q.trim() || undefined,
         minTotal: minQ || undefined,
         maxTotal: maxQ || undefined,
@@ -378,6 +386,7 @@ function OrdersPageInner() {
         productFilter !== 'all' && `Product: ${products.find((p) => p._id === productFilter)?.name || 'selected'}`,
         divisionFilter !== 'all' && `Division: ${DIVISION_OPTIONS.find((o) => o.value === divisionFilter)?.label || divisionFilter}`,
         courierFilter !== 'all' && `Courier: ${COURIER_OPTIONS.find((o) => o.value === courierFilter)?.label || courierFilter}`,
+        riskFilter !== 'all' && `Fake-order check: ${RISK_OPTIONS.find((o) => o.value === riskFilter)?.label || riskFilter}`,
         q.trim() && `Search: ${q.trim()}`,
         (minQ || maxQ) && `Total: ${minQ || 0}–${maxQ || '∞'}`,
         (geoDivision !== 'all' || geoDistrict !== 'all' || zoneFilter !== 'all') && 'Location',
@@ -611,15 +620,16 @@ function OrdersPageInner() {
         zoneFilter !== 'all' && { key: 'zone', text: `Zone: ${zones.find((z) => z._id === zoneFilter)?.name || '…'}`, clear: () => setZoneFilter('all') },
         divisionFilter !== 'all' && { key: 'division', text: `Product division: ${divisionLabel(divisionFilter)}`, clear: () => setDivisionFilter('all') },
         courierFilter !== 'all' && { key: 'courier', text: `Courier: ${label(COURIER_OPTIONS, courierFilter)}`, clear: () => setCourierFilter('all') },
+        riskFilter !== 'all' && { key: 'risk', text: `Fake-order check: ${label(RISK_OPTIONS, riskFilter)}`, clear: () => setRiskFilter('all') },
         (minTotal || maxTotal) && { key: 'amount', text: `Amount: ${minTotal ? taka(Number(minTotal)) : '৳0'} – ${maxTotal ? taka(Number(maxTotal)) : 'any'}`, clear: () => { setMinTotal(''); setMaxTotal(''); } },
         search.trim() && { key: 'search', text: `“${search.trim()}”`, clear: () => setSearch('') },
     ].filter(Boolean) as { key: string; text: string; clear: () => void }[];
-    const advancedCount = [methodFilter, productFilter, divisionFilter, courierFilter, geoDivision, geoDistrict, zoneFilter]
+    const advancedCount = [methodFilter, productFilter, divisionFilter, courierFilter, riskFilter, geoDivision, geoDistrict, zoneFilter]
         .filter((v) => v !== 'all').length + (minTotal || maxTotal ? 1 : 0);
 
     const clearAll = () => {
         setStatusFilter('all'); setPaymentFilter('all'); setMethodFilter('all'); setProductFilter('all');
-        setDivisionFilter('all'); setCourierFilter('all'); setDatePreset('all'); setCustomFrom(''); setCustomTo('');
+        setDivisionFilter('all'); setCourierFilter('all'); setRiskFilter('all'); setDatePreset('all'); setCustomFrom(''); setCustomTo('');
         setMinTotal(''); setMaxTotal(''); setSearch('');
         setGeoDivision('all'); setGeoDistrict('all'); setZoneFilter('all');
         resetPage();
@@ -781,6 +791,14 @@ function OrdersPageInner() {
         );
     };
 
+    /** Under the order number: may it be fake, and did the same phone order twice today. */
+    const orderChips = (o: any) => (
+        <span className="flex flex-wrap items-center gap-x-1.5">
+            {role !== 'factory' && <RiskBadge order={o} className="mt-1" />}
+            <RepeatTodayChip info={o.repeatToday} />
+        </span>
+    );
+
     /**
      * Beside the eye: one Copy button with both choices — the short summary for the
      * team, or the full details with history. Locked until the order is confirmed.
@@ -833,6 +851,7 @@ function OrdersPageInner() {
                 title="Orders"
                 subtitle="Every sales order — from the store and taken by phone — from first call to the courier."
                 actions={<>
+                    {can(role, 'fraud') && <PageGuide page="orders" />}
                     {can(role, 'export') && (
                         <ExportMenu baseParams={exportBase} screenRange={range} screenLabel={screenLabel} activeFilters={exportFilters} total={meta.total || 0} />
                     )}
@@ -1003,6 +1022,12 @@ function OrdersPageInner() {
                         <Select ariaLabel="Courier" value={courierFilter} onChange={withReset(setCourierFilter)}
                             options={[{ value: 'all', label: 'Any' }, ...COURIER_OPTIONS]} />
                     </FilterField>
+                    {can(role, 'fraud') && (
+                        <FilterField label="Fake-order check">
+                            <Select ariaLabel="Fake-order check" value={riskFilter} onChange={withReset(setRiskFilter)}
+                                options={[{ value: 'all', label: 'Any' }, ...RISK_OPTIONS]} />
+                        </FilterField>
+                    )}
                     {seeMoney && (
                         <FilterField label="Amount (৳)">
                             <div className="flex items-center gap-1.5">
@@ -1156,7 +1181,7 @@ function OrdersPageInner() {
                                                     className="ml-1.5 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Manual</span>
                                             )}
                                             {!dense && itemsLine(o)}
-                                            <RepeatTodayChip info={o.repeatToday} />
+                                            {orderChips(o)}
                                         </td>
                                     )}
                                     {show('customer') && (
@@ -1170,8 +1195,9 @@ function OrdersPageInner() {
                                     )}
                                     {show('payment') && (
                                         <td className={td}>
-                                            {paymentPill(o)}
+                                            <span className="inline-flex items-center gap-1.5">{paymentPill(o)}<DemoMark order={o} /></span>
                                             <p className="mt-1 text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : '—'}</p>
+                                            <UnfinishedPayment order={o} className="mt-0.5 w-[112px]" />
                                         </td>
                                     )}
                                     {show('amount') && (
@@ -1226,7 +1252,7 @@ function OrdersPageInner() {
                                             <p className="text-xs text-gray-400">#{i + 1} · {fmtDay(o.createdAt)}, {fmtTime(o.createdAt)}</p>
                                             <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-900">{o.orderId}</Link>
                                             {itemsLine(o)}
-                                            <RepeatTodayChip info={o.repeatToday} />
+                                            {orderChips(o)}
                                         </div>
                                     </div>
                                     <div className="flex shrink-0 items-center">
@@ -1252,7 +1278,9 @@ function OrdersPageInner() {
                                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
                                     {statusPill(o)}
                                     {seeMoney && paymentPill(o)}
+                                    {seeMoney && <DemoMark order={o} />}
                                     {seeMoney && <span className="text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : ''}</span>}
+                                    {seeMoney && <UnfinishedPayment order={o} />}
                                     <div className="ml-auto">{nextStep(o)}</div>
                                 </div>
                             </div>

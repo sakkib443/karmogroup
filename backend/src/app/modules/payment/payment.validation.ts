@@ -9,7 +9,20 @@ export const initPaymentValidation = z.object({
 
 export const bkashExecuteValidation = z.object({
     body: z.object({
-        paymentID: z.string().min(1, 'paymentID is required'),
+        paymentID: z.string().min(1, 'paymentID is required').max(200),
+        status: z.string().max(40).optional(),   // what bKash put on the return link
+    }),
+});
+
+export const retryPaymentValidation = z.object({
+    body: z.object({
+        method: z.enum(['bkash', 'sslcommerz', 'nagad', 'rocket']).optional(),
+    }).optional(),
+});
+
+export const refundValidation = z.object({
+    body: z.object({
+        reason: z.string().trim().min(3, 'Say why the money goes back').max(300),
     }),
 });
 

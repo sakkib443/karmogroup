@@ -86,7 +86,7 @@ const BlankTile = () => <div aria-hidden className="absolute inset-0 bg-[#ece7df
 export default function FoamTestingBand({ product }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
-  const stack = stackFor(product?.slug);
+  const stack = product?.contour?.cutout || stackFor(product?.slug);
   const LEFT = LEFT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <>{<VideoTile {...c} lines={undefined} />}{c.compare ? <ComparePills /> : null}</> }));
   const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <>{<VideoTile {...c} lines={undefined} />}{c.compare ? <ComparePills /> : null}</> }));
 

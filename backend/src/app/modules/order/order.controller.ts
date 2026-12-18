@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import OrderService from './order.service';
-import { OrderDesk, present, type Viewer } from './order.desk';
+import { OrderDesk, present, customerView, type Viewer } from './order.desk';
 import { buildOrdersXlsx } from './order.export';
 import { R } from '../../constants/roles';
 
@@ -16,6 +16,13 @@ const viewerOf = (req: Request): Viewer => ({
 
 /** Most orders one Excel file will hold — far above a month's volume; the Summary sheet says if it was hit. */
 const EXPORT_CAP = 10000;
+
+/** Where a website order came from, for the fake-order check. */
+const clientOf = (req: Request) => ({
+    ip: String(req.ip || '').replace(/^::ffff:/, ''),
+    userAgent: req.get('user-agent') || '',
+    device: String(req.body?.device || ''),
+});
 
 const isOrderStaff = (role?: string) => role === 'superadmin' || R.orderViewers.includes(role as any);
 
@@ -69,20 +76,20 @@ const OrderController = {
 
     getMyOrders: catchAsync(async (req: Request, res: Response) => {
         const { orders, meta } = await OrderService.getMyOrders(req.user!.userId, req.query as Record<string, unknown>);
-        sendResponse(res, { statusCode: 200, success: true, message: 'My orders fetched', data: orders, meta });
+        sendResponse(res, { statusCode: 200, success: true, message: 'My orders fetched', data: orders.map(customerView), meta });
     }),
 
     getById: catchAsync(async (req: Request, res: Response) => {
         // Staff see the order as their role allows; a customer only their own.
         const order = isOrderStaff(req.user!.role)
             ? await OrderService.getOrderForStaff(req.params.id, viewerOf(req))
-            : await OrderService.getOrderById(req.params.id, req.user!.userId);
+            : customerView(await OrderService.getOrderById(req.params.id, req.user!.userId));
         sendResponse(res, { statusCode: 200, success: true, message: 'Order fetched', data: order });
     }),
 
     create: catchAsync(async (req: Request, res: Response) => {
-        const order = await OrderService.createOrder(req.user!.userId, req.body);
-        sendResponse(res, { statusCode: 201, success: true, message: 'Order placed successfully', data: order });
+        const order = await OrderService.createOrder(req.user!.userId, req.body, clientOf(req));
+        sendResponse(res, { statusCode: 201, success: true, message: 'Order placed successfully', data: customerView(order) });
     }),
 
     updateStatus: catchAsync(async (req: Request, res: Response) => {
@@ -118,7 +125,7 @@ const OrderController = {
 
     cancel: catchAsync(async (req: Request, res: Response) => {
         const order = await OrderService.cancelOrder(req.params.id, req.user!.userId);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Order cancelled', data: order });
+        sendResponse(res, { statusCode: 200, success: true, message: 'Order cancelled', data: customerView(order) });
     }),
 
     getStats: catchAsync(async (req: Request, res: Response) => {
@@ -145,7 +152,8 @@ const OrderController = {
     }),
 
     guestCheckout: catchAsync(async (req: Request, res: Response) => {
-        const result = await OrderService.createGuestOrder(req.body);
+        const r = await OrderService.createGuestOrder(req.body, clientOf(req));
+        const result = { ...r, order: customerView(r.order) };
         const message = result.isNewUser
             ? 'Order placed successfully! An account has been created for you. Your phone number is your password.'
             : 'Order placed successfully! You already have an account — log in with your password to follow it.';

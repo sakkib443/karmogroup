@@ -172,7 +172,7 @@ const ReportService = {
                         $cond: [
                             { $eq: ['$paymentMethod', 'cod'] },
                             { $ifNull: [{ $first: { $map: { input: { $filter: { input: '$timeline', cond: { $eq: ['$$this.status', 'delivered'] } } }, in: '$$this.createdAt' } } }, '$updatedAt'] },
-                            '$createdAt',
+                            { $ifNull: ['$paidAt', '$createdAt'] },
                         ],
                     },
                 },
@@ -185,10 +185,10 @@ const ReportService = {
                 $facet: {
                     rows: [
                         { $sort: { paidAt: -1 } }, { $skip: (page - 1) * limit }, { $limit: limit },
-                        { $project: { _id: 1, orderId: 1, total: 1, paymentMethod: 1, paymentStatus: 1, status: 1, paidAt: 1, transactionId: 1, customer: '$shippingAddress.fullName', phone: '$shippingAddress.phone' } },
+                        { $project: { _id: 1, orderId: 1, total: 1, paymentMethod: 1, paymentStatus: 1, status: 1, paidAt: 1, demoPayment: 1, transactionId: 1, customer: '$shippingAddress.fullName', phone: '$shippingAddress.phone' } },
                     ],
                     total: [{ $count: 'n' }],
-                    methods: [{ $group: { _id: '$paymentMethod', n: { $sum: 1 }, value: { $sum: '$total' } } }],
+                    methods: [{ $match: { paymentStatus: 'paid' } }, { $group: { _id: '$paymentMethod', n: { $sum: 1 }, value: { $sum: '$total' } } }],
                     refunded: [{ $match: { paymentStatus: 'refunded' } }, { $group: { _id: null, n: { $sum: 1 }, value: { $sum: '$total' } } }],
                     customers: [
                         { $match: { paymentStatus: 'paid' } },
@@ -205,7 +205,7 @@ const ReportService = {
         ]);
         const methods = (r.methods || []).map((m: any) => ({ method: m._id || 'cod', orders: m.n, value: m.value })).sort((a: any, b: any) => b.value - a.value);
         const refunded = r.refunded?.[0] || { n: 0, value: 0 };
-        const received = methods.reduce((a: number, m: any) => a + m.value, 0) - refunded.value;
+        const received = methods.reduce((a: number, m: any) => a + m.value, 0);
         const total = r.total?.[0]?.n || 0;
         return {
             from: ymd(from), to: ymd(new Date(end.getTime() - DAY)),

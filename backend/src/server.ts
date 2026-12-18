@@ -3,6 +3,7 @@ import app from './app';
 import config from './app/config';
 import { initSocket } from './app/utils/socket';
 import { startCourierAutoSync } from './app/modules/courier/courier.cron';
+import { startPaymentSweep } from './app/modules/payment/payment.service';
 import { ensureStaffAccounts } from './app/modules/user/ensureStaffAccounts';
 import { ensureDeskSamples } from './app/modules/demo/ensureDeskSamples';
 import { ensureBulkSamples } from './app/modules/demo/ensureBulkSamples';
@@ -84,6 +85,9 @@ initSocket(server);
 
 // ── Steadfast courier auto status-sync (opt-in via STEADFAST_AUTO_SYNC) ──
 startCourierAutoSync();
+
+// ── Online payments nobody came back from: ask the gateway every 10 minutes ──
+startPaymentSweep();
 
 process.on('unhandledRejection', (error: Error) => {
     console.error('💥 UNHANDLED REJECTION! Shutting down...');

@@ -107,6 +107,18 @@ const shippingAddressSchema = new Schema({
     postalCode: { type: String, default: '' },
 }, { _id: false });
 
+/** The fake-order check: how doubtful the order looked, why, and what staff decided. */
+const riskSchema = new Schema({
+    score: { type: Number, default: 0 },
+    level: { type: String, enum: ['none', 'low', 'medium', 'high'], default: 'none' },
+    reasons: { type: [new Schema({ code: String, text: String, points: Number }, { _id: false })], default: [] },
+    checkedAt: { type: Date },
+    verdict: { type: String, enum: ['', 'genuine', 'fake'], default: '' },
+    verdictBy: { type: actorSchema, default: undefined },
+    verdictAt: { type: Date },
+    verdictNote: { type: String, default: '' },
+}, { _id: false });
+
 const orderSchema = new Schema(
     {
         orderId: { type: String, unique: true },
@@ -145,6 +157,9 @@ const orderSchema = new Schema(
             default: 'pending',
         },
         transactionId: { type: String, default: '' },
+        paidAt: { type: Date },
+        // "Paid" on the demo screen (no gateway keys yet) — no real money came in.
+        demoPayment: { type: Boolean, default: false },
         paymentDetails: {
             senderNumber: { type: String, default: '' },
             transactionId: { type: String, default: '' },
@@ -168,6 +183,16 @@ const orderSchema = new Schema(
         createdBy: { type: actorSchema },
         timeline: { type: [timelineSchema], default: [] },
 
+        // ── Fake-order check (staff only) ──
+        risk: { type: riskSchema, default: undefined },
+        client: {
+            ip: { type: String, default: '' },
+            userAgent: { type: String, default: '' },
+            device: { type: String, default: '' },   // random id the browser keeps
+        },
+        // One per checkout attempt: a double click or a resend finds the same order.
+        checkoutKey: { type: String },
+
         // ── Order desk paperwork ──
         sms: { type: [smsSchema], default: [] },
         jobs: { type: [jobSchema], default: [] },          // one challan per division
@@ -183,8 +208,7 @@ const orderSchema = new Schema(
 // Auto-generate order ID
 orderSchema.pre('save', async function (next) {
     if (!this.orderId) {
-        const count = await (this.constructor as any).countDocuments();
-        this.orderId = `KRM-${String(count + 1).padStart(4, '0')}`;
+        this.orderId = await nextOrderNo();
     }
     next();
 });
@@ -193,12 +217,36 @@ orderSchema.index({ user: 1, status: 1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ 'jobs.challanNo': 1 });
 orderSchema.index({ 'jobs.units.code': 1 });
+orderSchema.index({ 'risk.level': 1, createdAt: -1 });
+orderSchema.index({ 'client.ip': 1, createdAt: -1 });
+orderSchema.index({ 'client.device': 1, createdAt: -1 });
+orderSchema.index({ checkoutKey: 1 }, { unique: true, partialFilterExpression: { checkoutKey: { $type: 'string' } } });
 
 export const Order = model('Order', orderSchema);
 
 /** Running numbers (challan series per division). */
 const counterSchema = new Schema({ _id: { type: String, required: true }, seq: { type: Number, default: 0 } }, { versionKey: false });
 export const Counter = model('Counter', counterSchema);
+
+/**
+ * KRM-0001, KRM-0002… from a counter, so two orders placed at the same moment never get
+ * the same number. The counter starts after the highest number already in use.
+ */
+async function nextOrderNo(): Promise<string> {
+    const key = 'order-no';
+    if (!(await Counter.exists({ _id: key }))) {
+        const [top]: any[] = await Order.aggregate([
+            { $match: { orderId: /^KRM-\d+$/ } },
+            { $project: { n: { $toInt: { $substrCP: ['$orderId', 4, 9] } } } },
+            { $sort: { n: -1 } }, { $limit: 1 },
+        ]);
+        await Counter.updateOne({ _id: key }, { $setOnInsert: { seq: top?.n || 0 } }, { upsert: true }).catch(() => {});
+    }
+    for (;;) {
+        const id = `KRM-${String(await nextInSeries(key, 1)).padStart(4, '0')}`;
+        if (!(await Order.exists({ orderId: id }))) return id;
+    }
+}
 
 /** The next number in a series that starts at `start` (M1000, M1001…). Atomic. */
 export async function nextInSeries(key: string, start: number): Promise<number> {

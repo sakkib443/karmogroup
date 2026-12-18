@@ -69,6 +69,20 @@ const initialState: CartState = {
 /** The most of one line an order takes (the server refuses more on a single line). */
 const MAX_QTY = 99;
 
+/**
+ * The cart page and "Buy now" leave a list of the ticked lines for the checkout. A line added
+ * after that must join it, or the checkout would quietly leave the new item out.
+ */
+const tickForCheckout = (id: string) => {
+    if (typeof window === 'undefined') return;
+    try {
+        const ticked = JSON.parse(localStorage.getItem('karmogroup_selected_cart') || 'null');
+        if (Array.isArray(ticked) && !ticked.includes(id)) {
+            localStorage.setItem('karmogroup_selected_cart', JSON.stringify([...ticked, id]));
+        }
+    } catch {}
+};
+
 const calculateTotals = (items: CartItem[]) => {
     const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
     const totalPrice = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
@@ -88,6 +102,7 @@ const cartSlice = createSlice({
             } else {
                 state.items.push({ ...action.payload, quantity: Math.min(MAX_QTY, qty) });
             }
+            tickForCheckout(action.payload.id);
 
             const totals = calculateTotals(state.items);
             state.totalQuantity = totals.totalQuantity;
@@ -142,7 +157,7 @@ const cartSlice = createSlice({
         updateQuantity: (state, action: PayloadAction<{ id: string; quantity: number }>) => {
             const item = state.items.find(item => item.id === action.payload.id);
             if (item && action.payload.quantity > 0) {
-                item.quantity = action.payload.quantity;
+                item.quantity = Math.min(MAX_QTY, action.payload.quantity);
             }
 
             const totals = calculateTotals(state.items);
@@ -194,7 +209,7 @@ const cartSlice = createSlice({
                 // item.id is still the old key here, so this can only match a *different* line.
                 const existing = state.items.find(i => i.id === newId);
                 if (existing) {
-                    existing.quantity += item.quantity;
+                    existing.quantity = Math.min(MAX_QTY, existing.quantity + item.quantity);
                     state.items = state.items.filter(i => i.id !== id);
                 } else {
                     item.id = newId;

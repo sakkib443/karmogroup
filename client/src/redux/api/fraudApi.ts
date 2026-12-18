@@ -31,6 +31,48 @@ export interface IFraudLookup extends IFraudCustomer {
 
 export interface IFraudSummary { risky: number; high: number; open: number; refused: number; cancelled: number }
 
+/* ── Fake orders: each order is scored when it is placed, then a person decides ── */
+
+export type FraudVerdict = '' | 'genuine' | 'fake';
+export type FraudOrderTab = 'review' | 'high' | 'fake' | 'genuine' | 'all';
+
+/** The fake-order check kept on an order (staff only; the customer never gets it). */
+export interface IOrderRisk {
+    score: number;
+    level: FraudRisk;
+    reasons: { code: string; text: string; points: number }[];
+    checkedAt?: string;
+    verdict?: FraudVerdict;
+    verdictBy?: { name?: string; role?: string } | null;
+    verdictAt?: string;
+    verdictNote?: string;
+}
+
+export interface IFraudOrder {
+    _id: string;
+    orderId: string;
+    status: string;
+    total: number;
+    paymentMethod: string;
+    paymentStatus: string;
+    demoPayment?: boolean;
+    createdAt: string;
+    items: number;
+    shippingAddress: { fullName?: string; phone?: string; address?: string; city?: string };
+    risk?: IOrderRisk;
+}
+
+export interface IFraudOrderSummary { review: number; high: number; fake: number; genuine: number }
+
+export interface IFraudBlock {
+    _id: string;
+    type: 'phone' | 'ip';
+    value: string;
+    reason?: string;
+    by?: { name?: string } | null;
+    createdAt: string;
+}
+
 type Meta = { page: number; limit: number; total: number; totalPages: number };
 
 export const fraudApi = baseApi.injectEndpoints({
@@ -48,7 +90,39 @@ export const fraudApi = baseApi.injectEndpoints({
             query: (orderId) => `/fraud/order/${orderId}`,
             providesTags: ['Fraud', 'Orders'],
         }),
+
+        // Orders the fake-order check stopped at — GET /fraud/orders
+        getFraudOrders: builder.query<{ data: { list: IFraudOrder[]; summary: IFraudOrderSummary }; meta: Meta }, { tab?: FraudOrderTab; search?: string; page?: number; limit?: number }>({
+            query: (params) => ({ url: '/fraud/orders', params }),
+            providesTags: ['Fraud', 'Orders'],
+        }),
+        // Genuine / fake / '' to take it back. 'fake' also cancels the order, so stock moves.
+        setOrderVerdict: builder.mutation<{ message?: string; data?: unknown }, { id: string; verdict: FraudVerdict; note?: string; blockPhone?: boolean; blockIp?: boolean }>({
+            query: ({ id, ...body }) => ({ url: `/fraud/orders/${id}/verdict`, method: 'PATCH', body }),
+            invalidatesTags: ['Fraud', 'Orders', 'Products'],
+        }),
+        recheckOrderRisk: builder.mutation<{ message?: string; data?: { risk?: IOrderRisk } }, string>({
+            query: (id) => ({ url: `/fraud/orders/${id}/recheck`, method: 'POST' }),
+            invalidatesTags: ['Fraud', 'Orders'],
+        }),
+        // Phones and internet addresses (IP) that cannot order
+        getFraudBlocks: builder.query<{ data: IFraudBlock[] }, void>({
+            query: () => '/fraud/blocks',
+            providesTags: ['Fraud'],
+        }),
+        addFraudBlock: builder.mutation<{ message?: string; data?: IFraudBlock }, { type: 'phone' | 'ip'; value: string; reason: string }>({
+            query: (body) => ({ url: '/fraud/blocks', method: 'POST', body }),
+            invalidatesTags: ['Fraud'],
+        }),
+        removeFraudBlock: builder.mutation<{ message?: string }, string>({
+            query: (id) => ({ url: `/fraud/blocks/${id}`, method: 'DELETE' }),
+            invalidatesTags: ['Fraud'],
+        }),
     }),
 });
 
-export const { useGetFraudCustomersQuery, useLookupFraudHistoryQuery, useGetFraudForOrderQuery } = fraudApi;
+export const {
+    useGetFraudCustomersQuery, useLookupFraudHistoryQuery, useGetFraudForOrderQuery,
+    useGetFraudOrdersQuery, useSetOrderVerdictMutation, useRecheckOrderRiskMutation,
+    useGetFraudBlocksQuery, useAddFraudBlockMutation, useRemoveFraudBlockMutation,
+} = fraudApi;

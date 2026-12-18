@@ -47,23 +47,27 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
     ],
     admin: [
         'The whole order flow, products (with delete), approvals, coupons, customers',
-        'Payments and refunds, store and shipping settings, site content, career',
+        'Payments, payment setup and refunds; store and shipping settings, site content, career',
+        'Fraud check: mark orders fake or genuine, block a phone or IP',
         'Users: add, edit, reset the password of, block and delete customers, managers, online sales, agency and factory members',
         'Duplicate challans and memos, with a reason',
         'Not: Accounts overview, Courier payouts, Roles; cannot touch other admins or super admins',
     ],
     manager: [
         'Orders: add by hand (phone / walk-in), confirm, cancel, the whole flow to delivery, returns, courier, SMS',
-        'Products: add and edit (no delete), reviews, inquiries, fraud check',
+        'Products: add and edit (no delete), reviews, inquiries',
+        'Fraud check: mark orders fake or genuine, block a phone or IP',
+        'Payments: see the report and each try to pay (no refunds)',
         'Customers, sales reports, staff activity',
-        'Not: settings, coupons, payments, refunds, staff, money pages',
+        'Not: settings, coupons, marking orders paid, refunds, staff, money pages',
     ],
     online_sales: [
         'Every order (with prices); confirm or cancel pending ones as a backup to the agency',
         'Add orders by hand (phone / walk-in) and confirm them',
         'View every challan and memo; issue the memo once',
         'Courier: book with Pathao / Steadfast, follow parcels, receive returns',
-        'Inquiries, fraud check, SMS',
+        'Inquiries, SMS',
+        'Fraud check: mark orders fake or genuine, block a phone or IP',
         'Not: products, customers list, payments, reports, settings',
     ],
     agency: [
@@ -153,6 +157,12 @@ const ACTIONS = {
     reprint: ['superadmin', 'admin'],
     courier: ['superadmin', 'admin', 'manager', 'online_sales'],
     payment: ['superadmin', 'admin'],
+    /** Ask the gateway again, and send a customer's money back. */
+    refund: ['superadmin', 'admin'],
+    /** Read every attempt to pay an order. */
+    paymentAttempts: ['superadmin', 'admin', 'manager'],
+    /** Judge an order fake or genuine; block a phone or IP. */
+    fraud: ['superadmin', 'admin', 'manager', 'online_sales'],
     export: ['superadmin', 'admin', 'manager'],
     seeMoney: ['superadmin', 'admin', 'manager', 'online_sales', 'agency'],
     seeCost: ['superadmin', 'admin'],

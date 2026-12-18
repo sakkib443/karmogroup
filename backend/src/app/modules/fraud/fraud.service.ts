@@ -1,17 +1,32 @@
+import { isIP } from 'net';
 import { Order } from '../order/order.model';
 import AppError from '../../utils/AppError';
+import { type Viewer, actorOf, present } from '../order/order.desk';
+import { FraudBlock } from './fraud.model';
 
 /**
  * Fraud check, worked out live from the orders (nothing is stored): every phone number's
  * history — how many orders it placed, took, refused at the door and cancelled. A customer
  * who refused a parcel or cancelled shows up here; one with an order still open is the one
  * to look at before confirming. Super admin, admin, manager, online sales.
+ *
+ * Each website order is also scored when it is placed (fraud.risk.ts, saved on order.risk);
+ * staff mark it genuine or fake here, and block a number or address.
  */
 
 export type Risk = 'none' | 'low' | 'medium' | 'high';
 
 const OPEN = ['pending', 'confirmed', 'factory', 'challan_ready', 'courier_entry', 'processing'];
 const DONE_BACK = ['returned', 'refunded'];
+
+/** Orders by the fake-order check. "review" = doubtful, still open, nobody has judged it. */
+export function riskFilter(tab: string): Record<string, any> {
+    const unjudged = { 'risk.verdict': { $nin: ['genuine', 'fake'] }, status: { $in: OPEN } };
+    if (tab === 'review') return { 'risk.level': { $in: ['medium', 'high'] }, ...unjudged };
+    if (tab === 'high') return { 'risk.level': 'high', ...unjudged };
+    if (tab === 'fake' || tab === 'genuine') return { 'risk.verdict': tab };
+    return { $or: [{ 'risk.level': { $in: ['low', 'medium', 'high'] } }, { 'risk.verdict': { $in: ['genuine', 'fake'] } }] };
+}
 
 // "+880 1712-345 678" → "01712345678" (same as Order insights).
 const PHONE = {
@@ -23,7 +38,7 @@ const PHONE = {
         },
     },
 };
-const normPhone = (raw: string) => {
+export const normPhone = (raw: string) => {
     const d = String(raw || '').replace(/\D/g, '');
     return d.startsWith('880') ? d.slice(2) : d.startsWith('88') && d.length === 13 ? d.slice(2) : d;
 };
@@ -154,6 +169,94 @@ const FraudService = {
         if (!order) throw new AppError(404, 'Order not found');
         const h = order.shippingAddress?.phone ? await this.lookup(order.shippingAddress.phone, orderId).catch(() => null) : null;
         return h && h.risk !== 'none' ? h : null;
+    },
+
+    /** Orders to check, with the reasons, and the counts for the tabs. */
+    async orders(q: Record<string, unknown>) {
+        const page = Math.max(1, Number(q.page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(q.limit) || 20));
+        const and: any[] = [riskFilter(String(q.tab || 'review'))];
+        const term = String(q.search || '').trim();
+        if (term) {
+            const rx = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            and.push({ $or: [{ orderId: rx }, { 'shippingAddress.fullName': rx }, { 'shippingAddress.phone': rx }] });
+        }
+        const [rows, total, review, high, fake, genuine] = await Promise.all([
+            Order.find({ $and: and }).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
+                .select('orderId status total paymentMethod paymentStatus demoPayment createdAt items.quantity shippingAddress risk').lean(),
+            Order.countDocuments({ $and: and }),
+            ...['review', 'high', 'fake', 'genuine'].map((t) => Order.countDocuments(riskFilter(t))),
+        ] as any[]);
+        return {
+            data: rows.map((o: any) => {
+                const a = o.shippingAddress || {};
+                return { ...o, items: (o.items || []).reduce((n: number, i: any) => n + (i.quantity || 0), 0), shippingAddress: { fullName: a.fullName, phone: a.phone, address: a.address, city: a.city } };
+            }),
+            meta: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) },
+            summary: { review, high, fake, genuine },
+        };
+    },
+
+    /**
+     * Staff's decision after the phone call. "Fake" also cancels the order when it can
+     * still be cancelled, and may block the number or the address it came from.
+     */
+    async verdict(id: string, viewer: Viewer, b: { verdict: string; note?: string; blockPhone?: boolean; blockIp?: boolean }) {
+        const order: any = await Order.findById(id);
+        if (!order) throw new AppError(404, 'Order not found');
+        const note = String(b.note || '').trim();
+        const by = actorOf(viewer);
+        const text = b.verdict === 'fake' ? 'Marked as a fake order' : b.verdict === 'genuine' ? 'Marked as a genuine order' : 'Fake-order decision removed';
+
+        await Order.updateOne({ _id: id }, {
+            $set: { 'risk.verdict': b.verdict, 'risk.verdictBy': by, 'risk.verdictAt': new Date(), 'risk.verdictNote': note },
+            $push: { timeline: { status: 'fraud_check', note: note ? `${text}: ${note}` : text, by, createdAt: new Date() } },
+        });
+
+        let message = text;
+        if (b.verdict === 'fake') {
+            const reason = note || `Fake order ${order.orderId}`;
+            if (b.blockPhone) await this.block(viewer, { type: 'phone', value: order.shippingAddress?.phone, reason });
+            if (b.blockIp && order.client?.ip) await this.block(viewer, { type: 'ip', value: order.client.ip, reason });
+            if (!['cancelled', 'returned', 'refunded', 'delivered'].includes(order.status)) {
+                try {
+                    const { default: OrderService } = require('../order/order.service');
+                    await OrderService.updateOrderStatus(id, 'cancelled', `Fake order${note ? ` — ${note}` : ''}`, viewer);
+                    message = 'Marked as fake and cancelled';
+                } catch (e) {
+                    message = `Marked as fake, but not cancelled: ${(e as Error).message}`;
+                }
+            }
+        }
+        return { order: present(await Order.findById(id), viewer), message };
+    },
+
+    async recheck(id: string, viewer: Viewer) {
+        if (!(await Order.exists({ _id: id }))) throw new AppError(404, 'Order not found');
+        const { assessAndSave } = require('./fraud.risk');
+        await assessAndSave(id);
+        return present(await Order.findById(id), viewer);
+    },
+
+    async blocks() {
+        return FraudBlock.find().sort({ createdAt: -1 }).limit(500).lean();
+    },
+
+    async block(viewer: Viewer, b: { type: string; value: string; reason?: string }) {
+        const value = b.type === 'phone' ? normPhone(b.value) : String(b.value || '').trim();
+        if (b.type === 'phone' && !/^01\d{9}$/.test(value)) throw new AppError(400, 'Type an 11-digit mobile number starting with 01');
+        if (b.type === 'ip' && !isIP(value)) throw new AppError(400, 'Type a full IP address, like 103.10.20.30');
+        return FraudBlock.findOneAndUpdate(
+            { type: b.type, value },
+            { $set: { reason: String(b.reason || '').trim(), by: actorOf(viewer) } },
+            { upsert: true, new: true },
+        ).lean();
+    },
+
+    async unblock(id: string) {
+        const gone = await FraudBlock.findByIdAndDelete(id);
+        if (!gone) throw new AppError(404, 'Already unblocked');
+        return gone;
     },
 };
 

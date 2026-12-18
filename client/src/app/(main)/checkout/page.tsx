@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element, @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/redux';
 import { removeFromCart } from '@/redux/slices/cartSlice';
@@ -11,41 +11,18 @@ import { useInitPaymentMutation, useGetPaymentMethodsQuery } from '@/redux/api/p
 import { useGetCartDeliveryQuoteQuery, type DeliveryArea } from '@/redux/api/shippingApi';
 import { useGetMyAddressesQuery, useAddAddressMutation } from '@/redux/api/userApi';
 import { LuChevronLeft, LuInfo, LuCheck, LuCopy, LuCreditCard, LuUser, LuPhone, LuMapPin, LuBuilding2, LuNavigation, LuMail } from 'react-icons/lu';
-import { ShopHeader, LeafRule, TrustRow, SealIcon, LockIcon, TruckIcon, TagIcon, tk } from '@/components/karmo/shop/ShopChrome';
+import { ShopHeader, LockIcon, TruckIcon, TagIcon, tk } from '@/components/karmo/shop/ShopChrome';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
-import {
-    type AppliedCoupon,
-    loadAppliedCoupons, clearAppliedCoupons,
-    couponDiscountTotal, couponHasFreeShipping,
-} from '@/lib/coupons';
-
-/**
- * Branding only. WHICH methods appear and HOW each one takes money is decided
- * by the server (GET /payments/methods), never guessed here — that guess is what
- * used to make bKash ask for a Send Money receipt *and* bounce to a gateway.
- */
-type PayMode = 'gateway' | 'manual' | 'cod';
-interface PayMethod {
-    id: string;
-    label: string;
-    mode: PayMode;
-    live: boolean;
-    number?: string;
-    accountType?: string;
-}
-
-const BRAND: Record<string, { name: string; color: string; short: string }> = {
-    bkash:      { name: 'bKash',            color: '#E2136E', short: 'bK' },
-    nagad:      { name: 'Nagad',            color: '#EC1C24', short: 'N' },
-    rocket:     { name: 'Rocket',           color: '#8C3494', short: 'R' },
-    sslcommerz: { name: 'Cards & Banking',  color: '#1F6FEB', short: '' },
-    cod:        { name: 'Cash on Delivery', color: '#16a34a', short: '' },
-};
+import { clearAppliedCoupons, couponDiscountTotal, couponHasFreeShipping } from '@/lib/coupons';
+import { BRAND, gatewayTag, deviceId, checkoutKeyFor, endCheckoutAttempt, NEW_ACCOUNT_FLAG, type PayMethod, type PayMode } from '@/components/payment/gateways';
+import { useLiveCoupons } from '@/components/payment/useLiveCoupons';
+import { OrderPlaced } from '@/components/payment/OrderResult';
+import ResultShell from '@/components/payment/ResultShell';
 
 const SUBLINE: Record<PayMode, (m: PayMethod) => string> = {
     gateway: (m) => (m.id === 'sslcommerz'
-        ? 'Visa, Mastercard, bKash, Nagad, Rocket & more'
+        ? 'Visa, Mastercard, mobile & net banking'
         : `Pay securely with ${BRAND[m.id]?.name || m.label}`),
     manual: (m) => `Send Money to our ${BRAND[m.id]?.name || m.label} number`,
     cod: () => 'Pay in cash when your order arrives',
@@ -98,9 +75,16 @@ const CheckoutPage = () => {
     });
     const [copied, setCopied] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const [appliedCoupons, setAppliedCoupons] = useState<AppliedCoupon[]>([]);
-    // Set once an order is successfully placed → drives the success modal.
+    // Set once an order is placed → the thank-you step.
     const [placedOrder, setPlacedOrder] = useState<{ _id?: string; orderId?: string } | null>(null);
+    // The gateway being opened for an order that is already saved.
+    const [leavingTo, setLeavingTo] = useState('');
+    // A ref, not state: emptying the bag re-renders before a state set beside it is seen.
+    const orderSaved = useRef(false);
+    const submitting = useRef(false);
+    // The bag is read from this browser just after the first paint; before that it looks empty.
+    const [cartRead, setCartRead] = useState(false);
+    useEffect(() => { setCartRead(true); }, []);
 
     // ─── Saved shipping addresses (set in the dashboard → auto-filled here) ──
     const { data: addrRes } = useGetMyAddressesQuery(undefined, { skip: !isAuthenticated });
@@ -124,10 +108,8 @@ const CheckoutPage = () => {
         setErrors({});
     };
 
-    // Load coupons from the cart page (supports multiple stacked coupons)
-    useEffect(() => {
-        setAppliedCoupons(loadAppliedCoupons());
-    }, []);
+    // Coupons from the cart page (several can be stacked), worked out again for this order.
+    const { coupons: appliedCoupons } = useLiveCoupons(items, totalPrice);
     const couponDiscount = couponDiscountTotal(appliedCoupons);
     const couponFreeShipping = couponHasFreeShipping(appliedCoupons);
 
@@ -181,10 +163,9 @@ const CheckoutPage = () => {
     }, [savedAddresses.length]);
 
     useEffect(() => {
-        // Don't bounce to the cart once the order is placed — the cart is emptied
-        // on success and we want the confirmation modal to stay on screen.
-        if (items.length === 0 && !placedOrder) router.push('/cart');
-    }, [items, router, placedOrder]);
+        // Once the order is saved the bag is emptied: stay for the thank-you step or the gateway.
+        if (cartRead && items.length === 0 && !orderSaved.current) router.push('/cart');
+    }, [items, router, cartRead]);
 
     // Keep selected payment valid if admin hides the current method
     useEffect(() => {
@@ -248,6 +229,8 @@ const CheckoutPage = () => {
             return;
         }
         setErrors({});
+        if (submitting.current) return;
+        submitting.current = true;
 
         // Persist a freshly-typed address to the logged-in user's account so it
         // auto-fills next checkout. Best-effort: a failure here never blocks the order.
@@ -277,6 +260,7 @@ const CheckoutPage = () => {
             }
         };
 
+        const usedCoupons = appliedCoupons.filter((c) => !c.off);
         const orderPayload = {
             items: items.map(item => ({
                 product: item.productId || item.id,
@@ -311,61 +295,74 @@ const CheckoutPage = () => {
                 paymentTime: paymentDetails.paymentTime,
             } : {},
             shippingCost,
-            ...(appliedCoupons.length > 0
-                ? { couponCodes: appliedCoupons.map((c) => c.code), discount: couponDiscount }
+            ...(usedCoupons.length > 0
+                ? { couponCodes: usedCoupons.map((c) => c.code), discount: couponDiscount }
                 : {}),
         };
+        // What makes this the same attempt: what is bought, where it goes and what it costs.
+        // Not the payment method: pressing again with another one must not make a second order.
+        const checkoutKey = checkoutKeyFor(JSON.stringify([
+            orderPayload.items.map((i) => [i.product, i.quantity, i.color, i.size, i.dims, i.option, i.price]),
+            orderPayload.shippingAddress, orderPayload.deliveryArea, usedCoupons.map((c) => c.code),
+        ]));
+        const body = { ...orderPayload, checkoutKey, device: deviceId() };
 
         // Only a gateway method hands the browser off after the order is created.
         // Manual send-money and COD both land straight on the success page — the
         // customer has already paid (or will pay the rider).
 
-        // Initialise the gateway for the freshly-created order and redirect the
-        // browser to whatever URL the backend returns (real gateway in prod, the
-        // /payment/simulate mock page in dev). Falls back to the success page if
-        // the gateway can't be reached so the order is never lost.
-        const goToGateway = async (orderId: string) => {
+        // Open the gateway for the saved order (the demo screen while there are no keys). If it
+        // cannot be opened, the customer gets a page with the order number and the ways to pay.
+        const goToGateway = async (order: { _id: string; orderId?: string }) => {
             try {
-                const initRes = await initPayment({ orderId, method: selectedPayment }).unwrap();
-                const redirectUrl = initRes?.data?.redirectUrl;
-                if (redirectUrl) {
-                    window.location.href = redirectUrl;
-                    return;
-                }
-                // No redirect URL came back — treat as placed and let the user verify later.
-                router.push('/checkout/success');
+                const initRes = await initPayment({ orderId: order._id, method: selectedPayment }).unwrap();
+                const { redirectUrl, transactionId } = initRes?.data || {};
+                if (!redirectUrl) throw new Error('no redirect');
+                // "Back" from the gateway should find this order's payment, not an empty bag.
+                if (transactionId) window.history.replaceState(null, '', `/payment/cancel?txn=${transactionId}`);
+                window.location.href = redirectUrl;
             } catch {
-                toast.error('Order placed, but we could not start the payment. You can retry from My Orders.', { duration: 7000 });
-                router.push('/checkout/success');
+                router.replace(`/checkout/success?${new URLSearchParams({ order: order.orderId || '', id: order._id, pay: 'failed', method: selectedPayment })}`);
             }
+        };
+
+        // The order is on the server from here on: leave the form, then empty the bag of what was
+        // ordered. Lines left unticked stay in it.
+        const orderIsSaved = (order: any) => {
+            orderSaved.current = true;
+            if (isGatewayMethod && order?._id) setLeavingTo(activeBrand.name);
+            else {
+                setPlacedOrder({ _id: order?._id, orderId: order?.orderId });
+                // A refresh should show the order again, not an empty bag.
+                window.history.replaceState(null, '', `/checkout/success?${new URLSearchParams({ order: order?.orderId || '', id: order?._id || '', method: selectedPayment })}`);
+            }
+            window.scrollTo(0, 0);
+            items.forEach((i: any) => dispatch(removeFromCart(i.id)));
+            try {
+                localStorage.removeItem('karmogroup_selected_cart');
+                sessionStorage.removeItem('karmo_cart_unticked');
+                sessionStorage.removeItem(NEW_ACCOUNT_FLAG); // that note belongs to an earlier order
+            } catch {}
+            clearAppliedCoupons();
+            endCheckoutAttempt();
         };
 
         try {
             if (isAuthenticated) {
-                const result = await createOrder(orderPayload).unwrap();
-                items.forEach((i: any) => dispatch(removeFromCart(i.id)));
-                try { localStorage.removeItem('karmogroup_selected_cart'); } catch {}
-                clearAppliedCoupons();
-                await persistAddressIfNeeded();
-
-                if (isGatewayMethod) {
-                    const orderId = result?.data?._id;
-                    if (orderId) {
-                        await goToGateway(orderId);
-                        return;
-                    }
-                }
-
+                const result = await createOrder(body).unwrap();
                 const ord = result?.data?.order || result?.data;
-                setPlacedOrder({ _id: ord?._id, orderId: ord?.orderId || ord?.orderNumber });
+                orderIsSaved(ord);
+                await persistAddressIfNeeded();
+                if (isGatewayMethod && ord?._id) await goToGateway(ord);
             } else {
-                const result = await guestCheckout(orderPayload).unwrap();
-                items.forEach((i: any) => dispatch(removeFromCart(i.id)));
-                try { localStorage.removeItem('karmogroup_selected_cart'); } catch {}
-                clearAppliedCoupons();
+                const result = await guestCheckout(body).unwrap();
+                const ord = result?.data?.order || result?.data;
+                orderIsSaved(ord);
 
-                if (result.data?.accessToken && result.data?.user) {
-                    const userData = result.data.user;
+                // A new account is signed in at once; a returning customer logs in themselves.
+                const userData = result?.data?.user;
+                const signedIn = Boolean(result?.data?.accessToken && userData);
+                if (signedIn) {
                     dispatch(loginSuccess({
                         user: {
                             id: userData._id,
@@ -378,19 +375,12 @@ const CheckoutPage = () => {
                     }));
                 }
 
-                if (isGatewayMethod) {
-                    const orderId = result?.data?.order?._id;
-                    if (orderId) {
-                        await goToGateway(orderId);
-                        return;
-                    }
-                }
-
-                const ord = result?.data?.order || result?.data;
-                // A new account is signed in at once; a returning customer logs in themselves.
-                if (result?.data?.accessToken) toast.success('Your account has been created — your phone number is your password.', { duration: 6000 });
+                if (isGatewayMethod && ord?._id) {
+                    // A message here would be gone with the page; the one after the gateway says it.
+                    if (signedIn) try { sessionStorage.setItem(NEW_ACCOUNT_FLAG, '1'); } catch {}
+                    await goToGateway(ord);
+                } else if (signedIn) toast.success('Your account has been created — your phone number is your password.', { duration: 6000 });
                 else toast('You already have an account — log in with your password to follow this order.', { icon: 'ℹ️', duration: 7000 });
-                setPlacedOrder({ _id: ord?._id, orderId: ord?.orderId || ord?.orderNumber });
             }
         } catch (err: any) {
             const errorData = err?.data;
@@ -399,6 +389,8 @@ const CheckoutPage = () => {
             } else {
                 toast.error(errorData?.message || 'Failed to place order. Please try again.', { duration: 6000 });
             }
+        } finally {
+            submitting.current = false;
         }
     };
 
@@ -415,49 +407,15 @@ const CheckoutPage = () => {
         errors[field] ? <p className="mt-1 text-xs text-red-500">{errors[field]}</p> : null;
 
     // ── Order placed → step 3 ──
-    if (placedOrder) {
-        const orderRef = placedOrder.orderId || (placedOrder._id ? `#${placedOrder._id.slice(-8).toUpperCase()}` : '');
+    if (leavingTo) {
         return (
-            <div className="min-h-screen bg-gray-50 pb-20">
-                <ShopHeader eyebrow="Karmo · Thank you" title="Order" accent="placed" step={3} />
-                <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-8 md:px-10 lg:px-12 py-12 lg:py-16">
-                    <div className="mx-auto max-w-2xl rounded-md border border-ink/10 bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:px-10">
-                        <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-md bg-brand text-white shadow-[0_14px_30px_-12px_rgba(212,67,72,0.8)]">
-                            <SealIcon className="h-11 w-11" accent="#ffffff" />
-                        </span>
-                        <h2 className="display mt-6 text-[1.45rem] font-light uppercase tracking-[0.02em] text-ink">Thank you for your order</h2>
-                        <LeafRule align="center" />
-                        {orderRef ? (
-                            <p className="mt-5 inline-flex items-center gap-2 rounded-sm border border-ink/12 px-4 py-2 text-sm">
-                                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink/45">Order</span>
-                                <span className="font-bold tracking-wide text-ink">{orderRef}</span>
-                            </p>
-                        ) : null}
-                        <p className="mx-auto mt-5 max-w-md text-sm leading-relaxed text-ink/60">
-                            Your order has been placed. Our team will call you shortly to confirm the order and the delivery date.
-                            {selectedPayment === 'cod' ? ' Pay in cash when it arrives.' : ''}
-                        </p>
-                        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink/60">
-                            Once it is confirmed, you will get an SMS on your mobile number with the order details.
-                        </p>
-                        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                            <button onClick={() => router.push('/dashboard/user/orders')}
-                                className="inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-brand px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-brand-dark">
-                                Track my order
-                            </button>
-                            <button onClick={() => router.push('/')}
-                                className="inline-flex h-12 items-center justify-center rounded-sm border border-ink/15 bg-white px-7 text-[12px] font-bold uppercase tracking-[0.14em] text-ink transition-colors hover:border-ink/40">
-                                Continue shopping
-                            </button>
-                        </div>
-                        <div className="mx-auto mt-10 max-w-md border-t border-ink/8 pt-8">
-                            <TrustRow />
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <ResultShell eyebrow="Karmo · Payment" title="Opening" accent={leavingTo} heading="Your order is saved"
+                icon={<span className="inline-block h-9 w-9 animate-spin rounded-full border-4 border-ink/10 border-t-brand" />}>
+                <p>We are taking you to the {leavingTo} page to pay.</p>
+            </ResultShell>
         );
     }
+    if (placedOrder) return <OrderPlaced id={placedOrder._id} orderNo={placedOrder.orderId} cod={selectedPayment === 'cod'} />;
 
     if (items.length === 0) return null;
 
@@ -478,7 +436,7 @@ const CheckoutPage = () => {
             />
 
             <form id="checkout-form" onSubmit={handleSubmit} className="mx-auto w-full max-w-[1760px] px-5 sm:px-8 md:px-10 lg:px-12 py-8 lg:py-12">
-                <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start xl:gap-12">
+                <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start xl:gap-12">
                     {/* ══ LEFT ══ */}
                     <div className="min-w-0 space-y-6">
                         {/* 01 — Delivery */}
@@ -589,8 +547,8 @@ const CheckoutPage = () => {
                                             <span className="min-w-0 flex-1">
                                                 <span className="flex flex-wrap items-center gap-1.5">
                                                     <span className="text-sm font-bold text-ink">{brand.name}</span>
-                                                    {method.mode === 'gateway' && !method.live && (
-                                                        <span className="border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-amber-700">Demo</span>
+                                                    {gatewayTag(method) && (
+                                                        <span className="border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-amber-700">{gatewayTag(method)}</span>
                                                     )}
                                                     {method.mode === 'manual' && (
                                                         <span className="border border-ink/12 bg-[#f5f3ef] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-ink/60">Send Money</span>
@@ -629,10 +587,12 @@ const CheckoutPage = () => {
                                     <p className="mt-1 text-xs leading-relaxed text-ink/60">
                                         Place the order and we&apos;ll take you to the secure {activeBrand.name} page — your card or wallet details never touch this site.
                                     </p>
-                                    {!activeMethod.live && (
+                                    {gatewayTag(activeMethod) && (
                                         <p className="mt-2.5 flex items-start gap-1.5 border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-700">
                                             <LuInfo size={12} className="mt-0.5 shrink-0" />
-                                            <span><strong>Demo preview</strong> — no merchant account is connected yet, so the next screen is a sandbox. No money is taken.</span>
+                                            {activeMethod.live
+                                                ? <span><strong>Test mode.</strong> This opens the {activeBrand.name} test page. No real money is taken.</span>
+                                                : <span><strong>Demo.</strong> The merchant account is not connected yet, so the next page only shows how paying will work. No money is taken.</span>}
                                         </p>
                                     )}
                                 </div>
@@ -719,7 +679,7 @@ const CheckoutPage = () => {
                                     <div className="flex justify-between">
                                         <dt className="text-ink/60">Delivery {estimatedDays && <span className="block text-[11px] text-ink/35">Arrives in {estimatedDays}</span>}</dt>
                                         <dd className={freeShipping ? 'text-right font-semibold text-[#15803d]' : 'tabular-nums'}>
-                                            {freeShipping ? <>Free{freeReasonLabel && <span className="block text-[10px] font-normal text-[#15803d]/70">{freeReasonLabel}</span>}</> : tk(shippingCost)}
+                                            {freeShipping ? <>Free{freeReasonLabel && <span className="block text-[10px] font-normal text-[#15803d]/70">{freeReasonLabel}</span>}</> : shippingQuote ? tk(shippingCost) : '…'}
                                         </dd>
                                     </div>
                                 </dl>

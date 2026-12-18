@@ -1,10 +1,12 @@
 "use client";
 
 /**
- * Fraud check — look up any phone number, and see every customer who refused a parcel or
- * cancelled; "Order open now" are the ones to call before confirming. Worked out live from
- * the orders (GET /api/fraud). Super admin, admin, manager, online sales.
- * Links in: ?q=<phone> opens that number's history (the order page's warning uses it).
+ * Fraud check, in three parts. Orders to check: orders that look fake, to judge after a call.
+ * Customers: look up any phone number, and see every customer who refused a parcel or
+ * cancelled; "Order open now" are the ones to call before confirming. Blocked: phones and
+ * IPs that cannot order. Data: /api/fraud. Super admin, admin, manager, online sales.
+ * Links in: ?q=<phone> opens that number's history (the order page's warning uses it);
+ * ?section=customers|blocked opens that part.
  */
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
@@ -13,7 +15,9 @@ import { LuSearch, LuShieldAlert, LuPackageX, LuBan, LuClock, LuArrowUpRight, Lu
 import PageGuide from '@/components/admin/PageGuide';
 import { PageHeader, Segmented, Badge, Pager, taka, cx, fmtDate, type Tone } from '@/components/admin/ui';
 import { getStatusConfig } from '@/lib/orderStatus';
-import { useGetFraudCustomersQuery, useLookupFraudHistoryQuery, type FraudRisk, type FraudTab, type IFraudCustomer } from '@/redux/api/fraudApi';
+import { useGetFraudCustomersQuery, useGetFraudOrdersQuery, useLookupFraudHistoryQuery, type FraudRisk, type FraudTab, type IFraudCustomer } from '@/redux/api/fraudApi';
+import OrdersToCheck from './OrdersToCheck';
+import BlockedList from './BlockedList';
 
 const ORDERS = '/dashboard/admin/orders';
 const RISK: Record<FraudRisk, { label: string; tone: Tone }> = {
@@ -118,10 +122,42 @@ export default function FraudCheckPage() {
     );
 }
 
+type Section = 'orders' | 'customers' | 'blocked';
+
 function FraudCheck() {
     const params = useSearchParams();
-    const [lookup, setLookup] = useState(params.get('q') || '');
-    const [typed, setTyped] = useState(params.get('q') || '');
+    const asked = params.get('section');
+    const [section, setSection] = useState<Section>(params.get('q') || asked === 'customers' ? 'customers' : asked === 'blocked' ? 'blocked' : 'orders');
+    // Only for the count on the tab; the same request the list opens with, so it is not sent twice.
+    const { data } = useGetFraudOrdersQuery({ tab: 'review', search: undefined, page: 1, limit: 20 });
+    const waiting = data?.data?.summary?.review || 0;
+    const tabs: { value: Section; label: React.ReactNode }[] = [
+        { value: 'orders', label: <>Orders to check{waiting > 0 && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-amber-800">{waiting}</span>}</> },
+        { value: 'customers', label: 'Customers' },
+        { value: 'blocked', label: 'Blocked' },
+    ];
+
+    return (
+        <div>
+            <PageHeader title="Fraud check" subtitle="Fake orders, and customers who didn't take the parcel. Check before you confirm." actions={<PageGuide page="fraud" />} />
+            <div role="tablist" aria-label="Fraud check" className="scrollbar-hide mb-5 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-gray-200">
+                {tabs.map((t) => (
+                    <button key={t.value} type="button" role="tab" aria-selected={section === t.value} onClick={() => setSection(t.value)}
+                        className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-semibold transition',
+                            section === t.value ? 'border-[var(--color-primary)] text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800')}>
+                        {t.label}
+                    </button>
+                ))}
+            </div>
+            {section === 'orders' ? <OrdersToCheck /> : section === 'blocked' ? <BlockedList /> : <Customers q={params.get('q') || ''} />}
+        </div>
+    );
+}
+
+/** Every customer who refused a parcel or cancelled, and any number's history. */
+function Customers({ q }: { q: string }) {
+    const [lookup, setLookup] = useState(q);
+    const [typed, setTyped] = useState(q);
     const [tab, setTab] = useState<FraudTab>('open');
     const [page, setPage] = useState(1);
     const { data, isLoading, isFetching } = useGetFraudCustomersQuery({ tab, page, limit: 20 });
@@ -132,8 +168,6 @@ function FraudCheck() {
 
     return (
         <div className={cx('transition-opacity', isFetching && !isLoading && 'opacity-70')}>
-            <PageHeader title="Fraud check" subtitle="Who didn't take the parcel or cancelled — check before you confirm." actions={<PageGuide page="fraud" />} />
-
             {/* Look up a number */}
             <form onSubmit={(e) => { e.preventDefault(); setLookup(typed.trim()); }} className="mb-5 flex gap-2">
                 <label className="relative flex-1">
@@ -155,7 +189,7 @@ function FraudCheck() {
 
             <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
-                    <Segmented value={tab} onChange={pick} options={TABS} />
+                    <div className="scrollbar-hide max-w-full overflow-x-auto"><Segmented value={tab} onChange={pick} options={TABS.map((t) => ({ ...t, label: <span className="whitespace-nowrap">{t.label}</span> }))} /></div>
                     <span className="flex items-center gap-3 text-xs text-gray-500">
                         <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" />Delivered</span>
                         <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500" />Not taken</span>

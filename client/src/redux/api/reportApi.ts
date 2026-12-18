@@ -39,7 +39,7 @@ export interface IPaymentsReport {
     summary: { received: number; orders: number; cod: number; online: number; refunded: { n: number; value: number }; due: { n: number; value: number } };
     methods: { method: string; orders: number; value: number }[];
     customers: { phone: string; name: string; orders: number; value: number; last: string }[];
-    rows: { _id: string; orderId: string; total: number; paymentMethod: string; paymentStatus: string; status: string; paidAt: string; transactionId?: string; customer: string; phone: string }[];
+    rows: { _id: string; orderId: string; total: number; paymentMethod: string; paymentStatus: string; status: string; demoPayment?: boolean; paidAt: string; transactionId?: string; customer: string; phone: string }[];
     meta: { total: number; page: number; limit: number; totalPages: number };
 }
 

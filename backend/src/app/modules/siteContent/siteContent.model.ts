@@ -110,7 +110,7 @@ const siteContentSchema = new Schema({
     theme: {
         primaryColor: { type: String, default: '#4F46E5' },
         secondaryColor: { type: String, default: '#6366F1' },
-        logoUrl: { type: String, default: '/images/logo.png' },
+        logoUrl: { type: String, default: '/brand/logo.png' },
         faviconUrl: { type: String, default: '' },
     },
 

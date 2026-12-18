@@ -36,7 +36,8 @@ export const computeCouponDiscount = (coupon: any, eligibleAmount: number): numb
     if (coupon.discountType === 'percentage' && coupon.maxDiscount) {
         discount = Math.min(discount, coupon.maxDiscount);
     }
-    return Math.min(discount, eligibleAmount);
+    // Whole taka: the shop has no paisa, and the page and the bill must agree.
+    return Math.min(Math.round(discount), eligibleAmount);
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

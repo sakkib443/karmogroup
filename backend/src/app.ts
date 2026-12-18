@@ -40,6 +40,7 @@ import { PageContentRoutes } from './app/modules/pageContent/pageContent.routes'
 import { CounterRoutes } from './app/modules/counter/counter.routes';
 
 const app: Application = express();
+app.set('trust proxy', config.trust_proxy);
 
 // ── Body Parsers ─────────────────────────────────────────────────
 app.use(express.json({ limit: '10mb' }));

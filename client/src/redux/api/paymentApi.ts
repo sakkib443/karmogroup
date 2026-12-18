@@ -1,5 +1,30 @@
 import { baseApi } from "./baseApi";
 
+/** One attempt to pay an order, as the admin sees it. */
+export interface IOrderPayment {
+    _id: string;
+    method: string;
+    amount: number;
+    status: 'initiated' | 'pending' | 'success' | 'failed' | 'cancelled' | 'refunded';
+    gateway?: string;
+    gatewayTxnId?: string;
+    /** The demo screen, not real money. */
+    demo?: boolean;
+    failReason?: string;
+    createdAt: string;
+    /** state 'processing' = the gateway never answered, so nobody knows if the money went. */
+    refund?: { state?: 'processing' | 'done'; amount?: number; reason?: string; refId?: string; at?: string; by?: { name?: string } };
+}
+
+type PaymentActionResult = { transactionId: string; status: IOrderPayment['status']; message?: string };
+
+export interface IPaymentConfig {
+    demoAllowed: boolean;
+    gateways: { id: 'sslcommerz' | 'bkash'; label: string; configured: boolean; sandbox: boolean; missing: string[]; callbacks: Record<string, string> }[];
+    siteUrl: string;
+    apiUrl: string;
+}
+
 export const paymentApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         // ===== Customer / gateway endpoints =====
@@ -12,6 +37,7 @@ export const paymentApi = baseApi.injectEndpoints({
             providesTags: ['Payments'],
         }),
         // bKash callback: execute the payment — Backend route: POST /api/payments/bkash/execute
+        // Body: { paymentID, status? }  →  data: { transactionId, status }. Called for a cancel too.
         executeBkash: builder.mutation({
             query: (data) => ({
                 url: '/payments/bkash/execute',
@@ -28,7 +54,7 @@ export const paymentApi = baseApi.injectEndpoints({
                 method: 'POST',
                 body: data,
             }),
-            invalidatesTags: ['Payments'],
+            invalidatesTags: ['Payments', 'Orders'],
         }),
         // Verify a transaction — Backend route: GET /api/payments/verify/:transactionId
         // data: { transaction, orderPaymentStatus, order }
@@ -48,14 +74,15 @@ export const paymentApi = baseApi.injectEndpoints({
             }),
             providesTags: ['Payments'],
         }),
-        // Retry a failed/cancelled payment — Backend route: POST /api/payments/:transactionId/retry
-        // data: { redirectUrl, transactionId }
+        // Pay again for the same order, with the same method or another one. No login needed.
+        // Backend route: POST /api/payments/:transactionId/retry  →  data: { redirectUrl, transactionId }
         retryPayment: builder.mutation({
-            query: (transactionId) => ({
+            query: ({ transactionId, method }: { transactionId: string; method?: string }) => ({
                 url: `/payments/${transactionId}/retry`,
                 method: 'POST',
+                body: method ? { method } : {},
             }),
-            invalidatesTags: ['Payments'],
+            invalidatesTags: ['Payments', 'Orders'],
         }),
         // DEV-SIMULATION confirm — Backend route: POST /api/payments/simulate/confirm
         // Body: { transactionId, outcome: 'success' | 'fail' | 'cancel' }  →  data: { transactionId, status }
@@ -73,34 +100,25 @@ export const paymentApi = baseApi.injectEndpoints({
         }),
 
         // ===== Admin endpoints =====
-        getAdminPayments: builder.query({
-            query: (params) => ({
-                url: '/payments/admin/all',
-                method: 'GET',
-                params,
-            }),
+        // Every attempt to pay one order, newest first (super admin, admin, manager)
+        getOrderPayments: builder.query<{ data: IOrderPayment[] }, string>({
+            query: (orderId) => `/payments/admin/order/${orderId}`,
+            providesTags: ['Payments', 'Orders'],
+        }),
+        // Ask the gateway what really happened to an attempt (super admin, admin)
+        recheckPayment: builder.mutation<{ message?: string; data?: PaymentActionResult }, string>({
+            query: (transactionId) => ({ url: `/payments/admin/${transactionId}/recheck`, method: 'POST' }),
+            invalidatesTags: ['Payments', 'Orders', 'Analytics'],
+        }),
+        // Send the money back at the gateway; a demo payment only pretends (super admin, admin)
+        refundPayment: builder.mutation<{ message?: string; data?: PaymentActionResult }, { transactionId: string; reason: string }>({
+            query: ({ transactionId, reason }) => ({ url: `/payments/admin/${transactionId}/refund`, method: 'POST', body: { reason } }),
+            invalidatesTags: ['Payments', 'Orders', 'Analytics'],
+        }),
+        // Are the gateways set up? Names of missing keys only, never their values.
+        getPaymentConfig: builder.query<{ data: IPaymentConfig }, void>({
+            query: () => '/payments/admin/config',
             providesTags: ['Payments'],
-        }),
-        getPaymentStats: builder.query({
-            query: () => ({
-                url: '/payments/admin/stats',
-                method: 'GET',
-            }),
-            providesTags: ['Payments'],
-        }),
-        markCODPaid: builder.mutation({
-            query: (id) => ({
-                url: `/payments/admin/${id}/cod-paid`,
-                method: 'PATCH',
-            }),
-            invalidatesTags: ['Payments', 'Orders'],
-        }),
-        refundPayment: builder.mutation({
-            query: (id) => ({
-                url: `/payments/admin/${id}/refund`,
-                method: 'POST',
-            }),
-            invalidatesTags: ['Payments', 'Orders'],
         }),
     }),
 });
@@ -115,8 +133,8 @@ export const {
     useRetryPaymentMutation,
     useConfirmSimulatedPaymentMutation,
     // Admin hooks
-    useGetAdminPaymentsQuery,
-    useGetPaymentStatsQuery,
-    useMarkCODPaidMutation,
+    useGetOrderPaymentsQuery,
+    useRecheckPaymentMutation,
     useRefundPaymentMutation,
+    useGetPaymentConfigQuery,
 } = paymentApi;

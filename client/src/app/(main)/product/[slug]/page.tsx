@@ -143,6 +143,8 @@ export default function ProductDetailsPage() {
             const variantImage = activeVariant?.images?.[0] || allImages[selectedImage] || product.thumbnail;
             dispatch(addToCart({ id: cartId, productId: product._id, name: product.name, price: discountedPrice, mrp: activeVariant?.originalPrice || product.originalPrice || product.price, image: variantImage, category: product.category?.name || 'General', quantity, color: selectedColor || undefined, colorHex: activeVariant?.colorHex || undefined, size: selectedSize || undefined }));
         }
+        // Buy Now takes this item alone; the rest of the bag stays for later.
+        try { localStorage.setItem('karmogroup_selected_cart', JSON.stringify([cartId])); } catch { /* whole bag then */ }
         router.push('/checkout');
     };
 

@@ -1,6 +1,7 @@
 import DivisionPage from "@/components/karmo/division/DivisionPage";
 import foam from "@/data/divisions/foam";
 import foamFurniture from "@/data/divisions/foamFurniture";
+import { contourGroups } from "@/data/divisions/foamContour";
 
 /**
  * Foam category landings — the three mega-menu columns.
@@ -439,7 +440,13 @@ const FURNITURE_PATTERN = {
     image: BED_AUTO_LOUNGE_IMAGE,
     slides: foamFurniture.lounge.slides.map((sl) => ({ ...sl, image: BED_AUTO_LOUNGE_IMAGE })),
   },
-  products: foamFurniture.products,
+  /* This page's own products, not Furniture's set foams: the contour foams under a heading per
+     design — Karmo, Dhaka, Chattogram, Sylhet, Catalogue (client, 17 Dec 2026). */
+  products: {
+    offersId: foamFurniture.products.offersId,
+    textureSrc: foamFurniture.products.textureSrc,
+    groups: contourGroups,
+  },
 };
 
 export const foamCategoryMeta = CATEGORIES;

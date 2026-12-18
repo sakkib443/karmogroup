@@ -76,7 +76,7 @@ const mini = (id, colour, w, h, floorH) => ({ src: `${CIMG}/${id}-small.webp`, c
 const contour = (id, name, colour, nameScale, h, floorH, { file = id, ...bg }) => ({
   id, name, colour, nameScale, whole: true, kicker: "Contour", grade: "Design Foam",
   label: `Contour Design Foam, ${name} Design`, alt: `Karmo contour seat foam, ${name} design, in ${colour.toLowerCase()}`,
-  href: "#foam-offers", src: `${CIMG}/${file}.webp`, w: 1100, h, floor: { src: `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
+  href: `#contour-${id}`, src: `${CIMG}/${file}.webp`, w: 1100, h, floor: { src: `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
 });
 const CONTOUR_DESIGNS = [
   contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { mini: mini("chattogram", "Purple", 640, 621, 807), top: "#08090b", bg: `${IMG}/bg-signature-teal.webp`, bgFit: "12% center / cover" }),
@@ -212,6 +212,7 @@ function Panel({ item, count, active, mode, geo, wide, onOpen, onClose }) {
 
   return (
     <Link
+      data-tap-opens=""
       href={item.href}
       onMouseEnter={openOnHover}
       onFocus={openOnHover}

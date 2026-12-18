@@ -9,22 +9,36 @@ import {
     FiXCircle,
     FiSlash,
     FiRefreshCw,
+    FiRotateCcw,
     FiChevronRight,
     FiExternalLink,
 } from 'react-icons/fi';
-import { toast } from 'react-hot-toast';
-import { useGetMyPaymentsQuery, useRetryPaymentMutation } from '@/redux/api/paymentApi';
+import { useGetMyPaymentsQuery } from '@/redux/api/paymentApi';
+import { paymentMethodLabel } from '@/lib/orderStatus';
+import { CLOSED_ORDER } from '@/components/payment/gateways';
 
 const statusConfig: Record<string, { bg: string; text: string; icon: React.ElementType; label: string }> = {
     success: { bg: 'bg-emerald-50', text: 'text-emerald-700', icon: FiCheckCircle, label: 'Paid' },
-    pending: { bg: 'bg-amber-50', text: 'text-amber-700', icon: FiClock, label: 'Pending' },
-    initiated: { bg: 'bg-blue-50', text: 'text-blue-700', icon: FiClock, label: 'Initiated' },
+    pending: { bg: 'bg-amber-50', text: 'text-amber-700', icon: FiClock, label: 'Not finished' },
+    initiated: { bg: 'bg-amber-50', text: 'text-amber-700', icon: FiClock, label: 'Not finished' },
     failed: { bg: 'bg-red-50', text: 'text-red-700', icon: FiXCircle, label: 'Failed' },
     cancelled: { bg: 'bg-gray-100', text: 'text-gray-600', icon: FiSlash, label: 'Cancelled' },
+    refunded: { bg: 'bg-violet-50', text: 'text-violet-700', icon: FiRotateCcw, label: 'Refunded' },
 };
 
-const methodLabel = (m: string) =>
-    ({ bkash: 'bKash', sslcommerz: 'SSLCommerz', cod: 'Cash on Delivery' } as Record<string, string>)[m] || (m || '—').toUpperCase();
+const DemoTag = () => (
+    <span className="ml-1.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-amber-700">Demo</span>
+);
+
+/** Only an attempt that did not end well, for an order that can still be paid. */
+const canPayAgain = (p: any) =>
+    ['failed', 'cancelled', 'pending', 'initiated'].includes(p.status) &&
+    p.method !== 'cod' &&
+    !['paid', 'refunded'].includes(p.order?.paymentStatus) &&
+    !CLOSED_ORDER.includes(p.order?.status);
+
+/** The result page shows what happened and lets them retry or switch the method. */
+const payAgainHref = (p: any) => `/payment/${p.status === 'failed' ? 'fail' : 'cancel'}?txn=${p._id}`;
 
 const StatusBadge = ({ status }: { status: string }) => {
     const cfg = statusConfig[status] || statusConfig.pending;
@@ -52,23 +66,7 @@ const orderLabel = (order: any) => {
 
 export default function MyPaymentsPage() {
     const { data, isLoading } = useGetMyPaymentsQuery({});
-    const [retryPayment, { isLoading: isRetrying }] = useRetryPaymentMutation();
-
     const payments: any[] = data?.data || [];
-
-    const handleRetry = async (transactionId: string) => {
-        try {
-            const res = await retryPayment(transactionId).unwrap();
-            const redirectUrl = res?.data?.redirectUrl;
-            if (redirectUrl) {
-                window.location.href = redirectUrl;
-                return;
-            }
-            toast.error('Could not restart payment. Please try again.');
-        } catch (err: any) {
-            toast.error(err?.data?.message || 'Could not restart payment. Please try again.');
-        }
-    };
 
     return (
         <div className="space-y-6">
@@ -131,7 +129,7 @@ export default function MyPaymentsPage() {
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {payments.map((p) => {
-                                    const canRetry = p.status === 'failed' || p.status === 'cancelled';
+                                    const canRetry = canPayAgain(p);
                                     const oid = orderRef(p.order);
                                     return (
                                         <tr key={p._id} className="hover:bg-gray-50/50 transition-colors">
@@ -149,19 +147,18 @@ export default function MyPaymentsPage() {
                                                     <span className="text-gray-400">—</span>
                                                 )}
                                             </td>
-                                            <td className="px-5 py-4 text-gray-600">{methodLabel(p.method)}</td>
+                                            <td className="px-5 py-4 text-gray-600">{paymentMethodLabel(p.method)}{p.demo && <DemoTag />}</td>
                                             <td className="px-5 py-4 text-right font-bold text-gray-900">৳{Number(p.amount || 0).toLocaleString()}</td>
                                             <td className="px-5 py-4 text-center"><StatusBadge status={p.status} /></td>
                                             <td className="px-5 py-4 text-right">
                                                 {canRetry ? (
-                                                    <button
-                                                        onClick={() => handleRetry(p._id)}
-                                                        disabled={isRetrying}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-white text-xs font-semibold hover:brightness-95 transition-all disabled:opacity-60"
+                                                    <Link
+                                                        href={payAgainHref(p)}
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-white text-xs font-semibold hover:brightness-95 transition-all whitespace-nowrap"
                                                     >
                                                         <FiRefreshCw size={12} />
-                                                        Retry
-                                                    </button>
+                                                        Pay again
+                                                    </Link>
                                                 ) : (
                                                     <span className="text-xs text-gray-300">—</span>
                                                 )}
@@ -176,7 +173,7 @@ export default function MyPaymentsPage() {
                     {/* ── Mobile cards ── */}
                     <div className="md:hidden space-y-3">
                         {payments.map((p) => {
-                            const canRetry = p.status === 'failed' || p.status === 'cancelled';
+                            const canRetry = canPayAgain(p);
                             const oid = orderRef(p.order);
                             return (
                                 <div key={p._id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
@@ -188,7 +185,7 @@ export default function MyPaymentsPage() {
                                         <StatusBadge status={p.status} />
                                     </div>
                                     <div className="flex items-center justify-between text-xs border-t border-gray-50 pt-3">
-                                        <span className="text-gray-500 font-semibold">{methodLabel(p.method)}</span>
+                                        <span className="text-gray-500 font-semibold">{paymentMethodLabel(p.method)}{p.demo && <DemoTag />}</span>
                                         {oid ? (
                                             <Link
                                                 href={`/dashboard/user/orders/${oid}`}
@@ -202,14 +199,13 @@ export default function MyPaymentsPage() {
                                         )}
                                     </div>
                                     {canRetry && (
-                                        <button
-                                            onClick={() => handleRetry(p._id)}
-                                            disabled={isRetrying}
-                                            className="mt-3 w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[var(--color-primary)] text-white text-sm font-semibold hover:brightness-95 transition-all disabled:opacity-60"
+                                        <Link
+                                            href={payAgainHref(p)}
+                                            className="mt-3 w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[var(--color-primary)] text-white text-sm font-semibold hover:brightness-95 transition-all"
                                         >
                                             <FiRefreshCw size={13} />
-                                            Retry Payment
-                                        </button>
+                                            Pay again
+                                        </Link>
                                     )}
                                 </div>
                             );

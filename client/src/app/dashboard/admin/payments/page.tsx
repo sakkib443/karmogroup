@@ -3,7 +3,8 @@
 /**
  * Payments — money received from customers in a date range: who paid how much, when and
  * how. Cash on delivery counts on the delivery day; bKash / Nagad / card on the order day.
- * Super admin, admin, manager. Data: GET /api/reports/payments.
+ * Super admin, admin, manager. Data: GET /api/reports/payments. The super admin and admins
+ * also see whether SSLCommerz and bKash are set up (PaymentSetup).
  */
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -14,6 +15,8 @@ import { paymentMethodLabel } from '@/lib/orderStatus';
 import { useGetPaymentsQuery } from '@/redux/api/reportApi';
 import RangeBar, { startRange } from '../analytics/_components/RangeBar';
 import { fmtPeriod } from '../analytics/_components/period';
+import PaymentSetup from './PaymentSetup';
+import { DemoMark } from '@/components/admin/orders/orderRisk';
 
 const n = (v: unknown) => Number(v || 0).toLocaleString('en-IN');
 const orders = (k: number | undefined) => `${n(k)} order${k === 1 ? '' : 's'}`;
@@ -110,7 +113,7 @@ export default function PaymentsPage() {
                                 <td className="whitespace-nowrap py-2.5 pr-3 text-gray-500">{fmtDateTime(p.paidAt)}</td>
                                 <td className="py-2.5 pr-3"><span className="font-medium text-gray-900">{p.customer || '—'}</span><span className="block text-xs text-gray-400">{p.phone}</span></td>
                                 <td className="py-2.5 pr-3"><Link href={`/dashboard/admin/orders/${p._id}`} className="font-semibold text-gray-700 hover:text-[var(--color-primary)]">{p.orderId}</Link></td>
-                                <td className="py-2.5 pr-3">{paymentMethodLabel(p.paymentMethod)}{p.paymentStatus === 'refunded' && <Badge tone="amber" className="ml-1.5">Refunded</Badge>}</td>
+                                <td className="py-2.5 pr-3">{paymentMethodLabel(p.paymentMethod)}{p.demoPayment && <span className="ml-1.5"><DemoMark order={p} /></span>}{p.paymentStatus === 'refunded' && <Badge tone="amber" className="ml-1.5">Refunded</Badge>}</td>
                                 <td className={cx('py-2.5 text-right font-semibold tabular-nums', p.paymentStatus === 'refunded' ? 'text-amber-600 line-through' : 'text-gray-900')}>{taka(p.total)}</td>
                             </tr>
                         ))}</tbody>
@@ -119,6 +122,8 @@ export default function PaymentsPage() {
                 </div>
                 {r && r.meta.totalPages > 1 && <div className="mt-3 border-t border-gray-100 pt-3"><Pager page={page} totalPages={r.meta.totalPages} total={r.meta.total} pageSize={r.meta.limit} count={r.rows.length} onPage={setPage} noun="payments" /></div>}
             </Card>
+
+            <div className="mt-4"><PaymentSetup /></div>
         </div>
     );
 }

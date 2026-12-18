@@ -42,6 +42,9 @@ const BUY_OPTIONS = [
   { id: "custom", label: "Custom Size" },
 ];
 
+/* A contour foam with no price yet: the set or the customer's own size, both as a request. */
+const ASK_OPTIONS = BUY_OPTIONS.filter((o) => o.id !== "single");
+
 const SET_ROWS = [
   { name: "Sit", ...FOAM_SET_PARTS.sit },
   { name: "Back", ...FOAM_SET_PARTS.back },
@@ -97,14 +100,15 @@ export default function FoamHero({ product }) {
   const [mainSrc, setMainSrc] = useState(cover);
   const [qty, setQty] = useState(1);
   const [option, setOption] = useState("set");
-  const showOptions = hasFoamParts(product);
+  const ask = Boolean(product.askPrice);
+  const showOptions = ask || hasFoamParts(product);
   const single = showOptions && option === "single";
   const custom = showOptions && option === "custom";
   /* Single pieces: how many of each. */
   const [pieces, setPieces] = useState({ sit_pc: 1, back_pc: 1 });
   /* Custom size starts from the set's own sit and back sizes. */
   const [cuts, setCuts] = useState(() => Object.fromEntries(PIECE_IDS.map((id) => {
-    const p = FOAM_PIECES[id];
+    const p = ask ? { length: "", width: "", height: "" } : FOAM_PIECES[id];
     return [id, { length: String(p.length), width: String(p.width), height: String(p.height), qty: 1 }];
   })));
   const setCut = (id, patch) => setCuts((c) => ({ ...c, [id]: { ...c[id], ...patch } }));
@@ -183,7 +187,7 @@ export default function FoamHero({ product }) {
   /* Order now: straight to checkout with just this product, in exactly this quantity.
      A custom size has no price yet, so it goes to the desk as a request instead. */
   const onOrder = () => {
-    if (custom) { setAsking(true); return; }
+    if (custom || ask) { setAsking(true); return; }
     const items = cartItems();
     items.forEach((item) => {
       dispatch(removeFromCart(item.id));
@@ -211,7 +215,9 @@ export default function FoamHero({ product }) {
           <span className="mx-2">/</span>
           <Link href="/foam" className="hover:text-brand">Foam</Link>
           <span className="mx-2">/</span>
-          <Link href="/foam/furniture" className="hover:text-brand">Furniture</Link>
+          {product.contour
+            ? <Link href="/foam/bed-automotive#foam-offers" className="hover:text-brand">Bed &amp; Automotive</Link>
+            : <Link href="/foam/furniture" className="hover:text-brand">Furniture</Link>}
           <span className="mx-2">/</span>
           <span className="text-ink/70">{product.name}</span>
         </motion.nav>
@@ -352,8 +358,8 @@ export default function FoamHero({ product }) {
               {showOptions ? (
                 <div className="mb-4" role="radiogroup" aria-label="Option">
                   <span className="mb-1.5 block text-[14px] font-medium text-[#555]">Option</span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {BUY_OPTIONS.map((o) => (
+                  <div className={`grid gap-2 ${ask ? "grid-cols-2" : "grid-cols-3"}`}>
+                    {(ask ? ASK_OPTIONS : BUY_OPTIONS).map((o) => (
                       <button
                         key={o.id}
                         type="button"
@@ -414,7 +420,15 @@ export default function FoamHero({ product }) {
                 <>
                   {showOptions ? (
                     <div style={{ gridTemplateColumns: "repeat(3, auto)" }} className="grid w-fit max-w-full items-center gap-x-2 gap-y-2.5 text-[15px] font-medium text-[#333] sm:gap-x-3 sm:text-[16px]">
-                      {single
+                      {ask
+                        ? ["Seat", "Back"].map((name) => (
+                            <Fragment key={name}>
+                              <span className="font-semibold">{name}</span>
+                              <span className="whitespace-nowrap">= {product.contour.design} shape =</span>
+                              <span className="whitespace-nowrap tabular-nums">{qty} {qty > 1 ? "Pcs" : "Pc"}</span>
+                            </Fragment>
+                          ))
+                        : single
                         ? PIECE_IDS.map((id) => (
                             <Fragment key={id}>
                               <span className="font-semibold">{FOAM_PIECES[id].label}</span>
@@ -432,6 +446,14 @@ export default function FoamHero({ product }) {
                     </div>
                   ) : null}
 
+                  {ask ? (
+                    <div className="mt-4">
+                      <p className="text-[1.5rem] font-bold leading-none tracking-tight text-brand sm:text-[1.7rem]">Price on call</p>
+                      <p lang="bn" className="mt-2 text-[14px] leading-[1.6] text-[#333]" style={{ fontFamily: "var(--font-bangla)" }}>
+                        অর্ডার দিন, আমরা আপনাকে কল করে দাম জানিয়ে দেব।
+                      </p>
+                    </div>
+                  ) : (
                   <div className={showOptions ? "mt-4" : ""}>
                     {savePct > 0 && lineMrp > lineTotal ? <s className="block text-[16px] tabular-nums text-[#9ca3af]">{formatTaka(lineMrp)}</s> : null}
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -452,22 +474,23 @@ export default function FoamHero({ product }) {
                         ? ready
                           ? PIECE_IDS.map((id) => `${FOAM_PIECES[id].label} ${formatTaka(pieceQuotes[id].total)} each`).join(" · ")
                           : "Choose at least one piece"
-                        : `${formatTaka(unitPrice)} per ${showOptions ? "set" : "piece"}`}
+                        : `${formatTaka(unitPrice)} per ${showOptions || product.contour ? "set" : "piece"}`}
                     </p>
                   </div>
+                  )}
                 </>
               )}
 
               <div className="mt-4 flex items-stretch gap-2.5">
                 {single || custom ? null : <Stepper name="quantity" value={qty} onChange={setQty} />}
-                <button type="button" onClick={onOrder} disabled={custom ? !customReady : !ready}
+                <button type="button" onClick={onOrder} disabled={custom ? !customReady : !ask && !ready}
                   className="inline-flex h-11 flex-1 items-center justify-center bg-brand text-[15px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
                   Order now
                 </button>
               </div>
 
               {/* No cart for a custom size: it has no price until the desk calls. */}
-              {custom ? null : (
+              {custom || ask ? null : (
                 <button type="button" onClick={onAdd} disabled={!ready}
                   className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-2 border border-[#d1d5db] bg-white text-[14px] font-semibold uppercase tracking-[0.08em] text-[#444] transition-colors hover:border-ink/30 hover:bg-[#fafafa] disabled:cursor-not-allowed disabled:opacity-50">
                   <FiShoppingCart size={14} />
@@ -495,7 +518,8 @@ export default function FoamHero({ product }) {
       {asking ? (
         <FoamCustomOrder
           product={product}
-          cuts={wantedCuts.map((id) => ({ label: FOAM_PIECES[id].label, ...cuts[id] }))}
+          cuts={custom ? wantedCuts.map((id) => ({ label: FOAM_PIECES[id].label, ...cuts[id] })) : []}
+          sets={custom ? 0 : qty}
           onClose={() => setAsking(false)}
         />
       ) : null}

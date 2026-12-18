@@ -493,8 +493,9 @@ function MattressCatalogueCard({ item }) {
   );
 }
 
-/** Foam shop card — square cover (no crop), set price, no mattress sizes. */
-function FoamCatalogueCard({ item }) {
+/** Foam shop card — square cover (no crop), set price, no mattress sizes.
+ *  An item with no `now` yet says "Price on call". */
+export function FoamCatalogueCard({ item }) {
   const href = item.href || "/contact";
   const pct = discountPct(item.was, item.now);
   const spec = (item.specs || []).filter(Boolean).join(" · ") || item.line;
@@ -532,8 +533,8 @@ function FoamCatalogueCard({ item }) {
 
         <div className="mt-3 flex items-end justify-between gap-3">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="text-[20px] font-bold tabular-nums leading-none text-brand">
-              {item.now}
+            <span className={`${item.now ? "text-[20px]" : "text-[17px]"} font-bold tabular-nums leading-none text-brand`}>
+              {item.now || "Price on call"}
             </span>
             {item.was ? (
               <s className="text-[13px] tabular-nums text-ink/35">{item.was}</s>
@@ -686,6 +687,23 @@ function ComforterOfferCard({ item }) {
   );
 }
 
+/** The orange rule with the leaf, under a section heading. */
+export function LeafRule() {
+  return (
+    <span aria-hidden className="mt-6 flex items-center justify-center gap-3">
+      <span className="h-px w-16 sm:w-20" style={{ backgroundColor: ORANGE }} />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="shrink-0">
+        <path
+          d="M20.5 3.5C20.5 3.5 8.8 2.2 5.4 8.2c-2.6 4.6.6 9.4 4.6 10.3 4.6 1 8.6-2.4 9.6-7.3.6-3.1.9-7.7.9-7.7Z"
+          fill={ORANGE}
+        />
+        <path d="M18.6 5.6C14.4 8.4 9.9 12.6 6.7 19.8" stroke="#B4651A" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+      <span className="h-px w-16 sm:w-20" style={{ backgroundColor: ORANGE }} />
+    </span>
+  );
+}
+
 export default function DivisionProducts({
   eyebrow = "Best price",
   headingLead = "Hot offer",
@@ -759,25 +777,7 @@ export default function DivisionProducts({
               {body}
             </p>
           ) : null}
-          <span
-            aria-hidden
-            className="mt-6 flex items-center justify-center gap-3"
-          >
-            <span className="h-px w-16 sm:w-20" style={{ backgroundColor: ORANGE }} />
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="shrink-0">
-              <path
-                d="M20.5 3.5C20.5 3.5 8.8 2.2 5.4 8.2c-2.6 4.6.6 9.4 4.6 10.3 4.6 1 8.6-2.4 9.6-7.3.6-3.1.9-7.7.9-7.7Z"
-                fill={ORANGE}
-              />
-              <path
-                d="M18.6 5.6C14.4 8.4 9.9 12.6 6.7 19.8"
-                stroke="#B4651A"
-                strokeWidth="1.3"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="h-px w-16 sm:w-20" style={{ backgroundColor: ORANGE }} />
-          </span>
+          <LeafRule />
         </motion.div>
       </motion.div>
 

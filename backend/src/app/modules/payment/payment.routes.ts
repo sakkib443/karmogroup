@@ -1,11 +1,14 @@
 import express from 'express';
-import { authMiddleware } from '../../middlewares/auth';
+import { authMiddleware, authorizeRoles } from '../../middlewares/auth';
+import { R } from '../../constants/roles';
 import validateRequest from '../../middlewares/validateRequest';
 import PaymentController from './payment.controller';
 import {
     initPaymentValidation,
     bkashExecuteValidation,
     simulateConfirmValidation,
+    retryPaymentValidation,
+    refundValidation,
 } from './payment.validation';
 
 const router = express.Router();
@@ -45,10 +48,18 @@ router.get('/verify/:transactionId', PaymentController.verify);
 // so they sit ABOVE the admin guard.
 // ─────────────────────────────────────────────────────────────────────
 router.get('/my', authMiddleware, PaymentController.getMyTransactions);
-router.post('/:transactionId/retry', authMiddleware, PaymentController.retry);
 
-// Admin payment management (list / stats / mark-paid / refund) lives on the
-// order + finance modules: /orders/admin/all, /orders/admin/:id/payment (mark
-// paid / refund), and /finance/summary — so there are no payment-admin routes here.
+// Public: pay again (see the controller for why no login).
+router.post('/:transactionId/retry', validateRequest(retryPaymentValidation), PaymentController.retry);
+
+// ─────────────────────────────────────────────────────────────────────
+// ADMIN — one order's attempts, asking the gateway, sending money back, setup.
+// Marking an order paid by hand lives on /orders/admin/:id/payment, the list of
+// money received on /reports/payments.
+// ─────────────────────────────────────────────────────────────────────
+router.get('/admin/config', authMiddleware, authorizeRoles(...R.admin), PaymentController.setup);
+router.get('/admin/order/:orderId', authMiddleware, authorizeRoles(...R.ops), PaymentController.forOrder);
+router.post('/admin/:transactionId/recheck', authMiddleware, authorizeRoles(...R.admin), PaymentController.recheck);
+router.post('/admin/:transactionId/refund', authMiddleware, authorizeRoles(...R.admin), validateRequest(refundValidation), PaymentController.refund);
 
 export const PaymentRoutes = router;

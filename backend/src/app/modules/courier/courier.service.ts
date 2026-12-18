@@ -174,7 +174,10 @@ function applyCourierStatus(order: any, raw: string, source: string) {
     const s = readCourierStatus(raw);
     if (s.delivered && IN_TRANSIT.includes(order.status)) {
         order.status = 'delivered';
-        if (order.paymentMethod === 'cod') order.paymentStatus = 'paid';
+        if (order.paymentStatus !== 'paid' && (order.paymentMethod === 'cod' || order.courierCod > 0)) {
+            order.paymentStatus = 'paid';
+            order.paidAt = new Date();
+        }
         order.timeline.push({ status: 'delivered', note: `${source}: ${raw}`, createdAt: new Date() });
     } else if (!s.back && !s.delivered && order.status === 'shipped' && raw && !new RegExp(RX_SENT, 'i').test(raw)) {
         order.status = 'on_the_way';

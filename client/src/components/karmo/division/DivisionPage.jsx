@@ -14,6 +14,7 @@ import DivisionCategories from "@/components/karmo/division/DivisionCategories";
 import DivisionPromise from "@/components/karmo/division/DivisionPromise";
 import DivisionSpotlight from "@/components/karmo/division/DivisionSpotlight";
 import DivisionProducts from "@/components/karmo/division/DivisionProducts";
+import ContourProducts from "@/components/karmo/division/ContourProducts";
 import ExploreSplit from "@/components/karmo/home/ExploreSplit";
 import DivisionRecommended from "@/components/karmo/division/DivisionRecommended";
 import DivisionWhyChoose from "@/components/karmo/division/DivisionWhyChoose";
@@ -62,9 +63,22 @@ function useHashScroll() {
       });
     };
 
+    /* A second click on the link of the section already in the address changes nothing there, so no
+       hashchange comes: scroll to it again ourselves. */
+    const again = (e) => {
+      const a = e.target.closest?.("a[href*='#']");
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (a.closest("[data-tap-opens]") && window.matchMedia("(hover: none)").matches) return;
+      if (a.hash && a.hash === window.location.hash && a.pathname === window.location.pathname) go();
+    };
+
     go();
     window.addEventListener("hashchange", go);
-    return () => window.removeEventListener("hashchange", go);
+    document.addEventListener("click", again);
+    return () => {
+      window.removeEventListener("hashchange", go);
+      document.removeEventListener("click", again);
+    };
   }, []);
 }
 function ZonesIcon({ id, className = "" }) {
@@ -309,7 +323,11 @@ export default function DivisionPage({ data }) {
         </div>
       )}
       {data.products && !data.products.hidden ? (
-        <DivisionProducts {...data.products} categoryId={categoryId} />
+        data.products.groups ? (
+          <ContourProducts {...data.products} />
+        ) : (
+          <DivisionProducts {...data.products} categoryId={categoryId} />
+        )
       ) : null}
       {/* Mattress: the film sits right under the products (afterProducts). */}
       {data.mattressFilm?.afterProducts && <MattressFilmStage {...data.mattressFilm} />}

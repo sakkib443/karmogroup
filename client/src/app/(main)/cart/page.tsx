@@ -12,13 +12,12 @@ import { toast } from 'react-hot-toast';
 import { useValidateCouponMutation } from '@/redux/api/couponApi';
 import { useGetCartDeliveryQuoteQuery, useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
 import { useGetProductByIdQuery } from '@/redux/api/productApi';
-import {
-    type AppliedCoupon,
-    loadAppliedCoupons, saveAppliedCoupons,
-    couponDiscountTotal, couponHasFreeShipping,
-} from '@/lib/coupons';
+import { couponDiscountTotal, couponHasFreeShipping } from '@/lib/coupons';
+import { type LiveCoupon, useLiveCoupons } from '@/components/payment/useLiveCoupons';
 
 const SELECTED_STORAGE_KEY = 'karmogroup_selected_cart';
+// Lines the shopper left out, so "Back to bag" or a refresh does not tick them again.
+const UNTICKED_STORAGE_KEY = 'karmo_cart_unticked';
 
 // Resolve common colour names to a CSS hex so the swatch dot always renders.
 const COLOR_HEX_MAP: Record<string, string> = {
@@ -224,8 +223,6 @@ const CartPage = () => {
     const dispatch = useAppDispatch();
     const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
     const [couponCode, setCouponCode] = useState('');
-    // Multiple coupons can be stacked on one order (percentage / fixed / free-shipping).
-    const [appliedCoupons, setAppliedCoupons] = useState<AppliedCoupon[]>([]);
     const [couponError, setCouponError] = useState('');
     const [validateCoupon, { isLoading: isValidating }] = useValidateCouponMutation();
 
@@ -235,20 +232,29 @@ const CartPage = () => {
     const knownIdsRef = useRef<string[]>([]);
     useEffect(() => {
         const ids = items.map(i => i.id);
-        const newOnes = ids.filter(id => !knownIdsRef.current.includes(id));
+        let unticked: string[] = [];
+        try { unticked = JSON.parse(sessionStorage.getItem(UNTICKED_STORAGE_KEY) || '[]'); } catch {}
+        const newOnes = ids.filter(id => !knownIdsRef.current.includes(id) && !unticked.includes(id));
         setSelectedIds(prev => Array.from(new Set([...prev.filter(id => ids.includes(id)), ...newOnes])));
         knownIdsRef.current = ids;
     }, [items]);
 
     const isSelected = (id: string) => selectedIds.includes(id);
     const allSelected = items.length > 0 && selectedIds.length === items.length;
-    const toggleItem = (id: string) =>
-        setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
-    const toggleAll = () => setSelectedIds(allSelected ? [] : items.map(i => i.id));
+    const tick = (ids: string[]) => {
+        setSelectedIds(ids);
+        try { sessionStorage.setItem(UNTICKED_STORAGE_KEY, JSON.stringify(items.map(i => i.id).filter(id => !ids.includes(id)))); } catch {}
+    };
+    const toggleItem = (id: string) => tick(isSelected(id) ? selectedIds.filter(x => x !== id) : [...selectedIds, id]);
+    const toggleAll = () => tick(allSelected ? [] : items.map(i => i.id));
 
-    const selectedItems = items.filter(i => selectedIds.includes(i.id));
+    const selectedItems = useMemo(() => items.filter(i => selectedIds.includes(i.id)), [items, selectedIds]);
     const selectedSubtotal = selectedItems.reduce((s, i) => s + i.price * i.quantity, 0);
     const selectedQty = selectedItems.reduce((s, i) => s + i.quantity, 0);
+
+    // Several coupons can be stacked on one order (percentage / fixed / free-shipping).
+    const { coupons: appliedCoupons, save: persistCoupons } = useLiveCoupons(selectedItems, selectedSubtotal);
+    const { isAuthenticated } = useAppSelector((state) => state.auth);
 
     // ─── Variant completeness (color/size) reported by each line ──
     // A line with variation options but no choice made blocks checkout.
@@ -271,11 +277,6 @@ const CartPage = () => {
         try { localStorage.setItem(SELECTED_STORAGE_KEY, JSON.stringify(selectedIds)); } catch {}
     };
 
-    // Restore saved coupons on mount
-    useEffect(() => {
-        setAppliedCoupons(loadAppliedCoupons());
-    }, []);
-
     // Hydrate the saved-for-later list from localStorage on mount
     useEffect(() => {
         dispatch(hydrateSaved());
@@ -295,15 +296,14 @@ const CartPage = () => {
         toast.success('Moved to cart');
     };
 
-    const persistCoupons = (list: AppliedCoupon[]) => {
-        setAppliedCoupons(list);
-        saveAppliedCoupons(list);
-    };
-
     const handleApplyCoupon = async () => {
         const code = couponCode.trim().toUpperCase();
         if (!code) return;
         setCouponError('');
+        if (!isAuthenticated) {
+            setCouponError('Please log in to use a coupon');
+            return;
+        }
         // Guard: don't add the same coupon twice.
         if (appliedCoupons.some((c) => c.code === code)) {
             setCouponError('This coupon is already applied');
@@ -318,7 +318,7 @@ const CartPage = () => {
                 setCouponError('A free-shipping coupon is already applied');
                 return;
             }
-            const couponData: AppliedCoupon = {
+            const couponData: LiveCoupon = {
                 code,
                 discount: result.data?.discount ?? result.discount ?? 0,
                 message: result.data?.message ?? result.message ?? 'Coupon applied!',
@@ -495,7 +495,7 @@ const CartPage = () => {
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
                                                     {item.category ? <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-brand">{item.category}</span> : null}
-                                                    <h3 className="display mt-0.5 line-clamp-2 text-[14px] font-semibold uppercase leading-snug tracking-[0.03em] text-ink sm:text-[15px]">{item.name}</h3>
+                                                    <h3 className="display mt-0.5 line-clamp-3 text-[14px] font-semibold uppercase leading-snug tracking-[0.03em] text-ink sm:text-[15px]">{item.name}</h3>
                                                 </div>
                                                 <div className="flex shrink-0 items-start gap-3">
                                                     <p className="text-right">
@@ -592,11 +592,11 @@ const CartPage = () => {
                                     {appliedCoupons.length > 0 && (
                                         <ul className="mt-2.5 space-y-1.5">
                                             {appliedCoupons.map((c) => (
-                                                <li key={c.code} className="flex items-center justify-between gap-2 rounded-sm border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2">
-                                                    <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#15803d]">
-                                                        <LuCheck size={12} className="shrink-0" />
+                                                <li key={c.code} className={`flex items-center justify-between gap-2 rounded-sm border px-3 py-2 ${c.off ? 'border-amber-300 bg-amber-50' : 'border-[#bbf7d0] bg-[#f0fdf4]'}`}>
+                                                    <span className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${c.off ? 'flex-wrap text-amber-800' : 'text-[#15803d]'}`}>
+                                                        {c.off ? <LuTriangleAlert size={12} className="shrink-0" /> : <LuCheck size={12} className="shrink-0" />}
                                                         <span className="truncate">{c.code}</span>
-                                                        <span className="shrink-0 font-medium text-ink/45">{c.freeShipping && c.discount === 0 ? 'Free delivery' : `−${tk(c.discount || 0)}`}</span>
+                                                        <span className={`font-medium text-ink/45 ${c.off ? '' : 'shrink-0'}`}>{c.off ? `Not used: ${c.off}` : c.freeShipping && c.discount === 0 ? 'Free delivery' : `−${tk(c.discount || 0)}`}</span>
                                                     </span>
                                                     <button onClick={() => handleRemoveCoupon(c.code)} aria-label={`Remove ${c.code}`} className="text-ink/35 hover:text-brand"><LuX size={13} /></button>
                                                 </li>
@@ -613,7 +613,7 @@ const CartPage = () => {
                                     )}
                                     <div className="flex justify-between">
                                         <dt className="text-ink/60">Delivery <span className="block text-[11px] text-ink/35">Inside Dhaka rate · exact charge at checkout</span></dt>
-                                        <dd className={freeShipping ? 'font-semibold text-[#15803d]' : 'tabular-nums'}>{freeShipping ? 'Free' : tk(shippingCost)}</dd>
+                                        <dd className={freeShipping ? 'font-semibold text-[#15803d]' : 'tabular-nums'}>{freeShipping ? 'Free' : shippingQuote || selectedSubtotal <= 0 ? tk(shippingCost) : '…'}</dd>
                                     </div>
                                 </dl>
                                 <div className="mt-5 flex items-end justify-between border-t border-[#eee] pt-5">

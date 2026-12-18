@@ -28,7 +28,8 @@ const FIELDS = [
   { key: "address", label: "ঠিকানা", auto: "street-address", max: 300 },
 ];
 
-export default function FoamCustomOrder({ product, cuts, onClose }) {
+/** `sets`: whole sets of a foam that has no price on the site yet, in place of `cuts`. */
+export default function FoamCustomOrder({ product, cuts = [], sets = 0, onClose }) {
   const page = usePathname() || "";
   const [create, { isLoading }] = useCreateInquiryMutation();
   const [form, setForm] = useState({ name: "", phone: "", address: "" });
@@ -78,7 +79,8 @@ export default function FoamCustomOrder({ product, cuts, onClose }) {
 
     /* For the desk, in the admin's own language. */
     const message = [
-      `CUSTOM SIZE ORDER: ${product.name}`,
+      `${sets ? "PRICE REQUEST" : "CUSTOM SIZE ORDER"}: ${product.name}`,
+      ...(sets ? [`Quantity: ${sets} set${sets > 1 ? "s" : ""} (seat + back)`] : []),
       ...cuts.map((c) => `${c.label}: ${Number(c.length)} × ${Number(c.width)} × ${Number(c.height)} inch, ${c.qty} pcs`),
       `Address: ${form.address.trim()}`,
       "Call the customer with the price.",
@@ -95,7 +97,8 @@ export default function FoamCustomOrder({ product, cuts, onClose }) {
 
   const list = (
     <ul className="space-y-1 border border-[#e5e7eb] bg-[#fafafa] px-4 py-3 text-left text-[15px] text-[#333]">
-      <li className="font-semibold text-ink">কারমো {foam} ফোম</li>
+      <li className="font-semibold text-ink">{product.contour ? product.name : `কারমো ${foam} ফোম`}</li>
+      {sets ? <li>{bn(sets)} সেট (সিট + ব্যাক)</li> : null}
       {cuts.map((c) => (
         <li key={c.label}>
           {c.label === "Sit" ? "সিট" : "ব্যাক"}: {bn(Number(c.length))} × {bn(Number(c.width))} × {bn(Number(c.height))} ইঞ্চি, {bn(c.qty)} পিস
@@ -122,7 +125,7 @@ export default function FoamCustomOrder({ product, cuts, onClose }) {
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
-            <h2 id="foam-custom-title" style={BN} className="pr-9 text-[21px] font-bold leading-snug text-ink">কাস্টম সাইজ অর্ডার</h2>
+            <h2 id="foam-custom-title" style={BN} className="pr-9 text-[21px] font-bold leading-snug text-ink">{sets ? "ফোম অর্ডার" : "কাস্টম সাইজ অর্ডার"}</h2>
             <p className="mb-4 mt-1 text-[15px] leading-[1.6] text-[#555]">আপনার তথ্য দিন, আমরা কল করে দাম জানিয়ে দেব।</p>
             {list}
             <div className="mt-4 space-y-3">

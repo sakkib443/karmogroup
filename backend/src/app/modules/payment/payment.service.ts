@@ -3,591 +3,426 @@ import config from '../../config';
 import AppError from '../../utils/AppError';
 import { Order } from '../order/order.model';
 import { notifyOrderPayment } from '../order/order.service';
+import { type Viewer, actorOf } from '../order/order.desk';
+import { assessAndSave } from '../fraud/fraud.risk';
 import { emitFinanceUpdate } from '../../utils/socket';
 import { Transaction } from './payment.model';
 import { ITransaction, PaymentMethod, GatewayMethod, TransactionStatus } from './payment.interface';
+import {
+    type RefundResult, type Verdict,
+    bkashCheck, bkashCreate, bkashExecute, bkashReady, bkashRefund,
+    sslcommerzCheck, sslcommerzCreate, sslcommerzReady, sslcommerzRefund,
+} from './payment.gateways';
 
 /**
- * Node 18+/22 ships a global `fetch`, but the project's TS `lib` is ES2020
- * (no DOM types), so we declare a minimal signature here to stay type-clean
- * without pulling in extra dependencies.
+ * Online payment. One order can have many attempts (Transaction); the order is paid when
+ * one of them is, and only after the gateway itself said so — never because a browser
+ * came back to the success page.
+ *
+ * Without gateway keys a method runs on the demo screen (/payment/simulate). That marks
+ * the order paid with no money, so it is off on a live server: see config.payment.demo.
  */
-declare const fetch: (
-    url: string,
-    init?: {
-        method?: string;
-        headers?: Record<string, string>;
-        body?: string;
-    }
-) => Promise<{
-    ok: boolean;
-    status: number;
-    json: () => Promise<any>;
-    text: () => Promise<string>;
-}>;
 
-// ── Helpers: is a gateway configured? ────────────────────────────────
-const isSslcommerzConfigured = (): boolean =>
-    Boolean(config.sslcommerz.store_id && config.sslcommerz.store_passwd);
+const DEMO = 'dev-simulation';
+const LABEL: Record<string, string> = { sslcommerz: 'SSLCommerz', bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket' };
+const CLOSED = ['cancelled', 'returned', 'refunded'];
+const NOT_FINISHED = 'The customer did not finish the payment';
 
-const isBkashConfigured = (): boolean =>
-    Boolean(
-        config.bkash.app_key &&
-        config.bkash.app_secret &&
-        config.bkash.username &&
-        config.bkash.password
-    );
+const trim = (u: string) => String(u || '').replace(/\/+$/, '');
+const isReady = (m: string) => (m === 'sslcommerz' ? sslcommerzReady() : m === 'bkash' ? bkashReady() : false);
 
-const isNagadConfigured = (): boolean =>
-    Boolean(config.nagad.merchant_id && config.nagad.private_key && config.nagad.live);
+/**
+ * The site the browser goes back to. Locally the website may run on any port, so a
+ * localhost page is sent back to itself; on a live server only the configured site is used.
+ */
+const returnBaseOf = (origin?: string) =>
+    config.env !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '')
+        ? String(origin)
+        : trim(config.payment.frontend_url);
 
-const isRocketConfigured = (): boolean =>
-    Boolean(config.rocket.merchant_id && config.rocket.api_key && config.rocket.live);
-
-const backendUrl = (): string => config.payment.backend_url.replace(/\/+$/, '');
-const frontendUrl = (): string => config.payment.frontend_url.replace(/\/+$/, '');
-
-const sslcommerzApiBase = (): string =>
-    config.sslcommerz.sandbox
-        ? 'https://sandbox.sslcommerz.com'
-        : 'https://securepay.sslcommerz.com';
-
-const bkashApiBase = (): string => config.bkash.base_url.replace(/\/+$/, '');
-
-// A safe wrapper so raw gateway/network errors never bubble to the client.
-const safeFetchJson = async (
-    url: string,
-    init?: { method?: string; headers?: Record<string, string>; body?: string }
-): Promise<any | null> => {
-    try {
-        const res = await fetch(url, init);
-        try {
-            return await res.json();
-        } catch {
-            return null;
-        }
-    } catch {
-        return null;
-    }
-};
-
-// ── Result type returned by init/retry ───────────────────────────────
 export interface InitResult {
     redirectUrl: string;
     transactionId: string;
 }
+type Outcome = { transactionId: string; status: TransactionStatus };
+/** How to close an attempt the gateway says was not paid. */
+type Ended = { status: 'failed' | 'cancelled'; reason: string };
 
-// ── Internal: build a SIMULATION redirect URL (dev / no creds) ───────
-const buildSimulationUrl = (txnId: string, method: PaymentMethod, amount: number): string =>
-    `${frontendUrl()}/payment/simulate?txn=${txnId}&method=${method}&amount=${amount}`;
-
-// ── Internal: mark order paid/failed from a transaction ──────────────
-const applyOrderOutcome = async (
-    txn: { order: Types.ObjectId | any; gatewayTxnId?: string },
-    outcome: 'paid' | 'failed' | 'refunded'
-): Promise<void> => {
-    const orderId = (txn.order && txn.order._id) ? txn.order._id : txn.order;
-    const order = await Order.findById(orderId);
-    if (!order) return;
-
-    if (outcome === 'paid') {
-        order.paymentStatus = 'paid';
-        if (txn.gatewayTxnId) order.transactionId = txn.gatewayTxnId;
-        order.timeline.push({
-            status: 'payment_received',
-            note: 'Payment confirmed via gateway',
-            createdAt: new Date(),
-        } as any);
-    } else if (outcome === 'failed') {
-        order.paymentStatus = 'failed';
-        order.timeline.push({
-            status: 'payment_failed',
-            note: 'Payment failed/cancelled at gateway',
-            createdAt: new Date(),
-        } as any);
-    }
-    await order.save();
-    // Money moved → push a live refresh to admin dashboards.
-    if (outcome === 'paid') emitFinanceUpdate('payment_received');
-    // ...and tell the customer, exactly as the manual admin path does.
-    notifyOrderPayment(order, outcome);
+const findTxn = async (id: string): Promise<any> => {
+    if (!Types.ObjectId.isValid(id)) throw new AppError(400, 'Invalid transaction id.');
+    const txn = await Transaction.findById(id);
+    if (!txn) throw new AppError(404, 'Transaction not found.');
+    return txn;
 };
 
-// ── SSLCommerz: create a checkout session ────────────────────────────
-const initSslcommerzSession = async (
-    order: any,
-    txnId: string,
-    amount: number
-): Promise<string> => {
-    const addr = order.shippingAddress || {};
-    const form: Record<string, string> = {
-        store_id: config.sslcommerz.store_id,
-        store_passwd: config.sslcommerz.store_passwd,
-        total_amount: String(amount),
-        currency: 'BDT',
-        tran_id: txnId,
-        success_url: `${backendUrl()}/api/payments/sslcommerz/success`,
-        fail_url: `${backendUrl()}/api/payments/sslcommerz/fail`,
-        cancel_url: `${backendUrl()}/api/payments/sslcommerz/cancel`,
-        ipn_url: `${backendUrl()}/api/payments/sslcommerz/ipn`,
-        shipping_method: 'NO',
-        product_name: `Order ${order.orderId || order._id}`,
-        product_category: 'general',
-        product_profile: 'general',
-        cus_name: addr.fullName || 'Customer',
-        cus_email: addr.email || 'customer@example.com',
-        cus_add1: addr.address || 'N/A',
-        cus_city: addr.city || 'Dhaka',
-        cus_postcode: addr.postalCode || '0000',
-        cus_country: 'Bangladesh',
-        cus_phone: addr.phone || '01700000000',
-    };
-
-    const body = new URLSearchParams(form).toString();
-    const data = await safeFetchJson(`${sslcommerzApiBase()}/gwprocess/v4/api.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body,
-    });
-
-    if (data && (data.status === 'SUCCESS' || data.GatewayPageURL) && data.GatewayPageURL) {
-        return data.GatewayPageURL as string;
-    }
-    throw new AppError(502, 'Failed to initialize SSLCommerz payment session.');
+const tellAdmins = (title: string, message: string, order: any) => {
+    try {
+        const { NotificationService } = require('../notification/notification.service');
+        NotificationService.notifyAdmins({
+            type: 'payment_alert', title, message,
+            link: '/dashboard/admin/orders/' + order._id, meta: { orderId: String(order._id) },
+        }).catch(() => {});
+    } catch { /* never block a payment on a notification */ }
 };
 
-// ── bKash: grant token + create tokenized payment ────────────────────
-const bkashGrantToken = async (): Promise<string | null> => {
-    const data = await safeFetchJson(`${bkashApiBase()}/tokenized/checkout/token/grant`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            username: config.bkash.username,
-            password: config.bkash.password,
-        },
-        body: JSON.stringify({
-            app_key: config.bkash.app_key,
-            app_secret: config.bkash.app_secret,
-        }),
-    });
-    return data?.id_token || null;
-};
-
-const initBkashPayment = async (
-    order: any,
-    txnId: string,
-    amount: number
-): Promise<{ bkashURL: string; paymentID: string }> => {
-    const token = await bkashGrantToken();
-    if (!token) throw new AppError(502, 'Failed to authenticate with bKash.');
-
-    const data = await safeFetchJson(`${bkashApiBase()}/tokenized/checkout/create`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            Authorization: token,
-            'X-APP-Key': config.bkash.app_key,
-        },
-        body: JSON.stringify({
-            mode: '0011',
-            payerReference: order.orderId || String(order._id),
-            callbackURL: `${frontendUrl()}/payment/bkash/callback`,
-            amount: String(amount),
-            currency: 'BDT',
-            intent: 'sale',
-            merchantInvoiceNumber: txnId,
-        }),
-    });
-
-    if (data && data.bkashURL && data.paymentID) {
-        return { bkashURL: data.bkashURL as string, paymentID: data.paymentID as string };
-    }
-    throw new AppError(502, 'Failed to create bKash payment.');
-};
-
-// ── Nagad: merchant checkout session ─────────────────────────────────
-// The full Nagad flow is: POST /check-out/initialize/{merchantId}/{orderId} →
-// receive a challenge → RSA-sign it with NAGAD_PRIVATE_KEY → POST
-// /check-out/complete/{paymentRefId} → receive { callBackUrl }. That signing
-// step is provider-crypto specific, so it's wired the moment the merchant keys
-// + API spec are provided. `isNagadConfigured()` gates it (requires NAGAD_LIVE=true),
-// so until then Nagad flows through the shared dev-simulation like any other
-// unconfigured method — the whole pipeline stays testable end-to-end.
-const initNagadSession = async (
-    _order: any,
-    _txnId: string,
-    _amount: number
-): Promise<{ redirectUrl: string; gatewayTxnId?: string }> => {
-    // TODO(nagad-live): implement initialize → sign challenge → complete here.
-    throw new AppError(501, 'Nagad live gateway is not wired yet. Provide the Nagad merchant API spec + keys.');
-};
-
-// ── Rocket (DBBL): merchant checkout session ─────────────────────────
-const initRocketSession = async (
-    _order: any,
-    _txnId: string,
-    _amount: number
-): Promise<{ redirectUrl: string; gatewayTxnId?: string }> => {
-    // TODO(rocket-live): implement the Rocket/DBBL merchant checkout call here.
-    throw new AppError(501, 'Rocket live gateway is not wired yet. Provide the Rocket merchant API spec + keys.');
-};
-
-// ── Gateway provider registry ────────────────────────────────────────
-// Adding a gateway = one entry here + a config block + its session fn. Each
-// provider reports whether it's configured (real creds present) and how to
-// create a checkout session. initPayment uses ONE code path for all of them,
-// falling back to dev-simulation whenever a provider isn't configured — so a
-// gateway goes live purely by adding its .env keys; no other code changes.
-interface GatewayProvider {
-    label: string;
-    isConfigured: () => boolean;
-    createSession: (order: any, txnId: string, amount: number) => Promise<{ redirectUrl: string; gatewayTxnId?: string }>;
-}
-
-const gatewayProviders: Record<GatewayMethod, GatewayProvider> = {
-    sslcommerz: {
-        label: 'SSLCommerz',
-        isConfigured: isSslcommerzConfigured,
-        createSession: async (order, txnId, amount) => ({
-            redirectUrl: await initSslcommerzSession(order, txnId, amount),
-            gatewayTxnId: txnId, // tran_id == our transaction id
-        }),
-    },
-    bkash: {
-        label: 'bKash',
-        isConfigured: isBkashConfigured,
-        createSession: async (order, txnId, amount) => {
-            const { bkashURL, paymentID } = await initBkashPayment(order, txnId, amount);
-            return { redirectUrl: bkashURL, gatewayTxnId: paymentID };
-        },
-    },
-    nagad: {
-        label: 'Nagad',
-        isConfigured: isNagadConfigured,
-        createSession: initNagadSession,
-    },
-    rocket: {
-        label: 'Rocket',
-        isConfigured: isRocketConfigured,
-        createSession: initRocketSession,
-    },
-};
-
-// ─────────────────────────────────────────────────────────────────────
-// PUBLIC SERVICE API
-// ─────────────────────────────────────────────────────────────────────
+/* ─── What an attempt's result does to the order ──────────── */
 
 /**
- * initPayment — load order, create a Transaction (initiated), and return a
- * redirect URL. Falls back to a DEV-SIMULATION url when the gateway has no creds.
+ * The money came. Safe to call many times and from two places at once (the browser and
+ * the gateway's own message often arrive together): only the first call does anything.
  */
-const initPayment = async ({
-    orderId,
-    method,
-}: {
-    orderId: string;
-    method: PaymentMethod;
-}): Promise<InitResult> => {
-    if (!Types.ObjectId.isValid(orderId)) {
-        throw new AppError(400, 'Invalid order id.');
-    }
+async function settlePaid(txnId: unknown, v: { ref?: string; raw?: unknown; risky?: boolean }): Promise<void> {
+    const now = new Date();
+    const txn: any = await Transaction.findOneAndUpdate(
+        { _id: txnId, status: { $nin: ['success', 'refunded'] } },
+        { $set: { status: 'success', paidAt: now, failReason: '', gatewayResponse: v.raw ?? null, ...(v.ref ? { gatewayTxnId: v.ref } : {}) } },
+        { new: true },
+    );
+    if (!txn) return;
+    const demo = txn.gateway === DEMO;
+    const label = LABEL[txn.method] || txn.method;
 
-    const order = await Order.findById(orderId);
+    const order: any = await Order.findOneAndUpdate(
+        { _id: txn.order, paymentStatus: { $nin: ['paid', 'refunded'] } },
+        {
+            $set: { paymentStatus: 'paid', paymentMethod: txn.method, transactionId: txn.gatewayTxnId, paidAt: now, demoPayment: demo },
+            $push: { timeline: { status: 'payment_received', note: demo ? `Demo payment by ${label} — no real money` : `Paid by ${label}`, createdAt: now } },
+        },
+        { new: true },
+    );
+    if (!order) {
+        const paid: any = await Order.findByIdAndUpdate(txn.order, {
+            $push: { timeline: { status: 'admin_note', note: `A second ${label} payment of ৳${txn.amount} came for this order (${txn.gatewayTxnId}). Send it back.`, createdAt: now } },
+        });
+        if (paid) tellAdmins('Order paid twice', `Order ${paid.orderId} was paid a second time (৳${txn.amount}, ${label}). Send one payment back.`, paid);
+        return;
+    }
+    emitFinanceUpdate('payment_received');
+    notifyOrderPayment(order, 'paid');
+    assessAndSave(order._id);
+    if (CLOSED.includes(order.status)) {
+        tellAdmins('Money came for a cancelled order', `Order ${order.orderId} is ${order.status}, but ৳${txn.amount} was just paid by ${label}. Send it back or open the order again.`, order);
+    } else if (v.risky) {
+        tellAdmins('SSLCommerz marked a payment as risky', `Order ${order.orderId} (৳${txn.amount}) is paid, but SSLCommerz asks for a closer look. Call the customer before sending it.`, order);
+    }
+}
+
+/** The attempt did not go through. A cash-on-delivery order stays a normal order. */
+async function settleFailed(txnId: unknown, ended: Ended, raw?: unknown): Promise<void> {
+    const txn: any = await Transaction.findOneAndUpdate(
+        { _id: txnId, status: { $in: ['initiated', 'pending'] } },
+        { $set: { status: ended.status, failReason: ended.reason, ...(raw !== undefined ? { gatewayResponse: raw } : {}) } },
+        { new: true },
+    );
+    if (!txn) return;
+    const label = LABEL[txn.method] || txn.method;
+    const push = { $push: { timeline: { status: 'payment_failed', note: ended.status === 'cancelled' ? `${label} payment was not finished` : `${label} payment failed`, createdAt: new Date() } } };
+    const order: any = await Order.findOneAndUpdate(
+        { _id: txn.order, paymentStatus: { $in: ['pending', 'failed'] }, paymentMethod: { $ne: 'cod' } },
+        { $set: { paymentStatus: 'failed' }, ...push },
+        { new: true },
+    );
+    if (order) notifyOrderPayment(order, 'failed');
+    else await Order.updateOne({ _id: txn.order, paymentStatus: 'pending' }, push);
+}
+
+/** Apply the gateway's answer, then read back where the attempt stands. */
+async function applyVerdict(txn: any, v: Verdict, ended?: Ended): Promise<Outcome> {
+    if (v.state === 'paid') await settlePaid(txn._id, v);
+    else if (v.state === 'failed') {
+        await settleFailed(txn._id, ended || { status: 'failed', reason: v.reason || 'The payment failed' }, v.raw);
+        if (v.mismatch) {
+            const order = await Order.findById(txn.order);
+            if (order) tellAdmins('Payment amount does not match', `Order ${order.orderId}: ${v.reason}. It was not marked paid — look in the gateway's panel.`, order);
+        }
+    } else if (ended) await settleFailed(txn._id, ended, v.raw);
+    const now: any = await Transaction.findById(txn._id).select('status').lean();
+    return { transactionId: String(txn._id), status: now.status };
+}
+
+/* ─── Starting a payment ──────────────────────────────────── */
+
+const initPayment = async ({ orderId, method, origin }: { orderId: string; method: PaymentMethod; origin?: string }): Promise<InitResult> => {
+    if (!Types.ObjectId.isValid(orderId)) throw new AppError(400, 'Invalid order id.');
+    if (method === 'cod') throw new AppError(400, 'Cash on delivery needs no online payment.');
+    const order: any = await Order.findById(orderId);
     if (!order) throw new AppError(404, 'Order not found.');
+    if (order.paymentStatus === 'paid') throw new AppError(400, 'This order is already paid.');
+    if (CLOSED.includes(order.status) || order.paymentStatus === 'refunded') throw new AppError(400, 'This order is closed, so it cannot be paid.');
+    if (order.status === 'delivered') throw new AppError(400, 'This order is already delivered. Please call us about the payment.');
 
-    // COD never goes through a gateway.
-    if (method === 'cod') {
-        throw new AppError(400, 'COD orders do not require gateway payment.');
+    const ready = isReady(method);
+    // Only the two gateways have a demo screen; Nagad and Rocket are paid through SSLCommerz.
+    if (!ready && !(config.payment.demo && ['bkash', 'sslcommerz'].includes(method))) {
+        throw new AppError(400, `${LABEL[method] || method} is not available right now. Please choose another way to pay.`);
     }
 
-    const amount = order.total;
-
-    const txn = await Transaction.create({
+    const amount = Math.round(order.total);
+    const returnBase = returnBaseOf(origin);
+    const txn: any = await Transaction.create({
         order: order._id,
         user: order.user || null,
         method,
         amount,
-        status: 'initiated',
-        gateway: '',
-        gatewayTxnId: '',
-        gatewayResponse: null,
+        status: 'pending',
+        gateway: ready ? method : DEMO,
+        returnBase,
     });
     const transactionId = String(txn._id);
 
+    if (!ready) {
+        return { redirectUrl: `${returnBase}/payment/simulate?txn=${transactionId}&method=${method}&amount=${amount}`, transactionId };
+    }
     try {
-        // One code path for every gateway: if the provider is configured, use
-        // the real session; otherwise fall back to dev-simulation. New gateways
-        // (Nagad/Rocket/…) plug in via the registry with zero changes here.
-        const provider = gatewayProviders[method as GatewayMethod];
-        if (provider && provider.isConfigured()) {
-            txn.gateway = method;
-            txn.status = 'pending';
-            const session = await provider.createSession(order, transactionId, amount);
-            txn.gatewayTxnId = session.gatewayTxnId || transactionId;
-            await txn.save();
-            return { redirectUrl: session.redirectUrl, transactionId };
+        if (method === 'sslcommerz') {
+            return { redirectUrl: await sslcommerzCreate(order, transactionId, amount), transactionId };
         }
-
-        // DEV-SIMULATION fallback (gateway not configured for this method).
-        txn.gateway = 'dev-simulation';
-        txn.status = 'pending';
-        await txn.save();
-        return {
-            redirectUrl: buildSimulationUrl(transactionId, method, amount),
-            transactionId,
-        };
+        const { url, paymentID } = await bkashCreate(order, transactionId, amount, returnBase);
+        await Transaction.updateOne({ _id: txn._id }, { $set: { paymentID, gatewayTxnId: paymentID } });
+        return { redirectUrl: url, transactionId };
     } catch (err) {
-        // Never leak raw gateway errors: mark txn failed and rethrow a clean AppError.
-        txn.status = 'failed';
-        txn.gatewayResponse = { error: err instanceof Error ? err.message : 'gateway error' };
-        await txn.save();
-        if (err instanceof AppError) throw err;
-        throw new AppError(502, 'Payment initialization failed. Please try again.');
+        await Transaction.updateOne({ _id: txn._id }, { $set: { status: 'failed', failReason: 'The payment page could not be opened' } });
+        throw err instanceof AppError ? err : new AppError(502, 'The payment could not be started. Please try again.');
     }
 };
 
+/** Pay again after a failed or unfinished attempt, with the same method or another one. */
+const retryPayment = async (transactionId: string, method?: PaymentMethod, origin?: string): Promise<InitResult> => {
+    const old = await findTxn(transactionId);
+    if (old.status === 'success') throw new AppError(400, 'This payment already succeeded.');
+    return initPayment({ orderId: String(old.order), method: method || old.method, origin });
+};
+
+/* ─── Coming back from the gateway ────────────────────────── */
+
 /**
- * SSLCommerz callbacks. Returns the transaction id (tran_id) and resulting
- * paymentStatus so the controller can redirect the browser appropriately.
+ * SSLCommerz sends the browser (success / fail / cancel) and its own server message (ipn).
+ * None of them is believed: anyone can post to these addresses, so SSLCommerz is asked.
  */
 const handleSslcommerzCallback = async (
-    outcome: 'success' | 'fail' | 'cancel' | 'ipn',
-    payload: Record<string, any>
-): Promise<{ transactionId: string; status: TransactionStatus }> => {
-    const tranId: string = payload.tran_id || '';
-    const txn = tranId && Types.ObjectId.isValid(tranId)
-        ? await Transaction.findById(tranId)
-        : null;
+    kind: 'success' | 'fail' | 'cancel' | 'ipn',
+    payload: Record<string, any>,
+): Promise<Outcome & { returnBase: string }> => {
+    const id = String(payload.tran_id || '');
+    const txn: any = Types.ObjectId.isValid(id) ? await Transaction.findById(id) : null;
+    const returnBase = txn?.returnBase || trim(config.payment.frontend_url);
+    if (!txn || txn.gateway !== 'sslcommerz') return { transactionId: '', status: 'failed', returnBase };
+    if (['success', 'refunded'].includes(txn.status)) return { transactionId: id, status: txn.status, returnBase };
 
-    if (!txn) {
-        return { transactionId: tranId, status: 'failed' };
-    }
-
-    // Already settled — idempotent.
-    if (txn.status === 'success') {
-        return { transactionId: tranId, status: 'success' };
-    }
-
-    if (outcome === 'fail') {
-        txn.status = 'failed';
-        txn.gatewayResponse = payload;
-        await txn.save();
-        await applyOrderOutcome(txn, 'failed');
-        return { transactionId: tranId, status: 'failed' };
-    }
-
-    if (outcome === 'cancel') {
-        txn.status = 'cancelled';
-        txn.gatewayResponse = payload;
-        await txn.save();
-        await applyOrderOutcome(txn, 'failed');
-        return { transactionId: tranId, status: 'cancelled' };
-    }
-
-    // success or ipn → validate val_id with SSLCommerz when configured.
-    let valid = true;
-    if (isSslcommerzConfigured() && payload.val_id) {
-        const validateUrl =
-            `${sslcommerzApiBase()}/validator/api/validationserverAPI.php` +
-            `?val_id=${encodeURIComponent(payload.val_id)}` +
-            `&store_id=${encodeURIComponent(config.sslcommerz.store_id)}` +
-            `&store_passwd=${encodeURIComponent(config.sslcommerz.store_passwd)}` +
-            `&format=json`;
-        const data = await safeFetchJson(validateUrl);
-        valid = Boolean(data && (data.status === 'VALID' || data.status === 'VALIDATED'));
-    }
-
-    if (valid) {
-        txn.status = 'success';
-        txn.gatewayTxnId = payload.bank_tran_id || payload.val_id || txn.gatewayTxnId;
-        txn.gatewayResponse = payload;
-        await txn.save();
-        await applyOrderOutcome(txn, 'paid');
-        return { transactionId: tranId, status: 'success' };
-    }
-
-    txn.status = 'failed';
-    txn.gatewayResponse = payload;
-    await txn.save();
-    await applyOrderOutcome(txn, 'failed');
-    return { transactionId: tranId, status: 'failed' };
+    const v = await sslcommerzCheck(id, txn.amount, payload.val_id ? String(payload.val_id) : undefined);
+    const said = kind === 'ipn' ? String(payload.status || '').toUpperCase() : kind.toUpperCase();
+    const ended: Ended | undefined = said === 'CANCEL' || said === 'CANCELLED'
+        ? { status: 'cancelled', reason: NOT_FINISHED }
+        : said === 'FAIL' || said === 'FAILED'
+            ? { status: 'failed', reason: 'The bank or wallet declined the payment' }
+            : undefined;
+    return { ...(await applyVerdict(txn, v, ended)), returnBase };
 };
 
-/**
- * bKash execute step. Given a paymentID, execute the payment and, on success,
- * mark the transaction + order paid.
- */
-const executeBkash = async (
-    paymentID: string
-): Promise<{ transactionId: string; status: TransactionStatus }> => {
-    const txn = await Transaction.findOne({ method: 'bkash', gatewayTxnId: paymentID });
-    if (!txn) throw new AppError(404, 'Transaction not found for this paymentID.');
+/** The bKash return page: finish the payment, or record why it was not finished. */
+const executeBkash = async (paymentID: string, status = ''): Promise<Outcome> => {
+    const txn: any = await Transaction.findOne({ method: 'bkash', gateway: 'bkash', paymentID: String(paymentID) });
+    if (!txn) throw new AppError(404, 'We could not find this bKash payment.');
+    const id = String(txn._id);
+    if (['success', 'refunded'].includes(txn.status)) return { transactionId: id, status: txn.status };
 
-    if (txn.status === 'success') {
-        return { transactionId: String(txn._id), status: 'success' };
+    const s = status.toLowerCase();
+    if (s === 'cancel' || s === 'failure') {
+        return applyVerdict(txn, await bkashCheck(id, txn.paymentID, txn.amount), s === 'cancel'
+            ? { status: 'cancelled', reason: NOT_FINISHED }
+            : { status: 'failed', reason: 'bKash declined the payment' });
     }
-
-    if (!isBkashConfigured()) {
-        // Without creds we can't really execute; treat as failed (sim flow uses /simulate/confirm).
-        txn.status = 'failed';
-        await txn.save();
-        await applyOrderOutcome(txn, 'failed');
-        return { transactionId: String(txn._id), status: 'failed' };
-    }
-
-    const token = await bkashGrantToken();
-    let data: any = null;
-    if (token) {
-        data = await safeFetchJson(`${bkashApiBase()}/tokenized/checkout/execute`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                Authorization: token,
-                'X-APP-Key': config.bkash.app_key,
-            },
-            body: JSON.stringify({ paymentID }),
-        });
-    }
-
-    const success =
-        data &&
-        (data.statusCode === '0000' || data.transactionStatus === 'Completed');
-
-    if (success) {
-        txn.status = 'success';
-        txn.gatewayTxnId = data.trxID || paymentID;
-        txn.gatewayResponse = data;
-        await txn.save();
-        await applyOrderOutcome(txn, 'paid');
-        return { transactionId: String(txn._id), status: 'success' };
-    }
-
-    txn.status = 'failed';
-    txn.gatewayResponse = data || { error: 'execute failed' };
-    await txn.save();
-    await applyOrderOutcome(txn, 'failed');
-    return { transactionId: String(txn._id), status: 'failed' };
+    return applyVerdict(txn, await bkashExecute(id, txn.paymentID, txn.amount));
 };
 
-/**
- * DEV-SIM confirm — called by the frontend /payment/simulate page.
- * Only meaningful for dev-simulation transactions. Marks txn + order.
- */
-const confirmSimulated = async (
-    transactionId: string,
-    outcome: 'success' | 'fail' | 'cancel'
-): Promise<{ transactionId: string; status: TransactionStatus }> => {
-    if (!Types.ObjectId.isValid(transactionId)) {
-        throw new AppError(400, 'Invalid transaction id.');
-    }
-    const txn = await Transaction.findById(transactionId);
-    if (!txn) throw new AppError(404, 'Transaction not found.');
-
-    if (txn.gateway !== 'dev-simulation') {
-        throw new AppError(400, 'This transaction is not a simulated payment.');
-    }
-
-    if (txn.status === 'success') {
-        return { transactionId, status: 'success' };
-    }
-
+/** The demo screen's three buttons. Only ever touches a demo attempt. */
+const confirmSimulated = async (transactionId: string, outcome: 'success' | 'fail' | 'cancel'): Promise<Outcome> => {
+    if (!config.payment.demo) throw new AppError(403, 'Demo payment is switched off.');
+    const txn = await findTxn(transactionId);
+    if (txn.gateway !== DEMO) throw new AppError(400, 'This is not a demo payment.');
+    if (['success', 'refunded'].includes(txn.status)) return { transactionId, status: txn.status };
     if (outcome === 'success') {
-        txn.status = 'success';
-        txn.gatewayTxnId = `SIM-${Date.now()}`;
-        txn.gatewayResponse = { simulated: true, outcome };
-        await txn.save();
-        await applyOrderOutcome(txn, 'paid');
-        return { transactionId, status: 'success' };
+        if (txn.status !== 'pending') throw new AppError(400, 'This payment has ended. Please start again.');
+        const order: any = await Order.findById(txn.order).select('status paymentStatus').lean();
+        if (order?.paymentStatus === 'paid') throw new AppError(400, 'This order is already paid.');
+        if (!order || CLOSED.includes(order.status)) throw new AppError(400, 'This order is closed, so it cannot be paid.');
+        await settlePaid(txn._id, { ref: `DEMO-${Date.now()}`, raw: { demo: true } });
+    } else {
+        await settleFailed(txn._id, outcome === 'cancel'
+            ? { status: 'cancelled', reason: NOT_FINISHED }
+            : { status: 'failed', reason: 'Demo: the payment was declined' });
     }
-
-    const newStatus: TransactionStatus = outcome === 'cancel' ? 'cancelled' : 'failed';
-    txn.status = newStatus;
-    txn.gatewayResponse = { simulated: true, outcome };
-    await txn.save();
-    await applyOrderOutcome(txn, 'failed');
-    return { transactionId, status: newStatus };
+    const now: any = await Transaction.findById(txn._id).select('status').lean();
+    return { transactionId, status: now.status };
 };
 
-/**
- * verifyPayment — return current transaction + order paymentStatus.
- */
+/* ─── Reading payments ────────────────────────────────────── */
+
+/** An attempt without the gateway's raw answer, which holds card and wallet details. */
+const view = (t: any) => ({
+    _id: t._id,
+    order: t.order,
+    method: t.method,
+    amount: t.amount,
+    status: t.status,
+    gateway: t.gateway,
+    gatewayTxnId: ['success', 'refunded'].includes(t.status) ? t.gatewayTxnId : '',
+    demo: t.gateway === DEMO,
+    failReason: t.failReason || '',
+    paidAt: t.paidAt,
+    createdAt: t.createdAt,
+    refund: t.refund,
+});
+
 const verifyPayment = async (transactionId: string) => {
-    if (!Types.ObjectId.isValid(transactionId)) {
-        throw new AppError(400, 'Invalid transaction id.');
+    const txn = await findTxn(transactionId);
+    const order: any = await Order.findById(txn.order).select('orderId paymentStatus paymentMethod total status').lean();
+    const { refund: _refund, order: _order, ...transaction } = view(txn);
+    return { transaction, orderPaymentStatus: order?.paymentStatus || 'pending', order };
+};
+
+const getMyTransactions = async (userId: string) => {
+    const rows: any[] = await Transaction.find({ user: userId }).sort({ createdAt: -1 }).limit(200)
+        .populate('order', 'orderId total paymentStatus status').lean();
+    return rows.map((t) => ({ ...view(t), refund: t.refund ? { amount: t.refund.amount, at: t.refund.at } : undefined }));
+};
+
+/* ─── The payments desk (admin) ───────────────────────────── */
+
+const forOrder = async (orderId: string) => {
+    if (!Types.ObjectId.isValid(orderId)) throw new AppError(400, 'Invalid order id.');
+    return (await Transaction.find({ order: orderId }).sort({ createdAt: -1 }).lean()).map(view);
+};
+
+const canAsk = (txn: any) => isReady(txn.gateway) && (txn.gateway !== 'bkash' || Boolean(txn.paymentID));
+const askGateway = (txn: any): Promise<Verdict> => (txn.gateway === 'sslcommerz'
+    ? sslcommerzCheck(String(txn._id), txn.amount)
+    : bkashCheck(String(txn._id), txn.paymentID, txn.amount));
+
+/** Ask the gateway what really happened — for a customer who says "I paid". */
+const recheck = async (transactionId: string) => {
+    const txn = await findTxn(transactionId);
+    const same = (message: string) => ({ transactionId, status: txn.status as TransactionStatus, message });
+    if (txn.status === 'success') return same('This payment is confirmed.');
+    if (txn.status === 'refunded') return same('This payment was sent back.');
+    if (txn.gateway === DEMO) return same('This was a demo payment — there is no gateway to ask.');
+    if (!canAsk(txn)) return same('The gateway has no record of this attempt.');
+    const v = await askGateway(txn);
+    const out = await applyVerdict(txn, v);
+    const message = out.status === 'success' ? 'The money did come — the order is now paid.'
+        : v.state === 'unpaid' ? 'The gateway says the customer has not paid.'
+            : v.state === 'failed' ? `Not paid: ${v.reason}` : 'The gateway gave no clear answer. Try again in a few minutes.';
+    return { ...out, message };
+};
+
+/** Send one attempt's whole amount back. Locked first, so two clicks never send it twice. */
+const refund = async (transactionId: string, reason: string, viewer: Viewer) => {
+    const { amount } = await findTxn(transactionId);
+    const by = actorOf(viewer);
+    const txn: any = await Transaction.findOneAndUpdate(
+        { _id: transactionId, status: 'success', refund: { $exists: false } },
+        { $set: { refund: { state: 'processing', amount, reason, refId: '', at: new Date(), by } } },
+        { new: true },
+    );
+    if (!txn) throw new AppError(400, 'Only a received payment can be sent back, and only once.');
+    const demo = txn.gateway === DEMO;
+    const order: any = await Order.findById(txn.order).select('orderId').lean();
+
+    let r: RefundResult;
+    if (demo) r = { state: 'done', refId: `DEMO-R-${Date.now()}` };
+    else if (!isReady(txn.gateway)) r = { state: 'failed', reason: 'The gateway keys are not set on the server.' };
+    else if (txn.gateway === 'sslcommerz') r = await sslcommerzRefund(transactionId, txn.gatewayTxnId, amount, reason);
+    else r = await bkashRefund(txn.paymentID, txn.gatewayTxnId, amount, order?.orderId || '', reason);
+
+    if (r.state === 'failed') {
+        await Transaction.updateOne({ _id: txn._id }, { $unset: { refund: 1 } });
+        throw new AppError(502, `The money was not sent back. ${r.reason || ''}`.trim());
     }
-    const txn = await Transaction.findById(transactionId).lean();
-    if (!txn) throw new AppError(404, 'Transaction not found.');
+    if (r.state === 'unknown') {
+        // Kept locked: it may have gone through, and a second try could pay twice.
+        throw new AppError(502, "The gateway did not answer, so we can't tell if the money went. Check its merchant panel before doing anything else.");
+    }
+    await Transaction.updateOne({ _id: txn._id }, { $set: { status: 'refunded', 'refund.state': 'done', 'refund.refId': r.refId || '' } });
 
-    const order = await Order.findById(txn.order)
-        .select('orderId paymentStatus paymentMethod total status transactionId')
-        .lean();
+    // The order is refunded unless another payment for it still stands (it was paid twice).
+    const still = await Transaction.exists({ order: txn.order, status: 'success' });
+    const note = `৳${amount} sent back by ${LABEL[txn.method] || txn.method}${demo ? ' (demo)' : ''}`;
+    const updated: any = await Order.findByIdAndUpdate(txn.order, {
+        ...(still ? {} : { $set: { paymentStatus: 'refunded' } }),
+        $push: { timeline: { $each: [
+            ...(still ? [] : [{ status: 'payment_refunded', note, by, createdAt: new Date() }]),
+            { status: 'admin_note', note: `${note}. Reason: ${reason}`, by, createdAt: new Date() },
+        ] } },
+    }, { new: true });
+    emitFinanceUpdate('payment_status:refunded');
+    if (updated && !still) notifyOrderPayment(updated, 'refunded');
+    return { transactionId, status: 'refunded' as TransactionStatus, message: demo ? 'Demo refund done — no real money moved.' : `৳${amount} is on its way back to the customer.` };
+};
 
+/** What is set up and what is still missing — names of the keys only, never the keys. */
+const getSetup = () => {
+    const apiUrl = trim(config.payment.backend_url);
+    const siteUrl = trim(config.payment.frontend_url);
+    const ssl = (name: string) => `${apiUrl}/api/payments/sslcommerz/${name}`;
+    const missing = (keys: Record<string, string>) => Object.entries(keys).filter(([, v]) => !v).map(([k]) => k);
     return {
-        transaction: txn,
-        orderPaymentStatus: order?.paymentStatus || 'pending',
-        order,
+        demoAllowed: config.payment.demo,
+        siteUrl,
+        apiUrl,
+        gateways: [
+            {
+                id: 'sslcommerz', label: 'SSLCommerz', configured: sslcommerzReady(), sandbox: config.sslcommerz.sandbox,
+                missing: missing({ SSLCZ_STORE_ID: config.sslcommerz.store_id, SSLCZ_STORE_PASSWD: config.sslcommerz.store_passwd }),
+                callbacks: { IPN: ssl('ipn'), Success: ssl('success'), Fail: ssl('fail'), Cancel: ssl('cancel') },
+            },
+            {
+                id: 'bkash', label: 'bKash', configured: bkashReady(), sandbox: config.bkash.sandbox,
+                missing: missing({ BKASH_APP_KEY: config.bkash.app_key, BKASH_APP_SECRET: config.bkash.app_secret, BKASH_USERNAME: config.bkash.username, BKASH_PASSWORD: config.bkash.password }),
+                callbacks: { Callback: `${siteUrl}/payment/bkash/callback` },
+            },
+        ],
     };
 };
 
+/* ─── Attempts nobody came back from ──────────────────────── */
+
 /**
- * getMyTransactions — payment history for a user.
+ * A customer may pay and then close the browser before it returns. Every ten minutes the
+ * gateway is asked about attempts left open: paid ones are settled, and after an hour the
+ * rest are closed so the order shows "payment not finished". (A late yes still counts.)
  */
-const getMyTransactions = async (userId: string) => {
-    return Transaction.find({ user: userId })
-        .sort({ createdAt: -1 })
-        .populate('order', 'orderId total paymentStatus status')
-        .lean();
+const sweep = async (): Promise<void> => {
+    const now = Date.now();
+    const rows: any[] = await Transaction.find({
+        status: { $in: ['initiated', 'pending'] },
+        createdAt: { $lte: new Date(now - 15 * 60e3), $gte: new Date(now - 7 * 24 * 3600e3) },
+    }).sort({ updatedAt: 1 }).limit(50);
+    for (const txn of rows) {
+        const v: Verdict = canAsk(txn) ? await askGateway(txn) : { state: 'unpaid' };
+        const old = now - +new Date(txn.createdAt) > 3600e3;
+        // No answer from the gateway is not a "no": leave it open and ask again.
+        await applyVerdict(txn, v, old && v.state !== 'unknown' ? { status: 'cancelled', reason: NOT_FINISHED } : undefined);
+        // To the back of the queue, so a long list is worked through in turn.
+        await Transaction.updateOne({ _id: txn._id }, { $set: { updatedAt: new Date() } });
+    }
 };
 
-/**
- * retryPayment — for a failed/cancelled transaction, create a fresh init for
- * the SAME order (failed-payment recovery). Returns a new redirectUrl.
- */
-const retryPayment = async (
-    transactionId: string,
-    userId?: string
-): Promise<InitResult> => {
-    if (!Types.ObjectId.isValid(transactionId)) {
-        throw new AppError(400, 'Invalid transaction id.');
-    }
-    const old = await Transaction.findById(transactionId);
-    if (!old) throw new AppError(404, 'Transaction not found.');
+export function startPaymentSweep(): void {
+    const run = () => sweep().catch((e) => console.error('[payments] sweep failed:', e?.message || e));
+    setInterval(run, 10 * 60e3).unref();
+    setTimeout(run, 30e3).unref();
+}
 
-    // Only owner may retry (when a user context is present).
-    if (userId && old.user && String(old.user) !== String(userId)) {
-        throw new AppError(403, 'You cannot retry this payment.');
-    }
-
-    if (old.status === 'success') {
-        throw new AppError(400, 'This payment already succeeded.');
-    }
-
-    if (old.method === 'cod') {
-        throw new AppError(400, 'COD orders do not require gateway payment.');
-    }
-
-    return initPayment({ orderId: String(old.order), method: old.method });
-};
+/* ─── What checkout may offer ─────────────────────────────── */
 
 /**
- * What the checkout is allowed to offer, and HOW each method takes money.
- *
- * This is the single source of truth for the old contradiction where bKash both
- * asked for a manual "Send Money" receipt AND redirected to a gateway. A method
- * is now exactly one of:
- *
- *   'gateway' — hand off to the provider. live:true once its keys are in .env;
- *               live:false means the sandbox/demo screen (preview of the real
- *               experience, clearly labelled — no real money moves).
- *   'manual'  — no gateway keys, but the shop published a wallet number: the
- *               customer sends money and submits the receipt details.
+ *   'gateway' — hand off to the provider. live:true once its keys are set (sandbox:true =
+ *               the provider's test mode); live:false = our demo screen, no money moves.
+ *   'manual'  — no gateway, but the shop published a wallet number: the customer sends
+ *               money and types the receipt details.
  *   'cod'     — pay on delivery.
- *
- * A wallet with neither keys nor a published number cannot take money at all,
- * so it is not offered.
+ * Nagad and Rocket have no gateway of their own here — SSLCommerz takes both — so they
+ * are offered only with a published number.
  */
 const WALLETS: GatewayMethod[] = ['bkash', 'nagad', 'rocket'];
 
@@ -595,58 +430,29 @@ const getAvailableMethods = async () => {
     const { SiteContent } = require('../siteContent/siteContent.model');
     const site = await SiteContent.findOne({ _key: 'main' }).select('payment').lean();
     const pay: any = site?.payment || {};
-
     const methods: any[] = [];
+
+    if (sslcommerzReady()) methods.push({ id: 'sslcommerz', label: 'SSLCommerz', mode: 'gateway', live: true, sandbox: config.sslcommerz.sandbox });
+    else if (config.payment.demo) methods.push({ id: 'sslcommerz', label: 'SSLCommerz', mode: 'gateway', live: false });
 
     for (const id of WALLETS) {
         const wallet = pay[id] || {};
         if (wallet.active === false) continue;
-
-        const provider = gatewayProviders[id];
-        if (provider?.isConfigured()) {
-            methods.push({ id, label: provider.label, mode: 'gateway', live: true });
-        } else if (wallet.number) {
-            methods.push({
-                id,
-                label: provider?.label || id,
-                mode: 'manual',
-                live: false,
-                number: wallet.number,
-                accountType: wallet.accountType || 'Personal',
-            });
-        }
-        // else: no keys and no number → it cannot accept payment, so don't offer it.
+        if (isReady(id)) methods.push({ id, label: LABEL[id], mode: 'gateway', live: true, sandbox: config.bkash.sandbox });
+        else if (wallet.number) methods.push({ id, label: LABEL[id], mode: 'manual', live: false, number: wallet.number, accountType: wallet.accountType || 'Personal' });
+        else if (id === 'bkash' && config.payment.demo) methods.push({ id, label: LABEL[id], mode: 'gateway', live: false });
     }
 
-    // Cards/net-banking have no manual equivalent, so this is always a gateway.
-    // Without keys it still resolves to the demo screen, which is how the
-    // gateway experience can be shown before a merchant account exists.
-    methods.push({
-        id: 'sslcommerz',
-        label: gatewayProviders.sslcommerz.label,
-        mode: 'gateway',
-        live: isSslcommerzConfigured(),
-    });
-
-    if (pay?.cod?.active !== false) {
-        methods.push({ id: 'cod', label: 'Cash on Delivery', mode: 'cod', live: true });
-    }
-
+    if (pay?.cod?.active !== false) methods.push({ id: 'cod', label: 'Cash on Delivery', mode: 'cod', live: true });
     return { methods, instructions: pay.instructions || '' };
 };
 
 export const PaymentService = {
-    initPayment,
-    handleSslcommerzCallback,
-    executeBkash,
-    confirmSimulated,
-    verifyPayment,
-    getMyTransactions,
-    retryPayment,
-    getAvailableMethods,
-    // exposed for potential reuse/testing
-    isSslcommerzConfigured,
-    isBkashConfigured,
+    initPayment, retryPayment,
+    handleSslcommerzCallback, executeBkash, confirmSimulated,
+    verifyPayment, getMyTransactions,
+    forOrder, recheck, refund, getSetup,
+    getAvailableMethods, sweep,
 };
 
 export type { ITransaction };

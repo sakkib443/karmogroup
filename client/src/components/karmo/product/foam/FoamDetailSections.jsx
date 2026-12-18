@@ -271,6 +271,17 @@ function NoFillerSeal({ slug }) {
   );
 }
 
+/* A contour seat on the floor. Its base is slanted, so the reflection and shade are a picture of
+   their own that follows it; a plain flipped copy would not touch the foam. */
+function ContourSeat({ contour, sizes, alt = "" }) {
+  return (
+    <>
+      <Image src={contour.floor} alt="" aria-hidden width={1100} height={1330} unoptimized sizes={sizes} className="absolute left-0 top-0 block h-auto w-full" />
+      <Image src={contour.cutout} alt={alt} width={1100} height={1023} unoptimized sizes={sizes} className="relative block h-auto w-full" />
+    </>
+  );
+}
+
 function KnowYourFoam({ product }) {
   const reveal = useReveal();
   const c = product.catalogue || {};
@@ -284,7 +295,7 @@ function KnowYourFoam({ product }) {
        on the right. Before: black Poly close-up on the left, numbers on a texture on the right. */
     <section className={`relative mb-[6px] overflow-hidden ${BAND_H}`} aria-label="Know your foam">
       {/* Room slid a little to the right (client, 2 Dec 2026). Was object-[60%_center]. */}
-      <Image src={FOAM_ROOM[product.slug] || FOAM_ROOM.poly} alt="" fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
+      <Image src={FOAM_ROOM[product.gradeSlug] || FOAM_ROOM.poly} alt="" fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-black/5" />
       {/* This page's own foam standing on the rug in front of the chair, with a soft contact shadow
           (client, 2 Dec 2026). Desktop and tablet. */}
@@ -292,10 +303,10 @@ function KnowYourFoam({ product }) {
           (client, 2 Dec 2026). */}
       {/* Signature has no catalogue entry of its own, but it is pure Karmo foam and the client wants
          the seal on it too (client, 12 Dec 2026). */}
-      {product.noFiller ? <NoFillerSeal slug={product.slug} /> : null}
+      {product.noFiller ? <NoFillerSeal slug={product.gradeSlug} /> : null}
       {/* 10 Dec 2026 (client): the stack stands bigger. Was 17vw. */}
       <div aria-hidden className="pointer-events-none absolute bottom-[4%] right-[2%] z-[1] hidden w-[17vw] md:block lg:w-[22vw]">
-        {(() => {
+        {product.contour ? <ContourSeat contour={product.contour} sizes="22vw" /> : (() => {
           const pic = `/pages/foam/furniture/grades/foam-${FOAM_GRADE_PIC[product.slug] || "poly"}-orig.webp`;
           return (
             <>
@@ -429,14 +440,15 @@ const SIZE_ROOM = {
 function MadeToFit({ product }) {
   const reveal = useReveal();
   const catalogue = product.catalogue;
+  const contour = product.contour;
   const grade = FOAM_GRADE_PIC[product.slug] || "poly";
-  const room = SIZE_ROOM[product.slug] || ROOM_CREAM;
+  const room = SIZE_ROOM[product.gradeSlug] || ROOM_CREAM;
   /* A grade with no catalogue entry (Signature) still sells the standard set, the one its buy box shows. */
   const setSizes = (catalogue?.setSizes || STANDARD_SET).filter((s) => s.includes("×"));
   const bedSizes = (catalogue?.bedSizes || STANDARD_BED).filter((s) => s !== "Any size on request");
-  if (!setSizes.length && !bedSizes.length) return null;
+  if (!contour && !setSizes.length && !bedSizes.length) return null;
 
-  const rows = [
+  const rows = contour ? [["Design", contour.design], ["Seat foam", ""], ["Back foam", ""]] : [
     ...setSizes.map((line, i) => {
       const [measure] = String(line).split(" — ");
       return [i === 0 ? "Seat foam · 5 pieces" : "Back foam · 5 pieces", measure];
@@ -451,16 +463,28 @@ function MadeToFit({ product }) {
        on the wall so the sofa stays clear. Before: one full-width banner,
        rooms/room-sunlit-sectional-2001.webp. */
     <section className={`mb-[6px] grid gap-[6px] md:grid-cols-[44.5fr_55.5fr] ${BAND_H}`} aria-label="Sizes">
-      <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto">
-        <Image
-          src={`/pages/foam/detail/angle/angle-${grade}.webp`}
-          alt={`${product.name}, stacked blocks seen close up at an angle`}
-          fill
-          unoptimized
-          sizes="(min-width: 768px) 45vw, 100vw"
-          className="object-cover object-center"
-        />
-      </div>
+      {contour ? (
+        /* The seat itself on a ground in its own colour. */
+        <div
+          className="relative flex aspect-[4/3] items-center justify-center overflow-hidden md:aspect-auto"
+          style={{ background: `linear-gradient(180deg, ${contour.tint[0]} 0%, #fff 58%, ${contour.tint[0]} 59%, ${contour.tint[1]} 130%)` }}
+        >
+          <div className="relative w-[58%] md:w-[min(78%,72svh)]">
+            <ContourSeat contour={contour} sizes="(min-width: 768px) 36vw, 60vw" alt={product.imageAlt} />
+          </div>
+        </div>
+      ) : (
+        <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto">
+          <Image
+            src={`/pages/foam/detail/angle/angle-${grade}.webp`}
+            alt={`${product.name}, stacked blocks seen close up at an angle`}
+            fill
+            unoptimized
+            sizes="(min-width: 768px) 45vw, 100vw"
+            className="object-cover object-center"
+          />
+        </div>
+      )}
       <div className="relative min-h-[70svh] overflow-hidden lg:min-h-0">
         <Image
           src={room.src}

@@ -4,6 +4,7 @@
  */
 
 import foam from "@/data/divisions/foam";
+import { contourFoams } from "@/data/divisions/foamContour";
 import {
   defaultFoamHeightFor,
   foamSizePresetsFor,
@@ -85,6 +86,10 @@ const catalog = foam.products?.items || [];
 
 export function getFoamProductSlugs() {
   return catalog.map((p) => p.id);
+}
+
+export function getContourFoamSlugs() {
+  return contourFoams.map((p) => p.id);
 }
 
 /* The detail page shows the cover alone — the other shots didn't belong to the product. */
@@ -197,16 +202,35 @@ const FOAM_CATALOGUE = {
   },
 };
 
+/* A contour foam is its set-foam grade cut to a seat shape: the grade's facts, without the sizes
+   of the flat sit and back blocks, which are not this foam's. */
+function contourCatalogue({ base, colour, design, grade }) {
+  return {
+    ...FOAM_CATALOGUE[base],
+    color: colour,
+    specLabels: ["Foam", "Colour", "In the set"],
+    setSizes: [],
+    bedSizes: [],
+    note: `The ${design} design in ${grade} foam, shaped for the seat and the back, with no filler. Every number below comes from the Karmo Foam Catalogue.`,
+  };
+}
+
 function toDetail(item) {
   const price = parseTaka(item.now);
   const mrp = parseTaka(item.was) || price;
   const realGallery = buildRealGallery(item);
   const cover = item.image || realGallery[0];
-  const catalogue = FOAM_CATALOGUE[item.id] || null;
+  const contour = item.contour || null;
+  const catalogue = contour ? contourCatalogue(contour) : FOAM_CATALOGUE[item.id] || null;
   const densityValue = catalogue?.technical?.find((row) => row.label === "Density")?.value;
 
   return {
     slug: item.id,
+    /* The set-foam grade whose room, stack and facts the page shows; its own slug for a set foam. */
+    gradeSlug: contour?.base || item.id,
+    contour,
+    /* No price from the client yet: the buy box sends a request to the desk instead. */
+    askPrice: Boolean(contour) && !price,
     sku: `KF-${String(item.shortName || item.id)
       .toUpperCase()
       .replace(/\s+/g, "")
@@ -233,7 +257,7 @@ function toDetail(item) {
        single slab. M: a big and a small plain block turned to the right, beside the stack. O: five blocks in a
        twisted pile.
        Anything else keeps the shared plates. */
-    letterGallery: ["K", "A", "R", "M", "O"].map((l) => {
+    letterGallery: contour?.letters || ["K", "A", "R", "M", "O"].map((l) => {
       const grade = String(item.id).replace(/^combo-/, "");
       return LETTER_GRADES.has(grade)
         ? `/products/foam/karmo-letters/${grade}/letter-${l}.webp?v=16`
@@ -291,7 +315,7 @@ export const FOAM_GRADE_SCALE = catalog
 
 export function getFoamProductDetail(productId) {
   if (!productId) return null;
-  const item = catalog.find((p) => p.id === productId);
+  const item = catalog.find((p) => p.id === productId) || contourFoams.find((p) => p.id === productId);
   if (!item) return null;
   return toDetail(item);
 }

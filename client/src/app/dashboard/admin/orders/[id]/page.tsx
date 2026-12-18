@@ -46,6 +46,9 @@ import PrintOrdersModal, { type PrintKind } from '@/components/admin/print/Print
 import EditOrderModal from '@/components/admin/orders/EditOrderModal';
 import OrderPipeline from '@/components/admin/orders/OrderPipeline';
 import { CancelOrderModal } from '@/components/admin/orders/OrderActions';
+import FakeOrderCard from '@/components/admin/orders/FakeOrderCard';
+import PaymentAttempts from '@/components/admin/orders/PaymentAttempts';
+import { DemoMark, FakeOrderModal, showsFakeCard, onlinePaymentUnfinished } from '@/components/admin/orders/orderRisk';
 import { can, nextStatuses, ROLE_LABEL } from '@/components/admin/access';
 import { useViewRole } from '@/components/admin/viewRole';
 
@@ -115,6 +118,9 @@ function editBlockedReason(order: { status?: string; packages?: OrderPackage[] }
     }
     return null;
 }
+
+/** Activity-log lines that are not order steps. */
+const DESK_EVENTS: Record<string, string> = { fraud_check: 'Fake-order check', payment_received: 'Payment Received' };
 
 /** The order fields a courier booking reads. */
 interface CourierOrder {
@@ -294,6 +300,7 @@ export default function OrderDetailsPage() {
     const { role } = useViewRole();
     const seeMoney = can(role, 'seeMoney');
     const [cancelOpen, setCancelOpen] = useState(false);
+    const [fakeOpen, setFakeOpen] = useState(false);
 
     const openSendToCourier = (packageId: string) => {
         setSendError('');
@@ -452,7 +459,10 @@ export default function OrderDetailsPage() {
                 </div>
             </div>
 
-            {/* Fraud check: shows only when this order was flagged */}
+            {/* Fake-order check: why this order may be fake, and what staff found */}
+            <FakeOrderCard order={order} />
+
+            {/* This customer's history: shows only when they refused or cancelled before */}
             {can(role, 'courier') && <FraudOrderBanner orderId={order._id} />}
 
             {/* Pending → Confirmed → Factory → Challan Ready → Courier Entry → Shipped */}
@@ -605,7 +615,7 @@ export default function OrderDetailsPage() {
                                     </div>
                                     <div className="flex-1 -mt-1">
                                         <div className="flex justify-between">
-                                            <p className="text-sm font-bold text-gray-800">{getStatusConfig(step.status).label}</p>
+                                            <p className="text-sm font-bold text-gray-800">{DESK_EVENTS[step.status] || getStatusConfig(step.status).label}</p>
                                             <span className="text-[10px] text-gray-400 font-bold whitespace-nowrap">
                                                 {step.createdAt ? new Date(step.createdAt).toLocaleString() : ''}
                                             </span>
@@ -644,7 +654,7 @@ export default function OrderDetailsPage() {
                             <div className="space-y-2 pt-2 border-t border-gray-50">
                                 <div className="flex items-center gap-3 text-sm text-gray-600">
                                     <FiMail size={14} />
-                                    <span>{order.user?.email}</span>
+                                    <span className="min-w-0 break-all">{order.user?.email}</span>
                                 </div>
                                 <div className="flex items-center gap-3 text-sm text-gray-600">
                                     <FiPhone size={14} />
@@ -693,7 +703,8 @@ export default function OrderDetailsPage() {
                                         <p className="font-black text-base" style={{ color: badge.color }}>{label}</p>
                                         <p className="text-xs text-gray-500 font-medium">Payment Method</p>
                                     </div>
-                                    <div className="ml-auto">
+                                    <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                                        <DemoMark order={order} />
                                         <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${
                                             order.paymentStatus === 'paid' ? 'bg-green-100 text-green-700' :
                                             order.paymentStatus === 'failed' ? 'bg-red-100 text-red-700' :
@@ -707,6 +718,18 @@ export default function OrderDetailsPage() {
                         })()}
 
                         <div className="px-6 py-4 space-y-3">
+                            {onlinePaymentUnfinished(order) && (
+                                <p className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+                                    <FiAlertCircle size={14} className="mt-0.5 shrink-0" />
+                                    <span><b>Online payment not finished.</b> No money has come for this order. Call the customer before sending the goods.</span>
+                                </p>
+                            )}
+                            {order.paidAt && ['paid', 'refunded'].includes(order.paymentStatus) && (
+                                <div className="flex justify-between items-center gap-3 text-sm border-b border-gray-50 pb-3">
+                                    <span className="text-gray-500 flex items-center gap-1.5"><FiClock size={13} /> Paid on:</span>
+                                    <span className="text-gray-700 text-xs font-medium text-right">{new Date(order.paidAt).toLocaleString()}</span>
+                                </div>
+                            )}
                             {/* Payment Details from Customer */}
                             {order.paymentDetails?.senderNumber && (
                                 <div className="flex justify-between items-center text-sm border-b border-gray-50 pb-3">
@@ -757,6 +780,7 @@ export default function OrderDetailsPage() {
                                 </div>
                             </div>}
                         </div>
+                        <PaymentAttempts order={order} />
                     </div>}
 
                     {/* Change Status */}
@@ -810,6 +834,14 @@ export default function OrderDetailsPage() {
                                     {isAddingNote ? 'Saving...' : 'Update Note'}
                                 </button>
                             </div>}
+
+                            {/* The card at the top asks this when the check stopped the order */}
+                            {can(role, 'fraud') && !showsFakeCard(order) && (
+                                <button type="button" onClick={() => setFakeOpen(true)}
+                                    className="w-full py-2 border border-red-200 rounded-md text-sm font-bold text-red-700 hover:bg-red-50 transition-all">
+                                    Mark as fake order
+                                </button>
+                            )}
                         </div>
                     </div>}
 
@@ -923,6 +955,7 @@ export default function OrderDetailsPage() {
                 onClose={() => setPrintKind(null)}
             />
 
+            {fakeOpen && <FakeOrderModal order={order} onClose={() => setFakeOpen(false)} />}
             {cancelOpen && <CancelOrderModal order={order} open onClose={() => setCancelOpen(false)} />}
 
             {isEditing && !editBlocked && (

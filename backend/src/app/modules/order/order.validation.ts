@@ -5,7 +5,7 @@ const orderItemValidation = z.object({
     // A product _id, or the slug of a Karmo catalogue item (then name, price, division and,
     // when priced by size, dims come with it; the server re-quotes the price from dims).
     product: z.string().min(1, 'Product ID required'),
-    quantity: z.number().min(1, 'Quantity must be at least 1'),
+    quantity: z.number().int('Quantity must be a whole number').min(1, 'Quantity must be at least 1'),
     name: z.string().optional(),
     price: z.number().optional(),
     image: z.string().optional(),
@@ -22,10 +22,10 @@ const orderItemValidation = z.object({
 });
 
 const shippingAddressValidation = z.object({
-    fullName: z.string().min(1, 'Full name required'),
-    phone: z.string().min(1, 'Phone required'),
+    fullName: z.string().trim().min(1, 'Full name required'),
+    phone: z.string().trim().min(1, 'Phone required'),
     email: z.string().optional(),
-    address: z.string().min(1, 'Address required'),
+    address: z.string().trim().min(1, 'Address required'),
     area: z.string().optional(),
     city: z.string().optional(),
     postalCode: z.string().optional(),
@@ -47,6 +47,8 @@ export const createOrderValidation = z.object({
         couponCode: z.string().optional(),
         couponCodes: z.array(z.string()).optional(), // multiple stacked coupons
         note: z.string().optional(),
+        checkoutKey: z.string().min(8).max(80).optional(), // same key = same order, not a second one
+        device: z.string().max(80).optional(),             // random id the browser keeps
     }),
 });
 

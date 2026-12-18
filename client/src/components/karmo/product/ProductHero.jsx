@@ -383,7 +383,7 @@ export default function ProductHero({ product }) {
           <span className="text-ink/70">{product.name}</span>
         </motion.nav>
 
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
           {/* Sticky shell must be a plain div — Framer transform kills sticky. */}
           <div className="h-fit lg:sticky lg:top-[128px] lg:col-span-6 lg:z-[1]">
             <motion.div {...fadeIn}>

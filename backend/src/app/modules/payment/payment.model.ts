@@ -19,12 +19,27 @@ const transactionSchema = new Schema<ITransaction>(
         amount: { type: Number, required: true },
         status: {
             type: String,
-            enum: ['initiated', 'pending', 'success', 'failed', 'cancelled'],
+            enum: ['initiated', 'pending', 'success', 'failed', 'cancelled', 'refunded'],
             default: 'initiated',
         },
         gateway: { type: String, default: '' },          // 'sslcommerz' | 'bkash' | 'dev-simulation'
         gatewayTxnId: { type: String, default: '' },     // tran_id / paymentID / val_id
+        paymentID: { type: String, default: '' },        // bKash paymentID (kept when gatewayTxnId becomes the trxID)
         gatewayResponse: { type: Schema.Types.Mixed, default: null },
+        failReason: { type: String, default: '' },
+        returnBase: { type: String, default: '' },       // where the browser goes back to
+        paidAt: { type: Date },
+        refund: {
+            type: new Schema({
+                state: { type: String, enum: ['processing', 'done'] },
+                amount: Number,
+                reason: String,
+                refId: { type: String, default: '' },
+                at: Date,
+                by: { type: Schema.Types.Mixed },
+            }, { _id: false }),
+            default: undefined,
+        },
     },
     { timestamps: true }
 );
@@ -32,5 +47,7 @@ const transactionSchema = new Schema<ITransaction>(
 transactionSchema.index({ order: 1, createdAt: -1 });
 transactionSchema.index({ user: 1, createdAt: -1 });
 transactionSchema.index({ gatewayTxnId: 1 });
+transactionSchema.index({ paymentID: 1 });
+transactionSchema.index({ status: 1, createdAt: 1 });
 
 export const Transaction = model<ITransaction>('Transaction', transactionSchema);
