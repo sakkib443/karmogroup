@@ -8,7 +8,16 @@ import { hydrateCart } from './slices/cartSlice';
 import { hydrateWishlist } from './slices/wishlistSlice';
 import { useGetMeQuery } from './api/userApi';
 import { useAppDispatch, useAppSelector } from './hooks';
-import { loginSuccess } from './slices/authSlice';
+import { loginSuccess, logout } from './slices/authSlice';
+
+/** Whose token this is, read from the token itself. */
+const ownerOf = (token: string): string | null => {
+    try {
+        return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).userId || null;
+    } catch {
+        return null;
+    }
+};
 
 interface ReduxProviderProps {
     children: React.ReactNode;
@@ -46,11 +55,16 @@ function AuthHydrator() {
     }, [user, dispatch]);
 
     // Fetch fresh user profile when token exists (always keep profile updated)
-    const { data, error } = useGetMeQuery(undefined, { skip: !token });
+    // Never right after signing out: with no token the server refuses, and that refusal would
+    // be waiting for the next person who signs in and throw them out.
+    const signedIn = !!token && !!localStorage.getItem('token');
+    const { data, error } = useGetMeQuery(undefined, { skip: !signedIn });
 
     useEffect(() => {
         if (data?.data && token) {
             const u: any = data.data;
+            // An answer that belongs to the account signed in before: never show it as this one.
+            if (ownerOf(token) !== String(u._id)) return;
             dispatch(
                 loginSuccess({
                     user: {
@@ -72,13 +86,10 @@ function AuthHydrator() {
     useEffect(() => {
         const status = (error as any)?.status;
         if (token && (status === 401 || status === 403)) {
-            if (typeof window !== 'undefined') {
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-            }
+            dispatch(logout());
             setToken(null);
         }
-    }, [error, token]);
+    }, [error, token, dispatch]);
 
     return null;
 }

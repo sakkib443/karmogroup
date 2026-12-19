@@ -26,16 +26,16 @@ const idsOf = (body: any): string[] =>
         : Array.isArray(body?.orderIds) ? body.orderIds.map(String) : [];
 
 const CourierController = {
-    // GET /api/courier/packages?tab=&search=&page=&limit=
+    // GET /api/courier/packages?tab=&carrier=&search=&page=&limit=
     listPackages: catchAsync(async (req: Request, res: Response) => {
-        const { tab, search, page, limit } = req.query;
-        const result = await CourierService.listPackages({ tab: tab as string, search: search as string, page: Number(page) || 1, limit: Number(limit) || 20 });
+        const { tab, carrier, search, page, limit } = req.query;
+        const result = await CourierService.listPackages({ tab: tab as string, carrier: carrier as string, search: search as string, page: Number(page) || 1, limit: Number(limit) || 20 });
         sendResponse(res, { statusCode: 200, success: true, message: 'Parcels', meta: result.meta, data: result.data });
     }),
 
-    // GET /api/courier/counts?search=
+    // GET /api/courier/counts?search=&carrier=
     counts: catchAsync(async (req: Request, res: Response) => {
-        const data = await CourierService.counts(req.query.search as string);
+        const data = await CourierService.counts(req.query.search as string, req.query.carrier as string);
         sendResponse(res, { statusCode: 200, success: true, message: 'Parcel counts', data });
     }),
 

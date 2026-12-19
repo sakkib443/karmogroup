@@ -54,7 +54,7 @@ const OrderController = {
             text('courier') && `Courier: ${text('courier')}`,
             (text('searchTerm') || text('search')) && `Search: ${text('searchTerm') || text('search')}`,
             (text('minTotal') || text('maxTotal')) && `Total: ${text('minTotal') || 0}–${text('maxTotal') || '∞'}`,
-            (text('places') || text('zonePlaces')) && 'Location filter',
+            (text('places') || text('thana') || text('zonePlaces')) && 'Location filter',
         ].filter(Boolean) as string[];
 
         const buf = await buildOrdersXlsx(orders, {
@@ -89,7 +89,7 @@ const OrderController = {
 
     create: catchAsync(async (req: Request, res: Response) => {
         const order = await OrderService.createOrder(req.user!.userId, req.body, clientOf(req));
-        sendResponse(res, { statusCode: 201, success: true, message: 'Order placed successfully', data: customerView(order) });
+        sendResponse(res, { statusCode: 201, success: true, message: order.status === 'incomplete' ? 'Saved. Finish the payment to place the order' : 'Order placed successfully', data: customerView(order) });
     }),
 
     updateStatus: catchAsync(async (req: Request, res: Response) => {
@@ -133,12 +133,6 @@ const OrderController = {
         sendResponse(res, { statusCode: 200, success: true, message: 'Order stats fetched', data: stats });
     }),
 
-    /** Order insights: customers, places, products, timing… (?days=7|30|90|365|all). */
-    insights: catchAsync(async (req: Request, res: Response) => {
-        const data = await OrderService.getOrderInsights(viewerOf(req), req.query as Record<string, unknown>);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Order insights fetched', data });
-    }),
-
     /** The orders for "Print invoice" / "Print label": body { ids: [...] }, at most 100. */
     printData: catchAsync(async (req: Request, res: Response) => {
         const data = await OrderService.getPrintData(viewerOf(req), req.body?.ids);
@@ -154,7 +148,7 @@ const OrderController = {
     guestCheckout: catchAsync(async (req: Request, res: Response) => {
         const r = await OrderService.createGuestOrder(req.body, clientOf(req));
         const result = { ...r, order: customerView(r.order) };
-        const message = result.isNewUser
+        const message = r.order.status === 'incomplete' ? 'Saved. Finish the payment to place the order' : result.isNewUser
             ? 'Order placed successfully! An account has been created for you. Your phone number is your password.'
             : 'Order placed successfully! You already have an account — log in with your password to follow it.';
         sendResponse(res, { statusCode: 201, success: true, message, data: result });

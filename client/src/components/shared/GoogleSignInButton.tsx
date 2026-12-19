@@ -6,7 +6,7 @@ import { useAppDispatch } from '@/redux/hooks';
 import { loginSuccess } from '@/redux/slices/authSlice';
 import { useGoogleLoginMutation } from '@/redux/api/authApi';
 import { toast } from 'react-hot-toast';
-import { canOpen, homeFor, isStaffRole } from '@/components/admin/access';
+import { canOpen, homeFor, isPanelPath, isStaffRole } from '@/components/admin/access';
 
 // Hidden on the login and register pages until Google sign-in is set up.
 // Set to true to show it again; the button and the server side are unchanged.
@@ -83,7 +83,7 @@ const GoogleSignInButton: React.FC<Props> = ({ redirectPath, label = 'Continue w
                     icon: '✅',
                 });
                 if (isStaffRole(user.role)) {
-                    router.push(redirectPath && redirectPath.startsWith('/dashboard/admin') && canOpen(user.role, redirectPath) ? redirectPath : homeFor(user.role));
+                    router.push(redirectPath && isPanelPath(redirectPath) && canOpen(user.role, redirectPath) ? redirectPath : homeFor(user.role));
                 } else {
                     router.push(redirectPath || '/');
                 }

@@ -1,3 +1,5 @@
+import type { RootState } from '../store';
+import { loginSuccess } from '../slices/authSlice';
 import { baseApi } from "./baseApi";
 
 export const authApi = baseApi.injectEndpoints({
@@ -35,6 +37,15 @@ export const authApi = baseApi.injectEndpoints({
                 method: 'POST',
                 body: data,
             }),
+            // The old token ended with the old password; carry on with the new one.
+            async onQueryStarted(_data, { dispatch, getState, queryFulfilled }) {
+                try {
+                    const { data: res } = await queryFulfilled;
+                    const token = (res as { data?: { accessToken?: string } })?.data?.accessToken;
+                    const user = (getState() as RootState).auth.user;
+                    if (token && user) dispatch(loginSuccess({ user: { ...user }, token }));
+                } catch { /* the form shows the error */ }
+            },
         }),
         verifyEmail: builder.mutation({
             query: (data) => ({

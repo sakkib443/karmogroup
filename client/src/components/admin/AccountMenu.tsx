@@ -23,8 +23,8 @@ const ROLE_ICON: Record<string, IconType> = {
 
 /**
  * The signed-in person at the top right. For a super admin or an admin it opens a
- * menu listing every dashboard they can switch to (see viewRole.ts); everyone else
- * gets the plain avatar. Choosing a role opens that role's dashboard.
+ * menu listing every dashboard they can switch to (see viewRole.ts); everyone else gets
+ * their name, role, profile and Logout. Choosing a role opens that role's dashboard.
  */
 export default function AccountMenu({ name, initials, onLogout }: { name: string; initials: string; onLogout: () => void }) {
     const router = useRouter();
@@ -46,19 +46,10 @@ export default function AccountMenu({ name, initials, onLogout }: { name: string
     }, [open]);
 
     const avatar = (
-        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-xs font-semibold text-gray-700">
+        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
             {initials}
         </span>
     );
-
-    // Not a switcher: just who is signed in.
-    if (roles.length === 0) {
-        return (
-            <span title={`${name}${realRole ? ` · ${ROLE_LABEL[realRole] || realRole}` : ''}`} className="ml-1 inline-flex">
-                {avatar}
-            </span>
-        );
-    }
 
     const pick = (r: string) => {
         setOpen(false);
@@ -97,6 +88,8 @@ export default function AccountMenu({ name, initials, onLogout }: { name: string
                         <p className="mt-0.5 text-xs text-gray-500">Signed in as {ROLE_LABEL[realRole || ''] || realRole}</p>
                     </div>
 
+                    {roles.length > 0 && (
+                    <>
                     <p className="px-4 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400">Switch dashboard</p>
                     <ul className="px-2 pb-2">
                         {roles.map((r) => {
@@ -120,6 +113,8 @@ export default function AccountMenu({ name, initials, onLogout }: { name: string
                             );
                         })}
                     </ul>
+                    </>
+                    )}
 
                     <div className="border-t border-gray-100 p-2">
                         <Link

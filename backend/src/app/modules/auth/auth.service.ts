@@ -5,6 +5,7 @@ import AppError from '../../utils/AppError';
 import { sendEmail } from '../../utils/email';
 import { User } from '../user/user.model';
 import { IAuthResponse, IJwtPayload, ITokens } from './auth.interface';
+import { canManageUser, isStaffRole } from '../../constants/roles';
 import { TLoginInput, TRegisterInput } from './auth.validation';
 
 // ── Helpers ───────────────────────────────────────────────
@@ -178,17 +179,17 @@ const AuthService = {
         // Find user by email OR phone
         let user;
         if (email) {
-            user = await User.findByEmail(email);
+            user = await User.findByEmail(String(email).trim().toLowerCase());
         } else if (phone) {
             user = await User.findOne({ phone: phone.trim() }).select('+password');
         }
 
-        if (!user) throw new AppError(401, 'Invalid credentials. No account found.');
-        if (user.isDeleted) throw new AppError(401, 'This account has been deleted');
+        // One answer for "no such account" and "wrong password", so nobody can find out
+        // which emails have an account here.
+        if (!user || user.isDeleted || !(await user.comparePassword(password))) {
+            throw new AppError(401, 'That email or phone and password do not match.');
+        }
         if (user.status === 'blocked') throw new AppError(403, 'Your account has been blocked. Contact support.');
-
-        const isPasswordCorrect = await user.comparePassword(password);
-        if (!isPasswordCorrect) throw new AppError(401, 'Incorrect password.');
 
         const jwtPayload: IJwtPayload = { userId: user._id!.toString(), email: user.email, role: user.role };
         const tokens = this.generateTokens(jwtPayload);
@@ -278,6 +279,9 @@ const AuthService = {
         if (user) {
             if (user.isDeleted) throw new AppError(401, 'This account has been deleted.');
             if (user.status === 'blocked') throw new AppError(403, 'Your account has been blocked. Contact support.');
+            // Staff sign in with their password only: whoever owns the Google address is not
+            // necessarily the person the staff account belongs to.
+            if (isStaffRole(user.role)) throw new AppError(403, 'Staff accounts sign in with email and password.');
             // Backfill avatar / verified flag for existing accounts on first Google login.
             let dirty = false;
             if (!user.avatar && payload.picture) { user.avatar = payload.picture; dirty = true; }
@@ -331,7 +335,8 @@ const AuthService = {
     async forgotPassword(email: string): Promise<{ resetLink: string } | null> {
         const user = await User.findOne({ email, isDeleted: false });
         // No email enumeration — caller always responds success even if not found.
-        if (!user) return null;
+        // Staff passwords are set by the super admin (Admin → Users), not by an email link.
+        if (!user || isStaffRole(user.role)) return null;
 
         const resetToken = crypto.randomBytes(32).toString('hex');
         user.passwordResetToken = sha256(resetToken);
@@ -353,22 +358,24 @@ const AuthService = {
             isDeleted: false,
         });
 
-        if (!user) throw new AppError(400, 'Invalid or expired reset token');
+        if (!user || isStaffRole(user.role)) throw new AppError(400, 'Invalid or expired reset token');
         user.password = newPassword;
         user.passwordResetToken = undefined;
         user.passwordResetExpires = undefined;
         await user.save();
     },
 
-    async updatePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
+    async updatePassword(userId: string, currentPassword: string, newPassword: string): Promise<string> {
         const user = await User.findById(userId).select('+password');
         if (!user || user.isDeleted) throw new AppError(404, 'User not found');
 
         const isPasswordCorrect = await user.comparePassword(currentPassword);
-        if (!isPasswordCorrect) throw new AppError(401, 'Current password is incorrect');
+        // 400, not 401: a typing mistake here must not sign the person out.
+        if (!isPasswordCorrect) throw new AppError(400, 'Current password is incorrect');
 
         user.password = newPassword;
         await user.save();
+        return this.generateTokens({ userId: user._id!.toString(), email: user.email, role: user.role }).accessToken;
     },
 
     async getMe(userId: string) {
@@ -380,9 +387,11 @@ const AuthService = {
     // ── Admin: impersonate (login-as) a target user ──────────────
     // Signs a normal access token for the target user so the admin can
     // act as them. Returns the same shape as a normal login (minus refresh).
-    async loginAs(targetUserId: string): Promise<{ user: IAuthResponse['user']; tokens: { accessToken: string } }> {
+    async loginAs(targetUserId: string, actorRole: string): Promise<{ user: IAuthResponse['user']; tokens: { accessToken: string } }> {
         const user = await User.findById(targetUserId);
         if (!user || user.isDeleted) throw new AppError(404, 'Target user not found');
+        // An admin may act as customers and the staff below them, never as another admin or a super admin.
+        if (!canManageUser(actorRole, user.role)) throw new AppError(403, 'You cannot sign in as this account.');
         if (user.status === 'blocked') throw new AppError(403, 'Cannot impersonate a blocked account.');
 
         const jwtPayload: IJwtPayload = { userId: user._id!.toString(), email: user.email, role: user.role };

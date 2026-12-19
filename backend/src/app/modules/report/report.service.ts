@@ -3,55 +3,118 @@ import { Order } from '../order/order.model';
 import { User } from '../user/user.model';
 import { Inquiry } from '../inquiry/inquiry.model';
 import { divisionOf, STAFF_ROLES } from '../../constants/roles';
-import { placeMatch } from '../order/order.service';
+import { PHONE_KEY, placeMatch, thanaMatch } from '../order/order.service';
 
 /**
  * Sales reports and staff activity, worked out from the orders for a date range (Dhaka
- * days). Sales = order money only; who-buys-from-where lives in Order insights.
+ * days). The numbers behind Analytics, Compare, Payments and Staff activity.
  * Super admin, admin, manager.
  */
 
 const DAY = 864e5;
 const TZ = 'Asia/Dhaka';
-const NOT_SOLD = ['cancelled', 'returned', 'refunded'];
+/** Not a sale: an order not confirmed yet, or one that was cancelled or came back. */
+const NOT_SOLD = ['pending', 'cancelled', 'returned', 'refunded'];
 
-/** "2026-10-24" (Dhaka) → that day's start; a range of at most two years. */
-export function rangeOf(q: Record<string, unknown>) {
+/** "2026-10-24" (Dhaka) → that day's start; a range of at most `cap` days (two years). */
+export function rangeOf(q: Record<string, unknown>, cap = 730) {
     const day = (s: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${s}T00:00:00+06:00`) : null);
     const todayStart = new Date(Math.floor((Date.now() + 6 * 3600e3) / DAY) * DAY - 6 * 3600e3);
     const to = day(q.to) || todayStart;
     let from = day(q.from) || new Date(to.getTime() - 29 * DAY);
     if (from > to) from = to;
-    if (to.getTime() - from.getTime() > 730 * DAY) from = new Date(to.getTime() - 730 * DAY);
+    if (to.getTime() - from.getTime() > cap * DAY) from = new Date(to.getTime() - cap * DAY);
     return { from, end: new Date(to.getTime() + DAY), days: Math.round((to.getTime() - from.getTime()) / DAY) + 1 };
 }
 
 const ymd = (d: Date) => new Date(d.getTime() + 6 * 3600e3).toISOString().slice(0, 10);
 
-/** Analytics filters: product division, channel, payment method, place (division / district terms). */
+/**
+ * The parts of each product division (Foam: furniture, bed & automotive, footwear), sent by
+ * Analytics from the website's menu. A line belongs to the part that sells its slug; a line
+ * without one (typed in by phone) goes by the words in its name, first part that fits.
+ */
+type Part = { key: string; slugs: string[]; words: string[] };
+type Line = { division?: string; slug?: string; name?: string };
+
+function partsOf(q: Record<string, unknown>): Record<string, Part[]> {
+    const raw = String(q.parts || '');
+    if (!raw || raw.length > 12000) return {};
+    const strings = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x).toLowerCase()) : []);
+    try {
+        const all = JSON.parse(raw) as Record<string, any[]>;
+        return Object.fromEntries(Object.entries(all).map(([division, list]) => [division, (Array.isArray(list) ? list : []).map((p) => ({ key: String(p?.key || ''), slugs: strings(p?.slugs), words: strings(p?.words) }))]));
+    } catch {
+        return {};
+    }
+}
+
+function partOf(line: Line, parts: Part[] = []): string {
+    const slug = String(line.slug || '').toLowerCase();
+    const bySlug = slug && parts.find((p) => p.slugs.includes(slug));
+    if (bySlug) return bySlug.key;
+    const name = ` ${String(line.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+    return parts.find((p) => p.words.some((w) => name.includes(` ${w} `)))?.key || '';
+}
+
+/** One order line as a key the database can compare: division, slug and name. */
+const LINE_KEY = (item: string) => ({ $concat: [{ $ifNull: [`${item}.division`, ''] }, '|', { $ifNull: [`${item}.slug`, ''] }, '|', { $ifNull: [`${item}.name`, ''] }] });
+const LINE_VALUE = (item: string) => ({ $ifNull: [`${item}.total`, { $multiply: [`${item}.price`, `${item}.quantity`] }] });
+
+/**
+ * Sets `amount`, the money an order counts for. With a product picked, only that product's
+ * lines are kept, so `amount` is their money and not the whole order's.
+ */
+async function productStages(q: Record<string, unknown>, from: Date, end: Date, parts: Record<string, Part[]>): Promise<any[]> {
+    if (!q.division || q.division === 'all') return [{ $addFields: { amount: '$total' } }];
+    const division = divisionOf(q.division);
+    const part = String(q.part || '');
+    const lines = await Order.aggregate([
+        { $match: { createdAt: { $gte: from, $lt: end } } }, { $unwind: '$items' },
+        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' } } },
+    ]);
+    const keys = lines.map((x: any) => x._id as Line)
+        .filter((l) => divisionOf(l.division) === division && (!part || partOf(l, parts[division]) === part))
+        .map((l) => `${l.division || ''}|${l.slug || ''}|${l.name || ''}`);
+    return [
+        { $addFields: { items: { $filter: { input: '$items', as: 'i', cond: { $in: [LINE_KEY('$$i'), keys] } } } } },
+        { $match: { 'items.0': { $exists: true } } },
+        { $addFields: { amount: { $sum: { $map: { input: '$items', as: 'i', in: LINE_VALUE('$$i') } } } } },
+    ];
+}
+
+/** Analytics filters besides the product: channel, payment method, place (division / district terms), thana, delivery zone. */
 function salesFilter(q: Record<string, unknown>) {
     const and: Record<string, any>[] = [];
-    if (q.division && q.division !== 'all') {
-        const dv = divisionOf(q.division);
-        and.push({ 'items.division': { $in: dv === 'fiber_pillow' ? ['fiber_pillow', 'pillow'] : dv === 'general' ? ['general', '', null] : [dv] } });
-    }
     if (q.source && q.source !== 'all') and.push(q.source === 'website' ? { source: { $in: ['website', null] } } : { source: String(q.source) });
     if (q.paymentMethod && q.paymentMethod !== 'all') and.push({ paymentMethod: String(q.paymentMethod) });
-    const place = placeMatch(q.places);
-    if (place) and.push(place);
+    for (const m of [placeMatch(q.places, true), thanaMatch(q.thana), placeMatch(q.zonePlaces, true)]) if (m) and.push(m);
     return and;
 }
 
+/** `from=all` starts at the first order ever placed. */
+async function analyticsRange(q: Record<string, unknown>) {
+    if (q.from !== 'all') return rangeOf(q);
+    const first = await Order.findOne().sort({ createdAt: 1 }).select('createdAt').lean<{ createdAt: Date }>();
+    return rangeOf({ ...q, from: first ? ymd(first.createdAt) : undefined }, 7300);
+}
+
+const SOLD = { $not: [{ $in: ['$status', NOT_SOLD] }] };
+const moneyIf = (cond: unknown, field: unknown = '$amount') => ({ $sum: { $cond: [cond, field, 0] } });
+const countIf = (cond: unknown) => ({ $sum: { $cond: [cond, 1, 0] } });
+
 const ReportService = {
     async sales(q: Record<string, unknown>) {
-        const { from, end, days } = rangeOf(q);
+        const { from, end, days } = await analyticsRange(q);
         const filters = salesFilter(q);
-        const sold = { $not: [{ $in: ['$status', NOT_SOLD] }] };
-        const money = (cond: unknown, field: unknown = '$total') => ({ $sum: { $cond: [cond, field, 0] } });
-        const count = (cond: unknown) => ({ $sum: { $cond: [cond, 1, 0] } });
+        const [sold, money, count] = [SOLD, moneyIf, countIf];
+        const parts = partsOf(q);
+        const prevFrom = new Date(from.getTime() - days * DAY);
+        const [product, sellable] = await Promise.all([productStages(q, prevFrom, end, parts), Order.distinct('items.division')]);
 
         const [r] = await Order.aggregate([
             { $match: { createdAt: { $gte: from, $lt: end }, ...(filters.length ? { $and: filters } : {}) } },
+            ...product,
             {
                 $facet: {
                     totals: [{
@@ -62,6 +125,10 @@ const ReportService = {
                             delivered: count({ $eq: ['$status', 'delivered'] }), deliveredValue: money({ $eq: ['$status', 'delivered'] }),
                             cancelled: count({ $eq: ['$status', 'cancelled'] }), cancelledValue: money({ $eq: ['$status', 'cancelled'] }),
                             returned: count({ $in: ['$status', ['returned', 'refunded']] }), returnedValue: money({ $in: ['$status', ['returned', 'refunded']] }),
+                            pending: count({ $eq: ['$status', 'pending'] }), pendingValue: money({ $eq: ['$status', 'pending'] }),
+                            // Delivered, or paid online: the money that has come in.
+                            earned: money({ $and: [sold, { $or: [{ $eq: ['$status', 'delivered'] }, { $eq: ['$paymentStatus', 'paid'] }] }] }),
+                            pieces: { $sum: { $sum: '$items.quantity' } },
                             discount: money(sold, { $ifNull: ['$discount', 0] }),
                             shipping: money(sold, { $ifNull: ['$shippingCost', 0] }),
                         },
@@ -76,12 +143,12 @@ const ReportService = {
                     divisions: [
                         { $match: { $expr: sold } },
                         { $unwind: '$items' },
-                        { $group: { _id: { $ifNull: ['$items.division', 'general'] }, pieces: { $sum: '$items.quantity' }, value: { $sum: { $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] } } } },
+                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, pieces: { $sum: '$items.quantity' }, value: { $sum: LINE_VALUE('$items') } } },
                     ],
                     products: [
                         { $match: { $expr: sold } },
                         { $unwind: '$items' },
-                        { $group: { _id: '$items.name', pieces: { $sum: '$items.quantity' }, value: { $sum: { $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] } } } },
+                        { $group: { _id: '$items.name', pieces: { $sum: '$items.quantity' }, value: { $sum: LINE_VALUE('$items') } } },
                         { $sort: { value: -1 } }, { $limit: 10 },
                     ],
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, orders: { $sum: 1 }, value: money(sold) } }],
@@ -99,12 +166,12 @@ const ReportService = {
             },
         ]);
 
-        const t = r.totals[0] || { orders: 0, sold: 0, soldValue: 0, delivered: 0, deliveredValue: 0, cancelled: 0, cancelledValue: 0, returned: 0, returnedValue: 0, discount: 0, shipping: 0 };
+        const t = r.totals[0] || { orders: 0, sold: 0, soldValue: 0, delivered: 0, deliveredValue: 0, cancelled: 0, cancelledValue: 0, returned: 0, returnedValue: 0, pending: 0, pendingValue: 0, earned: 0, pieces: 0, discount: 0, shipping: 0 };
 
         // The same length of time just before, with the same filters — for the ▲ / ▼ on each number.
-        const prevFrom = new Date(from.getTime() - days * DAY);
         const [p] = await Order.aggregate([
             { $match: { createdAt: { $gte: prevFrom, $lt: from }, ...(filters.length ? { $and: filters } : {}) } },
+            ...product,
             {
                 $group: {
                     _id: null, orders: { $sum: 1 }, sold: count(sold), soldValue: money(sold),
@@ -132,23 +199,153 @@ const ReportService = {
         for (const x of r.taken) { const s = row(x); s.taken = x.orders; s.takenValue = x.value; s.delivered += x.delivered; }
         for (const x of r.confirmed) { const s = row(x); s.confirmed = x.orders; s.confirmedValue = x.value; s.delivered = Math.max(s.delivered, x.delivered); }
 
-        const divMap = new Map<string, { pieces: number; value: number }>();
+        // Sales by division, and by part inside it.
+        type Sum = { pieces: number; value: number };
+        const divMap = new Map<string, Sum & { parts: Map<string, Sum> }>();
         for (const d of r.divisions) {
-            const k = divisionOf(d._id);
-            const v = divMap.get(k) || { pieces: 0, value: 0 };
-            v.pieces += d.pieces; v.value += d.value; divMap.set(k, v);
+            const k = divisionOf(d._id.division);
+            const v = divMap.get(k) || { pieces: 0, value: 0, parts: new Map<string, Sum>() };
+            const key = partOf(d._id, parts[k]);
+            const p2 = v.parts.get(key) || { pieces: 0, value: 0 };
+            v.pieces += d.pieces; v.value += d.value; p2.pieces += d.pieces; p2.value += d.value;
+            v.parts.set(key, p2); divMap.set(k, v);
         }
+        const byValue = (a: Sum, b: Sum) => b.value - a.value;
 
         return {
             from: ymd(from), to: ymd(new Date(end.getTime() - DAY)), days,
             totals: { ...t, average: t.sold ? Math.round(t.soldValue / t.sold) : 0 },
             previous: { from: ymd(prevFrom), to: ymd(new Date(from.getTime() - DAY)), ...previous },
             daily,
-            divisions: [...divMap.entries()].map(([division, v]) => ({ division, ...v })).sort((a, b) => b.value - a.value),
+            divisions: [...divMap.entries()].map(([division, v]) => ({ division, pieces: v.pieces, value: v.value, parts: [...v.parts.entries()].map(([part, x]) => ({ part, ...x })).sort(byValue) })).sort(byValue),
+            // Every division that was ever ordered, for the product filter.
+            sellable: [...new Set(sellable.map((d: unknown) => divisionOf(d)))],
             products: r.products.map((p: any) => ({ name: p._id, pieces: p.pieces, value: p.value })),
             sources: r.sources.map((s: any) => ({ source: s._id, orders: s.orders, value: s.value })),
             payments: r.payments.map((s: any) => ({ method: s._id || 'cod', orders: s.orders, value: s.value })),
             staff: [...staff.values()].sort((a, b) => (b.takenValue + b.confirmedValue) - (a.takenValue + a.confirmedValue)),
+        };
+    },
+
+    /**
+     * Every order behind Analytics' numbers, newest first, for its Excel download. `amount` is
+     * the money it counts for: with a product picked, that product's lines only.
+     */
+    async orders(q: Record<string, unknown>) {
+        const { from, end } = await analyticsRange(q);
+        const filters = salesFilter(q);
+        const product = await productStages(q, from, end, partsOf(q));
+        const rows = await Order.aggregate([
+            { $match: { createdAt: { $gte: from, $lt: end }, ...(filters.length ? { $and: filters } : {}) } },
+            ...product,
+            { $sort: { createdAt: -1 } }, { $limit: 20000 },
+            {
+                $project: {
+                    _id: 0, orderId: 1, createdAt: 1, status: 1, paymentMethod: 1, paymentStatus: 1, amount: 1, total: 1,
+                    delivery: { $ifNull: ['$shippingCost', 0] }, discount: { $ifNull: ['$discount', 0] }, source: { $ifNull: ['$source', 'website'] },
+                    name: '$shippingAddress.fullName', phone: '$shippingAddress.phone', city: '$shippingAddress.city', area: '$shippingAddress.area', address: '$shippingAddress.address',
+                    items: { $map: { input: '$items', as: 'i', in: { name: '$$i.name', quantity: '$$i.quantity' } } },
+                },
+            },
+        ]);
+        return { from: ymd(from), to: ymd(new Date(end.getTime() - DAY)), rows };
+    },
+
+    /**
+     * The rest of Analytics, same dates and filters as `sales`: who buys (by phone), every
+     * product sold, where orders go, when they come in, where they stand and why they are
+     * cancelled. `order=asc` lists the customers who bought least first, `rank=value` by money.
+     */
+    async breakdown(q: Record<string, unknown>) {
+        const { from, end } = await analyticsRange(q);
+        const filters = salesFilter(q);
+        const parts = partsOf(q);
+        const product = await productStages(q, from, end, parts);
+        const dir = q.order === 'asc' ? 1 : -1;
+        const value = moneyIf(SOLD);
+        // What the Compare page shows for a place, a customer, a channel or a payment method.
+        const counts = { n: { $sum: 1 }, value, sold: countIf(SOLD), delivered: countIf({ $eq: ['$status', 'delivered'] }), cancelled: countIf({ $eq: ['$status', 'cancelled'] }) };
+        const limit = Math.min(5000, Math.max(1, Number(q.limit) || 200));
+        const [r] = await Order.aggregate([
+            { $match: { createdAt: { $gte: from, $lt: end }, ...(filters.length ? { $and: filters } : {}) } },
+            ...product,
+            {
+                $facet: {
+                    customers: [
+                        { $sort: { createdAt: 1 } },
+                        { $group: { _id: PHONE_KEY, ...counts, name: { $last: '$shippingAddress.fullName' }, first: { $first: '$createdAt' }, last: { $last: '$createdAt' } } },
+                        { $match: { _id: { $ne: '' } } },
+                        { $sort: q.rank === 'value' ? { value: dir, n: dir, _id: 1 } : { n: dir, value: dir, _id: 1 } },
+                        { $limit: limit },
+                    ],
+                    customerCounts: [
+                        { $group: { _id: PHONE_KEY, n: { $sum: 1 }, value } },
+                        { $match: { _id: { $ne: '' } } },
+                        { $group: { _id: null, unique: { $sum: 1 }, repeat: countIf({ $gte: ['$n', 2] }), orders: { $sum: '$n' }, value: { $sum: '$value' }, repeatValue: { $sum: { $cond: [{ $gte: ['$n', 2] }, '$value', 0] } } } },
+                    ],
+                    places: [
+                        { $group: { _id: { city: { $trim: { input: { $ifNull: ['$shippingAddress.city', ''] } } }, area: { $trim: { input: { $ifNull: ['$shippingAddress.area', ''] } } } }, ...counts } },
+                        { $sort: { n: -1 } }, { $limit: 3000 },
+                    ],
+                    products: [
+                        { $match: { $expr: SOLD } }, { $unwind: '$items' },
+                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, orders: { $addToSet: '$_id' }, pieces: { $sum: '$items.quantity' }, value: { $sum: LINE_VALUE('$items') } } },
+                        { $project: { orders: 1, pieces: 1, value: 1 } },
+                    ],
+                    sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, ...counts } }],
+                    payments: [{ $group: { _id: { $ifNull: ['$paymentMethod', 'cod'] }, ...counts } }],
+                    byStatus: [{ $group: { _id: '$status', n: { $sum: 1 } } }, { $sort: { n: -1 } }],
+                    byHour: [{ $group: { _id: { $hour: { date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }],
+                    byWeekday: [{ $group: { _id: { $dayOfWeek: { date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }],
+                    cancelReasons: [
+                        { $match: { status: 'cancelled' } },
+                        { $group: { _id: { $trim: { input: { $ifNull: ['$cancelReason', ''] } } }, n: { $sum: 1 } } },
+                        { $sort: { n: -1 } }, { $limit: 10 },
+                    ],
+                    coupons: [
+                        { $unwind: '$couponCodes' },
+                        { $group: { _id: { $toUpper: '$couponCodes' }, n: { $sum: 1 } } },
+                        { $sort: { n: -1 } }, { $limit: 10 },
+                    ],
+                },
+            },
+        ]);
+
+        // One row per product name; the same name may have been saved with and without its slug.
+        const products = new Map<string, { name: string; division: string; part: string; pieces: number; value: number; ids: Set<string> }>();
+        for (const x of r.products) {
+            const division = divisionOf(x._id.division);
+            const key = `${division}|${x._id.name}`;
+            const row = products.get(key) || { name: x._id.name, division, part: '', pieces: 0, value: 0, ids: new Set<string>() };
+            row.part = row.part || partOf(x._id, parts[division]);
+            row.pieces += x.pieces; row.value += x.value;
+            for (const id of x.orders) row.ids.add(String(id));
+            products.set(key, row);
+        }
+        // The same by division; an order with two products of one division counts once.
+        const types = new Map<string, { pieces: number; value: number; ids: Set<string> }>();
+        for (const p of products.values()) {
+            const row = types.get(p.division) || { pieces: 0, value: 0, ids: new Set<string>() };
+            row.pieces += p.pieces; row.value += p.value;
+            p.ids.forEach((id) => row.ids.add(id));
+            types.set(p.division, row);
+        }
+        const kinds = (rows: any[]) => rows.map(({ _id, ...x }: any) => ({ key: _id, ...x }));
+        const at = (rows: any[], k: number) => rows.find((x) => x._id === k)?.n || 0;
+        const c = r.customerCounts[0] || { unique: 0, repeat: 0, orders: 0, value: 0, repeatValue: 0 };
+        return {
+            customerTotals: { customers: c.unique, repeat: c.repeat, orders: c.orders, value: c.value, repeatValue: c.repeatValue },
+            customers: r.customers.map((x: any) => ({ phone: x._id, name: x.name || '', orders: x.n, sold: x.sold, delivered: x.delivered, cancelled: x.cancelled, value: x.value, first: x.first, last: x.last })),
+            places: r.places.map(({ _id, ...x }: any) => ({ city: _id.city, area: _id.area, ...x })),
+            products: [...products.values()].map(({ ids, ...x }) => ({ ...x, orders: ids.size })),
+            types: [...types.entries()].map(([division, { ids, ...x }]) => ({ division, ...x, orders: ids.size })),
+            sources: kinds(r.sources), payments: kinds(r.payments),
+            byStatus: r.byStatus.map((x: any) => ({ status: x._id, n: x.n })),
+            hours: Array.from({ length: 24 }, (_, h) => at(r.byHour, h)),
+            // Mongo's weekday: 1 = Sunday … 7 = Saturday. Saturday first, as the week runs in Bangladesh.
+            weekdays: [7, 1, 2, 3, 4, 5, 6].map((d) => at(r.byWeekday, d)),
+            cancelReasons: r.cancelReasons.map((x: any) => ({ reason: x._id || 'No reason given', n: x.n })),
+            coupons: r.coupons.map((x: any) => ({ code: x._id, n: x.n })),
         };
     },
 

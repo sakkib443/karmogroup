@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { Order, ORDER_STATUSES, ORDER_STATUS_LABEL } from './order.model';
+import { ANY_STATUS, INCOMPLETE, Order, ORDER_STATUSES, ORDER_STATUS_LABEL } from './order.model';
 import CourierService from '../courier/courier.service';
 import { Product } from '../product/product.model';
 import { User } from '../user/user.model';
@@ -13,8 +13,9 @@ import { computeShippingCost } from '../shipping/shipping.service';
 import { type Viewer, actorOf, scopeFor, present, publicTimeline, assertVisible, assertTransition, ensureJobs, dhakaDayStart } from './order.desk';
 import { normPhone, riskFilter } from '../fraud/fraud.service';
 import { type Client, assessAndSave, guardCheckout } from '../fraud/fraud.risk';
-import { divisionOf } from '../../constants/roles';
 import { type CatalogueQuote, addProductToParcel, addToParcel, isProductId, parcelOfLines, quoteCatalogueLines } from './order.quote';
+import { DISTRICT_NAMES } from './order.places';
+import { CheckoutService } from '../checkout/checkout.service';
 
 /**
  * Tell the customer their payment status changed. Shared by the admin's manual
@@ -76,55 +77,68 @@ const notifyOrderStatus = (order: any, status: string): void => {
 
 /* Dashboard groups. The older courier steps (processing, on_the_way…) still sit on some orders. */
 const DAY_MS = 24 * 3600e3;
-const NOT_SOLD = ['cancelled', 'returned', 'refunded'];
+/** Came back or never went through. */
+const CLOSED_UNSOLD = ['cancelled', 'returned', 'refunded'];
+/** Not a sale: those, and an order the customer has not confirmed yet. Same list in report.service. */
+const NOT_SOLD = ['pending', ...CLOSED_UNSOLD];
 const IN_PROCESS = ['confirmed', 'factory', 'challan_ready', 'courier_entry', 'processing'];
 const ON_THE_WAY = ['shipped', 'on_the_way', 'out_for_delivery', 'delivery_attempt'];
 
-/**
- * Every day (or month) of the range, zero when nothing was ordered — so the chart's
- * line runs through the quiet days instead of skipping them. For "all time" the months
- * start at the first order.
- */
-const fillTrend = (rows: { _id: string; orders: number; revenue: number }[], by: 'day' | 'month', days: number) => {
-    const have = new Map(rows.map((x) => [x._id, x]));
-    const today = new Date(dhakaDayStart().getTime() + 6 * 3600e3); // Dhaka midnight, read as UTC
-    const keys: string[] = [];
-    if (by === 'day') {
-        for (let i = days - 1; i >= 0; i--) keys.push(new Date(today.getTime() - i * DAY_MS).toISOString().slice(0, 10));
-    } else {
-        const first = days ? new Date(today.getTime() - (days - 1) * DAY_MS) : rows.length ? new Date(`${rows[0]._id}-01T00:00:00Z`) : today;
-        const d = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1));
-        while (d <= today) { keys.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); }
-    }
-    return keys.map((k) => ({ date: k, orders: have.get(k)?.orders || 0, revenue: have.get(k)?.revenue || 0 }));
+/** ?view= on the order list: the dashboard's cards that stand for more than one status. */
+const viewMatch = (view: unknown): Record<string, any> | null => {
+    if (view === 'in_process') return { status: { $in: IN_PROCESS } };
+    if (view === 'out_on_road') return { status: { $in: ON_THE_WAY.filter((s) => s !== 'shipped') } };
+    if (view === 'delivered_today') return { status: 'delivered', timeline: { $elemMatch: { status: 'delivered', createdAt: { $gte: dhakaDayStart() } } } };
+    return null;
 };
 
 /**
  * Division / district / delivery-zone filters: the admin sends every way the place is
  * written, '|'-separated; any one of them as a whole word in the city, area or address is
  * a match. The word edge is built from real Bangla characters (not escapes) so MongoDB's
- * regex engine reads it. Used by the order list and by Order insights.
+ * regex engine reads it. Used by the order list and by Analytics.
+ *
+ * `cityFirst` (division / district filters): when the city box names a district, only that
+ * counts. Many thanas share a name with another place — Mirpur is in Dhaka and in Kushtia,
+ * Sherpur is a district and a thana of Bogura — so the area may not decide it.
  */
-export const placeMatch = (list: unknown) => {
-    const terms = String(list || '').split('|').map((t) => t.trim()).filter(Boolean).slice(0, 400);
-    if (!terms.length) return null;
+const wordRx = (terms: string[]) => {
     const escapeRx = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const EDGE = `[^a-z${'ঀ'}-${'৿'}]`;
     const alts = terms.map((t) => escapeRx(t).replace(/\s+/g, '\\s*')).join('|');
-    const rx = new RegExp(`(?:^|${EDGE})(?:${alts})(?:$|${EDGE})`, 'i');
-    return { $or: [{ 'shippingAddress.city': rx }, { 'shippingAddress.area': rx }, { 'shippingAddress.address': rx }] };
+    return new RegExp(`(?:^|${EDGE})(?:${alts})(?:$|${EDGE})`, 'i');
+};
+const KNOWN_CITY = wordRx(DISTRICT_NAMES);
+
+export const placeMatch = (list: unknown, cityFirst = false) => {
+    const terms = String(list || '').split('|').map((t) => t.trim()).filter(Boolean).slice(0, 400);
+    if (!terms.length) return null;
+    const rx = wordRx(terms);
+    const elsewhere = [{ 'shippingAddress.area': rx }, { 'shippingAddress.address': rx }];
+    if (!cityFirst) return { $or: [{ 'shippingAddress.city': rx }, ...elsewhere] };
+    return { $or: [{ 'shippingAddress.city': rx }, { 'shippingAddress.city': { $not: KNOWN_CITY }, $or: elsewhere }] };
 };
 
-/** Old lines spell a division several ways ("Mattress", "pillow", blank): add them up under one key. */
-const mergeDivisions = (rows: { _id: string; orders: number; pieces: number; value: number }[]) => {
-    const by = new Map<string, { division: string; orders: number; pieces: number; value: number }>();
-    for (const x of rows) {
-        const k = divisionOf(x._id);
-        const cur = by.get(k) || { division: k, orders: 0, pieces: 0, value: 0 };
-        cur.orders += x.orders; cur.pieces += x.pieces; cur.value += x.value;
-        by.set(k, cur);
-    }
-    return [...by.values()].sort((a, b) => b.value - a.value);
+/** The customer an order belongs to, by phone: "+880 1712-345 678" → "01712345678". */
+export const PHONE_KEY = {
+    $let: {
+        vars: { p: { $replaceAll: { input: { $replaceAll: { input: { $ifNull: ['$shippingAddress.phone', ''] }, find: ' ', replacement: '' } }, find: '-', replacement: '' } } },
+        in: {
+            $cond: [{ $eq: [{ $substrCP: ['$$p', 0, 3] }, '+88'] }, { $substrCP: ['$$p', 3, 20] },
+                { $cond: [{ $and: [{ $eq: [{ $substrCP: ['$$p', 0, 2] }, '88'] }, { $eq: [{ $strLenCP: '$$p' }, 13] }] }, { $substrCP: ['$$p', 2, 20] }, '$$p'] }],
+        },
+    },
+};
+
+/** One thana, as chosen at checkout; older orders without an area are read from the address. */
+export const thanaMatch = (name: unknown) => {
+    const term = String(name || '').trim().slice(0, 80);
+    if (!term) return null;
+    const rx = wordRx([term]);
+    return { $or: [
+        { 'shippingAddress.area': rx }, { 'shippingAddress.city': rx },
+        { 'shippingAddress.area': { $in: ['', null] }, 'shippingAddress.address': rx },
+    ] };
 };
 
 /** "Fiber Pillow" → "fiber_pillow" — the key the factory challans are grouped by. */
@@ -173,11 +187,125 @@ const claimStatus = async (order: any, to: string) => {
     if (!r.modifiedCount) throw new AppError(409, 'This order has just been changed. Please reload the page.');
 };
 
+/**
+ * Everything that happens once an order is really placed: staff and customer are told, the
+ * invoice goes out, the customer's totals move. Never before, so a customer who only
+ * looked at the payment page gets no "order placed".
+ */
+async function afterPlaced(order: any): Promise<void> {
+    const a = order.shippingAddress || {};
+    const userId = String(order.user);
+    const total = order.total;
+    const assessed = assessAndSave(order._id);
+
+
+    // Update user stats
+    await User.findByIdAndUpdate(userId, { $inc: { totalOrders: 1, totalSpent: total } });
+
+    // Live-refresh admin dashboards (new order affects order counts + pipeline).
+    emitFinanceUpdate('order_placed');
+
+    // Send WhatsApp notification to admin (fire & forget)
+    const user = await User.findById(userId);
+    notifyOrderToWhatsApp({
+        orderNumber: order.orderId || order._id.toString(),
+        customerName: a.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
+        customerPhone: a.phone || user?.phone || '',
+        address: a.address || '',
+        items: order.items.map((i: any) => ({ name: i.name, quantity: i.quantity, price: i.price, color: i.color, size: i.size })),
+        total,
+        note: order.note || '',
+    }).catch(() => {}); // never block order flow
+
+    // Auto-send invoice email (fire & forget; lazy require avoids circular import)
+    try {
+        const { default: InvoiceService } = require('../invoice/invoice.service');
+        InvoiceService.emailInvoiceToCustomer(order._id.toString()).catch(() => {});
+    } catch {
+        // never block order flow
+    }
+
+    // ── In-app notifications: customer + all admins ──
+    // Fire-and-forget: any failure here must NEVER break order placement.
+    try {
+        const { NotificationService } = require('../notification/notification.service');
+        const orderIdStr = order._id.toString();
+
+        const fanOut = async () => {
+            // 1) Customer — order placed confirmation
+            await NotificationService.notify({
+                user: userId,
+                type: 'order_placed',
+                title: 'Order placed',
+                message: `Your order ${order.orderId || orderIdStr} has been placed successfully.`,
+                link: '/dashboard/user/orders/' + orderIdStr,
+                meta: { orderId: orderIdStr, total },
+            });
+
+            // 2) Everyone who handles new orders: admins, managers and the agency
+            //    that confirms them by phone.
+            await NotificationService.notifyRoles(['superadmin', 'admin', 'manager', 'agency'], {
+                type: 'new_order',
+                title: 'New order placed',
+                message: `A new order ${order.orderId || orderIdStr} was placed (৳${total}).${order.paymentStatus === 'paid' ? ' Paid online.' : ''}`,
+                link: '/dashboard/admin/orders/' + orderIdStr,
+                meta: { orderId: orderIdStr, total },
+            });
+        };
+
+        fanOut().catch(() => {});
+    } catch {
+        // never block order flow
+    }
+    await CheckoutService.ordered(order);
+    await assessed;
+}
+
+/**
+ * Turn an incomplete order into a real one: the money came, or the customer (or staff, on
+ * the phone) chose cash. Safe to call from two places at once: only the first does anything.
+ */
+export async function placeOrder(id: unknown, o: { method?: string; details?: any; note?: string; by?: ReturnType<typeof actorOf> } = {}): Promise<{ order: any; placed: boolean }> {
+    const _id = new Types.ObjectId(String(id));
+    const now = new Date();
+    const by = o.by ? { ...o.by, id: new Types.ObjectId(String(o.by.id)) } : undefined;
+    // Straight to the collection: the order dates from now, and createdAt is locked in the model.
+    const r = await Order.collection.updateOne({ _id, status: INCOMPLETE }, {
+        $set: {
+            status: 'pending', createdAt: now, updatedAt: now,
+            ...(o.method ? { paymentMethod: o.method, paymentStatus: 'pending' } : {}),
+            ...(o.details?.transactionId ? { paymentDetails: o.details, transactionId: String(o.details.transactionId) } : {}),
+        },
+        $push: { timeline: { status: 'pending', note: o.note || 'Order placed successfully', ...(by ? { by } : {}), createdAt: now } },
+    } as any);
+    const order: any = await Order.findById(_id);
+    if (!r.modifiedCount) return { order, placed: false };
+
+    // The stock and the coupon are taken now. The customer has paid (or been promised), so a
+    // product that ran out meanwhile does not stop the order; staff are told instead.
+    const short: string[] = [];
+    for (const item of order.items) {
+        if (!item.product) continue;
+        const p: any = await Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity, totalSold: item.quantity } }, { new: true }).select('stock').lean();
+        if (p && p.stock < 0) short.push(item.name);
+    }
+    if (order.couponCodes?.length) await Coupon.updateMany({ code: { $in: order.couponCodes } }, { $inc: { usedCount: 1 } });
+    if (short.length) {
+        const { NotificationService } = require('../notification/notification.service');
+        NotificationService.notifyAdmins({
+            type: 'payment_alert', title: 'Ordered, but out of stock', message: `Order ${order.orderId}: not enough left of ${short.join(', ')}. Call the customer.`,
+            link: '/dashboard/admin/orders/' + order._id, meta: { orderId: String(order._id) },
+        }).catch(() => {});
+    }
+    await afterPlaced(order).catch((e) => console.error('[order] after placing:', e?.message || e));
+    return { order, placed: true };
+}
+
 const OrderService = {
     async getAllOrders(query: Record<string, unknown>, viewer: Viewer) {
         // The order desk's own filters are pulled out here; everything else (status,
         // paymentStatus, paymentMethod, items.product…) goes to QueryBuilder.filter() as is.
-        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, zonePlaces, risk, ...rest } = query;
+        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, thana, zonePlaces, risk, view, ...rest } = query;
         const where: Record<string, any> = {};
         const and: Record<string, any>[] = [];
         const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -196,15 +324,14 @@ const OrderService = {
         }
 
         // Division / district (`places`) and delivery zone (`zonePlaces`) — see placeMatch.
-        for (const list of [places, zonePlaces]) {
-            const m = placeMatch(list);
-            if (m) and.push(m);
-        }
+        for (const m of [placeMatch(places, true), thanaMatch(thana), placeMatch(zonePlaces)]) if (m) and.push(m);
         // What this viewer may see at all (agency: pending; factory: its divisions…).
         const scope = scopeFor(viewer);
         if (Object.keys(scope).length) and.push(scope);
         // ?risk=review|high|fake|genuine — the fake-order check.
         if (risk && risk !== 'all') and.push(riskFilter(String(risk)));
+        const group = viewMatch(view);
+        if (group) and.push(group);
         if (and.length) where.$and = and;
 
         // Placed between two moments — the browser sends the start / end of its local days.
@@ -249,7 +376,7 @@ const OrderService = {
             .populate('user', 'firstName lastName email phone')
             .populate('items.product', 'name thumbnail slug price');
         if (!order) throw new AppError(404, 'Order not found');
-        if (!order.jobs?.length && !['pending', 'cancelled'].includes(order.status) && await ensureJobs(order)) await order.save();
+        if (!order.jobs?.length && !['pending', 'cancelled', INCOMPLETE].includes(order.status) && await ensureJobs(order)) await order.save();
         return present(order, viewer);
     },
 
@@ -297,12 +424,20 @@ const OrderService = {
     async createOrder(userId: string, payload: any, client: Client = {}) {
         const { items, deliveryArea, paymentMethod, paymentDetails, couponCode, couponCodes, note, checkoutKey } = payload;
 
+        // Paid through a gateway: nothing is ordered until the money comes. (Cash, and "send
+        // money" with its transaction number, are orders at once.)
+        const online = paymentMethod !== 'cod' && !String(paymentDetails?.transactionId || '').trim();
+
         // The same checkout sent twice (double click, a resend after a lost reply) is one order.
         if (checkoutKey) {
             const placed = await Order.findOne({ checkoutKey });
             if (placed) {
                 if (String(placed.user) !== String(userId)) throw new AppError(409, 'Please reload the page and place the order again.');
-                return placed;
+                if (placed.status !== INCOMPLETE) return placed;
+                // Back from the payment page, now with cash or another way to pay.
+                if (!online) return (await placeOrder(placed._id, { method: paymentMethod, details: paymentDetails, note: 'Order placed successfully' })).order;
+                if (placed.paymentMethod !== paymentMethod) await Order.updateOne({ _id: placed._id }, { $set: { paymentMethod } });
+                return Order.findOne({ _id: placed._id, status: ANY_STATUS }) as any;
             }
         }
 
@@ -462,7 +597,8 @@ const OrderService = {
         };
         // Count every coupon now, and only while it has a use left, so a one-use coupon
         // cannot serve five orders placed at the same moment.
-        for (const c of appliedCoupons) {
+        // An incomplete order takes neither: that happens when it is placed.
+        for (const c of online ? [] : appliedCoupons) {
             const r = await Coupon.updateOne(
                 { _id: c._id, ...(c.usageLimit ? { usedCount: { $lt: c.usageLimit } } : {}) },
                 { $inc: { usedCount: 1 } },
@@ -475,7 +611,7 @@ const OrderService = {
             }
             counted.push(c);
         }
-        for (const item of orderItems) {
+        for (const item of online ? [] : orderItems) {
             if (!item.product) continue;
             const r = await Product.updateOne({ _id: item.product, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity, totalSold: item.quantity } });
             if (!r.modifiedCount) {
@@ -505,7 +641,8 @@ const OrderService = {
             paymentDetails: paymentDetails || {},
             transactionId: paymentDetails?.transactionId || '',
             note: note || '',
-            timeline: [{ status: 'pending', note: 'Order placed successfully' }],
+            ...(online ? { status: INCOMPLETE } : {}),
+            timeline: [online ? { status: INCOMPLETE, note: 'Went to the payment page' } : { status: 'pending', note: 'Order placed successfully' }],
         }).catch(async (e: any) => {
             await putBack();
             // The same checkout arrived twice at once: the other one was saved.
@@ -514,70 +651,11 @@ const OrderService = {
             throw e;
         });
         if ((order as any).$isTwin) return order;
-
-        const assessed = assessAndSave(order._id);
-
-
-        // Update user stats
-        await User.findByIdAndUpdate(userId, { $inc: { totalOrders: 1, totalSpent: total } });
-
-        // Live-refresh admin dashboards (new order affects order counts + pipeline).
-        emitFinanceUpdate('order_placed');
-
-        // Send WhatsApp notification to admin (fire & forget)
-        const user = await User.findById(userId);
-        notifyOrderToWhatsApp({
-            orderNumber: order.orderId || order._id.toString(),
-            customerName: shippingAddress.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
-            customerPhone: shippingAddress.phone || user?.phone || '',
-            address: shippingAddress.address || '',
-            items: orderItems.map(i => ({ name: i.name, quantity: i.quantity, price: i.price, color: i.color, size: i.size })),
-            total,
-            note: note || '',
-        }).catch(() => {}); // never block order flow
-
-        // Auto-send invoice email (fire & forget; lazy require avoids circular import)
-        try {
-            const { default: InvoiceService } = require('../invoice/invoice.service');
-            InvoiceService.emailInvoiceToCustomer(order._id.toString()).catch(() => {});
-        } catch {
-            // never block order flow
+        if (online) {
+            await CheckoutService.toPayment(order);
+            return order;
         }
-
-        // ── In-app notifications: customer + all admins ──
-        // Fire-and-forget: any failure here must NEVER break order placement.
-        try {
-            const { NotificationService } = require('../notification/notification.service');
-            const orderIdStr = order._id.toString();
-
-            const fanOut = async () => {
-                // 1) Customer — order placed confirmation
-                await NotificationService.notify({
-                    user: userId,
-                    type: 'order_placed',
-                    title: 'Order placed',
-                    message: `Your order ${order.orderId || orderIdStr} has been placed successfully.`,
-                    link: '/dashboard/user/orders/' + orderIdStr,
-                    meta: { orderId: orderIdStr, total },
-                });
-
-                // 2) Everyone who handles new orders: admins, managers and the agency
-                //    that confirms them by phone.
-                await NotificationService.notifyRoles(['superadmin', 'admin', 'manager', 'agency'], {
-                    type: 'new_order',
-                    title: 'New order placed',
-                    message: `A new order ${order.orderId || orderIdStr} was placed (৳${total}).${['cod'].includes(paymentMethod) || paymentDetails?.transactionId ? '' : ' Online payment not finished yet.'}`,
-                    link: '/dashboard/admin/orders/' + orderIdStr,
-                    meta: { orderId: orderIdStr, total },
-                });
-            };
-
-            fanOut().catch(() => {});
-        } catch {
-            // never block order flow
-        }
-
-        await assessed;
+        await afterPlaced(order);
         return order;
     },
 
@@ -807,6 +885,7 @@ const OrderService = {
         }
         await User.findByIdAndUpdate(customer._id, { $inc: { totalOrders: 1, totalSpent: total } });
         emitFinanceUpdate('order_placed');
+        await CheckoutService.ordered(order, `${order.orderId} · taken by ${viewer.name || 'staff'}`);
 
         try {
             const { NotificationService } = require('../notification/notification.service');
@@ -1011,7 +1090,7 @@ const OrderService = {
         const [placedToday, statusCounts, deliveredToday, cancelledToday, daily, period] = await Promise.all([
             Order.aggregate([
                 { $match: { ...scope, createdAt: { $gte: today } } },
-                { $group: { _id: null, n: { $sum: 1 }, value: soldValue('$total') } },
+                { $group: { _id: null, n: { $sum: 1 }, value: { $sum: { $cond: [{ $in: ['$status', CLOSED_UNSOLD] }, 0, '$total'] } } } },
             ]),
             Order.aggregate([{ $match: scope }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
             Order.aggregate([
@@ -1036,6 +1115,8 @@ const OrderService = {
                         _id: null,
                         placed: { $sum: 1 },
                         unsold: { $sum: { $cond: [unsold, 1, 0] } },
+                        pending: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } },
+                        pendingValue: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, '$total', 0] } },
                         sold: soldValue('$total'),
                         earned: {
                             $sum: {
@@ -1047,7 +1128,7 @@ const OrderService = {
                             },
                         },
                         delivery: soldValue('$shippingCost'),
-                        pieces: { $sum: { $cond: [unsold, 0, { $sum: '$items.quantity' }] } },
+                        pieces: { $sum: { $sum: '$items.quantity' } },
                     },
                 },
             ]),
@@ -1066,7 +1147,7 @@ const OrderService = {
             return { date, orders: d?.orders || 0, revenue: d?.revenue || 0 };
         });
 
-        const p = (period as any[])[0] || { placed: 0, unsold: 0, sold: 0, earned: 0, delivery: 0, pieces: 0 };
+        const p = (period as any[])[0] || { placed: 0, unsold: 0, pending: 0, pendingValue: 0, sold: 0, earned: 0, delivery: 0, pieces: 0 };
         const t = (placedToday as any[])[0] || { n: 0, value: 0 };
         const dl = (deliveredToday as any[])[0] || { n: 0, value: 0 };
         const soldOrders = p.placed - p.unsold;
@@ -1087,8 +1168,11 @@ const OrderService = {
             period: {
                 from: series[0].date,
                 to: series[series.length - 1].date,
-                orders: soldOrders,
-                cancelled: p.unsold,
+                orders: p.placed,
+                soldOrders,
+                pending: p.pending,
+                pendingValue: p.pendingValue,
+                cancelled: p.unsold - p.pending,
                 pieces: p.pieces,
                 sold: p.sold,
                 earned: p.earned,
@@ -1097,148 +1181,6 @@ const OrderService = {
                 average: soldOrders ? Math.round(p.sold / soldOrders) : 0,
                 collectedPct: p.sold ? Math.round((p.earned / p.sold) * 100) : 0,
             },
-        };
-    },
-
-    /**
-     * Order insights (GET /admin/insights?days=7|30|90|365|all): who orders and how
-     * often (by phone), from where (city/area as typed — the page maps them to
-     * districts and divisions), what (product division, top products), when (hour,
-     * weekday, a trend line), how they pay, where orders come from, how they end, why
-     * they are cancelled and which coupons are used. Money counts only orders that
-     * stand (not cancelled, returned or refunded). Dhaka time throughout.
-     */
-    async getOrderInsights(viewer: Viewer, query: Record<string, unknown> = {}) {
-        const choice = String(query.days || '30');
-        const days = ['7', '30', '90', '365'].includes(choice) ? Number(choice) : choice === 'all' ? 0 : 30;
-        const least = query.order === 'asc';
-        const dir = least ? 1 : -1;
-        // Filters: place (division / district terms), delivery zone terms, product division,
-        // payment method and where the order came from.
-        const and: Record<string, any>[] = [scopeFor(viewer)];
-        for (const list of [query.places, query.zonePlaces]) {
-            const m = placeMatch(list);
-            if (m) and.push(m);
-        }
-        if (query.division) {
-            const dv = divisionOf(query.division);
-            and.push({ 'items.division': { $in: dv === 'fiber_pillow' ? ['fiber_pillow', 'pillow'] : dv === 'general' ? ['general', '', null] : [dv] } });
-        }
-        if (query.paymentMethod) and.push({ paymentMethod: String(query.paymentMethod) });
-        if (query.source) and.push(query.source === 'website' ? { source: { $in: ['website', null] } } : { source: String(query.source) });
-        const match: Record<string, any> = { $and: and };
-        if (days) match.createdAt = { $gte: new Date(dhakaDayStart().getTime() - (days - 1) * DAY_MS) };
-
-        const TZ = 'Asia/Dhaka';
-        const unsold = { $in: ['$status', NOT_SOLD] };
-        const soldValue = (field: string) => ({ $sum: { $cond: [unsold, 0, field] } });
-        // "+880 1712-345 678" → "01712345678"
-        const phone = {
-            $let: {
-                vars: { p: { $replaceAll: { input: { $replaceAll: { input: { $ifNull: ['$shippingAddress.phone', ''] }, find: ' ', replacement: '' } }, find: '-', replacement: '' } } },
-                in: {
-                    $cond: [{ $eq: [{ $substrCP: ['$$p', 0, 3] }, '+88'] }, { $substrCP: ['$$p', 3, 20] },
-                        { $cond: [{ $and: [{ $eq: [{ $substrCP: ['$$p', 0, 2] }, '88'] }, { $eq: [{ $strLenCP: '$$p' }, 13] }] }, { $substrCP: ['$$p', 2, 20] }, '$$p'] }],
-                },
-            },
-        };
-        const trendFormat = days && days <= 90 ? '%Y-%m-%d' : '%Y-%m';
-
-        const [r] = await Order.aggregate([
-            { $match: match },
-            {
-                $facet: {
-                    totals: [{
-                        $group: {
-                            _id: null, orders: { $sum: 1 }, unsold: { $sum: { $cond: [unsold, 1, 0] } }, sold: soldValue('$total'),
-                            cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
-                            returned: { $sum: { $cond: [{ $in: ['$status', ['returned', 'refunded']] }, 1, 0] } },
-                            delivered: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, 1, 0] } },
-                        },
-                    }],
-                    byStatus: [{ $group: { _id: '$status', n: { $sum: 1 } } }, { $sort: { n: -1 } }],
-                    byPayment: [{ $group: { _id: '$paymentMethod', n: { $sum: 1 }, value: soldValue('$total') } }, { $sort: { n: -1 } }],
-                    bySource: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, n: { $sum: 1 }, value: soldValue('$total') } }, { $sort: { n: -1 } }],
-                    byHour: [{ $group: { _id: { $hour: { date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }],
-                    byWeekday: [{ $group: { _id: { $dayOfWeek: { date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }],
-                    trend: [
-                        { $group: { _id: { $dateToString: { format: trendFormat, date: '$createdAt', timezone: TZ } }, orders: { $sum: 1 }, revenue: soldValue('$total') } },
-                        { $sort: { _id: 1 } },
-                    ],
-                    places: [
-                        { $group: { _id: { city: { $trim: { input: { $ifNull: ['$shippingAddress.city', ''] } } }, area: { $trim: { input: { $ifNull: ['$shippingAddress.area', ''] } } } }, n: { $sum: 1 }, value: soldValue('$total') } },
-                        { $sort: { n: -1 } }, { $limit: 1000 },
-                    ],
-                    customers: [
-                        { $group: { _id: phone, n: { $sum: 1 }, value: soldValue('$total'), name: { $last: '$shippingAddress.fullName' }, first: { $min: '$createdAt' }, last: { $max: '$createdAt' } } },
-                        { $match: { _id: { $ne: '' } } },
-                        { $sort: { n: dir, value: dir } },
-                        { $limit: 200 },
-                    ],
-                    customerCounts: [
-                        { $group: { _id: phone, n: { $sum: 1 } } },
-                        { $match: { _id: { $ne: '' } } },
-                        { $group: { _id: null, unique: { $sum: 1 }, repeat: { $sum: { $cond: [{ $gte: ['$n', 2] }, 1, 0] } } } },
-                    ],
-                    cancelReasons: [
-                        { $match: { status: 'cancelled' } },
-                        { $group: { _id: { $trim: { input: { $ifNull: ['$cancelReason', ''] } } }, n: { $sum: 1 } } },
-                        { $sort: { n: -1 } }, { $limit: 10 },
-                    ],
-                    coupons: [
-                        { $unwind: '$couponCodes' },
-                        { $group: { _id: { $toUpper: '$couponCodes' }, n: { $sum: 1 } } },
-                        { $sort: { n: -1 } }, { $limit: 10 },
-                    ],
-                    divisions: [
-                        { $match: { status: { $nin: NOT_SOLD } } },
-                        { $unwind: '$items' },
-                        { $group: { _id: { $ifNull: ['$items.division', ''] }, orders: { $addToSet: '$_id' }, pieces: { $sum: '$items.quantity' }, value: { $sum: '$items.total' } } },
-                        { $project: { orders: { $size: '$orders' }, pieces: 1, value: 1 } },
-                        { $sort: { value: -1 } },
-                    ],
-                    products: [
-                        { $match: { status: { $nin: NOT_SOLD } } },
-                        { $unwind: '$items' },
-                        { $group: { _id: '$items.name', division: { $first: '$items.division' }, pieces: { $sum: '$items.quantity' }, value: { $sum: '$items.total' }, orders: { $addToSet: '$_id' } } },
-                        { $project: { division: 1, pieces: 1, value: 1, orders: { $size: '$orders' } } },
-                        { $sort: { pieces: dir, value: dir } }, { $limit: 15 },
-                    ],
-                },
-            },
-        ]);
-
-        const t = r.totals[0] || { orders: 0, unsold: 0, sold: 0, cancelled: 0, returned: 0, delivered: 0 };
-        const soldOrders = t.orders - t.unsold;
-        const cc = r.customerCounts[0] || { unique: 0, repeat: 0 };
-        const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
-        const hours = Array.from({ length: 24 }, (_, h) => (r.byHour as any[]).find((x) => x._id === h)?.n || 0);
-        // Mongo's weekday: 1 = Sunday … 7 = Saturday. Shown Saturday first, as the Bangladesh week runs.
-        const weekdays = [7, 1, 2, 3, 4, 5, 6].map((d) => (r.byWeekday as any[]).find((x) => x._id === d)?.n || 0);
-
-        return {
-            days: days || 'all',
-            order: least ? 'asc' : 'desc',
-            trendBy: trendFormat === '%Y-%m' ? 'month' : 'day',
-            totals: {
-                orders: t.orders, soldOrders, sold: t.sold, average: soldOrders ? Math.round(t.sold / soldOrders) : 0,
-                customers: cc.unique, repeatCustomers: cc.repeat, repeatPct: pct(cc.repeat, cc.unique),
-                cancelled: t.cancelled, cancelPct: pct(t.cancelled, t.orders),
-                returned: t.returned, returnPct: pct(t.returned, t.orders),
-                delivered: t.delivered,
-            },
-            trend: fillTrend(r.trend as any[], trendFormat === '%Y-%m' ? 'month' : 'day', days),
-            byStatus: (r.byStatus as any[]).map((x) => ({ status: x._id, n: x.n })),
-            byPayment: (r.byPayment as any[]).map((x) => ({ method: x._id || 'unknown', n: x.n, value: x.value })),
-            bySource: (r.bySource as any[]).map((x) => ({ source: x._id, n: x.n, value: x.value })),
-            hours,
-            weekdays,
-            places: (r.places as any[]).map((x) => ({ city: x._id.city, area: x._id.area, n: x.n, value: x.value })),
-            customers: (r.customers as any[]).map((x) => ({ phone: x._id, name: x.name || '', orders: x.n, value: x.value, first: x.first, last: x.last })),
-            cancelReasons: (r.cancelReasons as any[]).map((x) => ({ reason: x._id || 'No reason given', n: x.n })),
-            coupons: (r.coupons as any[]).map((x) => ({ code: x._id, n: x.n })),
-            divisions: mergeDivisions(r.divisions as any[]),
-            products: (r.products as any[]).map((x) => ({ name: x._id, division: divisionOf(x.division), orders: x.orders, pieces: x.pieces, value: x.value })),
         };
     },
 

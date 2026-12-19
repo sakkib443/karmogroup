@@ -111,12 +111,10 @@ const UserService = {
 
         const withOrders: any[] = [
             { $match: match },
-            {
-                $lookup: {
-                    from: 'orders', localField: '_id', foreignField: 'user', as: 'o',
-                    pipeline: [{ $project: { status: 1, total: 1, createdAt: 1 } }],
-                },
-            },
+            // No `pipeline` beside localField: our database is older than MongoDB 5 and refuses it.
+            { $lookup: { from: 'orders', localField: '_id', foreignField: 'user', as: 'o' } },
+            // Left at the payment page: not orders (see INCOMPLETE in order.model.ts).
+            { $addFields: { o: { $filter: { input: '$o', cond: { $ne: ['$$this.status', 'incomplete'] } } } } },
             {
                 $addFields: {
                     orders: { $size: '$o' },

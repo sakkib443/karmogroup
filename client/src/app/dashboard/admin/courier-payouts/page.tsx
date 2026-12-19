@@ -12,28 +12,21 @@ import {
     LuClock, LuTruck, LuWallet, LuUndo2, LuArrowRight, LuRefreshCw, LuSend, LuPackage, LuCalendarCheck,
     LuCircleCheck, LuBanknote, LuSearch, LuPlus, LuTrash2,
 } from 'react-icons/lu';
+import CarrierTabs from '@/components/admin/courier/CarrierTabs';
 import CourierTabs from '@/components/admin/courier/CourierTabs';
+import { DailyBars, OUTCOME, OUTCOMES } from '@/components/admin/courier/DailyBars';
 import PageGuide from '@/components/admin/PageGuide';
 import { Btn, Card, Modal, Field, INPUT, TEXTAREA, SelectPill, Segmented, Badge, Pager, taka, cx, fmtDate } from '@/components/admin/ui';
 import { useGetCourierBalanceQuery } from '@/redux/api/courierApi';
 import {
     useGetCourierOverviewQuery, useGetCourierPayoutsQuery, useSyncCourierPayoutsMutation, useAddCourierPayoutMutation,
-    useDeleteCourierPayoutMutation, type PayoutCarrier, type ICourierOverview,
+    useDeleteCourierPayoutMutation, type PayoutCarrier,
 } from '@/redux/api/payoutApi';
 import { BD_DIVISIONS, BD_DISTRICTS, getDistrict, getDivision, districtTerms, divisionTerms } from '@/lib/bdGeo';
 
 const n = (v: unknown) => Number(v || 0).toLocaleString('en-IN');
 const COURIER = '/dashboard/admin/courier';
 const errMsg = (e: unknown, fallback: string) => (e as { data?: { message?: string } })?.data?.message || fallback;
-
-const OUTCOME = {
-    delivered: { label: 'Delivered', color: '#10b981' },
-    progress: { label: 'In progress', color: '#f59e0b' },
-    partial: { label: 'Partly delivered', color: '#0ea5e9' },
-    returned: { label: 'Returned', color: '#ef4444' },
-} as const;
-type Outcome = keyof typeof OUTCOME;
-const OUTCOMES = Object.keys(OUTCOME) as Outcome[];
 
 /* ─── Dates (the browser's own day — Bangladesh) ─── */
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -62,7 +55,7 @@ function NowRow({ icon, tone, title, hint, value, sub, href }: {
 }) {
     const body = (
         <>
-            <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', tone)}>{icon}</span>
+            <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-md', tone)}>{icon}</span>
             <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-gray-900">{title}</span>
                 {hint && <span className="block text-xs text-amber-600">{hint}</span>}
@@ -94,50 +87,10 @@ function Tile({ label, value, hint, icon, tone = 'text-gray-900', className }: {
 function Mini({ label, value, hint, tone = 'text-gray-900' }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: string }) {
     return (
         <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3.5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400">{label}</p>
+            <p className="text-[13px] font-medium text-gray-700">{label}</p>
             <p className={cx('mt-1 text-xl font-semibold tabular-nums', tone)}>{value}</p>
-            {hint && <p className="mt-0.5 text-[11px] text-gray-400">{hint}</p>}
+            {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
         </div>
-    );
-}
-
-/** Parcels booked each day, stacked by how they ended. */
-function DailyBars({ daily }: { daily: ICourierOverview['daily'] }) {
-    const W = 620, H = 170, L = 26, B = 18;
-    const max = Math.max(1, ...daily.map((d) => d.delivered + d.progress + d.partial + d.returned));
-    const top = Math.ceil(max / 2) * 2;
-    const slot = (W - L) / daily.length;
-    const bar = Math.max(3, slot * 0.72);
-    const y = (v: number) => (H - B) - (v / top) * (H - B - 6);
-    const label = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    return (
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Parcels booked each day">
-            {[0, top / 2, top].map((v) => (
-                <g key={v}>
-                    <line x1={L} x2={W} y1={y(v)} y2={y(v)} stroke="#f1f5f9" />
-                    <text x={L - 6} y={y(v) + 3} textAnchor="end" fontSize="9" fill="#9ca3af">{v}</text>
-                </g>
-            ))}
-            {daily.map((d, i) => {
-                let acc = 0;
-                const x = L + i * slot + (slot - bar) / 2;
-                return (
-                    <g key={d.date}>
-                        <title>{`${label(d.date)}: ${OUTCOMES.map((k) => `${OUTCOME[k].label} ${d[k]}`).join(', ')}`}</title>
-                        {OUTCOMES.map((k) => {
-                            const v = d[k];
-                            if (!v) return null;
-                            const y1 = y(acc + v), y0 = y(acc);
-                            acc += v;
-                            return <rect key={k} x={x} y={y1} width={bar} height={Math.max(1, y0 - y1)} fill={OUTCOME[k].color} rx={1.5} />;
-                        })}
-                    </g>
-                );
-            })}
-            {[0, Math.floor(daily.length / 2), daily.length - 1].map((i) => daily[i] && (
-                <text key={i} x={L + i * slot + slot / 2} y={H - 4} textAnchor={i === 0 ? 'start' : i === daily.length - 1 ? 'end' : 'middle'} fontSize="9" fill="#9ca3af">{label(daily[i].date)}</text>
-            ))}
-        </svg>
     );
 }
 
@@ -238,9 +191,10 @@ export default function CourierPayoutsPage() {
             <CourierTabs title={<>Courier · {carrierName}</>} subtitle="What the courier collected, charged, paid and still owes."
                 status={o?.setup}
                 right={<>
-                    <Segmented value={carrier} onChange={(v) => { setCarrier(v); setPage(1); }} options={[{ value: 'all', label: 'All' }, { value: 'pathao', label: 'Pathao' }, { value: 'steadfast', label: 'Steadfast' }]} />
                     <PageGuide page="payouts" />
                 </>} />
+
+            <CarrierTabs className="mb-5" value={carrier} onChange={(v) => { setCarrier(v); setPage(1); }} status={o?.setup} />
 
             {/* Accounts by date */}
             <h2 className="mb-3 text-[15px] font-semibold text-gray-900">Accounts by date</h2>
@@ -274,18 +228,18 @@ export default function CourierPayoutsPage() {
             </section>
 
             <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-amber-700">Courier owes you</p>
+                <div className="rounded-2xl border border-[#f7ecd9] bg-[#fffcf6] p-5">
+                    <p className="text-[13px] font-medium text-gray-700">Courier owes you</p>
                     <p className="mt-1 text-3xl font-semibold text-amber-700">{dash ?? taka(a?.owes)}</p>
-                    <p className="mt-1 text-xs text-amber-700/80">
+                    <p className="mt-1 text-xs text-gray-500">
                         Collected on delivered parcels, less the courier&apos;s charge, not paid out yet.
                         {!!a?.chargesUnknown && ` Charges on ${n(a.chargesUnknown)} parcel(s) are not reported yet, so the real figure is a little lower.`}
                     </p>
                 </div>
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700">Courier has paid you</p>
+                <div className="rounded-2xl border border-[#def0e7] bg-[#f7fdfa] p-5">
+                    <p className="text-[13px] font-medium text-gray-700">Courier has paid you</p>
                     <p className="mt-1 text-3xl font-semibold text-emerald-700">{dash ?? taka(a?.paid.value)}</p>
-                    <p className="mt-1 text-xs text-emerald-700/80">{n(a?.paid.n)} payouts in this period (by payout date).</p>
+                    <p className="mt-1 text-xs text-gray-500">{n(a?.paid.n)} payouts in this period (by payout date).</p>
                 </div>
             </div>
             <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">

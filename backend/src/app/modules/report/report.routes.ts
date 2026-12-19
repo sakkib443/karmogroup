@@ -14,6 +14,15 @@ router.get('/sales', ...ops, catchAsync(async (req: Request, res: Response) => {
     sendResponse(res, { statusCode: 200, success: true, message: 'Sales report', data: await ReportService.sales(q(req)) });
 }));
 
+router.get('/breakdown', ...ops, catchAsync(async (req: Request, res: Response) => {
+    sendResponse(res, { statusCode: 200, success: true, message: 'Customers, products, places and timing', data: await ReportService.breakdown(q(req)) });
+}));
+
+// The orders behind the numbers, for the Excel download.
+router.get('/orders', ...ops, catchAsync(async (req: Request, res: Response) => {
+    sendResponse(res, { statusCode: 200, success: true, message: 'Orders', data: await ReportService.orders(q(req)) });
+}));
+
 router.get('/payments', ...ops, catchAsync(async (req: Request, res: Response) => {
     sendResponse(res, { statusCode: 200, success: true, message: 'Payments', data: await ReportService.payments(q(req)) });
 }));

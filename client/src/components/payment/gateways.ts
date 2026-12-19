@@ -22,7 +22,7 @@ export const BRAND: Record<string, { name: string; color: string; short: string 
     bkash:      { name: 'bKash',            color: '#E2136E', short: 'bK' },
     nagad:      { name: 'Nagad',            color: '#EC1C24', short: 'N' },
     rocket:     { name: 'Rocket',           color: '#8C3494', short: 'R' },
-    sslcommerz: { name: 'Cards & Banking',  color: '#1F6FEB', short: '' },
+    sslcommerz: { name: 'SSLCommerz',       color: '#1F6FEB', short: '' },
     cod:        { name: 'Cash on Delivery', color: '#16a34a', short: '' },
 };
 

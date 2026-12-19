@@ -62,7 +62,7 @@ export interface IFraudOrder {
     risk?: IOrderRisk;
 }
 
-export interface IFraudOrderSummary { review: number; high: number; fake: number; genuine: number }
+export interface IFraudOrderSummary { review: number; high: number; fake: number; genuine: number; /** Open website orders never scored. */ unchecked: number }
 
 export interface IFraudBlock {
     _id: string;
@@ -105,6 +105,10 @@ export const fraudApi = baseApi.injectEndpoints({
             query: (id) => ({ url: `/fraud/orders/${id}/recheck`, method: 'POST' }),
             invalidatesTags: ['Fraud', 'Orders'],
         }),
+        checkOpenOrders: builder.mutation<{ message?: string; data?: { checked: number; risky: number } }, void>({
+            query: () => ({ url: '/fraud/check-open', method: 'POST' }),
+            invalidatesTags: ['Fraud', 'Orders'],
+        }),
         // Phones and internet addresses (IP) that cannot order
         getFraudBlocks: builder.query<{ data: IFraudBlock[] }, void>({
             query: () => '/fraud/blocks',
@@ -123,6 +127,6 @@ export const fraudApi = baseApi.injectEndpoints({
 
 export const {
     useGetFraudCustomersQuery, useLookupFraudHistoryQuery, useGetFraudForOrderQuery,
-    useGetFraudOrdersQuery, useSetOrderVerdictMutation, useRecheckOrderRiskMutation,
+    useGetFraudOrdersQuery, useSetOrderVerdictMutation, useRecheckOrderRiskMutation, useCheckOpenOrdersMutation,
     useGetFraudBlocksQuery, useAddFraudBlockMutation, useRemoveFraudBlockMutation,
 } = fraudApi;

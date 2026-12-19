@@ -1,231 +1,229 @@
 "use client";
 
 /**
- * Analytics — order money for any dates and filters (division, channel, payment, place):
- * sales each day, what sold, which channel, which staff member brought it in, and how each
- * number moved against the same length of time before. Who buys and from where is Order
- * insights. Super admin, admin, manager. Data: GET /api/reports/sales.
+ * Analytics: choose dates and any mix of filters, read the whole picture on one page, and
+ * download the very orders behind it. The cards, chart and pipeline are the admin dashboard's.
+ * Which place, product or customer is ahead is the Compare page's job.
+ * Super admin, admin, manager. Data: GET /api/reports/sales, /breakdown and /orders.
  */
 import React, { useMemo, useState } from 'react';
-import { LuShoppingCart, LuWallet, LuTruck, LuBan, LuUndo2, LuDownload, LuReceipt, LuTrendingUp, LuTrendingDown, LuX, LuSlidersHorizontal } from 'react-icons/lu';
-import { SelectPill } from '@/components/admin/ui';
-import { BD_DIVISIONS, BD_DISTRICTS, getDistrict, getDivision, districtTerms, divisionTerms } from '@/lib/bdGeo';
+import Link from 'next/link';
+import toast from 'react-hot-toast';
+import { LuArrowRight, LuChartColumnBig, LuDownload, LuFactory, LuPackageCheck, LuPhoneCall, LuShoppingCart } from 'react-icons/lu';
 import PageGuide from '@/components/admin/PageGuide';
-import { PageHeader, Btn, Card, Badge, taka, cx, fmtDate } from '@/components/admin/ui';
-import { DailyChart, Toggle } from '@/components/admin/dashboards/OrdersOverview';
+import { Btn, Card, PageHeader, cx, fmtDate, taka } from '@/components/admin/ui';
 import { ROLE_LABEL } from '@/components/admin/access';
-import { paymentMethodLabel } from '@/lib/orderStatus';
-import { useGetSalesQuery } from '@/redux/api/reportApi';
-import RangeBar, { startRange } from './_components/RangeBar';
+import { Collected, DailyChart, OrderPipeline, Row, TodayCard, Toggle } from '@/components/admin/dashboards/OrdersOverview';
+import { Bars, Columns, hourLabel } from '@/components/admin/insights/charts';
+import { getStatusConfig, paymentMethodLabel } from '@/lib/orderStatus';
+import { partName, typeColor, typeName } from '@/lib/productTypes';
+import { useGetBreakdownQuery, useGetSalesQuery, useLazyGetReportOrdersQuery, type ISalesReport } from '@/redux/api/reportApi';
+import FilterBar from './_components/FilterBar';
+import { EMPTY_FILTERS, SOURCE_NAME, useReportFilters } from './_components/filters';
+import { Delta, Empty, Meters, downloadCsv, num, ordersText, pct, phoneCell } from './_components/parts';
 import { fmtPeriod } from './_components/period';
 
-const n = (v: unknown) => Number(v || 0).toLocaleString('en-IN');
-const DIVISION_NAME: Record<string, string> = { mattress: 'Mattress', foam: 'Foam', fiber_pillow: 'Fiber pillow', hometex: 'HomeTex', chemicals: 'Chemicals', general: 'Other' };
-const DIVISION_COLOR: Record<string, string> = { mattress: '#d44348', foam: '#f59e0b', fiber_pillow: '#8b5cf6', hometex: '#10b981', chemicals: '#0ea5e9', general: '#9ca3af' };
-const SOURCE_NAME: Record<string, string> = { website: 'Website', manual: 'Phone / walk-in' };
+const ORDERS = '/dashboard/admin/orders';
+const IN_PROCESS = ['confirmed', 'factory', 'challan_ready', 'courier_entry', 'processing'];
+const ON_THE_WAY = ['shipped', 'on_the_way', 'out_for_delivery', 'delivery_attempt'];
+const WEEK = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const HOURS = Array.from({ length: 24 }, (_, h) => hourLabel(h));
+/** The Orders page's names for the same dates. */
+const ORDERS_DATE: Record<string, string> = { today: 'today', yesterday: 'yesterday', '7d': '7d', '30d': '30d', month: 'this_month', lastMonth: 'last_month', year: 'this_year' };
+/** Over about three months the chart shows months: a line of 300 days cannot be read. */
+const MONTHS_FROM = 93;
 
-/** ▲ 12% / ▼ 8% against the period before; `goodWhenDown` for cancels and returns. */
-function Delta({ now, before, goodWhenDown = false }: { now?: number; before?: number; goodWhenDown?: boolean }) {
-    if (now === undefined || before === undefined) return null;
-    if (!before) return now ? <span className={cx('text-[11px] font-semibold', goodWhenDown ? 'text-red-600' : 'text-emerald-600')}>New</span> : <span className="text-[11px] text-gray-400">—</span>;
-    const pct = Math.round(((now - before) / before) * 100);
-    if (pct === 0) return <span className="text-[11px] text-gray-400">No change</span>;
-    const up = pct > 0;
-    const good = goodWhenDown ? !up : up;
-    return (
-        <span className={cx('inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold', good ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
-            {up ? <LuTrendingUp size={11} /> : <LuTrendingDown size={11} />}{Math.abs(pct)}%
-        </span>
-    );
+function trendOf(r?: ISalesReport) {
+    const monthly = (r?.days || 0) > MONTHS_FROM;
+    const by = new Map<string, { date: string; orders: number; revenue: number }>();
+    for (const d of r?.daily || []) {
+        const date = monthly ? d.date.slice(0, 7) : d.date;
+        const m = by.get(date) || { date, orders: 0, revenue: 0 };
+        m.orders += d.orders; m.revenue += d.revenue; by.set(date, m);
+    }
+    return { trend: [...by.values()], monthly };
 }
 
-function Kpi({ label, value, hint, icon, tone, delta }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon: React.ReactNode; tone: string; delta?: React.ReactNode }) {
-    return (
-        <div className="rounded-2xl border border-gray-200 bg-white p-4">
-            <div className="flex items-start justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-500">{label}</p>
-                <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg text-white', tone)}>{icon}</span>
-            </div>
-            <p className="-mt-0.5 text-[22px] font-semibold leading-none tracking-tight text-gray-900">{value}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">{delta}{hint && <span>{hint}</span>}</div>
-        </div>
-    );
-}
-
-/** Share bars, value first. */
-function Shares({ rows }: { rows: { key: string; label: string; value: number; sub?: string; color?: string }[] }) {
-    const total = rows.reduce((a, r) => a + r.value, 0) || 1;
-    if (!rows.length) return <p className="py-6 text-center text-sm text-gray-400">No sales in this period.</p>;
-    return (
-        <ul className="space-y-3">
-            {rows.map((r) => (
-                <li key={r.key}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="truncate font-medium text-gray-800">{r.label}{r.sub && <span className="ml-1.5 text-xs font-normal text-gray-400">{r.sub}</span>}</span>
-                        <span className="shrink-0 tabular-nums text-gray-900">{taka(r.value)} <span className="text-xs text-gray-400">{Math.round((r.value / total) * 100)}%</span></span>
-                    </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100">
-                        <div className="h-full rounded-full" style={{ width: `${Math.max(2, (r.value / total) * 100)}%`, background: r.color || '#d44348' }} />
-                    </div>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-/** The day-by-day table as a CSV Excel opens. */
-function downloadCsv(name: string, rows: (string | number)[][]) {
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = name; a.click();
-    URL.revokeObjectURL(url);
-}
-
-const EMPTY_FILTERS = { division: 'all', source: 'all', paymentMethod: 'all', geoDivision: 'all', district: 'all' };
+const TH = 'border-b border-gray-200 pb-2 pl-4 text-right text-xs font-medium text-gray-500 first:pl-0 first:text-left';
+const TD = 'py-2.5 pl-4 text-right tabular-nums first:pl-0 first:text-left';
 
 export default function AnalyticsPage() {
-    const [range, setRange] = useState(startRange('30d'));
-    const [metric, setMetric] = useState<'orders' | 'revenue'>('revenue');
-    const [f, setF] = useState(EMPTY_FILTERS);
-    const set = (patch: Partial<typeof EMPTY_FILTERS>) => setF((v) => ({ ...v, ...patch }));
-    const places = useMemo(() => {
-        const d = f.district !== 'all' ? getDistrict(f.district) : undefined;
-        const v = !d && f.geoDivision !== 'all' ? getDivision(f.geoDivision) : undefined;
-        const terms = d ? districtTerms(d) : v ? divisionTerms(v) : [];
-        return terms.length ? terms.join('|') : undefined;
-    }, [f.geoDivision, f.district]);
-    const filtersOn = JSON.stringify(f) !== JSON.stringify(EMPTY_FILTERS);
-    const { data, isLoading, isFetching } = useGetSalesQuery({
-        from: range.from, to: range.to, places,
-        division: f.division !== 'all' ? f.division : undefined,
-        source: f.source !== 'all' ? f.source : undefined,
-        paymentMethod: f.paymentMethod !== 'all' ? f.paymentMethod : undefined,
-    });
+    const filters = useReportFilters();
+    const { range, f, set, query } = filters;
+    const [metric, setMetric] = useState<'orders' | 'revenue'>('orders');
+    const { data, isLoading, isFetching, isError } = useGetSalesQuery(query);
+    const more = useGetBreakdownQuery(query);
+    const [getOrders, file] = useLazyGetReportOrdersQuery();
     const r = data?.data;
+    const b = more.data?.data;
     const t = r?.totals;
-    const pv = r?.previous;
-    const dash = isLoading ? '…' : undefined;
+    const p = r?.previous;
+    const { trend, monthly } = useMemo(() => trendOf(r), [r]);
 
-    const exportDaily = () => {
-        if (!r) return;
-        downloadCsv(`karmo-sales-${r.from}-to-${r.to}.csv`, [
-            ['Date', 'Orders', 'Sold orders', 'Sales (BDT)', 'Delivered', 'Cancelled'],
-            ...r.daily.map((d) => [d.date, d.orders, d.sold, d.revenue, d.delivered, d.cancelled]),
-            [],
-            ['Total', t?.orders ?? 0, t?.sold ?? 0, t?.soldValue ?? 0, t?.delivered ?? 0, t?.cancelled ?? 0],
-        ]);
+    const allTime = range.from === 'all';
+    const filtered = Object.values(f).some((x) => x !== 'all');
+    const change = (now?: number, before?: number) => (allTime ? null : <Delta now={now} before={before} />);
+    const v = (x: unknown) => (r && b ? num(x) : '…');
+    const count = (s: string) => b?.byStatus.find((x) => x.status === s)?.n || 0;
+    const sum = (keys: string[]) => keys.reduce((a, k) => a + count(k), 0);
+    const period = r ? fmtPeriod(r.from, r.to) : 'Loading…';
+
+    // The Orders page knows these dates by name; it does not take the other filters.
+    const date = ORDERS_DATE[range.preset];
+    const dateQuery = date ? `date=${date}` : '';
+    const link = (status?: string) => `${ORDERS}?${[status && `status=${status}`, dateQuery].filter(Boolean).join('&')}`;
+
+    const hours = b?.hours || Array(24).fill(0);
+    const week = b?.weekdays || Array(7).fill(0);
+    const busiest = (values: number[], labels: string[]) => {
+        const top = Math.max(0, ...values);
+        return top ? `Busiest: ${labels[values.indexOf(top)]}, ${ordersText(top)}.` : 'No orders with these dates and filters.';
+    };
+
+    /** Every order behind the numbers on the page. */
+    const download = async () => {
+        try {
+            const { data: d } = await getOrders(query).unwrap();
+            if (!d.rows.length) { toast('No orders with these dates and filters.'); return; }
+            const product = f.division !== 'all';
+            downloadCsv(`karmo-orders-${d.from}-to-${d.to}.csv`, [
+                ['Order', 'Date', 'Status', 'Customer', 'Phone', 'District', 'Thana', 'Address', 'Products', 'Pieces', ...(product ? ['Chosen product (BDT)'] : []), 'Delivery (BDT)', 'Discount (BDT)', 'Order total (BDT)', 'Payment', 'Paid', 'Source'],
+                ...d.rows.map((o) => [
+                    o.orderId, fmtDate(o.createdAt), getStatusConfig(o.status).label, o.name || '', phoneCell(o.phone), o.city || '', o.area || '', o.address || '',
+                    o.items.map((i) => `${i.quantity}x ${i.name}`).join(', '), o.items.reduce((a, i) => a + (i.quantity || 0), 0), ...(product ? [o.amount] : []),
+                    o.delivery, o.discount, o.total, paymentMethodLabel(o.paymentMethod), o.paymentStatus === 'paid' ? 'Yes' : 'No', SOURCE_NAME[o.source] || o.source,
+                ]),
+            ]);
+            toast.success(`${ordersText(d.rows.length)} downloaded.`);
+        } catch {
+            toast.error('Could not download the orders. Try again in a moment.');
+        }
     };
 
     return (
-        <div className={cx('transition-opacity', isFetching && !isLoading && 'opacity-70')}>
-            <PageHeader title="Analytics" subtitle={r ? `Order sales · ${fmtPeriod(r.from, r.to)} · compared with ${fmtPeriod(r.previous.from, r.previous.to)}` : 'Order sales'}
-                actions={<>
-                    <Btn icon={<LuDownload size={15} />} onClick={exportDaily} disabled={!r}>Excel (CSV)</Btn>
+        <div className={cx('transition-opacity', (isFetching || more.isFetching) && !isLoading && 'opacity-70')}>
+            <PageHeader title="Analytics" subtitle={r ? `${period}${allTime ? '' : ` · compared with ${fmtPeriod(r.previous.from, r.previous.to)}`}` : 'Loading…'}
+                actions={<div className="flex flex-wrap gap-2 [&>*]:!h-9 [&>*]:!rounded-md">
+                    <Btn icon={<LuChartColumnBig size={15} />} href="/dashboard/admin/compare">Compare</Btn>
                     <PageGuide page="sales" />
-                </>} />
+                    <Btn variant="primary" icon={<LuDownload size={15} />} onClick={download} disabled={!t?.orders || file.isFetching}>
+                        {file.isFetching ? 'Preparing…' : `Download ${t ? ordersText(t.orders) : 'orders'}`}
+                    </Btn>
+                </div>} />
 
-            {/* Dates, then what to look at */}
-            <div className="mb-4 space-y-3 rounded-2xl border border-gray-200 bg-white p-3">
-                <RangeBar value={range} onChange={setRange} />
-                <div className="flex flex-col gap-2 border-t border-gray-100 pt-3 lg:flex-row lg:flex-wrap lg:items-center">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500"><LuSlidersHorizontal size={14} /> Filter</span>
-                    <SelectPill ariaLabel="Product division" value={f.division} onChange={(v) => set({ division: v })} className="lg:w-40"
-                        options={[{ value: 'all', label: 'All products' }, ...Object.entries(DIVISION_NAME).map(([value, label]) => ({ value, label }))]} />
-                    <SelectPill ariaLabel="Channel" value={f.source} onChange={(v) => set({ source: v })} className="lg:w-44"
-                        options={[{ value: 'all', label: 'All channels' }, { value: 'website', label: 'Website' }, { value: 'manual', label: 'Phone / walk-in' }]} />
-                    <SelectPill ariaLabel="Payment" value={f.paymentMethod} onChange={(v) => set({ paymentMethod: v })} className="lg:w-40"
-                        options={[{ value: 'all', label: 'All payments' }, ...['cod', 'bkash', 'nagad', 'rocket', 'sslcommerz'].map((m) => ({ value: m, label: paymentMethodLabel(m) }))]} />
-                    <SelectPill ariaLabel="Division" value={f.geoDivision} onChange={(v) => set({ geoDivision: v, district: 'all' })} className="lg:w-44"
-                        options={[{ value: 'all', label: 'All divisions' }, ...BD_DIVISIONS.map((v) => ({ value: v.key, label: `${v.name} · ${v.bn}` }))]} />
-                    <SelectPill ariaLabel="District" value={f.district} onChange={(v) => set({ district: v })} className="lg:w-48"
-                        options={[{ value: 'all', label: 'All districts' }, ...(f.geoDivision !== 'all' ? BD_DISTRICTS.filter((x) => x.division === f.geoDivision) : BD_DISTRICTS).map((x) => ({ value: x.key, label: `${x.name} · ${x.bn}` }))]} />
-                    {filtersOn && (
-                        <button type="button" onClick={() => setF(EMPTY_FILTERS)} className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--color-primary)] hover:underline">
-                            <LuX size={14} /> Clear
-                        </button>
+            <FilterBar {...filters} sellable={r?.sellable} />
+
+            {(isError || more.isError) && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">Could not load the numbers. Try again in a moment.</p>}
+
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <TodayCard label="Orders" value={v(t?.orders)} tone="bg-[#d44348]" icon={<LuShoppingCart size={18} />} href={link()}
+                    hint={<>{change(t?.orders, p?.orders)} {taka((t?.soldValue || 0) + (t?.pendingValue || 0))} placed{t?.cancelled ? ` · ${num(t.cancelled)} cancelled` : ''}</>} />
+                <TodayCard label="Awaiting confirmation" value={v(t?.pending)} tone="bg-amber-500" icon={<LuPhoneCall size={18} />} href={link('pending')} hint="Waiting for the call" />
+                <TodayCard label="In process" value={v(sum(IN_PROCESS))} tone="bg-violet-500" icon={<LuFactory size={18} />} href={link('in_process')}
+                    hint={`Confirmed to courier · ${num(sum(ON_THE_WAY))} on the way`} />
+                <TodayCard label="Delivered" value={v(t?.delivered)} tone="bg-emerald-500" icon={<LuPackageCheck size={18} />} href={link('delivered')}
+                    hint={<>{change(t?.delivered, p?.delivered)} {taka(t?.deliveredValue)} delivered</>} />
+            </div>
+
+            <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+                <Card className="min-w-0" title={monthly ? 'Month by month' : 'Day by day'} description={period}
+                    actions={<Toggle value={metric} onChange={setMetric} options={[{ value: 'orders', label: 'Orders' }, { value: 'revenue', label: 'Sales' }]} />}>
+                    {r ? <DailyChart daily={trend} metric={metric} by={monthly ? 'month' : 'day'} height={370} /> : <div className="h-[370px] animate-pulse rounded-xl bg-gray-50" />}
+                </Card>
+                <Card className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500">Sales</p>
+                    <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-[28px] font-semibold leading-none tracking-tight text-gray-900">{r ? taka(t?.soldValue) : '…'}</span>
+                        <span className="text-xs">{change(t?.soldValue, p?.soldValue)}</span>
+                    </p>
+                    <p className="mt-1.5 text-sm text-gray-500">{ordersText(t?.sold || 0)} confirmed · {num(t?.pieces)} {t?.pieces === 1 ? 'piece' : 'pieces'} ordered</p>
+                    <div className="mt-3">
+                        <Row label="Earned" value={taka(t?.earned)} tone="text-emerald-600" />
+                        <Row label="Still to collect" value={taka((t?.soldValue || 0) - (t?.earned || 0))} tone="text-amber-600" />
+                        <Row label={`Not confirmed yet · ${num(t?.pending)}`} value={taka(t?.pendingValue)} tone="text-gray-500" />
+                        <Row label="Average order" value={taka(t?.average)} />
+                        <Row label={`Cancelled · ${num(t?.cancelled)}`} value={taka(t?.cancelledValue)} tone="text-gray-500" />
+                        <Row label={`Returned · ${num(t?.returned)}`} value={taka(t?.returnedValue)} tone="text-gray-500" />
+                    </div>
+                    <Collected pct={pct(t?.earned || 0, t?.soldValue || 0)} />
+                </Card>
+            </div>
+
+            <OrderPipeline className="mb-4" total={t?.orders} count={count} query={dateQuery}
+                description={filtered ? 'Click a step to open those orders. The Orders page opens without the filters above.' : date || allTime ? undefined : 'Click a step to open those orders, for all dates'} />
+
+            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <Card title="By product type" description="Press one to see only that type">
+                    <Meters empty="No sales with these filters." rows={(r?.divisions || []).map((d) => ({
+                        key: d.division, label: typeName(d.division), value: d.value, text: taka(d.value), color: typeColor(d.division),
+                        active: f.division.split(':')[0] === d.division, onClick: () => set({ division: f.division === 'all' ? d.division : EMPTY_FILTERS.division }),
+                        parts: d.parts.some((x) => x.part) ? d.parts.map((x) => ({ key: x.part || 'other', label: partName(d.division, x.part), text: taka(x.value) })) : undefined,
+                    }))} />
+                </Card>
+                <Card title="By source" description="Press one to see only that source">
+                    <Meters empty="No sales with these filters." rows={[...(r?.sources || [])].sort((x, y) => y.value - x.value).map((s) => ({
+                        key: s.source, label: SOURCE_NAME[s.source] || s.source, value: s.value, text: taka(s.value), sub: ordersText(s.orders),
+                        active: f.source === s.source, onClick: () => set({ source: f.source === s.source ? 'all' : s.source }),
+                    }))} />
+                </Card>
+                <Card title="By payment" description="Press one to see only that payment">
+                    <Meters empty="No sales with these filters." rows={[...(r?.payments || [])].sort((x, y) => y.value - x.value).map((s) => ({
+                        key: s.method, label: paymentMethodLabel(s.method), value: s.value, text: taka(s.value), sub: ordersText(s.orders),
+                        active: f.paymentMethod === s.method, onClick: () => set({ paymentMethod: f.paymentMethod === s.method ? 'all' : s.method }),
+                    }))} />
+                </Card>
+            </div>
+
+            <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <Card title="Top products" description="The ten that sold most" actions={<Link href="/dashboard/admin/compare" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline">Compare all <LuArrowRight size={13} /></Link>}>
+                    {!r?.products.length ? <Empty>Nothing sold with these filters.</Empty> : (
+                        <ol className="divide-y divide-gray-100 text-sm">{r.products.map((x, i) => (
+                            <li key={x.name} className="flex items-center gap-3 py-2">
+                                <span className="w-5 text-xs text-gray-400">{i + 1}</span>
+                                <span className="min-w-0 flex-1 truncate text-gray-800">{x.name}</span>
+                                <span className="text-xs text-gray-500">{num(x.pieces)} pcs</span>
+                                <span className="w-24 text-right font-medium tabular-nums text-gray-900">{taka(x.value)}</span>
+                            </li>
+                        ))}</ol>
                     )}
-                </div>
-            </div>
-
-            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
-                <Kpi label="Sales" value={dash ?? taka(t?.soldValue)} delta={<Delta now={t?.soldValue} before={pv?.soldValue} />} hint={`${n(t?.sold)} orders`} icon={<LuWallet size={16} />} tone="bg-emerald-500" />
-                <Kpi label="Orders" value={dash ?? n(t?.orders)} delta={<Delta now={t?.orders} before={pv?.orders} />} hint={`was ${n(pv?.orders)}`} icon={<LuShoppingCart size={16} />} tone="bg-[#d44348]" />
-                <Kpi label="Average order" value={dash ?? taka(t?.average)} delta={<Delta now={t?.average} before={pv?.average} />} hint={`was ${taka(pv?.average)}`} icon={<LuReceipt size={16} />} tone="bg-violet-500" />
-                <Kpi label="Delivered" value={dash ?? taka(t?.deliveredValue)} delta={<Delta now={t?.deliveredValue} before={pv?.deliveredValue} />} hint={`${n(t?.delivered)} orders`} icon={<LuTruck size={16} />} tone="bg-sky-500" />
-                <Kpi label="Cancelled" value={dash ?? n(t?.cancelled)} delta={<Delta now={t?.cancelled} before={pv?.cancelled} goodWhenDown />} hint={taka(t?.cancelledValue)} icon={<LuBan size={16} />} tone="bg-gray-500" />
-                <Kpi label="Returned" value={dash ?? n(t?.returned)} delta={<Delta now={t?.returned} before={pv?.returned} goodWhenDown />} hint={taka(t?.returnedValue)} icon={<LuUndo2 size={16} />} tone="bg-amber-500" />
-            </div>
-
-            <Card className="mb-4" title="Sales by day" description="Cancelled and returned orders are not counted as sales."
-                actions={<Toggle value={metric} onChange={setMetric} options={[{ value: 'revenue', label: 'Sales ৳' }, { value: 'orders', label: 'Orders' }]} />}>
-                {r ? <DailyChart daily={r.daily.map((d) => ({ date: d.date, orders: d.sold, revenue: d.revenue }))} metric={metric} />
-                    : <div className="h-[260px] animate-pulse rounded-xl bg-gray-50" />}
-            </Card>
-
-            <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <Card title="By division">
-                    <Shares rows={(r?.divisions || []).map((d) => ({ key: d.division, label: DIVISION_NAME[d.division] || d.division, value: d.value, sub: `${n(d.pieces)} pcs`, color: DIVISION_COLOR[d.division] }))} />
                 </Card>
-                <Card title="Channel">
-                    <Shares rows={(r?.sources || []).map((s) => ({ key: s.source, label: SOURCE_NAME[s.source] || s.source, value: s.value, sub: `${n(s.orders)} orders`, color: '#0ea5e9' }))} />
-                </Card>
-                <Card title="Payment">
-                    <Shares rows={(r?.payments || []).map((s) => ({ key: s.method, label: paymentMethodLabel(s.method), value: s.value, sub: `${n(s.orders)} orders`, color: '#8b5cf6' }))} />
-                </Card>
-            </div>
-
-            <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-                <Card title="Sales by staff" description="Orders each person took by phone, and orders they confirmed.">
-                    {!(r?.staff || []).length ? <p className="py-6 text-center text-sm text-gray-400">No staff sales in this period.</p> : (
+                <Card title="Sales by staff" description="Orders taken by phone, and orders confirmed">
+                    {!r?.staff.length ? <Empty>No staff sales with these filters.</Empty> : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[520px] text-sm">
-                                <thead><tr className="text-left text-xs font-semibold text-gray-500">
-                                    <th className="py-2 pr-3">Staff</th><th className="py-2 pr-3 text-right">Taken</th><th className="py-2 pr-3 text-right">Confirmed</th><th className="py-2 pr-3 text-right">Delivered</th><th className="py-2 text-right">Sales</th>
-                                </tr></thead>
-                                <tbody>{r!.staff.map((s) => (
-                                    <tr key={s.id} className="border-t border-gray-100">
-                                        <td className="py-2.5 pr-3"><span className="font-medium text-gray-900">{s.name || '—'}</span> <Badge className="ml-1">{ROLE_LABEL[s.role as keyof typeof ROLE_LABEL] || s.role}</Badge></td>
-                                        <td className="py-2.5 pr-3 text-right tabular-nums">{n(s.taken)}</td>
-                                        <td className="py-2.5 pr-3 text-right tabular-nums">{n(s.confirmed)}</td>
-                                        <td className="py-2.5 pr-3 text-right tabular-nums">{n(s.delivered)}</td>
-                                        <td className="py-2.5 text-right font-semibold tabular-nums text-gray-900">{taka(s.takenValue + s.confirmedValue)}</td>
+                            <table className="w-full min-w-[440px] text-sm text-gray-600">
+                                <thead><tr>{['Staff', 'Taken', 'Confirmed', 'Delivered', 'Sales'].map((x) => <th key={x} className={TH}>{x}</th>)}</tr></thead>
+                                <tbody>{r.staff.map((s) => (
+                                    <tr key={s.id} className="border-b border-gray-100 last:border-0">
+                                        <td className={TD}><span className="font-medium text-gray-900">{s.name || '—'}</span><span className="block text-xs text-gray-500">{ROLE_LABEL[s.role as keyof typeof ROLE_LABEL] || s.role}</span></td>
+                                        <td className={TD}>{num(s.taken)}</td><td className={TD}>{num(s.confirmed)}</td><td className={TD}>{num(s.delivered)}</td>
+                                        <td className={cx(TD, 'font-semibold text-gray-900')}>{taka(s.takenValue + s.confirmedValue)}</td>
                                     </tr>
                                 ))}</tbody>
                             </table>
                         </div>
                     )}
                 </Card>
-                <Card title="Top products">
-                    {!(r?.products || []).length ? <p className="py-6 text-center text-sm text-gray-400">Nothing sold in this period.</p> : (
-                        <ol className="divide-y divide-gray-100 text-sm">
-                            {r!.products.map((p, i) => (
-                                <li key={p.name} className="flex items-center gap-3 py-2">
-                                    <span className="w-5 text-xs text-gray-400">{i + 1}</span>
-                                    <span className="min-w-0 flex-1 truncate text-gray-800">{p.name}</span>
-                                    <span className="text-xs text-gray-400">{n(p.pieces)} pcs</span>
-                                    <span className="w-24 text-right font-medium tabular-nums text-gray-900">{taka(p.value)}</span>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
+            </div>
+
+            <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <Card title="Orders by hour" description={busiest(hours, HOURS.map((_, h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`))}><Columns values={hours} labels={HOURS} every={3} /></Card>
+                <Card title="Orders by day of the week" description={busiest(week, WEEK)}><Columns values={week} labels={WEEK} /></Card>
+                <Card title="Why orders are cancelled">
+                    <Bars money={false} empty="No cancellations with these filters." rows={(b?.cancelReasons || []).map((x) => ({ key: x.reason, label: x.reason, n: x.n, color: '#9ca3af' }))} />
+                </Card>
+                <Card title="Coupons used">
+                    <Bars money={false} empty="No coupon was used with these filters." rows={(b?.coupons || []).map((x) => ({ key: x.code, label: x.code, n: x.n, color: '#8b5cf6' }))} />
                 </Card>
             </div>
 
-            <Card title="Day by day">
-                <div className="max-h-[420px] overflow-auto">
-                    <table className="w-full min-w-[560px] text-sm">
-                        <thead className="sticky top-0 bg-white"><tr className="text-left text-xs font-semibold text-gray-500">
-                            <th className="py-2 pr-3">Date</th><th className="py-2 pr-3 text-right">Orders</th><th className="py-2 pr-3 text-right">Sold</th><th className="py-2 pr-3 text-right">Delivered</th><th className="py-2 pr-3 text-right">Cancelled</th><th className="py-2 text-right">Sales</th>
-                        </tr></thead>
+            <Card title="Every day" description="Newest first">
+                <div className="max-h-[420px] overflow-auto pr-3">
+                    <table className="w-full min-w-[560px] text-sm text-gray-600">
+                        <thead className="sticky top-0 bg-white"><tr>{['Date', 'Orders', 'Sold', 'Delivered', 'Cancelled', 'Sales'].map((x) => <th key={x} className={TH}>{x}</th>)}</tr></thead>
                         <tbody>{[...(r?.daily || [])].reverse().map((d) => (
-                            <tr key={d.date} className={cx('border-t border-gray-100', !d.orders && 'text-gray-400')}>
-                                <td className="py-2 pr-3">{fmtDate(d.date)}</td>
-                                <td className="py-2 pr-3 text-right tabular-nums">{d.orders}</td>
-                                <td className="py-2 pr-3 text-right tabular-nums">{d.sold}</td>
-                                <td className="py-2 pr-3 text-right tabular-nums">{d.delivered}</td>
-                                <td className="py-2 pr-3 text-right tabular-nums">{d.cancelled}</td>
-                                <td className="py-2 text-right font-medium tabular-nums">{taka(d.revenue)}</td>
+                            <tr key={d.date} className={cx('border-b border-gray-100 last:border-0', !d.orders && 'opacity-50')}>
+                                <td className={TD}>{fmtDate(d.date)}</td><td className={TD}>{d.orders}</td><td className={TD}>{d.sold}</td><td className={TD}>{d.delivered}</td><td className={TD}>{d.cancelled}</td>
+                                <td className={cx(TD, 'font-semibold text-gray-900')}>{taka(d.revenue)}</td>
                             </tr>
                         ))}</tbody>
                     </table>

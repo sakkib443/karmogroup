@@ -13,13 +13,13 @@ function SuccessInner() {
     const id = take('id', /^[a-f0-9]{24}$/i);
     const method = take('method', /^(bkash|nagad|rocket|sslcommerz|cod)$/);
 
-    if (params.get('pay') === 'failed' && id) return <PaymentNotStarted id={id} orderNo={orderNo} method={method} />;
+    if (params.get('pay') === 'failed' && id) return <PaymentNotStarted id={id} method={method} />;
     return <OrderPlaced id={id} orderNo={orderNo} cod={method === 'cod'} />;
 }
 
 export default function CheckoutSuccessPage() {
     return (
-        <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+        <Suspense fallback={<div className="min-h-screen bg-white" />}>
             <SuccessInner />
         </Suspense>
     );

@@ -15,6 +15,23 @@ export type StaffRole = 'superadmin' | 'admin' | 'manager' | 'online_sales' | 'a
 export const STAFF_ROLES: StaffRole[] = ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory'];
 
 export const ADMIN_ROOT = '/dashboard/admin';
+/** The same panel at the super admin's own address (rewritten in next.config). */
+export const SUPER_ADMIN_ROOT = '/dashboard/super-admin';
+
+const isUnder = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
+
+/** Is this address inside the admin panel, under either name? */
+export const isPanelPath = (path: string): boolean => isUnder(path, ADMIN_ROOT) || isUnder(path, SUPER_ADMIN_ROOT);
+
+/** /dashboard/super-admin/orders → /dashboard/admin/orders: the form the menu and the rules use. */
+export const toAdminPath = (path: string): string =>
+    (isUnder(path, SUPER_ADMIN_ROOT) ? ADMIN_ROOT + path.slice(SUPER_ADMIN_ROOT.length) : path);
+
+/** The address this role sees for a panel page: super-admin for the super admin, admin for the rest. */
+export const panelPath = (role: string | undefined, path: string): string => {
+    const plain = toAdminPath(path);
+    return role === 'superadmin' && isUnder(plain, ADMIN_ROOT) ? SUPER_ADMIN_ROOT + plain.slice(ADMIN_ROOT.length) : plain;
+};
 
 export const ROLE_LABEL: Record<string, string> = {
     superadmin: 'Super Admin',
@@ -91,8 +108,8 @@ const SUPERADMIN_ONLY = ['/accounts', '/investors', '/suppliers', '/purchases', 
 
 /** Everything each role below admin may open (and nothing else). '/' is the Dashboard. */
 const ROLE_PAGES: Record<string, string[]> = {
-    manager: ['/', '/counters', '/orders', '/order-insights', '/returns', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/staff-activity', '/payments', '/notifications', '/profile'],
-    online_sales: ['/', '/orders', '/returns', '/courier', '/fraud-check', '/sms', '/inquiries', '/notifications', '/profile'],
+    manager: ['/', '/counters', '/orders', '/incomplete-orders', '/returns', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/compare', '/staff-activity', '/payments', '/notifications', '/profile'],
+    online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/courier', '/fraud-check', '/sms', '/inquiries', '/notifications', '/profile'],
     agency: ['/', '/orders', '/sms', '/notifications', '/profile'],
     factory: ['/', '/orders', '/factory', '/notifications', '/profile'],
 };
@@ -114,7 +131,8 @@ const under = (path: string, prefixes: string[]) =>
     prefixes.some((p) => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`)));
 
 /** May this role open this admin path? (path = full pathname, e.g. /dashboard/admin/orders/123) */
-export function canOpen(role: string | undefined, pathname: string): boolean {
+export function canOpen(role: string | undefined, address: string): boolean {
+    const pathname = toAdminPath(address);
     if (role === 'superadmin') return true;
     if (!pathname.startsWith(ADMIN_ROOT)) return true;
     const rel = pathname.slice(ADMIN_ROOT.length) || '/';

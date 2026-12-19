@@ -150,7 +150,7 @@ function TrackOrderInner() {
                             type="text"
                             value={orderId}
                             onChange={(e) => setOrderId(e.target.value)}
-                            placeholder="e.g. ABM-0001"
+                            placeholder="e.g. KRM-0001"
                             className="flex-1 bg-transparent outline-none text-sm text-gray-800 placeholder:text-gray-400"
                         />
                     </div>
@@ -181,7 +181,7 @@ function TrackOrderInner() {
                         </div>
                         <p className="text-sm font-semibold text-gray-800">Order not found</p>
                         <p className="text-xs text-gray-500 mt-1">
-                            Double-check your Order ID (e.g. ABM-0001) and try again.
+                            Double-check your Order ID (e.g. KRM-0001) and try again.
                         </p>
                     </div>
                 )}

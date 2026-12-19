@@ -76,6 +76,12 @@ export const paymentApi = baseApi.injectEndpoints({
         }),
         // Pay again for the same order, with the same method or another one. No login needed.
         // Backend route: POST /api/payments/:transactionId/retry  →  data: { redirectUrl, transactionId }
+        // Cash on delivery instead, for an order that stopped at the payment page.
+        payCash: builder.mutation<{ data: { _id: string; orderId: string } }, { transactionId?: string; orderId?: string }>({
+            query: (body) => ({ url: '/payments/cash', method: 'POST', body }),
+            invalidatesTags: ['Payments', 'Orders'],
+        }),
+
         retryPayment: builder.mutation({
             query: ({ transactionId, method }: { transactionId: string; method?: string }) => ({
                 url: `/payments/${transactionId}/retry`,
@@ -130,6 +136,7 @@ export const {
     useInitPaymentMutation,
     useVerifyPaymentQuery,
     useGetMyPaymentsQuery,
+    usePayCashMutation,
     useRetryPaymentMutation,
     useConfirmSimulatedPaymentMutation,
     // Admin hooks

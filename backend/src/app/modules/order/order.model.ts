@@ -14,6 +14,16 @@ export const ORDER_STATUSES = [
     'processing', 'on_the_way', 'out_for_delivery', 'delivery_attempt',
 ] as const;
 
+/**
+ * Saved for the payment page, but no money has come: NOT an order yet. It becomes one
+ * (pending) when the gateway says it is paid, or when the customer or staff choose cash
+ * (placeOrder in order.service.ts). Every find, count and report leaves these out; see the
+ * hooks at the end of this schema. Staff see them on the Incomplete orders page.
+ */
+export const INCOMPLETE = 'incomplete';
+/** A status condition that counts the incomplete ones too. */
+export const ANY_STATUS = { $in: [...ORDER_STATUSES, INCOMPLETE] };
+
 export const ORDER_STATUS_LABEL: Record<string, string> = {
     pending: 'Pending', confirmed: 'Confirmed', factory: 'Factory', challan_ready: 'Challan Ready',
     courier_entry: 'Courier Entry', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
@@ -138,7 +148,7 @@ const orderSchema = new Schema(
         // Status
         status: {
             type: String,
-            enum: ORDER_STATUSES,
+            enum: [...ORDER_STATUSES, INCOMPLETE],
             default: 'pending',
         },
         cancelReason: { type: String, default: '' },
@@ -213,6 +223,19 @@ orderSchema.pre('save', async function (next) {
     next();
 });
 
+// Incomplete orders are left out of everything, also when asked for by id, so no screen or
+// action meant for orders can touch one. Only a condition that names the status itself
+// (INCOMPLETE, ANY_STATUS) or the checkout key gets them.
+const namesIncomplete = (v: unknown) => JSON.stringify(v ?? null).includes(`"${INCOMPLETE}"`);
+orderSchema.pre(['find', 'findOne', 'countDocuments', 'distinct'] as any, function (this: any) {
+    const f = this.getFilter() || {};
+    if (f.checkoutKey || namesIncomplete(f)) return;
+    this.setQuery({ $and: [f, { status: { $ne: INCOMPLETE } }] });
+});
+orderSchema.pre('aggregate', function () {
+    if (!namesIncomplete(this.pipeline())) this.pipeline().unshift({ $match: { status: { $ne: INCOMPLETE } } });
+});
+
 orderSchema.index({ user: 1, status: 1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ 'jobs.challanNo': 1 });
@@ -244,7 +267,7 @@ async function nextOrderNo(): Promise<string> {
     }
     for (;;) {
         const id = `KRM-${String(await nextInSeries(key, 1)).padStart(4, '0')}`;
-        if (!(await Order.exists({ orderId: id }))) return id;
+        if (!(await Order.exists({ orderId: id, status: ANY_STATUS }))) return id;
     }
 }
 

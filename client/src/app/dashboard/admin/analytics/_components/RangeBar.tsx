@@ -26,10 +26,10 @@ export default function RangeBar({ value, onChange, keys = ['today', 'yesterday'
                 </button>
             ))}
             <span className="ml-1 flex items-center gap-1.5">
-                <input type="date" aria-label="From" value={value.from} max={value.to} className={DATE}
+                <input type="date" aria-label="From" value={value.from === 'all' ? '' : value.from} max={value.to} className={DATE}
                     onChange={(e) => e.target.value && onChange({ preset: 'custom', from: e.target.value, to: value.to })} />
                 <span className="text-gray-300">–</span>
-                <input type="date" aria-label="To" value={value.to} min={value.from} className={DATE}
+                <input type="date" aria-label="To" value={value.to} min={value.from === 'all' ? undefined : value.from} className={DATE}
                     onChange={(e) => e.target.value && onChange({ preset: 'custom', from: value.from, to: e.target.value })} />
             </span>
         </div>

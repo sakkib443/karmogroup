@@ -351,7 +351,7 @@ const CartPage = () => {
 
     // Live free-shipping threshold → "add ৳X more for free shipping" nudge.
     const { data: shipSettings } = useGetShippingSettingsQuery();
-    const freeThreshold = shipSettings?.freeShippingByThresholdEnabled ? (shipSettings?.freeShippingThreshold || 0) : 0;
+    const freeThreshold = shipSettings?.freeShippingByThresholdEnabled && !shipSettings.fixedChargeEnabled ? (shipSettings?.freeShippingThreshold || 0) : 0;
     const remainingForFree = freeThreshold > 0 && !freeShipping ? Math.max(0, freeThreshold - selectedSubtotal) : 0;
 
     // Total = (subtotal − total coupon discount, floored at 0) + estimated shipping

@@ -1,12 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Super Admin entry point: the admin panel itself (login disabled for now).
-  async redirects() {
+  // The super admin's own address for the panel. The pages live once, under /dashboard/admin;
+  // AdminLayout keeps the right address in the bar for each role (access.ts → panelPath).
+  async rewrites() {
     return [
-      { source: "/dashboard/super-admin", destination: "/dashboard/admin", permanent: false },
-      { source: "/dashboard/super-admin/:path*", destination: "/dashboard/admin/:path*", permanent: false },
+      { source: "/dashboard/super-admin", destination: "/dashboard/admin" },
+      { source: "/dashboard/super-admin/:path*", destination: "/dashboard/admin/:path*" },
     ];
+  },
+  // Order insights was taken out on 20 Dec 2026: Analytics and Compare hold everything it had.
+  async redirects() {
+    return ["admin", "super-admin"].map((panel) => ({ source: `/dashboard/${panel}/order-insights`, destination: `/dashboard/${panel}/analytics`, permanent: false }));
   },
   // Files in /public are served with max-age=0 by default, so every repeat
   // visit re-checks each image and video. Let browsers keep them for a week.

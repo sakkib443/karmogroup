@@ -32,7 +32,7 @@ const BkashCallbackInner = () => {
             router.replace(`/payment/${page}${transactionId ? `?txn=${encodeURIComponent(transactionId)}` : ''}`);
         } catch (err: any) {
             setProblem(err?.status === 404
-                ? 'We could not find this bKash payment. Open your order to see if it is paid.'
+                ? 'We could not find this bKash payment. If money left your account, please call us.'
                 : 'We could not reach bKash to confirm the payment. Please check again before paying a second time.');
         }
     };
@@ -47,18 +47,18 @@ const BkashCallbackInner = () => {
 
     if (!problem) {
         return (
-            <ResultShell eyebrow="Karmo · Payment" title="Checking your" accent="payment" heading="Confirming with bKash…"
+            <ResultShell heading="Confirming with bKash…"
                 icon={<span className="inline-block h-9 w-9 animate-spin rounded-full border-4 border-ink/10 border-t-[#E2136E]" />}>
                 <p>Please stay on this page, it only takes a moment.</p>
             </ResultShell>
         );
     }
     return (
-        <ResultShell eyebrow="Karmo · Payment" title="Payment" accent="not confirmed yet" tone="wait" icon={<LuCircleAlert size={38} />} heading="Your bKash payment is not confirmed yet"
+        <ResultShell tone="wait" icon={<LuCircleAlert size={38} />} heading="Your bKash payment is not confirmed yet"
             footer={
                 <div className="space-y-3">
                     {paymentID ? (
-                        <button type="button" onClick={execute} className="h-12 w-full rounded-sm bg-brand text-[12px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-brand-dark">Check again</button>
+                        <button type="button" onClick={execute} className="h-12 w-full rounded-sm bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-dark">Check again</button>
                     ) : null}
                     <OrderLinks strong={!paymentID} />
                 </div>

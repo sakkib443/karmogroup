@@ -29,6 +29,12 @@ export function parcelCharge(area: DeliveryArea, { weightKg, mattresses }: Parce
     return byWeight + mattresses * MATTRESS_RATE;
 }
 
+/** The one charge per order for an area, or null when the admin has fixed charges off. */
+export const fixedCharge = (settings: IShippingSettings | null, area: DeliveryArea): number | null => {
+    if (settings?.fixedChargeEnabled === false) return null;
+    return Math.max(0, Math.round(area === 'inside_dhaka' ? settings?.fixedInsideDhakaRate ?? 200 : settings?.fixedOutsideDhakaRate ?? 500));
+};
+
 /** The picked area, else read from the city typed; nothing typed yet counts as inside Dhaka. */
 export function resolveArea(area?: string, city?: string): DeliveryArea {
     if (area === 'inside_dhaka' || area === 'outside_dhaka') return area;
@@ -70,6 +76,7 @@ export async function getSettings(): Promise<IShippingSettings> {
 
 export async function updateSettings(payload: Partial<IShippingSettings>): Promise<IShippingSettings> {
     const allowed: (keyof IShippingSettings)[] = [
+        'fixedChargeEnabled', 'fixedInsideDhakaRate', 'fixedOutsideDhakaRate',
         'freeShippingThreshold', 'freeShippingByThresholdEnabled',
         'defaultInsideDhakaRate', 'defaultOutsideDhakaRate', 'defaultEstimatedDays',
         'quantityFreeShippingEnabled', 'minItemsForFreeShipping',
@@ -92,6 +99,8 @@ export async function updateSettings(payload: Partial<IShippingSettings>): Promi
  *   2. Free-shipping coupon — couponFreeShipping passed in.
  *   3. Subtotal threshold — enabled AND subtotal >= threshold.
  *   4. Quantity threshold — enabled AND totalQuantity >= minItems.
+ * With fixed charges on (Admin → Shipping → Settings), 3 and 4 do not apply and the order
+ * costs the one amount set for its area.
  * Otherwise: with a parcel, the weight table; without one, zone match by city →
  * rate.price (honoring the rate's freeShippingMinimum); else default flat
  * (inside/outside Dhaka) from settings.
@@ -126,6 +135,10 @@ export async function computeShippingCost(
 
     // 2) Free-shipping coupon.
     if (couponFreeShipping) return free('coupon');
+
+    // The fixed charge for the area.
+    const fixed = fixedCharge(settings, resolveArea(area, city));
+    if (fixed !== null) return { shippingCost: fixed, estimatedDays: defaultDays, freeShipping: false, freeReason: null };
 
     // 3) Subtotal threshold.
     if (thresholdEnabled && threshold > 0 && sub >= threshold) return free('threshold');

@@ -11,9 +11,10 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { LuSearch, LuShieldAlert, LuPackageX, LuBan, LuClock, LuArrowUpRight, LuX } from 'react-icons/lu';
+import { LuSearch, LuShieldAlert, LuPackageX, LuBan, LuClock, LuArrowUpRight, LuUsers, LuX } from 'react-icons/lu';
+import CountCard from '@/components/admin/CountCard';
 import PageGuide from '@/components/admin/PageGuide';
-import { PageHeader, Segmented, Badge, Pager, taka, cx, fmtDate, type Tone } from '@/components/admin/ui';
+import { PageHeader, Badge, Pager, taka, cx, fmtDate, type Tone } from '@/components/admin/ui';
 import { getStatusConfig } from '@/lib/orderStatus';
 import { useGetFraudCustomersQuery, useGetFraudOrdersQuery, useLookupFraudHistoryQuery, type FraudRisk, type FraudTab, type IFraudCustomer } from '@/redux/api/fraudApi';
 import OrdersToCheck from './OrdersToCheck';
@@ -26,29 +27,6 @@ const RISK: Record<FraudRisk, { label: string; tone: Tone }> = {
     low: { label: 'Low', tone: 'gray' },
     none: { label: 'Safe', tone: 'green' },
 };
-const TABS: { value: FraudTab; label: string }[] = [
-    { value: 'open', label: 'Order open now' },
-    { value: 'high', label: 'High risk' },
-    { value: 'refused', label: 'Not taken' },
-    { value: 'cancelled', label: 'Cancelled' },
-    { value: 'all', label: 'All' },
-];
-const n = (v: unknown) => Number(v || 0).toLocaleString('en-IN');
-
-function Kpi({ label, value, icon, tone, onClick, active }: { label: string; value: React.ReactNode; icon: React.ReactNode; tone: string; onClick: () => void; active: boolean }) {
-    return (
-        <button type="button" onClick={onClick}
-            className={cx('flex items-center gap-3 rounded-2xl border bg-white p-4 text-left transition',
-                active ? 'border-[var(--color-primary)] shadow-[0_0_0_3px_rgba(var(--color-primary-rgb),0.12)]' : 'border-gray-200 hover:border-gray-300')}>
-            <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tone)}>{icon}</span>
-            <span>
-                <span className="block text-2xl font-semibold leading-none tabular-nums text-gray-900">{value}</span>
-                <span className="mt-1 block text-xs text-gray-500">{label}</span>
-            </span>
-        </button>
-    );
-}
-
 /** Delivered / not taken / cancelled as one small bar. */
 function Track({ c }: { c: Pick<IFraudCustomer, 'delivered' | 'refused' | 'cancelled'> }) {
     const total = Math.max(1, c.delivered + c.refused + c.cancelled);
@@ -157,39 +135,55 @@ function FraudCheck() {
 /** Every customer who refused a parcel or cancelled, and any number's history. */
 function Customers({ q }: { q: string }) {
     const [lookup, setLookup] = useState(q);
+    const [search, setSearch] = useState('');
     const [typed, setTyped] = useState(q);
     const [tab, setTab] = useState<FraudTab>('open');
     const [page, setPage] = useState(1);
-    const { data, isLoading, isFetching } = useGetFraudCustomersQuery({ tab, page, limit: 20 });
+    const { data, isLoading, isFetching } = useGetFraudCustomersQuery({ tab, search: search || undefined, page, limit: 20 });
     const list = data?.data?.list || [];
     const s = data?.data?.summary;
     const meta = data?.meta || { total: 0, totalPages: 1 };
     const pick = (t: FraudTab) => { setTab(t); setPage(1); };
+    // A full number opens its history; a name or part of a number searches the list.
+    const find = (e: React.FormEvent) => {
+        e.preventDefault();
+        const text = typed.trim();
+        const full = !/[^\d\s+-]/.test(text) && text.replace(/\D/g, '').length >= 10;
+        setLookup(full ? text : '');
+        setSearch(full ? '' : text);
+        if (text && !full) setTab('all');
+        setPage(1);
+    };
+    const clear = () => { setLookup(''); setTyped(''); setSearch(''); setPage(1); };
 
     return (
         <div className={cx('transition-opacity', isFetching && !isLoading && 'opacity-70')}>
             {/* Look up a number */}
-            <form onSubmit={(e) => { e.preventDefault(); setLookup(typed.trim()); }} className="mb-5 flex gap-2">
+            <form onSubmit={find} className="mb-5 flex gap-2">
                 <label className="relative flex-1">
                     <LuSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Phone number — 01XXXXXXXXX" inputMode="tel"
-                        className="h-12 w-full rounded-2xl border border-gray-200 bg-white pl-11 pr-4 text-[15px] outline-none focus:border-[var(--color-primary)]" />
+                    <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Phone number or customer name"
+                        className="h-12 w-full rounded-lg border border-gray-200 bg-white pl-11 pr-4 text-[15px] outline-none focus:border-[var(--color-primary)]" />
                 </label>
-                <button type="submit" className="h-12 rounded-2xl bg-[var(--color-primary)] px-6 text-sm font-semibold text-white hover:bg-[var(--color-primary-dark)]">Check</button>
+                <button type="submit" className="h-12 rounded-lg bg-[var(--color-primary)] px-6 text-sm font-semibold text-white hover:bg-[var(--color-primary-dark)]">Check</button>
             </form>
-            {lookup && <Lookup key={lookup} q={lookup} onClose={() => { setLookup(''); setTyped(''); }} />}
+            {lookup && <Lookup key={lookup} q={lookup} onClose={clear} />}
 
             {/* Counts — click to filter */}
-            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Kpi label="Order open now" value={isLoading ? '…' : n(s?.open)} icon={<LuClock size={18} />} tone="bg-amber-50 text-amber-600" onClick={() => pick('open')} active={tab === 'open'} />
-                <Kpi label="High risk" value={isLoading ? '…' : n(s?.high)} icon={<LuShieldAlert size={18} />} tone="bg-red-50 text-red-600" onClick={() => pick('high')} active={tab === 'high'} />
-                <Kpi label="Didn't take the parcel" value={isLoading ? '…' : n(s?.refused)} icon={<LuPackageX size={18} />} tone="bg-rose-50 text-rose-600" onClick={() => pick('refused')} active={tab === 'refused'} />
-                <Kpi label="Cancelled" value={isLoading ? '…' : n(s?.cancelled)} icon={<LuBan size={18} />} tone="bg-gray-100 text-gray-600" onClick={() => pick('cancelled')} active={tab === 'cancelled'} />
+            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+                <CountCard label="Order open now" hint="Call before you confirm" value={s?.open} icon={<LuClock size={17} />} tone="bg-amber-500" onClick={() => pick('open')} active={tab === 'open'} />
+                <CountCard label="High risk" value={s?.high} icon={<LuShieldAlert size={17} />} tone="bg-red-500" onClick={() => pick('high')} active={tab === 'high'} />
+                <CountCard label="Didn't take the parcel" value={s?.refused} icon={<LuPackageX size={17} />} tone="bg-rose-500" onClick={() => pick('refused')} active={tab === 'refused'} />
+                <CountCard label="Cancelled" value={s?.cancelled} icon={<LuBan size={17} />} tone="bg-gray-500" onClick={() => pick('cancelled')} active={tab === 'cancelled'} />
+                <CountCard label="All of them" value={s?.risky} icon={<LuUsers size={17} />} tone="bg-sky-500" onClick={() => pick('all')} active={tab === 'all'} />
             </div>
 
             <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
-                    <div className="scrollbar-hide max-w-full overflow-x-auto"><Segmented value={tab} onChange={pick} options={TABS.map((t) => ({ ...t, label: <span className="whitespace-nowrap">{t.label}</span> }))} /></div>
+                    <p className="text-sm font-semibold text-gray-900">
+                        {search ? <>Matching &ldquo;{search}&rdquo;</> : 'Customers'} <span className="ml-1 font-normal tabular-nums text-gray-400">{meta.total}</span>
+                        {search && <button type="button" onClick={clear} className="ml-3 text-xs font-semibold text-[var(--color-primary)] hover:underline">Clear</button>}
+                    </p>
                     <span className="flex items-center gap-3 text-xs text-gray-500">
                         <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" />Delivered</span>
                         <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500" />Not taken</span>
@@ -197,7 +191,7 @@ function Customers({ q }: { q: string }) {
                     </span>
                 </div>
                 {!list.length ? (
-                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : tab === 'open' ? 'No open order from a risky customer.' : 'Nobody here.'}</p>
+                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : search ? 'Nobody with a refused or cancelled order matches. Type the full phone number to see any customer.' : tab === 'open' ? 'No open order from a risky customer.' : 'Nobody here.'}</p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[760px] text-sm">

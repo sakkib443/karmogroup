@@ -4,35 +4,38 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/redux';
-import { removeFromCart } from '@/redux/slices/cartSlice';
 import { loginSuccess } from '@/redux/slices/authSlice';
 import { useCreateOrderMutation, useGuestCheckoutMutation } from '@/redux/api/orderApi';
 import { useInitPaymentMutation, useGetPaymentMethodsQuery } from '@/redux/api/paymentApi';
 import { useGetCartDeliveryQuoteQuery, type DeliveryArea } from '@/redux/api/shippingApi';
 import { useGetMyAddressesQuery, useAddAddressMutation } from '@/redux/api/userApi';
-import { LuChevronLeft, LuInfo, LuCheck, LuCopy, LuCreditCard, LuUser, LuPhone, LuMapPin, LuBuilding2, LuNavigation, LuMail } from 'react-icons/lu';
-import { ShopHeader, LockIcon, TruckIcon, TagIcon, tk } from '@/components/karmo/shop/ShopChrome';
+import { LuChevronLeft, LuCheck, LuCopy, LuUser, LuPhone, LuMapPin, LuBuilding2, LuNavigation, LuMail, LuTruck, LuWallet, LuBanknote, LuShoppingBag, LuPhoneCall, LuShieldCheck, LuPlus, LuInfo, LuHash, LuClock, LuTag } from 'react-icons/lu';
+import { LockIcon, tk } from '@/components/karmo/shop/ShopChrome';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
-import { clearAppliedCoupons, couponDiscountTotal, couponHasFreeShipping } from '@/lib/coupons';
-import { BRAND, gatewayTag, deviceId, checkoutKeyFor, endCheckoutAttempt, NEW_ACCOUNT_FLAG, type PayMethod, type PayMode } from '@/components/payment/gateways';
+import { couponDiscountTotal, couponHasFreeShipping } from '@/lib/coupons';
+import { BRAND, gatewayTag, deviceId, checkoutKeyFor, NEW_ACCOUNT_FLAG, type PayMethod } from '@/components/payment/gateways';
 import { useLiveCoupons } from '@/components/payment/useLiveCoupons';
 import { OrderPlaced } from '@/components/payment/OrderResult';
+import { saveLastOrder } from '@/components/payment/lastOrder';
+import { keepBagUntilPaid, useEmptyBag } from '@/components/payment/paidBag';
+import { useCheckoutTrack } from '@/components/payment/useCheckoutTrack';
+import { isStaffRole } from '@/components/admin/access';
 import ResultShell from '@/components/payment/ResultShell';
+import CityInput, { AreaInput } from '@/components/payment/CityInput';
+import { findDistrict } from '@/lib/bdGeo';
+import { isThana, thanasOf } from '@/lib/bdThanas';
 
-const SUBLINE: Record<PayMode, (m: PayMethod) => string> = {
-    gateway: (m) => (m.id === 'sslcommerz'
-        ? 'Visa, Mastercard, mobile & net banking'
-        : `Pay securely with ${BRAND[m.id]?.name || m.label}`),
-    manual: (m) => `Send Money to our ${BRAND[m.id]?.name || m.label} number`,
-    cod: () => 'Pay in cash when your order arrives',
+const PAY_NOTE: Record<string, string> = {
+    cod: 'Pay when it arrives',
+    sslcommerz: 'Card, mobile banking or net banking',
+    bkash: 'Pay from your bKash wallet',
+    nagad: 'Pay from your Nagad wallet',
+    rocket: 'Pay from your Rocket wallet',
 };
 
 const inputClass =
-    "h-12 w-full px-4 bg-white border border-[#d1d5db] rounded-sm text-[15px] text-ink outline-none hover:border-ink/35 focus:border-brand focus:shadow-[0_0_0_3px_rgba(212,67,72,0.10)] transition-[border-color,box-shadow] placeholder:text-ink/35";
-
-const labelClass =
-    "block text-[11px] font-bold uppercase tracking-[0.14em] text-ink/55 mb-1.5";
+    "h-12 w-full px-4 bg-white border border-ink/20 rounded-sm text-[15px] text-ink outline-none hover:border-ink/35 focus:border-brand focus:shadow-[0_0_0_3px_rgba(212,67,72,0.10)] transition-[border-color,box-shadow] placeholder:text-ink/40";
 
 const CheckoutPage = () => {
     const allCartItems = useAppSelector((state) => state.cart.items);
@@ -51,6 +54,7 @@ const CheckoutPage = () => {
     const { user, isAuthenticated } = useAppSelector((state) => state.auth);
     const router = useRouter();
     const dispatch = useAppDispatch();
+    const emptyBag = useEmptyBag();
     const [createOrder, { isLoading: isPlacingOrder }] = useCreateOrderMutation();
     const [guestCheckout, { isLoading: isGuestPlacing }] = useGuestCheckoutMutation();
     const [initPayment, { isLoading: isInitiatingPayment }] = useInitPaymentMutation();
@@ -77,7 +81,7 @@ const CheckoutPage = () => {
     const [errors, setErrors] = useState<Record<string, string>>({});
     // Set once an order is placed → the thank-you step.
     const [placedOrder, setPlacedOrder] = useState<{ _id?: string; orderId?: string } | null>(null);
-    // The gateway being opened for an order that is already saved.
+    // The gateway being opened. Nothing is ordered until the payment there is done.
     const [leavingTo, setLeavingTo] = useState('');
     // A ref, not state: emptying the bag re-renders before a state set beside it is seen.
     const orderSaved = useRef(false);
@@ -120,11 +124,10 @@ const CheckoutPage = () => {
         return () => clearTimeout(t);
     }, [formData.city]);
 
-    // Inside / outside Dhaka: what the customer picks, else read from the city typed.
-    const [pickedArea, setPickedArea] = useState<DeliveryArea | ''>('');
+    // Inside / outside Dhaka follows the district; the customer is never asked.
     const typedCity = debouncedCity.toLowerCase();
-    const cityArea: DeliveryArea | '' = !typedCity ? '' : (typedCity.includes('dhaka') || typedCity.includes('ঢাকা')) ? 'inside_dhaka' : 'outside_dhaka';
-    const deliveryArea = pickedArea || cityArea;
+    const deliveryArea: DeliveryArea | '' = !typedCity ? ''
+        : findDistrict(typedCity)?.key === 'dhaka' || typedCity.includes('dhaka') || typedCity.includes('ঢাকা') ? 'inside_dhaka' : 'outside_dhaka';
 
     const { data: shippingQuote } = useGetCartDeliveryQuoteQuery(
         { items, subtotal: totalPrice, area: deliveryArea || undefined },
@@ -163,7 +166,7 @@ const CheckoutPage = () => {
     }, [savedAddresses.length]);
 
     useEffect(() => {
-        // Once the order is saved the bag is emptied: stay for the thank-you step or the gateway.
+        // Once the order is placed the bag is emptied: stay for the thank-you step or the gateway.
         if (cartRead && items.length === 0 && !orderSaved.current) router.push('/cart');
     }, [items, router, cartRead]);
 
@@ -180,6 +183,16 @@ const CheckoutPage = () => {
         if (errors[e.target.name]) setErrors(prev => { const n = { ...prev }; delete n[e.target.name]; return n; });
     };
 
+    const setCity = (city: string, area?: string) => {
+        setFormData(prev => {
+            // A thana picked for another district no longer fits; a place they typed stays.
+            const now = findDistrict(city)?.name;
+            const stale = Boolean(now) && isThana(prev.area) && !thanasOf(now).includes(prev.area);
+            return { ...prev, city, area: area || (stale ? '' : prev.area) };
+        });
+        setErrors(prev => { const n = { ...prev }; delete n.city; if (area) delete n.area; return n; });
+    };
+
     const handlePaymentDetailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setPaymentDetails({ ...paymentDetails, [e.target.name]: e.target.value });
         if (errors[e.target.name]) setErrors(prev => { const n = { ...prev }; delete n[e.target.name]; return n; });
@@ -193,6 +206,8 @@ const CheckoutPage = () => {
         if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) e.email = 'Enter a valid email';
         if (!formData.address.trim()) e.address = 'Address is required';
         if (!formData.city.trim()) e.city = 'City is required';
+        // Orders are counted by thana, so it is asked for; a saved address may be older than that.
+        if (manualForm && !formData.area.trim()) e.area = 'Area / thana is required';
         // Only a manual "Send Money" method needs receipt details. A gateway
         // collects the money itself and COD is paid on delivery — asking either
         // for a transaction id is what made the old flow contradictory.
@@ -326,10 +341,23 @@ const CheckoutPage = () => {
             }
         };
 
-        // The order is on the server from here on: leave the form, then empty the bag of what was
-        // ordered. Lines left unticked stay in it.
+        // The server has it. Cash and "send money" are ordered now: leave the form and empty the
+        // bag of what was ordered (lines left unticked stay). Going to a payment page is not an
+        // order yet, so the bag stays until the payment is confirmed.
         const orderIsSaved = (order: any) => {
             orderSaved.current = true;
+            // Keep what was ordered for the page that follows.
+            if (order?.orderId) saveLastOrder({
+                orderNo: order.orderId,
+                items: items.map((i: any) => ({ name: i.name, image: i.image, detail: [i.color, i.size].filter(Boolean).join(' · '), quantity: i.quantity, price: i.price })),
+                subtotal: totalPrice,
+                discount: Number(order.discount ?? couponDiscount) || 0,
+                delivery: Number(order.shippingCost ?? shippingCost) || 0,
+                total: Number(order.total ?? orderTotal) || 0,
+                method: selectedPayment,
+                days: estimatedDays,
+                to: { name: formData.fullName, phone: formData.phone, address: formData.address, area: formData.area, city: formData.city },
+            });
             if (isGatewayMethod && order?._id) setLeavingTo(activeBrand.name);
             else {
                 setPlacedOrder({ _id: order?._id, orderId: order?.orderId });
@@ -337,14 +365,10 @@ const CheckoutPage = () => {
                 window.history.replaceState(null, '', `/checkout/success?${new URLSearchParams({ order: order?.orderId || '', id: order?._id || '', method: selectedPayment })}`);
             }
             window.scrollTo(0, 0);
-            items.forEach((i: any) => dispatch(removeFromCart(i.id)));
-            try {
-                localStorage.removeItem('karmogroup_selected_cart');
-                sessionStorage.removeItem('karmo_cart_unticked');
-                sessionStorage.removeItem(NEW_ACCOUNT_FLAG); // that note belongs to an earlier order
-            } catch {}
-            clearAppliedCoupons();
-            endCheckoutAttempt();
+            try { sessionStorage.removeItem(NEW_ACCOUNT_FLAG); } catch {} // that note belongs to an earlier order
+            const lines = items.map((i: any) => i.id);
+            if (isGatewayMethod) keepBagUntilPaid(order?.orderId || '', lines);
+            else emptyBag(lines);
         };
 
         try {
@@ -399,19 +423,24 @@ const CheckoutPage = () => {
     // Total = (subtotal − total coupon discount, floored at 0) + shippingCost
     const baseAmount = Math.max(0, totalPrice - couponDiscount);
     const orderTotal = baseAmount + shippingCost;
+
     const totalQuantity = items.reduce((a, i) => a + i.quantity, 0);
+
+    useCheckoutTrack({
+        name: formData.fullName, phone: formData.phone, email: formData.email, address: formData.address, area: formData.area, city: formData.city,
+        method: selectedPayment, total: orderTotal,
+        items: items.map((i: any) => ({ name: i.name, image: i.image, size: i.size, color: i.color, quantity: i.quantity, price: i.price })),
+    }, cartRead && items.length > 0 && !leavingTo && !placedOrder && !isSubmitting && !isStaffRole(user?.role));
 
     const cls = (field: string) =>
         `${inputClass} ${errors[field] ? 'border-red-400 focus:border-red-500' : ''}`;
-    const fieldError = (field: string) =>
-        errors[field] ? <p className="mt-1 text-xs text-red-500">{errors[field]}</p> : null;
 
     // ── Order placed → step 3 ──
     if (leavingTo) {
         return (
-            <ResultShell eyebrow="Karmo · Payment" title="Opening" accent={leavingTo} heading="Your order is saved"
+            <ResultShell heading={`Opening ${leavingTo}…`}
                 icon={<span className="inline-block h-9 w-9 animate-spin rounded-full border-4 border-ink/10 border-t-brand" />}>
-                <p>We are taking you to the {leavingTo} page to pay.</p>
+                <p>Finish the payment there. Your order is placed as soon as it is paid.</p>
             </ResultShell>
         );
     }
@@ -422,350 +451,317 @@ const CheckoutPage = () => {
     const manualForm = !isAuthenticated || savedAddresses.length === 0 || selectedAddressId === 'new';
 
     return (
-        <div className="min-h-screen bg-gray-50 pb-28 lg:pb-20">
-            <ShopHeader
-                eyebrow="Karmo · Checkout"
-                title="Almost"
-                accent="there"
-                step={2}
-                aside={
-                    <Link href="/cart" className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-ink/50 transition-colors hover:text-brand">
-                        <LuChevronLeft size={14} /> Back to bag
-                    </Link>
-                }
-            />
+        <div className="bg-white pb-32 lg:pb-24">
+            <form id="checkout-form" onSubmit={handleSubmit} className="mx-auto w-full max-w-[1760px] px-5 pt-8 sm:px-8 md:px-10 lg:px-12 lg:pt-10">
+                <Link href="/cart" className="inline-flex items-center gap-1 text-[13px] text-ink/55 transition-colors hover:text-brand">
+                    <LuChevronLeft size={15} /> Back to bag
+                </Link>
+                <h1 className="mt-2 text-[28px] font-bold tracking-tight text-ink sm:text-[34px]">Checkout</h1>
 
-            <form id="checkout-form" onSubmit={handleSubmit} className="mx-auto w-full max-w-[1760px] px-5 sm:px-8 md:px-10 lg:px-12 py-8 lg:py-12">
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start xl:gap-12">
-                    {/* ══ LEFT ══ */}
+                <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_460px]">
+                    {/* ══ LEFT — delivery, then payment ══ */}
                     <div className="min-w-0 space-y-6">
-                        {/* 01 — Delivery */}
-                        <StepCard n="01" title="Where should we deliver?" note="We call this number to confirm the order">
+                        <Section icon={<LuMapPin size={20} />} title="Delivery information" note="We call this number to confirm your order">
                             {isAuthenticated && savedAddresses.length > 0 && (
-                                <div className={`space-y-2.5 ${manualForm ? 'mb-5' : ''}`}>
-                                    {savedAddresses.map((a: any) => {
-                                        const active = selectedAddressId === a._id;
-                                        return (
-                                            <label key={a._id}
-                                                className={`flex cursor-pointer items-start gap-3 rounded-sm border px-4 py-3.5 transition-colors ${active ? 'border-brand bg-brand/[0.04]' : 'border-ink/12 hover:border-ink/25'}`}>
-                                                <input type="radio" name="savedAddress" className="sr-only" checked={active} onChange={() => { setSelectedAddressId(a._id); applyAddress(a); }} />
-                                                <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${active ? 'border-brand' : 'border-ink/25'}`}>
-                                                    {active && <span className="h-2 w-2 rounded-full bg-brand" />}
-                                                </span>
-                                                <span className="min-w-0">
-                                                    <span className="block text-sm font-semibold text-ink">
-                                                        {a.fullName} <span className="font-normal text-ink/45">· {a.phone}</span>
-                                                        {a.isDefault && <span className="ml-2 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand">Default</span>}
+                                <div className={manualForm ? 'mb-6' : ''}>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {savedAddresses.map((a: any) => {
+                                            const active = selectedAddressId === a._id;
+                                            return (
+                                                <label key={a._id} className={`${cardClass(active)} flex items-start gap-3`}>
+                                                    <input type="radio" name="savedAddress" className="peer sr-only" checked={active} onChange={() => { setSelectedAddressId(a._id); applyAddress(a); }} />
+                                                    <Tick on={active} />
+                                                    <span className={iconTile(active)}><LuMapPin size={19} /></span>
+                                                    <span className="min-w-0 pr-6">
+                                                        <span className="block text-[15px] font-semibold text-ink">{a.fullName}</span>
+                                                        <span className="block text-[13px] text-ink/65">{a.phone}</span>
+                                                        <span className="mt-1 block text-[13px] text-ink/55">{[a.address, a.area, a.city].filter(Boolean).join(', ')}</span>
                                                     </span>
-                                                    <span className="mt-0.5 block text-xs text-ink/50">{[a.address, a.area, a.city].filter(Boolean).join(', ')}</span>
-                                                </span>
-                                            </label>
-                                        );
-                                    })}
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <button type="button"
-                                            onClick={() => { setSelectedAddressId('new'); setFormData(prev => ({ ...prev, address: '', area: '', city: '', postalCode: '' })); }}
-                                            className={`rounded-sm border px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${selectedAddressId === 'new' ? 'border-brand text-brand' : 'border-dashed border-ink/25 text-ink/55 hover:border-ink/45'}`}>
-                                            + Deliver to a new address
-                                        </button>
-                                        <Link href="/dashboard/user/addresses" className="text-xs font-medium text-brand hover:underline">Manage addresses</Link>
+                                                </label>
+                                            );
+                                        })}
+                                        <label className={`${cardClass(selectedAddressId === 'new')} flex items-center gap-3`}>
+                                            <input type="radio" name="savedAddress" className="peer sr-only" checked={selectedAddressId === 'new'}
+                                                onChange={() => { setSelectedAddressId('new'); setFormData(prev => ({ ...prev, address: '', area: '', city: '', postalCode: '' })); }} />
+                                            <Tick on={selectedAddressId === 'new'} />
+                                            <span className={iconTile(selectedAddressId === 'new')}><LuPlus size={19} /></span>
+                                            <span className="pr-6 text-[15px] font-semibold text-ink">Use a new address</span>
+                                        </label>
                                     </div>
+                                    <Link href="/dashboard/user/addresses" className="mt-2.5 inline-block text-[13px] text-ink/55 underline underline-offset-2 hover:text-brand">Manage addresses</Link>
                                 </div>
                             )}
 
                             {manualForm && (
-                                <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
-                                    <FormField label="Full name" required icon={<LuUser size={17} />} error={errors.fullName}>
-                                        <input type="text" name="fullName" value={formData.fullName} onChange={handleChange} placeholder="e.g. Rahim Uddin" autoComplete="name" className={cls('fullName')} />
+                                <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+                                    <FormField label="Full name" icon={<LuUser size={18} />} error={errors.fullName}>
+                                        <input type="text" name="fullName" value={formData.fullName} onChange={handleChange} placeholder="Your name" autoComplete="name" className={cls('fullName')} />
                                     </FormField>
-                                    <FormField label="Mobile number" required icon={<LuPhone size={17} />} error={errors.phone} hint="11 digits, starting with 01">
+                                    <FormField label="Mobile number" icon={<LuPhone size={18} />} error={errors.phone}>
                                         <input type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="01XXXXXXXXX" inputMode="tel" autoComplete="tel" className={cls('phone')} />
                                     </FormField>
-                                    <FormField label="Full address" required icon={<LuMapPin size={17} />} error={errors.address} className="md:col-span-2" top>
-                                        <textarea name="address" value={formData.address} onChange={handleChange} rows={2} placeholder="House / flat no., road, block, nearby landmark" autoComplete="street-address" className={`${cls('address')} h-auto min-h-[76px] resize-none py-3 leading-relaxed`} />
+                                    <FormField label="Full address" icon={<LuMapPin size={18} />} error={errors.address} className="sm:col-span-2">
+                                        <input type="text" name="address" value={formData.address} onChange={handleChange} placeholder="House, road, block, nearby landmark" autoComplete="street-address" className={cls('address')} />
                                     </FormField>
-                                    <FormField label="City / district" required icon={<LuBuilding2 size={17} />} error={errors.city}>
-                                        <input type="text" name="city" value={formData.city} onChange={handleChange} placeholder="e.g. Dhaka" autoComplete="address-level2" className={cls('city')} />
+                                    <FormField label="City / district" icon={<LuBuilding2 size={18} />} error={errors.city}>
+                                        <CityInput value={formData.city} className={cls('city')}
+                                            onType={(city) => setCity(city)}
+                                            onPick={(city, area) => setCity(city, area)} />
                                     </FormField>
-                                    <FormField label="Area / thana" icon={<LuNavigation size={16} />}>
-                                        <input type="text" name="area" value={formData.area} onChange={handleChange} placeholder="e.g. Mirpur, Dhanmondi" autoComplete="address-level3" className={inputClass} />
+                                    <FormField label="Area / thana" icon={<LuNavigation size={18} />} error={errors.area}>
+                                        <AreaInput city={formData.city} value={formData.area} className={cls('area')}
+                                            onChange={(area) => { setFormData(prev => ({ ...prev, area })); setErrors(prev => { const n = { ...prev }; delete n.area; return n; }); }} />
                                     </FormField>
-                                    <FormField label="Email" optional icon={<LuMail size={17} />} error={errors.email} className="md:col-span-2"
-                                        hint="Optional — only for the order confirmation email. You can leave it empty.">
-                                        <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@example.com" autoComplete="email" className={cls('email')} />
+                                    <FormField label="Email" optional icon={<LuMail size={18} />} error={errors.email} className="sm:col-span-2">
+                                        <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="For the order confirmation" autoComplete="email" className={cls('email')} />
                                     </FormField>
                                     {isAuthenticated && (
-                                        <label className="flex cursor-pointer select-none items-center gap-2.5 md:col-span-2">
+                                        <label className="flex cursor-pointer select-none items-center gap-2.5 sm:col-span-2">
                                             <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="h-4 w-4 cursor-pointer accent-brand" />
-                                            <span className="text-[13px] text-ink/60">Save this address for next time</span>
+                                            <span className="text-sm text-ink/65">Save this address for next time</span>
                                         </label>
                                     )}
                                 </div>
                             )}
-
-                            <fieldset className={manualForm || savedAddresses.length > 0 ? 'mt-5' : ''}>
-                                <legend className="mb-2 text-[13px] font-semibold text-ink/70">Delivery area</legend>
-                                <div className="grid grid-cols-2 gap-2.5">
-                                    {([['inside_dhaka', 'Inside Dhaka'], ['outside_dhaka', 'Outside Dhaka']] as const).map(([id, label]) => {
-                                        const active = deliveryArea === id;
-                                        const rate = shippingQuote?.areaRates?.[id];
-                                        return (
-                                            <label key={id}
-                                                className={`flex cursor-pointer items-center gap-3 rounded-sm border px-4 py-3 transition-colors ${active ? 'border-brand bg-brand/[0.04]' : 'border-ink/12 hover:border-ink/25'}`}>
-                                                <input type="radio" name="deliveryArea" className="sr-only" checked={active} onChange={() => setPickedArea(id)} />
-                                                <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${active ? 'border-brand' : 'border-ink/25'}`}>
-                                                    {active && <span className="h-2 w-2 rounded-full bg-brand" />}
-                                                </span>
-                                                <span className="min-w-0">
-                                                    <span className="block text-sm font-semibold text-ink">{label}</span>
-                                                    {rate != null && <span className="block text-xs tabular-nums text-ink/50">{tk(rate)}</span>}
-                                                </span>
-                                            </label>
-                                        );
-                                    })}
-                                </div>
-                            </fieldset>
-                        </StepCard>
-
-                        {/* 02 — Payment */}
-                        <StepCard n="02" title="How would you like to pay?">
-                            {isLoadingMethods && (
-                                <div className="space-y-2.5">{[...Array(2)].map((_, i) => <div key={i} className="h-[68px] animate-pulse bg-[#f5f3ef]" />)}</div>
+                            {deliveryArea && (
+                                <p className="mt-5 flex items-center gap-3 rounded-sm bg-ink/[0.035] px-4 py-3.5 text-sm text-ink/75">
+                                    <LuTruck size={19} className="shrink-0 text-ink/60" />
+                                    <span className="flex-1">
+                                        <b className="font-semibold text-ink">{deliveryArea === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}</b>
+                                        {estimatedDays && <> · arrives in {estimatedDays}</>}
+                                    </span>
+                                    <b className="font-semibold tabular-nums text-ink">{freeShipping ? 'Free' : shippingQuote ? tk(shippingCost) : '…'}</b>
+                                </p>
                             )}
-                            <div className="grid gap-2.5 sm:grid-cols-2">
+                        </Section>
+
+                        <Section icon={<LuWallet size={20} />} title="Payment information" note="Choose how you want to pay">
+                            {isLoadingMethods && (
+                                <div className="grid gap-3 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-[78px] animate-pulse rounded-sm bg-ink/[0.04]" />)}</div>
+                            )}
+
+                            <div className="grid gap-3 xl:grid-cols-3">
                                 {methods.map((method) => {
-                                    const active = selectedPayment === method.id;
-                                    const brand = BRAND[method.id] || { name: method.label, color: '#64748b', short: '' };
+                                    const active = activeMethod?.id === method.id;
+                                    const tag = gatewayTag(method);
                                     return (
-                                        <label key={method.id}
-                                            className={`relative flex cursor-pointer items-center gap-3.5 rounded-md border px-4 py-3.5 transition-all ${active ? '' : 'border-ink/12 bg-white hover:border-ink/25'}`}
-                                            style={active ? { borderColor: brand.color, boxShadow: `inset 0 0 0 1px ${brand.color}`, background: `${brand.color}08` } : {}}>
-                                            <input type="radio" name="paymentMethod" value={method.id} checked={active} onChange={() => setSelectedPayment(method.id)} className="sr-only" />
-                                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-[13px] font-extrabold text-white" style={{ background: brand.color }}>
-                                                {method.mode === 'cod' ? <TruckIcon className="h-5 w-5" /> : method.id === 'sslcommerz' ? <LuCreditCard size={18} /> : brand.short}
-                                            </span>
-                                            <span className="min-w-0 flex-1">
-                                                <span className="flex flex-wrap items-center gap-1.5">
-                                                    <span className="text-sm font-bold text-ink">{brand.name}</span>
-                                                    {gatewayTag(method) && (
-                                                        <span className="border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-amber-700">{gatewayTag(method)}</span>
-                                                    )}
-                                                    {method.mode === 'manual' && (
-                                                        <span className="border border-ink/12 bg-[#f5f3ef] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-ink/60">Send Money</span>
-                                                    )}
-                                                </span>
-                                                <span className="mt-0.5 block truncate text-xs text-ink/45">{SUBLINE[method.mode](method)}</span>
-                                            </span>
-                                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
-                                                style={active ? { borderColor: brand.color, background: brand.color } : { borderColor: '#d1d5db' }}>
-                                                {active && <LuCheck size={11} className="text-white" strokeWidth={3.5} />}
+                                        <label key={method.id} className={`${cardClass(active)} flex items-center gap-4 xl:flex-col xl:items-start xl:gap-0`}>
+                                            <input type="radio" name="paymentMethod" value={method.id} checked={active} onChange={() => setSelectedPayment(method.id)} className="peer sr-only" />
+                                            <Tick on={active} />
+                                            <span className="flex h-11 w-[110px] shrink-0 items-center gap-2.5 xl:w-auto"><PayLogo method={method} /></span>
+                                            <span className="min-w-0 pr-6 xl:mt-3 xl:pr-0">
+                                                <span className="block text-[15px] font-semibold text-ink">{BRAND[method.id]?.name || method.label}</span>
+                                                <span className="mt-0.5 block text-[13px] leading-snug text-ink/55">{PAY_NOTE[method.id] || 'Pay online'}</span>
+                                                {method.id === 'sslcommerz' && (
+                                                    <span className="mt-2 flex flex-wrap items-center gap-2.5">
+                                                        {CARD_LOGOS.map((l) => <img key={l.src} src={`/shared/payments/${l.src}.webp`} alt={l.alt} className={`w-auto ${l.className}`} />)}
+                                                    </span>
+                                                )}
+                                                {tag && <span className="mt-1.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">{tag}</span>}
                                             </span>
                                         </label>
                                     );
                                 })}
                             </div>
 
-                            {!isLoadingMethods && methods.length === 0 && (
-                                <div className="border border-amber-200 bg-amber-50 px-4 py-4 text-center">
-                                    <p className="text-sm font-semibold text-amber-800">No payment method is available right now</p>
-                                    <p className="mt-0.5 text-xs text-amber-700">Please call us to complete your order.</p>
-                                </div>
+                            {activeMethod?.mode === 'cod' && (
+                                <PayInfo icon={<LuBanknote size={19} />}>No advance needed. Pay the delivery person in cash when your order arrives.</PayInfo>
                             )}
-
-                            {selectedPayment === 'cod' && (
-                                <div className="mt-4 flex items-start gap-3 rounded-sm bg-[#f0fdf4] px-4 py-3.5">
-                                    <TruckIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#16a34a]" />
-                                    <p className="text-sm leading-relaxed text-[#166534]">
-                                        <b className="font-semibold">Pay when it arrives.</b> No advance needed — the delivery agent collects the amount in cash at your door.
-                                    </p>
-                                </div>
-                            )}
-
                             {isGatewayMethod && activeMethod && (
-                                <div className="mt-4 rounded-sm px-4 py-3.5" style={{ background: `${activeBrand.color}0D` }}>
-                                    <p className="flex items-center gap-2 text-sm font-semibold text-ink"><LockIcon className="h-4 w-4" /> You&apos;ll finish payment on {activeBrand.name}</p>
-                                    <p className="mt-1 text-xs leading-relaxed text-ink/60">
-                                        Place the order and we&apos;ll take you to the secure {activeBrand.name} page — your card or wallet details never touch this site.
+                                <PayInfo icon={gatewayTag(activeMethod) ? <LuInfo size={19} /> : <LuShieldCheck size={19} />}>
+                                    {!gatewayTag(activeMethod) ? `After you place the order, the secure ${activeBrand.name} page opens to finish the payment.`
+                                        : activeMethod.live ? `Test mode: the ${activeBrand.name} test page opens next. No real money is taken.`
+                                            : 'Demo: the next page only shows how paying will work. No money is taken.'}
+                                </PayInfo>
+                            )}
+                            {isManualMethod && activeMethod && (
+                                <div className="mt-4 space-y-5 rounded-sm border border-ink/12 p-4 sm:p-5">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <p className="text-[13px] text-ink/60">Send Money to{activeMethod.accountType ? ` (${activeMethod.accountType})` : ''}</p>
+                                            <p className="mt-0.5 text-xl font-bold tabular-nums tracking-wide text-ink">{activeMethod.number}</p>
+                                        </div>
+                                        <button type="button" onClick={copyNumber} className="inline-flex h-10 items-center gap-2 rounded-sm border border-ink/20 px-4 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand">
+                                            {copied ? <><LuCheck size={16} /> Copied</> : <><LuCopy size={16} /> Copy number</>}
+                                        </button>
+                                    </div>
+                                    <p className="text-[13px] leading-relaxed text-ink/65">
+                                        {paymentInstructions || `Open your ${activeBrand.name} app, Send Money to this number, then fill in the details below.`}
                                     </p>
-                                    {gatewayTag(activeMethod) && (
-                                        <p className="mt-2.5 flex items-start gap-1.5 border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-700">
-                                            <LuInfo size={12} className="mt-0.5 shrink-0" />
-                                            {activeMethod.live
-                                                ? <span><strong>Test mode.</strong> This opens the {activeBrand.name} test page. No real money is taken.</span>
-                                                : <span><strong>Demo.</strong> The merchant account is not connected yet, so the next page only shows how paying will work. No money is taken.</span>}
-                                        </p>
-                                    )}
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <FormField label={`Your ${activeBrand.name} number`} icon={<LuPhone size={18} />} error={errors.senderNumber} className="sm:col-span-2">
+                                            <input type="tel" name="senderNumber" value={paymentDetails.senderNumber} onChange={handlePaymentDetailChange} placeholder="Number you sent money from" className={cls('senderNumber')} />
+                                        </FormField>
+                                        <FormField label="Transaction ID" icon={<LuHash size={18} />} error={errors.transactionId}>
+                                            <input type="text" name="transactionId" value={paymentDetails.transactionId} onChange={handlePaymentDetailChange} className={cls('transactionId')} />
+                                        </FormField>
+                                        <FormField label="Payment time" icon={<LuClock size={18} />} error={errors.paymentTime}>
+                                            <input type="datetime-local" name="paymentTime" value={paymentDetails.paymentTime} onChange={handlePaymentDetailChange} className={cls('paymentTime')} />
+                                        </FormField>
+                                    </div>
                                 </div>
                             )}
 
-                            {isManualMethod && activeMethod && (
-                                <div className="mt-4 space-y-4">
-                                    <div className="rounded-sm border-2 border-dashed px-4 py-4" style={{ borderColor: `${activeBrand.color}59`, background: `${activeBrand.color}08` }}>
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: activeBrand.color }}>Step 1 · Send Money ({activeMethod.accountType}) to</p>
-                                                <p className="mt-1 text-xl font-extrabold tabular-nums tracking-wider text-ink">{activeMethod.number}</p>
-                                            </div>
-                                            <button type="button" onClick={copyNumber}
-                                                className="inline-flex items-center gap-1.5 rounded-sm px-3.5 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90" style={{ background: activeBrand.color }}>
-                                                {copied ? <><LuCheck size={13} /> Copied</> : <><LuCopy size={13} /> Copy</>}
-                                            </button>
-                                        </div>
-                                        <p className="mt-2.5 text-xs leading-relaxed text-ink/65">
-                                            {paymentInstructions || `Open your ${activeBrand.name} app, Send Money to the number above, then fill in the details below.`}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-ink/50">Step 2 · Confirm your payment</p>
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                            <div className="md:col-span-2">
-                                                <label className={labelClass}>Your {activeBrand.name} number <span className="text-brand">*</span></label>
-                                                <input type="tel" name="senderNumber" value={paymentDetails.senderNumber} onChange={handlePaymentDetailChange} placeholder="Number you sent money from" className={cls('senderNumber')} />
-                                                {fieldError("senderNumber")}
-                                            </div>
-                                            <div>
-                                                <label className={labelClass}>Transaction ID <span className="text-brand">*</span></label>
-                                                <input type="text" name="transactionId" value={paymentDetails.transactionId} onChange={handlePaymentDetailChange} placeholder="e.g. 9A1B2C3D4E" className={cls('transactionId')} />
-                                                {fieldError("transactionId")}
-                                            </div>
-                                            <div>
-                                                <label className={labelClass}>Payment time <span className="text-brand">*</span></label>
-                                                <input type="datetime-local" name="paymentTime" value={paymentDetails.paymentTime} onChange={handlePaymentDetailChange} className={cls('paymentTime')} />
-                                                {fieldError("paymentTime")}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                            {!isLoadingMethods && methods.length === 0 && (
+                                <p className="rounded-sm border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-800">No payment method is available right now. Please call us to complete your order.</p>
                             )}
-                        </StepCard>
+                        </Section>
                     </div>
 
-                    {/* ══ RIGHT — summary ══ */}
-                    <aside className="lg:sticky lg:top-[150px]">
-                        <div className="relative overflow-hidden rounded-md border border-ink/10 bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-                            <div className="relative px-6 pb-6 pt-7">
-                                <div className="flex items-end justify-between">
-                                    <div>
-                                        <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-brand">Summary</span>
-                                        <h2 className="display mt-1.5 text-[1.3rem] font-light uppercase tracking-[0.02em] text-ink">Your order</h2>
-                                    </div>
-                                    <Link href="/cart" className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/45 hover:text-brand">Edit</Link>
-                                </div>
-
-                                <ul className="mt-5 max-h-[320px] space-y-4 overflow-y-auto pr-1">
-                                    {items.map((item) => (
-                                        <li key={item.id} className="flex gap-3.5">
-                                            <span className="relative h-16 w-16 shrink-0 rounded-sm border border-ink/8 bg-[#f3f1ec]">
-                                                <img src={item.image} alt={item.name} className="h-full w-full object-contain p-1" />
-                                                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">{item.quantity}</span>
-                                            </span>
-                                            <span className="min-w-0 flex-1">
-                                                <span className="line-clamp-2 text-[13px] font-semibold uppercase leading-snug tracking-[0.02em] text-ink">{item.name}</span>
-                                                {(item.size || item.color) && <span className="mt-0.5 block truncate text-[12px] text-ink/45">{[item.color, item.size].filter(Boolean).join(' · ')}</span>}
-                                            </span>
-                                            <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{tk(item.price * item.quantity)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-
-                                <dl className="mt-6 space-y-2.5 border-t border-[#eee] pt-5 text-[14px]">
-                                    <div className="flex justify-between"><dt className="text-ink/60">Subtotal ({totalQuantity} item{totalQuantity > 1 ? 's' : ''})</dt><dd className="tabular-nums">{tk(totalPrice)}</dd></div>
-                                    {couponDiscount > 0 && (
-                                        <div className="flex justify-between text-[#15803d]">
-                                            <dt className="flex items-center gap-1.5"><TagIcon className="h-3.5 w-3.5" /> Coupon{appliedCoupons.length > 1 ? `s (${appliedCoupons.length})` : ` (${appliedCoupons.find(c => c.discount > 0)?.code || ''})`}</dt>
-                                            <dd className="tabular-nums">−{tk(couponDiscount)}</dd>
-                                        </div>
-                                    )}
-                                    <div className="flex justify-between">
-                                        <dt className="text-ink/60">Delivery {estimatedDays && <span className="block text-[11px] text-ink/35">Arrives in {estimatedDays}</span>}</dt>
-                                        <dd className={freeShipping ? 'text-right font-semibold text-[#15803d]' : 'tabular-nums'}>
-                                            {freeShipping ? <>Free{freeReasonLabel && <span className="block text-[10px] font-normal text-[#15803d]/70">{freeReasonLabel}</span>}</> : shippingQuote ? tk(shippingCost) : '…'}
-                                        </dd>
-                                    </div>
-                                </dl>
-                                <div className="mt-5 flex items-end justify-between border-t border-[#eee] pt-5">
-                                    <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink/70">Total</span>
-                                    <span className="text-right">
-                                        {(couponDiscount > 0 || couponFreeShipping) && (
-                                            <span className="block text-[14px] text-[#9ca3af] line-through">{tk(totalPrice + (couponFreeShipping ? (shippingQuote?.shippingCost ?? 0) : shippingCost))}</span>
-                                        )}
-                                        <span className="text-[1.65rem] font-bold leading-none tabular-nums tracking-tight text-brand sm:text-[1.85rem]">{tk(orderTotal)}</span>
+                    {/* ══ RIGHT — the order ══ */}
+                    <Section icon={<LuShoppingBag size={20} />} title="Your order" note={`${totalQuantity} item${totalQuantity > 1 ? 's' : ''}`}
+                        className="lg:sticky lg:top-[150px]" right={<Link href="/cart" className="text-[13px] text-ink/55 underline underline-offset-2 hover:text-brand">Edit</Link>}>
+                        <ul className="mb-6 max-h-[320px] space-y-4 overflow-y-auto">
+                            {items.map((item) => (
+                                <li key={item.id} className="flex gap-3.5">
+                                    <img src={item.image} alt={item.name} className="h-16 w-16 shrink-0 rounded-sm border border-ink/8 bg-ink/[0.03] object-contain p-1" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{item.name}</span>
+                                        <span className="mt-1 block text-[13px] text-ink/55">{[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(' · ')}</span>
                                     </span>
-                                </div>
+                                    <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{tk(item.price * item.quantity)}</span>
+                                </li>
+                            ))}
+                        </ul>
 
-                                <button type="submit" disabled={isSubmitting}
-                                    className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-brand text-[15px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60">
-                                    {isSubmitting ? (
-                                        <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> Placing order…</>
-                                    ) : (
-                                        <><LockIcon className="h-4 w-4" /> Place order · {tk(orderTotal)}</>
-                                    )}
-                                </button>
-                                <p className="mt-3 text-center text-[12px] leading-relaxed text-ink/45">
-                                    {selectedPayment === 'cod' ? 'Cash on delivery · ' : `Paying with ${activeBrand.name} · `}
-                                    By placing this order you agree to our <Link href="/terms" className="underline hover:text-brand">terms</Link>.
-                                </p>
+                        <dl className="space-y-2.5 border-t border-ink/10 pt-5 text-sm">
+                            <div className="flex justify-between"><dt className="text-ink/60">Subtotal</dt><dd className="tabular-nums text-ink">{tk(totalPrice)}</dd></div>
+                            {couponDiscount > 0 && (
+                                <div className="flex justify-between text-[#15803d]">
+                                    <dt className="flex items-center gap-1.5"><LuTag size={14} /> Coupon{appliedCoupons.length > 1 ? `s (${appliedCoupons.length})` : ` (${appliedCoupons.find(c => c.discount > 0)?.code || ''})`}</dt>
+                                    <dd className="tabular-nums">−{tk(couponDiscount)}</dd>
+                                </div>
+                            )}
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-ink/60">Delivery{estimatedDays && ` (${estimatedDays})`}</dt>
+                                <dd className={freeShipping ? 'text-right text-[#15803d]' : 'tabular-nums text-ink'}>
+                                    {freeShipping ? `Free${freeReasonLabel ? ` · ${freeReasonLabel}` : ''}` : shippingQuote ? tk(shippingCost) : '…'}
+                                </dd>
                             </div>
+                        </dl>
+                        <div className="mt-5 flex items-baseline justify-between border-t border-ink/10 pt-5">
+                            <span className="text-[15px] font-semibold text-ink">Total</span>
+                            <span className="text-[28px] font-bold leading-none tabular-nums tracking-tight text-brand">{tk(orderTotal)}</span>
                         </div>
-                    </aside>
+                        <button type="submit" disabled={isSubmitting}
+                            className="mt-5 hidden h-[52px] w-full items-center justify-center gap-2 rounded-sm bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60 lg:flex">
+                            {isSubmitting
+                                ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> {isGatewayMethod ? 'One moment…' : 'Placing order…'}</>
+                                : <><LockIcon className="h-4 w-4" /> {isGatewayMethod ? 'Continue to payment' : 'Place order'}</>}
+                        </button>
+                        <p className="mt-4 text-center text-[13px] text-ink/55">
+                            By placing this order you agree to our <Link href="/terms" className="underline underline-offset-2 hover:text-brand">terms</Link>.
+                        </p>
+                        <ul className="mt-5 space-y-2.5 border-t border-ink/10 pt-5 text-[13px] text-ink/65">
+                            <li className="flex items-center gap-2.5"><LuPhoneCall size={16} className="shrink-0 text-brand" /> We call you to confirm before sending</li>
+                            <li className="flex items-center gap-2.5"><LuTruck size={16} className="shrink-0 text-brand" /> Delivery all over Bangladesh</li>
+                        </ul>
+                    </Section>
                 </div>
             </form>
 
             {/* Phones: total + place order always in reach */}
-            <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-ink/12 bg-white px-4 py-3 shadow-[0_-6px_18px_rgba(0,0,0,0.06)] lg:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-ink/12 bg-white px-5 py-3 lg:hidden">
                 <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink/45">Total</p>
-                    <p className="text-lg font-bold leading-none tabular-nums text-ink">{tk(orderTotal)}</p>
+                    <p className="text-[13px] text-ink/55">Total</p>
+                    <p className="text-lg font-semibold leading-tight tabular-nums text-ink">{tk(orderTotal)}</p>
                 </div>
                 <button type="submit" form="checkout-form" disabled={isSubmitting}
-                    className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-sm bg-brand px-6 text-[14px] font-bold uppercase tracking-[0.06em] text-white disabled:opacity-60">
-                    <LockIcon className="h-4 w-4" /> {isSubmitting ? 'Placing…' : 'Place order'}
+                    className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-sm bg-brand px-7 text-[15px] font-semibold text-white disabled:opacity-60">
+                    <LockIcon className="h-4 w-4" /> {isSubmitting ? 'One moment…' : isGatewayMethod ? 'Go to payment' : 'Place order'}
                 </button>
             </div>
         </div>
     );
 };
 
-/** A numbered checkout step: "01  DELIVERY DETAILS". */
-function StepCard({ n, title, note, right, children }: { n: string; title: string; note?: string; right?: React.ReactNode; children: React.ReactNode }) {
+/** A choice: outlined card, red edge and a soft tint when picked. */
+const cardClass = (on: boolean) =>
+    `relative cursor-pointer rounded-sm border p-4 transition-[border-color,box-shadow,background-color] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40 ${on
+        ? 'border-brand bg-brand/[0.03] shadow-[inset_0_0_0_1px_var(--color-brand)]'
+        : 'border-ink/15 bg-white hover:border-ink/35'}`;
+
+const iconTile = (on: boolean) =>
+    `flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition-colors ${on ? 'bg-brand/10 text-brand' : 'bg-ink/[0.05] text-ink/60'}`;
+
+/** The round check in a card's top right corner. */
+function Tick({ on }: { on: boolean }) {
     return (
-        <section className="overflow-hidden rounded-md border border-ink/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <header className="flex items-center gap-4 border-b border-ink/8 px-5 py-4 sm:px-6">
-                <span className="display text-[1.7rem] font-light leading-none text-brand">{n}</span>
-                <div className="min-w-0 flex-1">
-                    <h2 className="text-[12px] font-bold uppercase tracking-[0.18em] text-ink">{title}</h2>
-                    {note ? <p className="mt-0.5 text-xs text-ink/45">{note}</p> : null}
+        <span aria-hidden className={`absolute right-3.5 top-3.5 flex h-5 w-5 items-center justify-center rounded-full ${on ? 'bg-brand text-white' : 'border border-ink/25 bg-white'}`}>
+            {on ? <LuCheck size={13} strokeWidth={3} /> : null}
+        </span>
+    );
+}
+
+const PAY_LOGOS: Record<string, { src: string; alt: string; className: string }[]> = {
+    sslcommerz: [{ src: 'sslcommerz', alt: 'SSLCommerz', className: 'h-[20px]' }],
+    bkash: [{ src: 'bkash', alt: 'bKash', className: 'h-[36px]' }],
+    nagad: [{ src: 'nagad', alt: 'Nagad', className: 'h-[42px]' }],
+    rocket: [{ src: 'rocket', alt: 'Rocket', className: 'h-[36px]' }],
+};
+
+/** Taken by SSLCommerz. */
+const CARD_LOGOS = [
+    { src: 'visa', alt: 'Visa', className: 'h-[12px]' },
+    { src: 'mastercard', alt: 'Mastercard', className: 'h-[22px]' },
+    { src: 'amex', alt: 'American Express', className: 'h-[20px]' },
+    { src: 'nagad', alt: 'Nagad', className: 'h-[24px]' },
+    { src: 'rocket', alt: 'Rocket', className: 'h-[20px]' },
+];
+
+function PayLogo({ method }: { method: PayMethod }) {
+    if (method.mode === 'cod') {
+        return <span className="flex h-11 w-11 items-center justify-center rounded-sm bg-[#16a34a]/10 text-[#15803d]"><LuBanknote size={24} /></span>;
+    }
+    const logos = PAY_LOGOS[method.id];
+    if (!logos) return <span className="flex h-11 w-11 items-center justify-center rounded-sm bg-ink/[0.05] text-ink/60"><LuWallet size={22} /></span>;
+    return <>{logos.map((l) => <img key={l.src} src={`/shared/payments/${l.src}.webp`} alt={l.alt} className={`w-auto mix-blend-multiply ${l.className}`} />)}</>;
+}
+
+/** One line about the picked payment method. */
+function PayInfo({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+    return (
+        <p className="mt-4 flex items-start gap-3 rounded-sm bg-ink/[0.035] px-4 py-3.5 text-sm leading-relaxed text-ink/75">
+            <span className="mt-0.5 shrink-0 text-ink/60">{icon}</span>
+            <span>{children}</span>
+        </p>
+    );
+}
+
+function Section({ icon, title, note, right, className = '', children }: {
+    icon: React.ReactNode; title: string; note?: string; right?: React.ReactNode; className?: string; children: React.ReactNode;
+}) {
+    return (
+        <section className={`flex min-w-0 flex-col rounded-sm border border-ink/10 bg-white shadow-[0_2px_16px_rgba(34,34,34,0.05)] ${className}`}>
+            <header className="flex items-center gap-3 border-b border-ink/8 px-5 py-4 sm:px-6">
+                <span className={iconTile(true)}>{icon}</span>
+                <div className="flex-1">
+                    <h2 className="text-[17px] font-semibold leading-tight text-ink">{title}</h2>
+                    {note ? <p className="mt-0.5 text-[13px] text-ink/55">{note}</p> : null}
                 </div>
                 {right}
             </header>
-            <div className="px-5 py-5 sm:px-6">{children}</div>
+            <div className="flex flex-1 flex-col p-5 sm:p-6">{children}</div>
         </section>
     );
 }
 
-/**
- * One labelled field with an icon inside the box, a clear "required" / "optional" tag,
- * a hint under it and the error in red when something is wrong.
- */
-function FormField({ label, required, optional, icon, hint, error, className = '', top = false, children }: {
-    label: string; required?: boolean; optional?: boolean; icon?: React.ReactNode; hint?: string; error?: string;
-    className?: string; top?: boolean; children: React.ReactNode;
+/** A label, the box with its icon, and the error in red when something is wrong. */
+function FormField({ label, optional, icon, error, className = '', children }: {
+    label: string; optional?: boolean; icon?: React.ReactNode; error?: string; className?: string; children: React.ReactNode;
 }) {
     return (
         <div className={className}>
-            <label className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold text-ink/80">
-                {label}
-                {required ? <span className="text-brand">*</span> : null}
-                {optional ? <span className="rounded border border-ink/12 bg-gray-50 px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.1em] text-ink/50">Optional</span> : null}
+            <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-ink/80">
+                    {label}{optional ? <span className="font-normal text-ink/50"> (optional)</span> : <span className="text-brand"> *</span>}
+                </span>
+                <span className={`relative block ${icon ? '[&>input]:!pl-11' : ''}`}>
+                    {icon ? <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/45">{icon}</span> : null}
+                    {children}
+                </span>
             </label>
-            <div className={`relative ${icon ? '[&>input]:!pl-11 [&>textarea]:!pl-11' : ''}`}>
-                {icon ? (
-                    <span className={`pointer-events-none absolute left-3.5 text-ink/35 ${top ? 'top-3.5' : 'top-1/2 -translate-y-1/2'}`}>{icon}</span>
-                ) : null}
-                {children}
-            </div>
-            {error ? <p className="mt-1.5 text-xs font-medium text-red-500">{error}</p>
-                : hint ? <p className="mt-1.5 text-xs text-ink/40">{hint}</p> : null}
+            {error ? <p className="mt-1.5 text-[13px] text-red-600">{error}</p> : null}
         </div>
     );
 }

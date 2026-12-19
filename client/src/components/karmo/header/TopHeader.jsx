@@ -8,6 +8,7 @@ import {
   FaLinkedinIn,
   FaYoutube,
 } from "react-icons/fa";
+import TopAccount from "@/components/karmo/header/TopAccount";
 import { useGlobal } from "@/cms/CmsProvider";
 import { contact as contactSection, telHref } from "@/cms/pages/global";
 
@@ -20,14 +21,15 @@ const SOCIALS = [
 ];
 
 /**
- * Brand strip above the navbar — hotline, hours, track order, socials.
+ * Brand strip above the navbar — hotline, hours, track order, who is signed in, socials
+ * (the socials make room for the account on a phone; they are in the footer too).
  * Fixed 32px. White text on brand red (solid, not dimmed) for contrast.
  */
 export default function TopHeader() {
   const info = useGlobal("contact", contactSection.defaults);
   const socials = SOCIALS.filter((s) => info.socials?.[s.key]).map((s) => ({ ...s, href: info.socials[s.key] }));
   return (
-    <div className="bg-brand text-white">
+    <div className="relative z-20 bg-brand text-white">
       <div className="shell-header flex h-8 items-center justify-between gap-3 sm:gap-6">
         <p className="flex min-w-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] sm:gap-3 sm:text-[11px] sm:tracking-[0.12em]">
           <a
@@ -57,7 +59,11 @@ export default function TopHeader() {
 
           <span aria-hidden="true" className="hidden h-3 w-px bg-white/40 sm:block" />
 
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
+          <TopAccount />
+
+          <span aria-hidden="true" className="hidden h-3 w-px bg-white/40 sm:block" />
+
+          <div className="hidden items-center gap-3.5 sm:flex">
             {socials.map(({ Icon, label, href }) => (
               <a
                 key={label}

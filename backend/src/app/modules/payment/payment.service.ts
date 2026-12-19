@@ -1,8 +1,9 @@
 import { Types } from 'mongoose';
 import config from '../../config';
 import AppError from '../../utils/AppError';
-import { Order } from '../order/order.model';
-import { notifyOrderPayment } from '../order/order.service';
+import { ANY_STATUS, INCOMPLETE, Order } from '../order/order.model';
+import { notifyOrderPayment, placeOrder } from '../order/order.service';
+import { CheckoutService } from '../checkout/checkout.service';
 import { type Viewer, actorOf } from '../order/order.desk';
 import { assessAndSave } from '../fraud/fraud.risk';
 import { emitFinanceUpdate } from '../../utils/socket';
@@ -17,7 +18,8 @@ import {
 /**
  * Online payment. One order can have many attempts (Transaction); the order is paid when
  * one of them is, and only after the gateway itself said so — never because a browser
- * came back to the success page.
+ * came back to the success page. Until then the order is only saved (INCOMPLETE): it is
+ * placed here, in settlePaid, at the moment the money is confirmed.
  *
  * Without gateway keys a method runs on the demo screen (/payment/simulate). That marks
  * the order paid with no money, so it is off on a live server: see config.payment.demo.
@@ -60,7 +62,7 @@ const tellAdmins = (title: string, message: string, order: any) => {
         const { NotificationService } = require('../notification/notification.service');
         NotificationService.notifyAdmins({
             type: 'payment_alert', title, message,
-            link: '/dashboard/admin/orders/' + order._id, meta: { orderId: String(order._id) },
+            link: order.status === INCOMPLETE ? '/dashboard/admin/incomplete-orders' : '/dashboard/admin/orders/' + order._id, meta: { orderId: String(order._id) },
         }).catch(() => {});
     } catch { /* never block a payment on a notification */ }
 };
@@ -98,8 +100,9 @@ async function settlePaid(txnId: unknown, v: { ref?: string; raw?: unknown; risk
         return;
     }
     emitFinanceUpdate('payment_received');
+    const placed = order.status === INCOMPLETE && (await placeOrder(order._id, { note: `Order placed after the ${label} payment` })).placed;
     notifyOrderPayment(order, 'paid');
-    assessAndSave(order._id);
+    if (!placed) assessAndSave(order._id);
     if (CLOSED.includes(order.status)) {
         tellAdmins('Money came for a cancelled order', `Order ${order.orderId} is ${order.status}, but ৳${txn.amount} was just paid by ${label}. Send it back or open the order again.`, order);
     } else if (v.risky) {
@@ -122,7 +125,8 @@ async function settleFailed(txnId: unknown, ended: Ended, raw?: unknown): Promis
         { $set: { paymentStatus: 'failed' }, ...push },
         { new: true },
     );
-    if (order) notifyOrderPayment(order, 'failed');
+    if (order?.status === INCOMPLETE) await CheckoutService.payment(order._id, ended.status === 'cancelled' ? 'left' : 'failed', label);
+    else if (order) notifyOrderPayment(order, 'failed');
     else await Order.updateOne({ _id: txn.order, paymentStatus: 'pending' }, push);
 }
 
@@ -132,7 +136,7 @@ async function applyVerdict(txn: any, v: Verdict, ended?: Ended): Promise<Outcom
     else if (v.state === 'failed') {
         await settleFailed(txn._id, ended || { status: 'failed', reason: v.reason || 'The payment failed' }, v.raw);
         if (v.mismatch) {
-            const order = await Order.findById(txn.order);
+            const order = await Order.findOne({ _id: txn.order, status: ANY_STATUS });
             if (order) tellAdmins('Payment amount does not match', `Order ${order.orderId}: ${v.reason}. It was not marked paid — look in the gateway's panel.`, order);
         }
     } else if (ended) await settleFailed(txn._id, ended, v.raw);
@@ -145,7 +149,7 @@ async function applyVerdict(txn: any, v: Verdict, ended?: Ended): Promise<Outcom
 const initPayment = async ({ orderId, method, origin }: { orderId: string; method: PaymentMethod; origin?: string }): Promise<InitResult> => {
     if (!Types.ObjectId.isValid(orderId)) throw new AppError(400, 'Invalid order id.');
     if (method === 'cod') throw new AppError(400, 'Cash on delivery needs no online payment.');
-    const order: any = await Order.findById(orderId);
+    const order: any = await Order.findOne({ _id: orderId, status: ANY_STATUS });
     if (!order) throw new AppError(404, 'Order not found.');
     if (order.paymentStatus === 'paid') throw new AppError(400, 'This order is already paid.');
     if (CLOSED.includes(order.status) || order.paymentStatus === 'refunded') throw new AppError(400, 'This order is closed, so it cannot be paid.');
@@ -169,6 +173,10 @@ const initPayment = async ({ orderId, method, origin }: { orderId: string; metho
         returnBase,
     });
     const transactionId = String(txn._id);
+    if (order.status === INCOMPLETE) {
+        if (order.paymentMethod !== method) await Order.updateOne({ _id: order._id }, { $set: { paymentMethod: method } });
+        await CheckoutService.payment(order._id, 'payment', LABEL[method] || method);
+    }
 
     if (!ready) {
         return { redirectUrl: `${returnBase}/payment/simulate?txn=${transactionId}&method=${method}&amount=${amount}`, transactionId };
@@ -191,6 +199,19 @@ const retryPayment = async (transactionId: string, method?: PaymentMethod, origi
     const old = await findTxn(transactionId);
     if (old.status === 'success') throw new AppError(400, 'This payment already succeeded.');
     return initPayment({ orderId: String(old.order), method: method || old.method, origin });
+};
+
+/** "Pay cash instead", from the page after an unfinished payment: places the saved order. */
+const payCash = async ({ transactionId, orderId }: { transactionId?: string; orderId?: string }) => {
+    const id = transactionId ? String((await findTxn(transactionId)).order) : String(orderId || '');
+    const order: any = Types.ObjectId.isValid(id) ? await Order.findOne({ _id: id, status: ANY_STATUS }).select('orderId status').lean() : null;
+    if (!order) throw new AppError(404, 'Order not found.');
+    if (order.status === INCOMPLETE) {
+        const { methods } = await getAvailableMethods();
+        if (!methods.some((m) => m.id === 'cod')) throw new AppError(400, 'Cash on delivery is not available right now.');
+        await placeOrder(id, { method: 'cod', note: 'Order placed, to be paid on delivery' });
+    } else if (CLOSED.includes(order.status)) throw new AppError(400, 'This order is closed. Please order again.');
+    return { _id: id, orderId: order.orderId };
 };
 
 /* ─── Coming back from the gateway ────────────────────────── */
@@ -243,7 +264,7 @@ const confirmSimulated = async (transactionId: string, outcome: 'success' | 'fai
     if (['success', 'refunded'].includes(txn.status)) return { transactionId, status: txn.status };
     if (outcome === 'success') {
         if (txn.status !== 'pending') throw new AppError(400, 'This payment has ended. Please start again.');
-        const order: any = await Order.findById(txn.order).select('status paymentStatus').lean();
+        const order: any = await Order.findOne({ _id: txn.order, status: ANY_STATUS }).select('status paymentStatus').lean();
         if (order?.paymentStatus === 'paid') throw new AppError(400, 'This order is already paid.');
         if (!order || CLOSED.includes(order.status)) throw new AppError(400, 'This order is closed, so it cannot be paid.');
         await settlePaid(txn._id, { ref: `DEMO-${Date.now()}`, raw: { demo: true } });
@@ -276,7 +297,7 @@ const view = (t: any) => ({
 
 const verifyPayment = async (transactionId: string) => {
     const txn = await findTxn(transactionId);
-    const order: any = await Order.findById(txn.order).select('orderId paymentStatus paymentMethod total status').lean();
+    const order: any = await Order.findOne({ _id: txn.order, status: ANY_STATUS }).select('orderId paymentStatus paymentMethod total status').lean();
     const { refund: _refund, order: _order, ...transaction } = view(txn);
     return { transaction, orderPaymentStatus: order?.paymentStatus || 'pending', order };
 };
@@ -284,7 +305,8 @@ const verifyPayment = async (transactionId: string) => {
 const getMyTransactions = async (userId: string) => {
     const rows: any[] = await Transaction.find({ user: userId }).sort({ createdAt: -1 }).limit(200)
         .populate('order', 'orderId total paymentStatus status').lean();
-    return rows.map((t) => ({ ...view(t), refund: t.refund ? { amount: t.refund.amount, at: t.refund.at } : undefined }));
+    // Attempts that never became an order are left out (populate gives no order for them).
+    return rows.filter((t) => t.order).map((t) => ({ ...view(t), refund: t.refund ? { amount: t.refund.amount, at: t.refund.at } : undefined }));
 };
 
 /* ─── The payments desk (admin) ───────────────────────────── */
@@ -326,7 +348,7 @@ const refund = async (transactionId: string, reason: string, viewer: Viewer) => 
     );
     if (!txn) throw new AppError(400, 'Only a received payment can be sent back, and only once.');
     const demo = txn.gateway === DEMO;
-    const order: any = await Order.findById(txn.order).select('orderId').lean();
+    const order: any = await Order.findOne({ _id: txn.order, status: ANY_STATUS }).select('orderId').lean();
 
     let r: RefundResult;
     if (demo) r = { state: 'done', refId: `DEMO-R-${Date.now()}` };
@@ -393,6 +415,10 @@ const getSetup = () => {
  */
 const sweep = async (): Promise<void> => {
     const now = Date.now();
+    // Paid, but the server stopped before the order was placed: finish it.
+    for (const o of await Order.find({ status: INCOMPLETE, paymentStatus: 'paid', updatedAt: { $lte: new Date(now - 60e3) } }).select('_id').limit(50).lean()) {
+        await placeOrder(o._id, { note: 'Order placed after the payment' });
+    }
     const rows: any[] = await Transaction.find({
         status: { $in: ['initiated', 'pending'] },
         createdAt: { $lte: new Date(now - 15 * 60e3), $gte: new Date(now - 7 * 24 * 3600e3) },
@@ -448,7 +474,7 @@ const getAvailableMethods = async () => {
 };
 
 export const PaymentService = {
-    initPayment, retryPayment,
+    initPayment, retryPayment, payCash,
     handleSslcommerzCallback, executeBkash, confirmSimulated,
     verifyPayment, getMyTransactions,
     forOrder, recheck, refund, getSetup,

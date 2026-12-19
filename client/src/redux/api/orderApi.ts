@@ -79,6 +79,20 @@ export type AdminOrderUpdate = Partial<Pick<AdminOrderInput,
     'items' | 'shippingAddress' | 'paymentMethod' | 'paymentDetails' | 'deliveryArea' | 'zoneId' | 'shipping' | 'note'
 >>;
 
+export interface ISmsRow {
+    orderObjectId: string; orderId: string; status: string; customer?: string;
+    sms: { _id?: string; kind: 'confirmed' | 'cancelled'; to?: string; message?: string; status: string; error?: string; by?: { name?: string } | null; at: string };
+    /** It did not go, but a later try did. */
+    sentLater: boolean;
+    canResend: boolean;
+}
+export interface ISmsMeta {
+    page: number; limit: number; total: number; totalPages: number;
+    counts: { all: number; sent: number; failed: number; not_configured: number };
+    /** The SMS gateway's keys are on the server. */
+    configured: boolean;
+}
+
 export const orderApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         // ===== Admin endpoints =====
@@ -106,11 +120,6 @@ export const orderApi = baseApi.injectEndpoints({
                 method: 'GET',
                 params: { days },
             }),
-            providesTags: ['Orders'],
-        }),
-        // Order insights (customers, places, products, timing) — GET /api/orders/admin/insights?days=
-        getOrderInsights: builder.query({
-            query: (params: Record<string, string | undefined> = { days: '30' }) => ({ url: '/orders/admin/insights', method: 'GET', params }),
             providesTags: ['Orders'],
         }),
         // Admin: get order by id — Backend route: GET /api/orders/admin/:id
@@ -264,7 +273,7 @@ export const orderApi = baseApi.injectEndpoints({
             invalidatesTags: ['Orders'],
         }),
         // Every SMS the desk sent (agency: their own) — GET /api/orders/admin/sms-log
-        getSmsLog: builder.query({
+        getSmsLog: builder.query<{ data: ISmsRow[]; meta: ISmsMeta }, { page?: number; limit?: number; status?: string; kind?: string; days?: string; search?: string }>({
             query: (params) => ({ url: '/orders/admin/sms-log', method: 'GET', params }),
             providesTags: ['Orders'],
         }),
@@ -306,7 +315,6 @@ export const {
     useGetAdminOrdersQuery,
     useGetOrderStatsQuery,
     useGetOrderOverviewQuery,
-    useGetOrderInsightsQuery,
     useGetAdminOrderByIdQuery,
     useUpdateOrderStatusMutation,
     useUpdateAdminOrderMutation,

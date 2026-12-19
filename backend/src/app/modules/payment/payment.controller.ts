@@ -37,6 +37,12 @@ const PaymentController = {
         });
     }),
 
+    // ── PUBLIC: POST /payments/cash — cash on delivery instead ───────
+    cash: catchAsync(async (req: Request, res: Response) => {
+        const data = await PaymentService.payCash(req.body);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Order placed successfully', data });
+    }),
+
     // ── PUBLIC: SSLCommerz callbacks (browser/gateway redirects) ─────
     // success/fail/cancel redirect the browser back to the frontend.
     sslcommerzSuccess: catchAsync(async (req: Request, res: Response) => {

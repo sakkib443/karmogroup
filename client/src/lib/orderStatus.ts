@@ -97,6 +97,16 @@ export const ORDER_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
     },
 };
 
+/**
+ * Ready-made views of the order list: the dashboard's cards that stand for more than one
+ * status, or for today only. Sent to the server as ?view= (order.service → viewMatch).
+ */
+export const ORDER_VIEWS: Record<string, string> = {
+    in_process: 'In process (confirmed to courier entry)',
+    out_on_road: 'On the way',
+    delivered_today: 'Delivered today',
+};
+
 /** The older courier steps. Not offered any more, but older orders and the courier sync still carry them. */
 const LEGACY_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
     processing: { label: 'Processing', badgeBg: 'bg-purple-50', badgeText: 'text-purple-700', dot: 'bg-purple-500', icon: FiPackage },

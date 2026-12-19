@@ -15,15 +15,15 @@ import { RootState } from '@/redux/store';
 import { useViewRole } from '@/components/admin/viewRole';
 import {
     LuPhoneCall, LuCheck, LuX, LuArrowRight, LuScanBarcode, LuTruck, LuUndo2, LuClock, LuFactory,
-    LuPackageCheck, LuClipboardList, LuShoppingCart, LuUsers, LuChartColumn, LuSend,
+    LuPackageCheck, LuClipboardList, LuShoppingCart, LuShoppingBasket, LuUsers, LuChartColumn, LuSend,
 } from 'react-icons/lu';
 import { toast } from 'react-hot-toast';
 import { useGetAdminOrdersQuery, useGetOrderStatsQuery, useUpdateOrderStatusMutation, useGetFactoryQueueQuery } from '@/redux/api/orderApi';
-import { PageHeader, Btn, StatTile, Card, Badge, taka, cx } from '@/components/admin/ui';
+import { PageHeader, Btn, StatTile, Badge, taka, cx } from '@/components/admin/ui';
 import { getStatusConfig, paymentMethodLabel } from '@/lib/orderStatus';
 import { ROLE_LABEL, can } from '@/components/admin/access';
 import { CancelOrderModal, SmsButton } from '@/components/admin/orders/OrderActions';
-import { TodayCards, OrdersTrend } from '@/components/admin/dashboards/OrdersOverview';
+import { LIFT, OrderPipeline, OrdersTrend, Panel, SURFACE, TodayCards } from '@/components/admin/dashboards/OrdersOverview';
 
 const ORDERS = '/dashboard/admin/orders';
 
@@ -53,30 +53,66 @@ function Hello({ subtitle, actions }: { subtitle: React.ReactNode; actions?: Rea
     const user = useSelector((s: RootState) => s.auth.user);
     const { role: viewedRole } = useViewRole();
     const first = (user?.name || '').trim().split(/\s+/)[0];
+    const label = ROLE_LABEL[viewedRole || ''] || 'Staff';
     return (
         <PageHeader
-            title={`${greeting()}${first ? `, ${first}` : ''}`}
-            subtitle={<>{ROLE_LABEL[viewedRole || ''] || 'Staff'} · {subtitle}</>}
+            title={`${label} Dashboard`}
+            subtitle={<>{greeting()}{first && first.toLowerCase() !== 'super' ? `, ${first}` : ''}. {subtitle}</>}
             actions={actions}
         />
     );
 }
 
-/** A small order row used by several dashboards. */
-function OrderRow({ o, right }: { o: any; right?: React.ReactNode }) {
-    const cfg = getStatusConfig(o.status);
+/** A steady colour for a name, so the same customer always looks the same. */
+const HUES = ['#d44348', '#ea7c0c', '#6d3fe0', '#059467', '#0a7fd0', '#be185d'];
+const hueOf = (name: string) => HUES[[...name].reduce((sum, ch) => sum + (ch.codePointAt(0) || 0), 0) % HUES.length];
+
+/** Squarer corners for the shared buttons and tiles on the dashboard home. */
+function Screen({ children }: { children: React.ReactNode }) {
     return (
-        <div className="flex flex-col gap-3 border-t border-gray-100 py-3.5 first:border-t-0 first:pt-0 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`${ORDERS}/${o._id}`} className="font-semibold text-gray-900 hover:text-[var(--color-primary)]">{o.orderId}</Link>
-                    <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-medium', cfg.badgeBg, cfg.badgeText)}>{cfg.label}</span>
-                    <span className="text-xs text-gray-400">{ago(o.createdAt)}</span>
+        <div className="[&_.rounded-2xl]:rounded-md [&_.rounded-full.h-9]:rounded-md [&_.rounded-xl]:rounded-md">
+            {children}
+        </div>
+    );
+}
+
+/** A small order row used by several dashboards. `badge` off where every row has the same step. */
+function OrderRow({ o, right, badge = true }: { o: any; right?: React.ReactNode; badge?: boolean }) {
+    const cfg = getStatusConfig(o.status);
+    const name = String(o.shippingAddress?.fullName || '').trim();
+    return (
+        <div className="flex flex-col gap-3 border-t border-gray-100 py-3.5 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-sm font-semibold"
+                    style={{ background: `${hueOf(name)}1f`, color: hueOf(name) }}>{[...name][0]?.toUpperCase() || '?'}</span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                        <Link href={`${ORDERS}/${o._id}`} className="truncate text-sm font-semibold text-gray-900 hover:text-[var(--color-primary)]">{name || o.orderId}</Link>
+                        {badge && <span className={cx('shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium', cfg.badgeBg, cfg.badgeText)}>{cfg.label}</span>}
+                    </div>
+                    <p className="truncate text-xs text-gray-500"><span className="font-medium tabular-nums text-gray-700">{o.orderId}</span> · <span className="tabular-nums">{o.shippingAddress?.phone}</span> · {ago(o.createdAt)}</p>
+                    <p className="truncate text-xs text-gray-400">{itemsLine(o)}</p>
                 </div>
-                <p className="mt-0.5 truncate text-sm text-gray-700">{o.shippingAddress?.fullName} · {o.shippingAddress?.phone}</p>
-                <p className="truncate text-xs text-gray-500">{itemsLine(o)}</p>
             </div>
-            {right && <div className="flex shrink-0 flex-wrap items-center gap-2">{right}</div>}
+            {right && <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[54px] sm:pl-0">{right}</div>}
+        </div>
+    );
+}
+
+/** The shortcuts at the foot of a dashboard. */
+function Shortcuts({ links, className }: { links: { href: string; icon: React.ReactNode; label: string; note: string; color: string }[]; className: string }) {
+    return (
+        <div className={cx('mt-5 grid gap-4', className)}>
+            {links.map((l) => (
+                <Link key={l.href} href={l.href} className={cx('group flex items-center gap-3.5 p-4', SURFACE, LIFT)}>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-white" style={{ background: l.color }}>{l.icon}</span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-gray-900">{l.label}</span>
+                        <span className="block truncate text-xs text-gray-500">{l.note}</span>
+                    </span>
+                    <LuArrowRight size={16} className="shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-gray-700" />
+                </Link>
+            ))}
         </div>
     );
 }
@@ -127,7 +163,7 @@ export function AgencyDashboard() {
             </div>
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <Card title="Call queue" description="New orders from the website, oldest first">
+                <Panel title="Call queue" description="New orders from the website, oldest first">
                     {isLoading ? <div className="h-40 animate-pulse rounded-xl bg-gray-100" /> : pending.length === 0 ? (
                         <EmptyState icon={<LuCheck size={30} />}>No pending orders. Well done!</EmptyState>
                     ) : pending.map((o) => (
@@ -169,15 +205,15 @@ export function AgencyDashboard() {
                             </div>
                         </div>
                     ))}
-                </Card>
+                </Panel>
 
-                <Card title="Confirmed today" description="Send the SMS so the customer knows">
+                <Panel title="Confirmed today" description="Send the SMS so the customer knows">
                     {confirmedToday.length === 0 ? (
                         <EmptyState icon={<LuSend size={26} />}>Orders you confirm today show up here.</EmptyState>
                     ) : confirmedToday.map((o) => (
                         <OrderRow key={o._id} o={o} right={<SmsButton order={o} compact />} />
                     ))}
-                </Card>
+                </Panel>
             </div>
 
             {cancelFor && <CancelOrderModal order={cancelFor} open={!!cancelFor} onClose={() => setCancelFor(null)} />}
@@ -214,7 +250,7 @@ export function FactoryDashboard() {
                 <StatTile label="Issued today" value={n(groups.issuedToday.length)} icon={<LuClipboardList size={18} />} />
             </div>
 
-            <Card title="Challans to work on" description="Ready to issue first, then the ones in progress, then the oldest waiting">
+            <Panel title="Challans to work on" description="Ready to issue first, then the ones in progress, then the oldest waiting">
                 {isLoading ? <div className="h-40 animate-pulse rounded-xl bg-gray-100" /> : open.length === 0 ? (
                     <EmptyState icon={<LuFactory size={30} />}>Nothing waiting at the factory.</EmptyState>
                 ) : open.slice(0, 20).map(({ order, job }) => {
@@ -242,7 +278,7 @@ export function FactoryDashboard() {
                         </div>
                     );
                 })}
-            </Card>
+            </Panel>
         </div>
     );
 }
@@ -276,44 +312,30 @@ export function SalesDashboard() {
                 {tile('Returned', s.returned, 'returned', <LuUndo2 size={18} />)}
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-2">
-                <Card title="Ready to pack" description="Every challan issued — issue the memo and move to courier entry"
+            <div className="grid gap-5 xl:grid-cols-2">
+                <Panel title="Ready to pack" description="Every challan issued — issue the memo and move to courier entry"
                     actions={<Btn variant="ghost" href={`${ORDERS}?status=challan_ready`}>See all</Btn>}>
                     {ready.length === 0 ? <EmptyState icon={<LuPackageCheck size={26} />}>Nothing ready yet.</EmptyState>
                         : ready.map((o) => <OrderRow key={o._id} o={o} right={<Btn href={`${ORDERS}/${o._id}`}>Open</Btn>} />)}
-                </Card>
-                <Card title="Courier entry" description="Book with Pathao and they move to Shipped"
+                </Panel>
+                <Panel title="Courier entry" description="Book with Pathao and they move to Shipped"
                     actions={<Btn variant="ghost" href={`${ORDERS}?status=courier_entry`}>See all</Btn>}>
                     {courier.length === 0 ? <EmptyState icon={<LuTruck size={26} />}>No parcels waiting for the courier.</EmptyState>
                         : courier.map((o) => <OrderRow key={o._id} o={o} right={<Btn variant="primary" href={`${ORDERS}/${o._id}`}>Send</Btn>} />)}
-                </Card>
+                </Panel>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <Link href="/dashboard/admin/returns" className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-medium text-gray-800 transition hover:bg-gray-50">
-                    <span className="inline-flex items-center gap-2"><LuUndo2 size={17} className="text-gray-500" /> Returns from the courier</span><LuArrowRight size={15} />
-                </Link>
-                <Link href="/dashboard/admin/courier" className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-medium text-gray-800 transition hover:bg-gray-50">
-                    <span className="inline-flex items-center gap-2"><LuTruck size={17} className="text-gray-500" /> Courier parcels</span><LuArrowRight size={15} />
-                </Link>
-            </div>
+            <Shortcuts className="sm:grid-cols-2" links={[
+                { href: '/dashboard/admin/returns', icon: <LuUndo2 size={18} />, label: 'Returns', note: 'Parcels that came back', color: '#d44348' },
+                { href: '/dashboard/admin/courier', icon: <LuTruck size={18} />, label: 'Courier parcels', note: 'Book and follow parcels', color: '#0a7fd0' },
+            ]} />
         </div>
     );
 }
 
 /* ═══ Admin / manager — the whole pipeline ══════════════════ */
 
-const PIPELINE: { key: string; label: string }[] = [
-    { key: 'pending', label: 'Pending' },
-    { key: 'confirmed', label: 'Confirmed' },
-    { key: 'factory', label: 'Factory' },
-    { key: 'challan_ready', label: 'Challan ready' },
-    { key: 'courier_entry', label: 'Courier entry' },
-    { key: 'shipped', label: 'Shipped' },
-    { key: 'delivered', label: 'Delivered' },
-    { key: 'cancelled', label: 'Cancelled' },
-];
-
+/** Every order is in exactly one step, so the steps add up to All orders. */
 export function OverviewDashboard() {
     const { role } = useViewRole();
     const { data: statsRes } = useGetOrderStatsQuery({});
@@ -336,49 +358,27 @@ export function OverviewDashboard() {
             <TodayCards />
             <OrdersTrend />
 
-            <Card title="Order pipeline" description="Click a step to open those orders" className="mb-6">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
-                    {PIPELINE.map((p) => {
-                        const cfg = getStatusConfig(p.key);
-                        return (
-                            <Link key={p.key} href={`${ORDERS}?status=${p.key}`}
-                                className="group rounded-xl border border-gray-200 px-3 py-3 transition hover:border-gray-300 hover:bg-gray-50">
-                                <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-                                    <span className={cx('h-2 w-2 rounded-full', cfg.dot)} /> {p.label}
-                                </span>
-                                <span className="mt-1 block text-2xl font-semibold tracking-tight text-gray-900">{n(s[p.key])}</span>
-                            </Link>
-                        );
-                    })}
-                </div>
-            </Card>
+            <OrderPipeline total={s.total} count={(k) => Number(s[k] || 0)} />
 
-            <div className="grid gap-6 xl:grid-cols-2">
-                <Card title="Waiting for a call" description="Pending orders, oldest first — the agency's queue"
+            <div className="grid gap-5 xl:grid-cols-2">
+                <Panel title="Waiting for a call" description="Pending orders, oldest first — the agency's queue"
                     actions={<Btn variant="ghost" href={`${ORDERS}?status=pending`}>See all</Btn>}>
                     {pending.length === 0 ? <EmptyState icon={<LuPhoneCall size={26} />}>No pending orders.</EmptyState>
-                        : pending.map((o) => <OrderRow key={o._id} o={o} right={<span className="text-sm font-semibold text-gray-900">{taka(o.total)}</span>} />)}
-                </Card>
-                <Card title="Ready for the courier" description="Every challan issued"
+                        : pending.map((o) => <OrderRow key={o._id} o={o} badge={false} right={<span className="text-[15px] font-semibold tabular-nums text-gray-900">{taka(o.total)}</span>} />)}
+                </Panel>
+                <Panel title="Ready for the courier" description="Every challan issued"
                     actions={<Btn variant="ghost" href={`${ORDERS}?status=challan_ready`}>See all</Btn>}>
                     {ready.length === 0 ? <EmptyState icon={<LuPackageCheck size={26} />}>Nothing ready yet.</EmptyState>
-                        : ready.map((o) => <OrderRow key={o._id} o={o} right={<span className="text-sm font-semibold text-gray-900">{taka(o.total)}</span>} />)}
-                </Card>
+                        : ready.map((o) => <OrderRow key={o._id} o={o} badge={false} right={<span className="text-[15px] font-semibold tabular-nums text-gray-900">{taka(o.total)}</span>} />)}
+                </Panel>
             </div>
 
             {can(role, 'createOrder') && (
-                <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                    {[
-                        { href: '/dashboard/admin/customers', icon: <LuUsers size={17} />, label: 'Customers' },
-                        { href: '/dashboard/admin/returns', icon: <LuUndo2 size={17} />, label: 'Returns' },
-                        { href: '/dashboard/admin/sms', icon: <LuSend size={17} />, label: 'SMS log' },
-                    ].map((l) => (
-                        <Link key={l.href} href={l.href} className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-medium text-gray-800 transition hover:bg-gray-50">
-                            <span className="inline-flex items-center gap-2 text-gray-800"><span className="text-gray-500">{l.icon}</span>{l.label}</span>
-                            <LuArrowRight size={15} />
-                        </Link>
-                    ))}
-                </div>
+                <Shortcuts className="sm:grid-cols-3" links={[
+                    { href: '/dashboard/admin/incomplete-orders', icon: <LuShoppingBasket size={18} />, label: 'Incomplete orders', note: 'Came to checkout, did not order', color: '#ea7c0c' },
+                    { href: '/dashboard/admin/customers', icon: <LuUsers size={18} />, label: 'Customers', note: 'Everyone with an account', color: '#6d3fe0' },
+                    { href: '/dashboard/admin/returns', icon: <LuUndo2 size={18} />, label: 'Returns', note: 'Parcels that came back', color: '#d44348' },
+                ]} />
             )}
         </div>
     );
@@ -388,8 +388,12 @@ export function OverviewDashboard() {
 export default function RoleDashboard() {
     const { role } = useViewRole();
     if (!role) return null;
-    if (role === 'agency') return <AgencyDashboard />;
-    if (role === 'factory') return <FactoryDashboard />;
-    if (role === 'online_sales') return <SalesDashboard />;
-    return <OverviewDashboard />;
+    return (
+        <Screen>
+            {role === 'agency' ? <AgencyDashboard />
+                : role === 'factory' ? <FactoryDashboard />
+                    : role === 'online_sales' ? <SalesDashboard />
+                        : <OverviewDashboard />}
+        </Screen>
+    );
 }

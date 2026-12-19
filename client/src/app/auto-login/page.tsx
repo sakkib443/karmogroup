@@ -10,7 +10,8 @@ export default function AutoLoginPage() {
         const hash = window.location.hash.slice(1);
         const params = new URLSearchParams(hash);
         const token = params.get('token');
-        const redirect = params.get('redirect') || '/';
+        const asked = params.get('redirect') || '/';
+        const redirect = /^\/(?![/\\])/.test(asked) ? asked : '/';   // this site only
 
         if (token) {
             localStorage.setItem('token', token);

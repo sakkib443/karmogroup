@@ -1580,3 +1580,15 @@ svg.app-icon[fill="none"] {
     animation: none;
   }
 }
+
+/* ─── Admin pages in the dashboard home's look (see SOFT in AdminLayout.tsx) ─── */
+.soft-admin :is(.rounded-2xl, .rounded-xl),
+.soft-admin :is(a, button, input, select).rounded-full {
+  border-radius: 6px;
+}
+.soft-admin .rounded-2xl.border.border-gray-200 {
+  border-color: rgba(16, 24, 40, 0.07);
+}
+.soft-admin :is(section, div).rounded-2xl.border-gray-200.bg-white {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 16px -10px rgba(16, 24, 40, 0.1);
+}

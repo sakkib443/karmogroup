@@ -5,7 +5,7 @@ import { ShippingZone, ShippingRate } from './shipping.model';
 import { Order } from '../order/order.model';
 import QueryBuilder from '../../utils/QueryBuilder';
 import AppError from '../../utils/AppError';
-import { computeShippingCost, getSettings, parcelCharge, updateSettings } from './shipping.service';
+import { computeShippingCost, fixedCharge, getSettings, parcelCharge, updateSettings } from './shipping.service';
 import { parcelOfLines } from '../order/order.quote';
 
 const ShippingController = {
@@ -15,7 +15,10 @@ const ShippingController = {
         const city = (req.query.city as string) || '';
         const subtotal = Number(req.query.subtotal) || 0;
         const quote = await computeShippingCost({ city, subtotal });
-        sendResponse(res, { statusCode: 200, success: true, message: 'Shipping quote', data: quote });
+        const settings = await getSettings().catch(() => null);
+        const inside = fixedCharge(settings, 'inside_dhaka');
+        const outside = fixedCharge(settings, 'outside_dhaka');
+        sendResponse(res, { statusCode: 200, success: true, message: 'Shipping quote', data: { ...quote, ...(inside !== null && outside !== null ? { areaRates: { inside_dhaka: inside, outside_dhaka: outside } } : {}) } });
     }),
 
     // POST /shipping/quote  (no auth) — what this cart costs to deliver, by weight.
@@ -24,6 +27,7 @@ const ShippingController = {
         const { lines, area, city, subtotal } = req.body || {};
         if (!Array.isArray(lines) || !lines.length || lines.length > 100) throw new AppError(400, 'Send 1 to 100 lines');
         const { parcel, items } = await parcelOfLines(lines);
+        const settings = await getSettings().catch(() => null);
         const quote = await computeShippingCost({ area, city, parcel, items, subtotal: Number(subtotal) || 0 });
         sendResponse(res, {
             statusCode: 200,
@@ -32,8 +36,8 @@ const ShippingController = {
             data: {
                 ...quote,
                 areaRates: {
-                    inside_dhaka: parcelCharge('inside_dhaka', parcel),
-                    outside_dhaka: parcelCharge('outside_dhaka', parcel),
+                    inside_dhaka: fixedCharge(settings, 'inside_dhaka') ?? parcelCharge('inside_dhaka', parcel),
+                    outside_dhaka: fixedCharge(settings, 'outside_dhaka') ?? parcelCharge('outside_dhaka', parcel),
                 },
             },
         });

@@ -12,6 +12,8 @@ import {
 } from '@/redux/api/returnApi';
 import toast from 'react-hot-toast';
 import OrderItemsPreview from '@/components/shared/OrderItemsPreview';
+import { LuBanknote, LuCheck, LuClock, LuPackage, LuX } from 'react-icons/lu';
+import CountCard from '@/components/admin/CountCard';
 import PageGuide from '@/components/admin/PageGuide';
 import { useViewRole } from '@/components/admin/viewRole';
 import { can } from '@/components/admin/access';
@@ -164,11 +166,11 @@ function AdminReturnsPageInner() {
         }
     };
 
-    const statCards = [
-        { key: 'pending', label: 'Pending', value: counts.pending, color: 'text-amber-600', bg: 'bg-amber-50' },
-        { key: 'approved', label: 'Approved', value: counts.approved, color: 'text-blue-600', bg: 'bg-blue-50' },
-        { key: 'rejected', label: 'Rejected', value: counts.rejected, color: 'text-red-600', bg: 'bg-red-50' },
-        { key: 'refunded', label: 'Refunded', value: counts.refunded, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    const statCards: { key: ReturnStatus; label: string; tone: string; icon: React.ReactNode }[] = [
+        { key: 'pending', label: 'Pending', tone: 'bg-amber-500', icon: <LuClock size={17} /> },
+        { key: 'approved', label: 'Approved', tone: 'bg-sky-500', icon: <LuCheck size={17} /> },
+        { key: 'rejected', label: 'Rejected', tone: 'bg-red-500', icon: <LuX size={17} /> },
+        { key: 'refunded', label: 'Refunded', tone: 'bg-emerald-500', icon: <LuBanknote size={17} /> },
     ];
 
     return (
@@ -176,8 +178,8 @@ function AdminReturnsPageInner() {
             {/* Page Header */}
             <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <h1 className="text-xl font-bold text-gray-800">Returns &amp; Refunds</h1>
-                    <p className="text-sm text-gray-500 mt-0.5">
+                    <h1 className="text-[22px] font-semibold tracking-tight text-gray-900">Returns &amp; Refunds</h1>
+                    <p className="mt-1 text-sm text-gray-500">
                         Review customer return requests, approve or reject, and process refunds
                     </p>
                 </div>
@@ -187,23 +189,13 @@ function AdminReturnsPageInner() {
             {/* Stat Row */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 {statCards.map((s) => (
-                    <div
-                        key={s.key}
-                        className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center justify-between"
-                    >
-                        <div>
-                            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{s.label}</p>
-                            <p className={`text-2xl font-bold mt-1 ${s.color}`}>{s.value}</p>
-                        </div>
-                        <div className={`w-10 h-10 rounded-lg ${s.bg} flex items-center justify-center`}>
-                            <span className={`text-sm font-bold ${s.color}`}>{s.value}</span>
-                        </div>
-                    </div>
+                    <CountCard key={s.key} label={s.label} value={isLoading ? undefined : counts[s.key]} tone={s.tone} icon={s.icon}
+                        active={activeTab === s.key} onClick={() => setActiveTab(activeTab === s.key ? 'all' : s.key)} />
                 ))}
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-6 border-b border-gray-200 overflow-x-auto">
+            <div className="flex gap-2 mb-6 border-b border-gray-200 overflow-x-auto overflow-y-hidden">
                 {STATUS_TABS.map((tab) => {
                     const tabCount =
                         tab.value === 'all' ? allReturns.length : counts[tab.value] ?? 0;
@@ -213,7 +205,7 @@ function AdminReturnsPageInner() {
                             onClick={() => setActiveTab(tab.value)}
                             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ${
                                 activeTab === tab.value
-                                    ? 'border-indigo-600 text-indigo-600'
+                                    ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
                                     : 'border-transparent text-gray-500 hover:text-gray-700'
                             }`}
                         >
@@ -225,14 +217,14 @@ function AdminReturnsPageInner() {
             </div>
 
             {/* Table */}
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-16">
-                        <div className="w-7 h-7 border-[3px] border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                        <div className="w-7 h-7 border-[3px] border-[var(--color-primary)] border-t-transparent rounded-full animate-spin" />
                     </div>
                 ) : filtered.length === 0 ? (
                     <div className="text-center py-16">
-                        <div className="text-4xl mb-3">📦</div>
+                        <LuPackage size={30} className="mx-auto mb-3 text-gray-300" />
                         <p className="text-gray-500 font-medium">
                             No {activeTab === 'all' ? '' : activeTab} return requests found
                         </p>
@@ -241,16 +233,16 @@ function AdminReturnsPageInner() {
                     <div className="overflow-x-auto">
                         <table className="w-full">
                             <thead>
-                                <tr className="border-b border-gray-100 bg-gray-50">
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Return</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Customer</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Order</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Shop</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Items</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Reason</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Refund</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Status</th>
-                                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Date</th>
+                                <tr className="border-b border-gray-100">
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Return</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Customer</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Order</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Shop</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Items</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Reason</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Refund</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-sm font-semibold text-gray-900">Date</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
@@ -262,10 +254,10 @@ function AdminReturnsPageInner() {
                                             setRejectMode(false);
                                             setRejectReason('');
                                         }}
-                                        className="hover:bg-indigo-50/40 transition-colors cursor-pointer"
+                                        className="hover:bg-gray-50/70 transition-colors cursor-pointer"
                                     >
                                         <td className="px-5 py-4">
-                                            <span className="text-sm font-semibold text-indigo-600">{r.returnId || '—'}</span>
+                                            <span className="text-sm font-semibold text-gray-900">{r.returnId || '—'}</span>
                                         </td>
                                         <td className="px-5 py-4">
                                             <span className="text-sm text-gray-800">{customerName(r.user)}</span>
@@ -417,7 +409,7 @@ function AdminReturnsPageInner() {
                                         {selected.timeline.map((t: any, i: number) => (
                                             <div key={i} className="flex gap-3">
                                                 <div className="flex flex-col items-center">
-                                                    <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 mt-1" />
+                                                    <div className="w-2.5 h-2.5 rounded-full bg-[var(--color-primary)] mt-1" />
                                                     {i < selected.timeline.length - 1 && (
                                                         <div className="w-px flex-1 bg-gray-200 my-1" />
                                                     )}
@@ -457,7 +449,7 @@ function AdminReturnsPageInner() {
                                     <button
                                         onClick={() => handleApprove(selected._id)}
                                         disabled={isBusy}
-                                        className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition disabled:opacity-50"
+                                        className="flex-1 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white rounded-lg text-sm font-semibold transition disabled:opacity-50"
                                     >
                                         {isApproving ? 'Approving...' : '✓ Approve Return'}
                                     </button>

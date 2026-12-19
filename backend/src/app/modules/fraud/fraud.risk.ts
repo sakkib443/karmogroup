@@ -1,4 +1,4 @@
-import { Order } from '../order/order.model';
+import { ANY_STATUS, Order } from '../order/order.model';
 import AppError from '../../utils/AppError';
 import config from '../../config';
 import { FraudBlock } from './fraud.model';
@@ -64,7 +64,7 @@ export async function assess(order: any) {
     // ── Many orders at once ──
     const tail = phone.slice(-10);
     const samePhone: any[] = tail.length === 10
-        ? await Order.find({ ...others, status: { $ne: 'cancelled' }, 'shippingAddress.phone': new RegExp(`${tail}$`) }).select('items.name items.size items.quantity').lean()
+        ? await Order.find({ ...others, status: { $ne: 'cancelled' }, 'shippingAddress.phone': new RegExp(tail.split('').join('[\\s-]*') + '$') }).select('items.name items.size items.quantity').lean()
         : [];
     const lines = (o: any) => (o.items || []).map((i: any) => `${i.name}|${i.size}|${i.quantity}`).sort().join('~');
     if (samePhone.some((o) => lines(o) === lines(order))) add('duplicate', 30, 'The same order was already placed from this number today');
@@ -93,7 +93,7 @@ export async function assess(order: any) {
 }
 
 /** Work the risk out and save it; what staff decided stays. Never throws. */
-export async function assessAndSave(orderId: unknown): Promise<any> {
+export async function assessAndSave(orderId: unknown, quiet = false): Promise<any> {
     try {
         const order: any = await Order.findById(orderId).lean();
         if (!order) return null;
@@ -101,7 +101,7 @@ export async function assessAndSave(orderId: unknown): Promise<any> {
         await Order.updateOne({ _id: order._id }, {
             $set: { 'risk.score': r.score, 'risk.level': r.level, 'risk.reasons': r.reasons, 'risk.checkedAt': r.checkedAt, 'risk.verdict': order.risk?.verdict || '' },
         });
-        if (r.level === 'high' && !order.risk?.checkedAt) {
+        if (!quiet && r.level === 'high' && !order.risk?.checkedAt) {
             const { NotificationService } = require('../notification/notification.service');
             NotificationService.notifyRoles(['superadmin', 'admin', 'manager', 'online_sales'], {
                 type: 'fraud_alert',
@@ -126,8 +126,8 @@ export async function guardCheckout(phone: string, client: Client): Promise<void
 
     const createdAt = { $gte: new Date(Date.now() - HOUR) };
     const [byDevice, byIp] = await Promise.all([
-        client.device ? Order.countDocuments({ 'client.device': client.device, createdAt }) : 0,
-        client.ip ? Order.countDocuments({ 'client.ip': client.ip, createdAt }) : 0,
+        client.device ? Order.countDocuments({ 'client.device': client.device, createdAt, status: ANY_STATUS }) : 0,
+        client.ip ? Order.countDocuments({ 'client.ip': client.ip, createdAt, status: ANY_STATUS }) : 0,
     ]);
     if (byDevice >= config.orders.max_per_device_hour || byIp >= config.orders.max_per_ip_hour) {
         throw new AppError(429, 'Too many orders from here in a short time. Please wait a little, or call us to order.');

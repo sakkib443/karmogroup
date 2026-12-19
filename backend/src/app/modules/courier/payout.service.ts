@@ -30,7 +30,7 @@ function parcelFilter(q: Q, withDates: boolean) {
     if (rx) and.push({ carrier: rx });
     if (q.pay === 'cod') and.push({ paymentMethod: 'cod' });
     if (q.pay === 'prepaid') and.push({ paymentMethod: { $ne: 'cod' } });
-    const place = placeMatch(q.places);
+    const place = placeMatch(q.places, true);
     if (place) and.push(place);
     if (q.search) {
         const s = new RegExp(String(q.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');

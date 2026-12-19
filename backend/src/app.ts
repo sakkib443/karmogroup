@@ -37,6 +37,7 @@ import { ReportRoutes } from './app/modules/report/report.routes';
 import { ImageSearchRoutes } from './app/modules/imageSearch/imageSearch.routes';
 import { MediaRoutes } from './app/modules/media/media.routes';
 import { PageContentRoutes } from './app/modules/pageContent/pageContent.routes';
+import { CheckoutRoutes } from './app/modules/checkout/checkout.routes';
 import { CounterRoutes } from './app/modules/counter/counter.routes';
 
 const app: Application = express();
@@ -113,6 +114,7 @@ app.use('/api/notifications', NotificationRoutes);
 app.use('/api/activity-logs', ActivityLogRoutes);
 app.use('/api/courier-payouts', CourierPayoutRoutes);
 app.use('/api/fraud', FraudRoutes);
+app.use('/api/checkouts', CheckoutRoutes);      // Incomplete orders
 app.use('/api/reports', ReportRoutes);
 app.use('/api/courier', CourierRoutes);
 app.use('/api/image-search', ImageSearchRoutes);

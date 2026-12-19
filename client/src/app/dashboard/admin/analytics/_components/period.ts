@@ -71,4 +71,29 @@ export const PRESETS: Preset[] = [
     },
     // Fits inside MAX_RANGE_DAYS (366) even in a leap year.
     { key: 'year', label: 'This year', range: () => { const t = dhakaToday(); return { from: `${t.slice(0, 4)}-01-01`, to: t }; } },
+    // The server starts "all" at the first order.
+    { key: 'all', label: 'All time', range: () => ({ from: 'all', to: dhakaToday() }) },
 ];
+
+/**
+ * The dates to put a range next to: for this month the same days of last month, for last month
+ * the month before it, for this year the same days of last year, else the same number of days
+ * just before. "All time" has nothing before it.
+ */
+export function periodBefore({ preset, from, to }: { preset: string; from: string; to: string }): { from: string; to: string } | null {
+    if (from === 'all') return null;
+    const lastDay = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
+    if (preset === 'month' || preset === 'lastMonth') {
+        const ym = addDays(from, -1).slice(0, 7);
+        const end = lastDay(ym);
+        const same = `${ym}-${to.slice(8)}`;
+        return { from: `${ym}-01`, to: preset === 'lastMonth' || same > end ? end : same };
+    }
+    if (preset === 'year') {
+        const y = Number(from.slice(0, 4)) - 1;
+        const end = lastDay(`${y}-${to.slice(5, 7)}`);
+        const same = `${y}${to.slice(4)}`;
+        return { from: `${y}-01-01`, to: same > end ? end : same };
+    }
+    return { from: addDays(from, -daySpan(from, to)), to: addDays(from, -1) };
+}

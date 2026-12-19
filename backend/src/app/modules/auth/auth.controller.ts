@@ -6,14 +6,15 @@ import AuthService from './auth.service';
 import config from '../../config';
 
 /**
- * Build a `dev` payload that exposes verify/reset links + OTP so the flow is
- * testable without SMTP. Returns undefined when email IS configured, so dev
- * secrets are never leaked in production.
+ * Reset links, verify links and codes must only ever go to the person's own inbox: in the
+ * reply, anyone who types someone's email could open that account. For testing without
+ * SMTP they are added only when AUTH_DEV_LINKS=true is set on purpose (never on the live
+ * server); otherwise read them in the server log.
  */
 const devPayload = (
     fields: { verifyLink?: string; otp?: string; resetLink?: string }
 ): { dev: typeof fields } | undefined => {
-    if (isEmailConfigured()) return undefined;
+    if (process.env.AUTH_DEV_LINKS !== 'true' || isEmailConfigured()) return undefined;
     return { dev: fields };
 };
 
@@ -117,8 +118,9 @@ const AuthController = {
 
     updatePassword: catchAsync(async (req: Request, res: Response) => {
         const { currentPassword, newPassword } = req.body;
-        await AuthService.updatePassword(req.user!.userId, currentPassword, newPassword);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Password updated successfully' });
+        // The old token stops working with the old password, so this browser gets a new one.
+        const accessToken = await AuthService.updatePassword(req.user!.userId, currentPassword, newPassword);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Password updated successfully', data: { accessToken } });
     }),
 
     getMe: catchAsync(async (req: Request, res: Response) => {
@@ -133,7 +135,7 @@ const AuthController = {
 
     // Admin: login-as (impersonate) a target user.
     loginAs: catchAsync(async (req: Request, res: Response) => {
-        const result = await AuthService.loginAs(req.params.userId);
+        const result = await AuthService.loginAs(req.params.userId, req.user!.role);
 
         // Record the impersonation in the activity log (fire-and-forget).
         try {

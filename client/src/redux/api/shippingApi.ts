@@ -66,6 +66,10 @@ export interface DeliveryZone {
 }
 
 export interface ShippingSettings {
+    /** One charge per order by area; the free-delivery rules below then do not apply. */
+    fixedChargeEnabled?: boolean;
+    fixedInsideDhakaRate?: number;
+    fixedOutsideDhakaRate?: number;
     freeShippingThreshold: number;
     freeShippingByThresholdEnabled: boolean;
     defaultInsideDhakaRate: number;

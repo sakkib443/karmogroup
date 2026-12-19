@@ -82,14 +82,14 @@ export const courierApi = baseApi.injectEndpoints({
         // GET /courier/packages — flattened shipments (Shipments board)
         getCourierPackages: builder.query<
             { data: ICourierPackage[]; meta: { total: number; page: number; limit: number; totalPages: number } },
-            { tab?: CourierTab; search?: string; page?: number; limit?: number }
+            { tab?: CourierTab; carrier?: Carrier; search?: string; page?: number; limit?: number }
         >({
             query: (params) => ({ url: '/courier/packages', params }),
             providesTags: ['Orders'],
         }),
 
         // GET /courier/counts — parcels per tab, what needs attention, whether Steadfast is connected
-        getCourierCounts: builder.query<{ data: ICourierCounts }, { search?: string } | void>({
+        getCourierCounts: builder.query<{ data: ICourierCounts }, { search?: string; carrier?: Carrier } | void>({
             query: (params) => ({ url: '/courier/counts', params: params || undefined }),
             providesTags: ['Orders'],
         }),

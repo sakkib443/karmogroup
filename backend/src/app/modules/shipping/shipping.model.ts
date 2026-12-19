@@ -44,6 +44,9 @@ export const ShippingRate = mongoose.model<IShippingRate>('ShippingRate', shippi
 // ── Shipping Settings (singleton — admin-tunable global rules) ──────
 export interface IShippingSettings extends Document {
     _key: string;
+    fixedChargeEnabled: boolean;
+    fixedInsideDhakaRate: number;
+    fixedOutsideDhakaRate: number;
     freeShippingThreshold: number;
     freeShippingByThresholdEnabled: boolean;
     defaultInsideDhakaRate: number;
@@ -57,6 +60,11 @@ export interface IShippingSettings extends Document {
 
 const shippingSettingsSchema = new Schema<IShippingSettings>({
     _key: { type: String, default: 'main', unique: true },
+    // One charge per order, whatever is in it. Off: the weight table and the free-delivery
+    // rules below decide.
+    fixedChargeEnabled: { type: Boolean, default: true },
+    fixedInsideDhakaRate: { type: Number, default: 200, min: 0 },
+    fixedOutsideDhakaRate: { type: Number, default: 500, min: 0 },
     freeShippingThreshold: { type: Number, default: 5000 },
     // Off: delivery is charged by weight, and every mattress costs over the threshold.
     freeShippingByThresholdEnabled: { type: Boolean, default: false },

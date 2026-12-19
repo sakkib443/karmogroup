@@ -12,7 +12,7 @@ import { Order, nextInSeries, ORDER_STATUS_LABEL } from './order.model';
 import AppError from '../../utils/AppError';
 import config from '../../config';
 import { ROLE_LABEL, divisionOf, divisionMeta, DIVISIONS, type Role } from '../../constants/roles';
-import { sendSms, intlPhone } from '../../utils/sms';
+import { sendSms, intlPhone, isSmsConfigured } from '../../utils/sms';
 
 export type Viewer = { userId: string; role: Role; name?: string; divisions?: string[] };
 
@@ -121,7 +121,7 @@ export function present(order: any, v: Viewer) {
 }
 
 /** Timeline lines only staff read. */
-const STAFF_LINES = ['admin_note', 'fraud_check'];
+const STAFF_LINES = ['admin_note', 'fraud_check', 'incomplete'];
 export const publicTimeline = (timeline: any[], fake = false) => (timeline || [])
     .filter((t: any) => !STAFF_LINES.includes(t.status))
     .map((t: any) => ({ status: t.status, note: fake && t.status === 'cancelled' ? '' : t.note, createdAt: t.createdAt }));
@@ -401,27 +401,50 @@ export const OrderDesk = {
         return { order, sms: entry };
     },
 
-    /** Every SMS the desk has sent, newest first. Agency staff see their own. */
+    /** Every SMS the desk has sent, newest first, with how many went. Agency staff see their own. */
     async smsLog(v: Viewer, query: Record<string, unknown>) {
         const page = Math.max(1, Number(query.page) || 1);
         const limit = Math.min(100, Math.max(1, Number(query.limit) || 25));
-        const match: Record<string, any> = { 'sms.0': { $exists: true } };
+        const and: Record<string, any>[] = [{ 'sms.0': { $exists: true } }];
+        const term = String(query.search || '').trim();
+        if (term) {
+            const rx = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            and.push({ $or: [{ orderId: rx }, { 'shippingAddress.fullName': rx }, { 'shippingAddress.phone': rx }, { 'sms.to': rx }] });
+        }
         const after: Record<string, any> = {};
         if (v.role === 'agency') after['sms.by.id'] = new (require('mongoose').Types.ObjectId)(v.userId);
-        if (query.status) after['sms.status'] = String(query.status);
+        if (query.kind) after['sms.kind'] = String(query.kind);
+        const days = Math.min(366, Math.max(0, Number(query.days) || 0));
+        if (days) {
+            // "Today" is 1: from midnight in Dhaka.
+            const SIX = 6 * 3600e3, DAY = 24 * 3600e3;
+            const today = Math.floor((Date.now() + SIX) / DAY) * DAY - SIX;
+            after['sms.at'] = { $gte: new Date(today - (days - 1) * DAY) };
+        }
+        const status = query.status ? String(query.status) : '';
 
-        const base: any[] = [{ $match: match }, { $unwind: '$sms' }, { $match: after }];
-        const [rows, count] = await Promise.all([
+        const base: any[] = [{ $match: { $and: and } }, { $addFields: { every: '$sms' } }, { $unwind: '$sms' }, { $match: after }];
+        const [found, groups] = await Promise.all([
             Order.aggregate([
                 ...base,
+                ...(status ? [{ $match: { 'sms.status': status } }] : []),
                 { $sort: { 'sms.at': -1 } },
                 { $skip: (page - 1) * limit },
                 { $limit: limit },
-                { $project: { orderObjectId: '$_id', orderId: 1, status: 1, customer: '$shippingAddress.fullName', sms: 1, _id: 0 } },
+                { $project: { orderObjectId: '$_id', orderId: 1, status: 1, customer: '$shippingAddress.fullName', sms: 1, every: 1, _id: 0 } },
             ]),
-            Order.aggregate([...base, { $count: 'n' }]),
+            Order.aggregate([...base, { $group: { _id: '$sms.status', n: { $sum: 1 } } }]),
         ]);
-        const total = count[0]?.n || 0;
-        return { rows, meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
+        const rows = found.map(({ every, ...r }: any) => {
+            const missed = r.sms.status !== 'sent';
+            const later = every.filter((x: any) => x.kind === r.sms.kind && +new Date(x.at) > +new Date(r.sms.at));
+            // Only while the message is still true for the order.
+            const stillTrue = r.sms.kind === 'cancelled' ? r.status === 'cancelled' : ['confirmed', 'factory', 'challan_ready', 'courier_entry', 'processing'].includes(r.status);
+            return { ...r, sentLater: missed && later.some((x: any) => x.status === 'sent'), canResend: missed && !later.length && stillTrue };
+        });
+        const n = (s: string): number => groups.find((g: any) => g._id === s)?.n || 0;
+        const counts = { all: groups.reduce((t: number, g: any) => t + g.n, 0), sent: n('sent'), failed: n('failed'), not_configured: n('not_configured') };
+        const total = status ? n(status) : counts.all;
+        return { rows, meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), counts, configured: isSmsConfigured() } };
     },
 };

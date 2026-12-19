@@ -12,6 +12,8 @@ interface Props {
     isBooking: boolean;
     /** Which couriers are connected on the server. */
     available: Record<Carrier, boolean>;
+    /** The courier whose tab it was opened from. */
+    prefer?: Carrier;
     onClose: () => void;
     onConfirm: (pkg: ICourierPackage, carrier: Carrier) => void;
 }
@@ -34,10 +36,10 @@ function fullAddress(p: ICourierPackage) {
  * mutation; this component is purely presentational and reusable across the courier
  * board and the order-detail page.
  */
-export default function BookCourierModal({ pkg, isBooking, available, onClose, onConfirm }: Props) {
+export default function BookCourierModal({ pkg, isBooking, available, prefer, onClose, onConfirm }: Props) {
     // Until someone picks, a connected courier (Pathao first).
     const [picked, setCarrier] = useState<Carrier | null>(null);
-    const carrier: Carrier = picked ?? (available.pathao || !available.steadfast ? 'pathao' : 'steadfast');
+    const carrier: Carrier = picked ?? prefer ?? (available.pathao || !available.steadfast ? 'pathao' : 'steadfast');
     if (!pkg) return null;
     const name = carrier === 'pathao' ? 'Pathao' : 'Steadfast';
     const isCod = pkg.codAmount > 0;

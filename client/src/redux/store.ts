@@ -10,6 +10,7 @@ import {
 } from './slices';
 
 import { baseApi } from './api/baseApi';
+import { accountMiddleware } from './accountMiddleware';
 import { marketingMiddleware } from './marketingMiddleware';
 
 const rootReducer = combineReducers({
@@ -28,7 +29,7 @@ export const store = configureStore({
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware({
             serializableCheck: false,
-        }).concat(baseApi.middleware, marketingMiddleware),
+        }).concat(baseApi.middleware, accountMiddleware, marketingMiddleware),
     devTools: process.env.NODE_ENV !== 'production',
 });
 

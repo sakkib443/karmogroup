@@ -51,6 +51,11 @@ router.patch('/orders/:id/verdict', ...desk, validateRequest(verdictValidation),
     sendResponse(res, { statusCode: 200, success: true, message, data: order });
 }));
 
+router.post('/check-open', ...desk, catchAsync(async (_req: Request, res: Response) => {
+    const data = await FraudService.checkOpen();
+    sendResponse(res, { statusCode: 200, success: true, message: `${data.checked} checked, ${data.risky} look risky`, data });
+}));
+
 router.post('/orders/:id/recheck', ...desk, catchAsync(async (req: Request, res: Response) => {
     const data = await FraudService.recheck(req.params.id, viewerOf(req));
     sendResponse(res, { statusCode: 200, success: true, message: 'Checked again', data });

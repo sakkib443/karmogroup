@@ -7,6 +7,10 @@ export const initPaymentValidation = z.object({
     }),
 });
 
+export const payCashValidation = z.object({
+    body: z.object({ transactionId: z.string().max(40).optional(), orderId: z.string().max(40).optional() }),
+});
+
 export const bkashExecuteValidation = z.object({
     body: z.object({
         paymentID: z.string().min(1, 'paymentID is required').max(200),

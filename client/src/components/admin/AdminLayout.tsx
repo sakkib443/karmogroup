@@ -7,11 +7,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { IconType } from 'react-icons';
 import {
     LuLayoutDashboard, LuPackage, LuPackageCheck,
-    LuUsers, LuUserCheck, LuShoppingCart, LuChartPie, LuChartColumn, LuStar, LuTicketPercent, LuUndo2, LuShieldAlert,
+    LuUsers, LuUserCheck, LuShoppingCart, LuShoppingBasket, LuScale, LuChartColumn, LuStar, LuTicketPercent, LuUndo2, LuShieldAlert,
     LuStore, LuTruck, LuWallet, LuCreditCard, LuLayoutTemplate, LuUser, LuUserCog,
     LuMessageSquare, LuBriefcase, LuFileText,
     LuScanBarcode, LuMessageSquareText, LuHouse, LuPalette, LuFiles, LuSlidersHorizontal, LuGlobe,
-    LuPanelLeft, LuChevronRight, LuChevronDown, LuLogOut, LuX, LuEye, LuArrowLeft, LuGauge,
+    LuPanelLeft, LuChevronRight, LuChevronDown, LuLogOut, LuX, LuEye, LuArrowLeft, LuGauge, LuBookOpen,
 } from 'react-icons/lu';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { SiteMark } from '@/components/shared/SiteLogo';
@@ -20,9 +20,9 @@ import { RootState } from '@/redux/store';
 import { logout } from '@/redux/slices/authSlice';
 import { useLogoutMutation } from '@/redux/api/authApi';
 import { baseApi } from '@/redux/api/baseApi';
-import { ADMIN_ROOT, ROLE_LABEL, canOpen, homeFor } from './access';
+import { ADMIN_ROOT, ROLE_LABEL, canOpen, homeFor, panelPath, toAdminPath } from './access';
 import AccountMenu from './AccountMenu';
-import { canSwitch, setViewAs, useViewRole } from './viewRole';
+import { setViewAs, useViewRole } from './viewRole';
 
 interface AdminLayoutProps { children: React.ReactNode; }
 
@@ -39,7 +39,7 @@ type MenuItem = { name: string; href: string; icon: IconType };
 // warehouses, transfers, suppliers, purchases, expenses, investors, the whole
 // digital-marketing group, system health and the API scanner.
 /**
- * Sections as plain headings. Site content (`dropdown`) is one menu row with its icon that
+ * Sections as plain headings. Courier and Site content (`dropdown`) are one menu row each that
  * folds open, by itself when one of its pages is open.
  */
 const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdown?: boolean }[] = [
@@ -49,23 +49,33 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             { name: 'Dashboard', href: '/dashboard/admin', icon: LuLayoutDashboard },
             // Order money for any dates and filters, with the change on the period before.
             { name: 'Analytics', href: '/dashboard/admin/analytics', icon: LuChartColumn },
+            // Which district, thana, zone, product or customer is ahead.
+            { name: 'Compare', href: '/dashboard/admin/compare', icon: LuScale },
         ],
     },
     {
         label: 'Orders',
         items: [
             { name: 'Orders', href: '/dashboard/admin/orders', icon: LuShoppingCart },
-            // Who orders, how often, from where, what and when.
-            { name: 'Order insights', href: '/dashboard/admin/order-insights', icon: LuChartPie },
+            // Came to the checkout or the payment page, but did not order.
+            { name: 'Incomplete orders', href: '/dashboard/admin/incomplete-orders', icon: LuShoppingBasket },
             // Factory members scan products out here and issue each challan once.
             { name: 'Factory scan', href: '/dashboard/admin/factory', icon: LuScanBarcode },
-            // In the order's own path: factory → courier → (if it comes back) returns.
-            { name: 'Courier parcels', href: '/dashboard/admin/courier', icon: LuTruck },
-            // Courier money — super admin and admin only (access.ts hides it from the rest).
-            { name: 'Courier payouts', href: '/dashboard/admin/courier-payouts', icon: LuWallet },
-            { name: 'Returns', href: '/dashboard/admin/returns', icon: LuUndo2 },
             { name: 'SMS log', href: '/dashboard/admin/sms', icon: LuMessageSquareText },
             { name: 'Fraud check', href: '/dashboard/admin/fraud-check', icon: LuShieldAlert },
+        ],
+    },
+    {
+        // A parcel's path: ready, with the courier, paid for, or back again.
+        label: 'Courier',
+        icon: LuTruck,
+        dropdown: true,
+        items: [
+            { name: 'Courier dashboard', href: '/dashboard/admin/courier/dashboard', icon: LuLayoutDashboard },
+            { name: 'Courier parcels', href: '/dashboard/admin/courier', icon: LuPackage },
+            // Courier money: super admin and admin only (access.ts hides it from the rest).
+            { name: 'Courier payouts', href: '/dashboard/admin/courier-payouts', icon: LuWallet },
+            { name: 'Returns', href: '/dashboard/admin/returns', icon: LuUndo2 },
         ],
     },
     {
@@ -128,12 +138,18 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             // Everyone who works in the dashboard, and what each role may do.
             { name: 'Staff', href: '/dashboard/admin/staff', icon: LuUserCog },
             { name: 'My profile', href: '/dashboard/admin/profile', icon: LuUser },
+            // The client's handbook: every menu item and how to use it (manual.ts).
+            { name: 'Documentation', href: '/dashboard/admin/guide', icon: LuBookOpen },
         ],
     },
 ];
 
 const allMenuItems = menuSections.flatMap((s) => s.items);
 const ROOT = ADMIN_ROOT;
+/** Pages in the dashboard home's look: squarer corners, thin edges, a soft shadow (`.soft-admin` in globals.css). */
+const SOFT = ['analytics', 'compare', 'incomplete-orders', 'sms', 'fraud-check', 'courier', 'courier-payouts', 'returns'];
+/** A menu page's own icon, for the Documentation page. */
+export const menuIcon = (href: string) => allMenuItems.find((i) => i.href === href)?.icon;
 
 /** A menu item shows when the role may open the page behind it. */
 const showItem = (role: string | undefined, item: MenuItem) => canOpen(role, item.href);
@@ -175,7 +191,7 @@ function Sidebar({ pathname, role, onClose, onLogout }: {
 }) {
     const active = matchItem(pathname);
     const isActive = (item: MenuItem) => (item.href === ROOT ? pathname === ROOT : active?.href === item.href);
-    // Site content starts open only when one of its pages is open.
+    // A dropdown starts open only when one of its pages is open.
     const [opened, setOpened] = useState<Record<string, boolean>>({});
     const isOpen = (label: string, items: MenuItem[]) => opened[label] ?? items.some(isActive);
 
@@ -249,13 +265,22 @@ const COLLAPSE_KEY = 'sk-admin-sidebar-collapsed';
 const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
-    const pathname = usePathname();
+    const address = usePathname();
+    const pathname = toAdminPath(address);
     const router = useRouter();
     const user = useSelector((s: RootState) => s.auth.user);
     // The role the screens act as: your own, or the one a super admin / admin switched to.
     const { role, realRole, viewing } = useViewRole();
 
     useEffect(() => { setMobileOpen(false); }, [pathname]);
+
+    // Links all say /dashboard/admin; the bar shows the signed-in person's own address
+    // (the super admin's is /dashboard/super-admin), without loading the page again.
+    useEffect(() => {
+        if (!realRole || window.location.pathname !== address) return;
+        const own = panelPath(realRole, address);
+        if (own !== address) window.history.replaceState(null, '', own + window.location.search + window.location.hash);
+    }, [realRole, address]);
 
     // A page this role may not open (typed URL, old link) → the role's own start page.
     const allowed = canOpen(role, pathname);
@@ -349,11 +374,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                         >
                             <LuStore size={15} /> Store
                         </Link>
-                        {role && !canSwitch(realRole) && (
-                            <span className="hidden rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 md:inline">
-                                {ROLE_LABEL[role] || role}
-                            </span>
-                        )}
                         <AccountMenu name={name} initials={initials} onLogout={handleLogout} />
                     </div>
                 </header>
@@ -377,7 +397,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                     </div>
                 )}
 
-                <main className="px-4 py-6 sm:px-6 lg:px-8">
+                <main className={`px-4 py-6 sm:px-6 lg:px-8 ${SOFT.includes(pathname.slice(ROOT.length + 1).split('/')[0]) ? 'soft-admin' : ''}`}>
                     {/* Nothing of a page this role may not open, even for a moment before the redirect. */}
                     {allowed ? children : null}
                 </main>

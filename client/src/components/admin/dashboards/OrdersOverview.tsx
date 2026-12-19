@@ -5,36 +5,72 @@
  *   TodayCards   — today at a glance (Dhaka day, midnight to midnight)
  *   OrdersTrend  — orders or sales per day for the running 7 or 30 days, a smooth area
  *                  chart, with that period's totals in the panel beside it
+ * OrderPipeline (orders per step) and the pieces above also make up Analytics' Orders tab.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { LuShoppingCart, LuPhoneCall, LuFactory, LuPackageCheck } from 'react-icons/lu';
+import { LuArrowUpRight, LuShoppingCart, LuPhoneCall, LuFactory, LuPackageCheck } from 'react-icons/lu';
 import { useGetOrderOverviewQuery } from '@/redux/api/orderApi';
 import { taka, cx } from '@/components/admin/ui';
+import { toneOf } from '@/components/admin/tones';
+import { STATUS_COLOR } from '@/lib/orderStatus';
 
 const ORDERS = '/dashboard/admin/orders';
 const BRAND = '#d44348';
 const n = (v: unknown) => Number(v || 0).toLocaleString('en-IN');
 
+/* ─── The look of every box here ─────────────────────────── */
+
+/** A hairline edge and a soft, wide shadow: the box lifts off the white page without a hard line. */
+export const SURFACE = 'rounded-md border border-gray-900/[0.07] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_6px_16px_-10px_rgba(16,24,40,0.10)]';
+export const LIFT = 'transition duration-200 hover:border-gray-900/[0.12] hover:shadow-[0_2px_4px_rgba(16,24,40,0.05),0_12px_24px_-14px_rgba(16,24,40,0.18)]';
+
+export function Panel({ title, description, actions, children, className }: {
+    title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string;
+}) {
+    return (
+        <section className={cx('min-w-0 p-5 sm:p-6', SURFACE, className)}>
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+                    {description && <p className="mt-0.5 text-[13px] text-gray-500">{description}</p>}
+                </div>
+                {actions}
+            </div>
+            {children}
+        </section>
+    );
+}
+
 /* ─── Today ──────────────────────────────────────────────── */
 
-function TodayCard({ label, value, hint, icon, tone, href }: {
+export function TodayCard({ label, value, hint, icon, tone, href }: {
     label: string; value: React.ReactNode; hint?: React.ReactNode; icon: React.ReactNode; tone: string; href?: string;
 }) {
+    const [from, to, ground, edge] = toneOf(tone);
     const body = (
         <>
             <div className="flex items-start justify-between gap-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-500">{label}</p>
-                <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white', tone)}>{icon}</span>
+                <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-gray-700">{label}</p>
+                    <p className="mt-2 text-[30px] font-semibold leading-none tabular-nums tracking-tight text-gray-900">{value}</p>
+                </div>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white"
+                    style={{ background: `linear-gradient(135deg, ${from}, ${to})`, boxShadow: `0 4px 10px -6px ${to}80` }}>{icon}</span>
             </div>
-            <p className="-mt-2 text-[28px] font-semibold leading-none tracking-tight text-gray-900">{value}</p>
-            {hint && <p className="mt-2 text-xs text-gray-500">{hint}</p>}
+            {hint && (
+                <p className="mt-4 flex items-center justify-between gap-2 border-t border-gray-900/[0.06] pt-3 text-xs text-gray-600">
+                    <span className="min-w-0">{hint}</span>
+                    {href && <LuArrowUpRight size={14} className="shrink-0 text-gray-400 transition-colors group-hover:text-gray-800" />}
+                </p>
+            )}
         </>
     );
-    const cls = 'block rounded-2xl border border-gray-200 bg-white p-4 transition';
+    const cls = cx('group block p-5', SURFACE);
+    const paint = { backgroundColor: ground, borderColor: edge };
     return href
-        ? <Link href={href} className={cx(cls, 'hover:border-gray-300 hover:shadow-sm')}>{body}</Link>
-        : <div className={cls}>{body}</div>;
+        ? <Link href={href} className={cx(cls, LIFT)} style={paint}>{body}</Link>
+        : <div className={cls} style={paint}>{body}</div>;
 }
 
 export function TodayCards() {
@@ -42,11 +78,11 @@ export function TodayCards() {
     const t = data?.data?.today || {};
     const v = (x: unknown) => (isLoading ? '…' : n(x));
     return (
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <TodayCard
                 label="Today's orders" value={v(t.placed)} tone="bg-[#d44348]" icon={<LuShoppingCart size={18} />}
                 hint={isLoading ? ' ' : <>{taka(t.placedValue)} placed today{t.cancelled ? ` · ${n(t.cancelled)} cancelled` : ''}</>}
-                href={ORDERS}
+                href={`${ORDERS}?date=today`}
             />
             <TodayCard
                 label="Awaiting confirmation" value={v(t.pending)} tone="bg-amber-500" icon={<LuPhoneCall size={18} />}
@@ -54,11 +90,11 @@ export function TodayCards() {
             />
             <TodayCard
                 label="In process" value={v(t.inProcess)} tone="bg-violet-500" icon={<LuFactory size={18} />}
-                hint={isLoading ? ' ' : `Confirmed to courier · ${n(t.onTheWay)} on the way`} href={ORDERS}
+                hint={isLoading ? ' ' : `${n(t.onTheWay)} more are on the way`} href={`${ORDERS}?status=in_process`}
             />
             <TodayCard
                 label="Delivered today" value={v(t.delivered)} tone="bg-emerald-500" icon={<LuPackageCheck size={18} />}
-                hint={isLoading ? ' ' : `${taka(t.deliveredValue)} delivered`} href={`${ORDERS}?status=delivered`}
+                hint={isLoading ? ' ' : `${taka(t.deliveredValue)} delivered`} href={`${ORDERS}?status=delivered_today`}
             />
         </div>
     );
@@ -104,13 +140,15 @@ function niceTicks(max: number, floor: number) {
 const compactTaka = (v: number) =>
     v >= 100000 ? `৳${+(v / 100000).toFixed(1)}L` : v >= 1000 ? `৳${+(v / 1000).toFixed(1)}k` : `৳${v}`;
 
+/** Today in Dhaka, as the chart's dates are written. */
+const TODAY = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-/** "2026-10" → "Oct 26" (Order insights' long ranges are drawn month by month). */
+/** "2026-10" → "Oct 26" (Analytics' long ranges are drawn month by month). */
 const monthLabel = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 
 /** Orders or sales per day (or per month with `by="month"`), as a smooth area chart. */
-export function DailyChart({ daily, metric, by = 'day' }: {
-    daily: { date: string; orders: number; revenue: number }[]; metric: 'orders' | 'revenue'; by?: 'day' | 'month';
+export function DailyChart({ daily, metric, by = 'day', height = 280 }: {
+    daily: { date: string; orders: number; revenue: number }[]; metric: 'orders' | 'revenue'; by?: 'day' | 'month'; height?: number;
 }) {
     const wrap = useRef<HTMLDivElement>(null);
     const [w, setW] = useState(720);
@@ -124,7 +162,7 @@ export function DailyChart({ daily, metric, by = 'day' }: {
         return () => ro.disconnect();
     }, []);
 
-    const H = 280;
+    const H = w < 560 ? Math.min(height, 250) : height;   // a phone does not need the tall one
     const pad = { l: 52, r: 14, t: 14, b: 30 };
     const values = daily.map((d) => d[metric]);
     const ticks = niceTicks(Math.max(0, ...values), metric === 'orders' ? 4 : 1000);
@@ -157,7 +195,7 @@ export function DailyChart({ daily, metric, by = 'day' }: {
                 aria-label={`${metric === 'orders' ? 'Orders' : 'Sales'} per day`}>
                 <defs>
                     <linearGradient id="dash-area" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={BRAND} stopOpacity={0.22} />
+                        <stop offset="0%" stopColor={BRAND} stopOpacity={0.3} />
                         <stop offset="100%" stopColor={BRAND} stopOpacity={0.02} />
                     </linearGradient>
                 </defs>
@@ -167,9 +205,9 @@ export function DailyChart({ daily, metric, by = 'day' }: {
                         <text x={pad.l - 10} y={y(tv) + 4} textAnchor="end" fontSize="11" fill="#9ca3af">{fmt(tv)}</text>
                     </g>
                 ))}
-                {daily.map((d, i) => (i % every === 0 || i === daily.length - 1) && (i === daily.length - 1 || daily.length - 1 - i >= every / 2) ? (
+                {daily.map((d, i) => (i % every === 0 || i === daily.length - 1) && (i === daily.length - 1 || x(daily.length - 1) - x(i) >= 62) ? (
                     <text key={d.date} x={x(i)} y={H - 8} textAnchor={i === daily.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'} fontSize="11" fill="#9ca3af">
-                        {by === 'month' ? monthLabel(d.date) : i === daily.length - 1 ? 'Today' : dayLabel(d.date)}
+                        {by === 'month' ? monthLabel(d.date) : d.date === TODAY() ? 'Today' : dayLabel(d.date)}
                     </text>
                 ) : null)}
                 <path d={area} fill="url(#dash-area)" />
@@ -188,7 +226,7 @@ export function DailyChart({ daily, metric, by = 'day' }: {
 
             {h && hover != null && (
                 <div
-                    className="pointer-events-none absolute top-2 z-10 min-w-[150px] rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs shadow-lg"
+                    className="pointer-events-none absolute top-2 z-10 min-w-[150px] rounded-md border border-gray-200 bg-white px-3 py-2 text-xs shadow-lg"
                     style={{ left: Math.min(Math.max(x(hover) - 75, 0), w - 160) }}
                 >
                     <p className="font-semibold text-gray-900">{by === 'month'
@@ -208,11 +246,11 @@ export function Toggle<T extends string | number>({ value, options, onChange }: 
     value: T; options: { value: T; label: string }[]; onChange: (v: T) => void;
 }) {
     return (
-        <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5">
+        <div className="inline-flex rounded-md bg-gray-100 p-0.5">
             {options.map((o) => (
                 <button key={String(o.value)} type="button" onClick={() => onChange(o.value)}
-                    className={cx('whitespace-nowrap rounded-[10px] px-3 py-1.5 text-xs font-semibold transition',
-                        value === o.value ? 'bg-[#d44348] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50')}>
+                    className={cx('whitespace-nowrap rounded px-3 py-1.5 text-xs font-semibold transition',
+                        value === o.value ? 'bg-[#d44348] text-white shadow-[0_1px_2px_rgba(16,24,40,0.12)]' : 'text-gray-500 hover:text-gray-800')}>
                     {o.label}
                 </button>
             ))}
@@ -220,11 +258,28 @@ export function Toggle<T extends string | number>({ value, options, onChange }: 
     );
 }
 
-function Row({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
+/** `dot` is the colour mark in front of the label. */
+export function Row({ label, value, tone, dot }: { label: string; value: React.ReactNode; tone?: string; dot?: string }) {
     return (
-        <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-2.5 text-sm last:border-0">
-            <span className="text-gray-500">{label}</span>
+        <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-[11px] text-sm last:border-0">
+            <span className="flex items-center gap-2.5 text-gray-600">{dot && <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: dot }} />}{label}</span>
             <span className={cx('font-semibold tabular-nums', tone || 'text-gray-900')}>{value}</span>
+        </div>
+    );
+}
+
+/** How much of the sold money has come in, under the totals panel. */
+export function Collected({ pct }: { pct: number }) {
+    return (
+        <div className="mt-4">
+            <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-gray-600">Collected</span>
+                <span className="font-semibold text-gray-900">{n(pct)}%</span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100">
+                <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-[width] duration-500" style={{ width: `${Math.min(100, pct)}%` }} />
+            </div>
+            <p className="mt-2 text-[11px] leading-snug text-gray-400">Sold counts an order once it is confirmed. Earned = delivered or paid online. Cancelled, returned and refunded orders are left out.</p>
         </div>
     );
 }
@@ -239,51 +294,104 @@ export function OrdersTrend() {
     const range = o ? `${dayLabel(p.from)} → ${dayLabel(p.to)}` : '';
 
     return (
-        <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+        <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
             {/* grid-cols-1 = minmax(0,1fr): the column follows the screen, not the chart's width. */}
-            <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5">
-                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h2 className="text-[15px] font-semibold text-gray-900">Daily orders</h2>
-                        <p className="mt-0.5 text-sm text-gray-500">{range ? `${range} · last ${days} days` : 'Loading…'}</p>
-                    </div>
+            <Panel title={metric === 'orders' ? 'Daily orders' : 'Daily sales'} description={range ? `${range}, last ${days} days` : 'Loading…'}
+                actions={
                     <div className="flex flex-wrap items-center gap-2">
                         <Toggle value={days} onChange={setDays} options={[{ value: 7, label: '7 days' }, { value: 30, label: '30 days' }]} />
-                        <Toggle value={metric} onChange={setMetric} options={[{ value: 'orders', label: 'Orders' }, { value: 'revenue', label: 'Revenue' }]} />
+                        <Toggle value={metric} onChange={setMetric} options={[{ value: 'orders', label: 'Orders' }, { value: 'revenue', label: 'Sales' }]} />
                     </div>
-                </div>
+                }>
                 <div className={cx('transition-opacity', isFetching && 'opacity-60')}>
                     {isError ? <p className="py-24 text-center text-sm text-red-600">Could not load the chart.</p>
-                        : isLoading || !daily.length ? <div className="h-[280px] animate-pulse rounded-xl bg-gray-50" />
-                            : <DailyChart daily={daily} metric={metric} />}
+                        : isLoading || !daily.length ? <div className="h-[250px] sm:h-[430px] animate-pulse rounded-md bg-gray-50" />
+                            : <DailyChart daily={daily} metric={metric} height={430} />}
                 </div>
-            </section>
+            </Panel>
 
-            <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500">Last {days} days</p>
-                <p className="mt-2 flex items-baseline gap-2">
-                    <span className="text-[30px] font-semibold leading-none tracking-tight text-gray-900">{isLoading ? '…' : n(p.orders)}</span>
+            <Panel title={`Last ${days} days`} description="Orders and money">
+                <p className="flex items-baseline gap-2">
+                    <span className="text-[34px] font-semibold leading-none tracking-tight text-gray-900">{isLoading ? '…' : n(p.orders)}</span>
                     <span className="text-sm text-gray-500">{p.orders === 1 ? 'order' : 'orders'} · {n(p.pieces)} {p.pieces === 1 ? 'piece' : 'pieces'}</span>
                 </p>
                 <div className="mt-4">
-                    <Row label="Sold" value={taka(p.sold)} />
-                    <Row label="Earned" value={taka(p.earned)} tone="text-emerald-600" />
-                    <Row label="Still to collect" value={taka(p.toCollect)} tone="text-amber-600" />
-                    <Row label="Delivery charge" value={taka(p.delivery)} />
-                    <Row label="Average order" value={taka(p.average)} />
-                    <Row label="Cancelled / returned" value={n(p.cancelled)} tone="text-gray-500" />
+                    <Row label={`Sold · ${n(p.soldOrders)} confirmed`} value={taka(p.sold)} dot="#d44348" />
+                    <Row label={`Not confirmed yet · ${n(p.pending)}`} value={taka(p.pendingValue)} tone="text-gray-500" dot="#9ca3af" />
+                    <Row label="Earned" value={taka(p.earned)} tone="text-emerald-600" dot="#10b981" />
+                    <Row label="Still to collect" value={taka(p.toCollect)} tone="text-amber-600" dot="#f59e0b" />
+                    <Row label="Delivery charge" value={taka(p.delivery)} dot="#0ea5e9" />
+                    <Row label="Average order" value={taka(p.average)} dot="#8b5cf6" />
+                    <Row label="Cancelled / returned" value={n(p.cancelled)} tone="text-gray-500" dot="#475569" />
                 </div>
-                <div className="mt-4">
-                    <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-gray-600">Collected</span>
-                        <span className="font-semibold text-gray-900">{n(p.collectedPct)}%</span>
-                    </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100">
-                        <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-500" style={{ width: `${Math.min(100, Number(p.collectedPct || 0))}%` }} />
-                    </div>
-                    <p className="mt-2 text-[11px] leading-snug text-gray-400">Earned = delivered or paid online. Cancelled, returned and refunded orders are left out.</p>
-                </div>
-            </section>
+                <Collected pct={Number(p.collectedPct || 0)} />
+            </Panel>
         </div>
+    );
+}
+
+/* ─── Pipeline ───────────────────────────────────────────── */
+
+const PIPELINE: { key: string; label: string; of?: string[] }[] = [
+    { key: 'all', label: 'All orders' },
+    { key: 'pending', label: 'Pending' },
+    { key: 'confirmed', label: 'Confirmed' },
+    { key: 'factory', label: 'Factory' },
+    { key: 'challan_ready', label: 'Challan ready' },
+    { key: 'courier_entry', label: 'Courier entry' },
+    { key: 'shipped', label: 'Shipped' },
+    { key: 'out_on_road', label: 'On the way', of: ['on_the_way', 'out_for_delivery', 'delivery_attempt'] },
+    { key: 'delivered', label: 'Delivered' },
+    { key: 'cancelled', label: 'Cancelled' },
+    { key: 'returned', label: 'Returned' },
+    { key: 'refunded', label: 'Refunded' },
+];
+
+/** One step with how many are in it: a link, or a button where the page shows them itself. */
+export function StepTile({ label, value, color, share, href, onClick, active, mark }: {
+    label: string; value: React.ReactNode; color: string;
+    /** This step's part of the whole, 0 to 100. */
+    share?: number; href?: string; onClick?: () => void; active?: boolean; mark?: string;
+}) {
+    const body = (
+        <>
+            <span className="flex items-center gap-2 text-[13px] font-medium text-gray-700">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} /> <span className="truncate">{label}</span>
+            </span>
+            <span className="mt-1.5 block text-2xl font-semibold tabular-nums leading-tight tracking-tight" style={{ color }}>{value}</span>
+            <span className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-gray-900/[0.07]">
+                <span className="block h-full rounded-full" style={{ width: `${share ? Math.max(3, Math.min(100, share)) : 0}%`, background: color }} />
+            </span>
+            {mark && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-amber-500" aria-label={mark} />}
+        </>
+    );
+    const cls = cx('relative block min-w-0 rounded-md border bg-white px-4 py-3.5 text-left transition',
+        active ? 'border-[var(--color-primary)] shadow-[0_0_0_3px_rgba(var(--color-primary-rgb),0.10)]'
+            : 'border-gray-900/[0.08] hover:border-gray-900/[0.16] hover:shadow-[0_10px_20px_-12px_rgba(16,24,40,0.35)]');
+    return href
+        ? <Link href={href} className={cls}>{body}</Link>
+        : <button type="button" onClick={onClick} aria-pressed={active} className={cls}>{body}</button>;
+}
+
+/** Orders at every step. `query` is added to each step's link to the Orders page. */
+export function OrderPipeline({ total, count, query = '', description = 'Click a step to open those orders', className = 'mb-5' }: {
+    total?: number; count: (status: string) => number; query?: string; description?: string; className?: string;
+}) {
+    return (
+        <Panel title="Order pipeline" description={description} className={className}>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+                {PIPELINE.map((p) => {
+                    const step = p.of?.[0] || p.key;
+                    const color = p.key === 'all' ? '#374151' : STATUS_COLOR[step] || '#9ca3af';
+                    const value = p.key === 'all' ? total : (p.of || [p.key]).reduce((sum, k) => sum + count(k), 0);
+                    const share = total ? (Number(value || 0) / total) * 100 : 0;
+                    const params = [p.key !== 'all' && `status=${p.key}`, query].filter(Boolean).join('&');
+                    return (
+                        <StepTile key={p.key} href={params ? `${ORDERS}?${params}` : ORDERS} label={p.label} value={n(value)} color={color}
+                            share={p.key === 'all' ? 100 : share} />
+                    );
+                })}
+            </div>
+        </Panel>
     );
 }

@@ -440,8 +440,18 @@ const SettingsTab = () => {
 
     return (
         <div className="bg-white rounded-md border border-gray-200 shadow-sm p-6 max-w-3xl space-y-7">
-            {/* Free shipping by order value */}
+            {/* One charge per order */}
             <section className="space-y-4">
+                <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2"><LuMapPin size={16} /> Fixed delivery charge</h3>
+                {toggle('Use one fixed charge per order', 'fixedChargeEnabled', 'On: every order pays the amount for its area, and the free-shipping rules below are not used. Off: charged by weight.')}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {numField('Inside Dhaka', 'fixedInsideDhakaRate')}
+                    {numField('Outside Dhaka', 'fixedOutsideDhakaRate')}
+                </div>
+            </section>
+
+            {/* Free shipping by order value */}
+            <section className="space-y-4 border-t border-gray-100 pt-6">
                 <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2"><LuTrendingUp size={16} /> Free shipping by order value</h3>
                 {toggle('Enable free shipping over a subtotal threshold', 'freeShippingByThresholdEnabled', 'Orders at/above the amount below ship free.')}
                 {numField('Free-shipping threshold', 'freeShippingThreshold', '৳', 'e.g. 5000 — orders ৳5000+ get free delivery.')}

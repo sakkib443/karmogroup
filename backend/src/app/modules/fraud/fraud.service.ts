@@ -19,6 +19,12 @@ export type Risk = 'none' | 'low' | 'medium' | 'high';
 const OPEN = ['pending', 'confirmed', 'factory', 'challan_ready', 'courier_entry', 'processing'];
 const DONE_BACK = ['returned', 'refunded'];
 
+/** Cancelled for our own reasons, or a copy of a real order: not held against the customer. */
+const NOT_THEIR_FAULT = 'not available|out of stock|stock out|outside our delivery|duplicate';
+
+/** Website orders still open that were placed before the check existed, so nobody has scored them. */
+const UNCHECKED = { source: 'website', status: { $in: OPEN }, 'risk.checkedAt': { $exists: false }, 'risk.verdict': { $nin: ['genuine', 'fake'] } };
+
 /** Orders by the fake-order check. "review" = doubtful, still open, nobody has judged it. */
 export function riskFilter(tab: string): Record<string, any> {
     const unjudged = { 'risk.verdict': { $nin: ['genuine', 'fake'] }, status: { $in: OPEN } };
@@ -28,7 +34,7 @@ export function riskFilter(tab: string): Record<string, any> {
     return { $or: [{ 'risk.level': { $in: ['low', 'medium', 'high'] } }, { 'risk.verdict': { $in: ['genuine', 'fake'] } }] };
 }
 
-// "+880 1712-345 678" → "01712345678" (same as Order insights).
+// "+880 1712-345 678" → "01712345678" (same as Analytics).
 const PHONE = {
     $let: {
         vars: { p: { $replaceAll: { input: { $replaceAll: { input: { $ifNull: ['$shippingAddress.phone', ''] }, find: ' ', replacement: '' } }, find: '-', replacement: '' } } },
@@ -47,11 +53,20 @@ export const normPhone = (raw: string) => {
 const ORDER_FLAGS = {
     phone: PHONE,
     wasDelivered: { $in: ['delivered', { $ifNull: ['$timeline.status', []] }] },
+    // Refunded before it ever left is not a refused parcel.
+    wentOut: { $or: [{ $eq: ['$status', 'returned'] }, { $gt: [{ $strLenCP: { $ifNull: ['$consignmentId', ''] } }, 0] }, { $in: ['shipped', { $ifNull: ['$timeline.status', []] }] }] },
 };
 const REFUSED = {
     $or: [
-        { $and: [{ $in: ['$status', DONE_BACK] }, { $not: ['$wasDelivered'] }] },
+        { $and: [{ $in: ['$status', DONE_BACK] }, { $not: ['$wasDelivered'] }, '$wentOut'] },
         { $and: [{ $ne: ['$status', 'delivered'] }, { $gt: [{ $strLenCP: { $ifNull: ['$consignmentId', ''] } }, 0] }, { $regexMatch: { input: { $ifNull: ['$courierStatus', ''] }, regex: 'cancel|return', options: 'i' } }] },
+    ],
+};
+
+const CANCELLED = {
+    $and: [
+        { $eq: ['$status', 'cancelled'] }, { $not: [REFUSED] },
+        { $not: [{ $regexMatch: { input: { $ifNull: ['$cancelReason', ''] }, regex: NOT_THEIR_FAULT, options: 'i' } }] },
     ],
 };
 
@@ -61,7 +76,7 @@ const GROUP = {
     orders: { $sum: 1 },
     delivered: { $sum: { $cond: [{ $or: [{ $eq: ['$status', 'delivered'] }, { $and: [{ $in: ['$status', DONE_BACK] }, '$wasDelivered'] }] }, 1, 0] } },
     refused: { $sum: { $cond: [REFUSED, 1, 0] } },
-    cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+    cancelled: { $sum: { $cond: [CANCELLED, 1, 0] } },
     returnedLater: { $sum: { $cond: [{ $and: [{ $in: ['$status', DONE_BACK] }, '$wasDelivered'] }, 1, 0] } },
     open: { $sum: { $cond: [{ $in: ['$status', OPEN] }, 1, 0] } },
     spent: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, '$total', 0] } },
@@ -69,8 +84,8 @@ const GROUP = {
     openOrders: { $push: { $cond: [{ $in: ['$status', OPEN] }, { _id: '$_id', orderId: '$orderId', status: '$status', total: '$total' }, '$$REMOVE'] } },
     problems: {
         $push: {
-            $cond: [{ $or: [REFUSED, { $eq: ['$status', 'cancelled'] }] },
-                { orderId: '$orderId', _id: '$_id', kind: { $cond: [{ $eq: ['$status', 'cancelled'] }, 'cancelled', 'refused'] }, reason: { $ifNull: ['$cancelReason', ''] }, at: '$updatedAt' },
+            $cond: [{ $or: [REFUSED, CANCELLED] },
+                { orderId: '$orderId', _id: '$_id', kind: { $cond: [REFUSED, 'refused', 'cancelled'] }, reason: { $ifNull: ['$cancelReason', ''] }, at: '$updatedAt' },
                 '$$REMOVE'],
         },
     },
@@ -157,7 +172,8 @@ const FraudService = {
             ...c,
             recent: others.slice(0, 8).map((o: any) => {
                 const wasDelivered = (o.timeline || []).some((t: any) => t.status === 'delivered');
-                const refused = (DONE_BACK.includes(o.status) && !wasDelivered) || (o.status !== 'delivered' && !!o.consignmentId && /cancel|return/i.test(o.courierStatus || ''));
+                const wentOut = o.status === 'returned' || !!o.consignmentId || (o.timeline || []).some((t: any) => t.status === 'shipped');
+                const refused = (DONE_BACK.includes(o.status) && !wasDelivered && wentOut) || (o.status !== 'delivered' && !!o.consignmentId && /cancel|return/i.test(o.courierStatus || ''));
                 return { _id: o._id, orderId: o.orderId, status: o.status, total: o.total, createdAt: o.createdAt, refused, reason: o.cancelReason || '' };
             }),
         };
@@ -181,11 +197,12 @@ const FraudService = {
             const rx = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
             and.push({ $or: [{ orderId: rx }, { 'shippingAddress.fullName': rx }, { 'shippingAddress.phone': rx }] });
         }
-        const [rows, total, review, high, fake, genuine] = await Promise.all([
+        const [rows, total, review, high, fake, genuine, unchecked] = await Promise.all([
             Order.find({ $and: and }).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
                 .select('orderId status total paymentMethod paymentStatus demoPayment createdAt items.quantity shippingAddress risk').lean(),
             Order.countDocuments({ $and: and }),
             ...['review', 'high', 'fake', 'genuine'].map((t) => Order.countDocuments(riskFilter(t))),
+            Order.countDocuments(UNCHECKED),
         ] as any[]);
         return {
             data: rows.map((o: any) => {
@@ -193,7 +210,7 @@ const FraudService = {
                 return { ...o, items: (o.items || []).reduce((n: number, i: any) => n + (i.quantity || 0), 0), shippingAddress: { fullName: a.fullName, phone: a.phone, address: a.address, city: a.city } };
             }),
             meta: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) },
-            summary: { review, high, fake, genuine },
+            summary: { review, high, fake, genuine, unchecked },
         };
     },
 
@@ -229,6 +246,19 @@ const FraudService = {
             }
         }
         return { order: present(await Order.findById(id), viewer), message };
+    },
+
+    /** Score the open website orders that never were. No alerts: they are old. */
+    async checkOpen() {
+        const { assessAndSave } = require('./fraud.risk');
+        const ids = await Order.find(UNCHECKED).sort({ createdAt: -1 }).limit(300).select('_id').lean();
+        let checked = 0, risky = 0;
+        for (const { _id } of ids) {
+            const r = await assessAndSave(_id, true);
+            if (r) checked++;
+            if (r && ['medium', 'high'].includes(r.level)) risky++;
+        }
+        return { checked, risky };
     },
 
     async recheck(id: string, viewer: Viewer) {

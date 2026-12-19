@@ -3,11 +3,12 @@ import AuthController from './auth.controller';
 import validateRequest from '../../middlewares/validateRequest';
 import { registerValidation, loginValidation, refreshTokenValidation, forgotPasswordValidation, resetPasswordValidation, updatePasswordValidation, verifyEmailValidation, resendVerificationValidation, sendOtpValidation, verifyOtpValidation } from './auth.validation';
 import { authMiddleware, authorizeRoles } from '../../middlewares/auth';
+import { loginLimit } from '../../middlewares/loginLimit';
 
 const router = express.Router();
 
 router.post('/register', validateRequest(registerValidation), AuthController.register);
-router.post('/login', validateRequest(loginValidation), AuthController.login);
+router.post('/login', loginLimit, validateRequest(loginValidation), AuthController.login);
 router.post('/google', AuthController.googleLogin);
 router.post('/refresh-token', validateRequest(refreshTokenValidation), AuthController.refreshToken);
 router.post('/verify-email', validateRequest(verifyEmailValidation), AuthController.verifyEmail);

@@ -46,6 +46,11 @@ export const authMiddleware = async (
         if (user.isDeleted) throw new AppError(401, 'This user account has been deleted.');
         if (user.status === 'blocked') throw new AppError(403, 'Your account has been blocked. Contact support.');
 
+        // A changed password signs out every session opened with the old one.
+        if (user.isPasswordChangedAfterJwtIssued(decoded.iat as number)) {
+            throw new AppError(401, 'Your password was changed. Please sign in again.');
+        }
+
         // The role comes from the account, not the token, so a role change (or a
         // demotion) takes effect on the very next request instead of when the token expires.
         req.user = {

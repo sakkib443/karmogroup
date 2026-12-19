@@ -369,9 +369,9 @@ function AddOrder() {
     const { data: ship } = useGetShippingSettingsQuery();
     const [area, setArea] = useState<'inside_dhaka' | 'outside_dhaka' | ''>('');
     const areaNow = area || (/dhaka/i.test(cust.city) ? 'inside_dhaka' : cust.city.trim() ? 'outside_dhaka' : '');
-    const inside = ship?.defaultInsideDhakaRate ?? 60;
-    const outside = ship?.defaultOutsideDhakaRate ?? 120;
-    const freeOver = ship?.freeShippingByThresholdEnabled !== false ? ship?.freeShippingThreshold ?? 0 : 0;
+    const inside = (ship?.fixedChargeEnabled ? ship.fixedInsideDhakaRate : ship?.defaultInsideDhakaRate) ?? 60;
+    const outside = (ship?.fixedChargeEnabled ? ship.fixedOutsideDhakaRate : ship?.defaultOutsideDhakaRate) ?? 120;
+    const freeOver = ship?.freeShippingByThresholdEnabled !== false && !ship?.fixedChargeEnabled ? ship?.freeShippingThreshold ?? 0 : 0;
     const [shipMode, setShipMode] = useState<'auto' | 'free' | 'custom'>('auto');
     const [shipAmount, setShipAmount] = useState('');
     const autoCharge = subtotal <= 0 ? 0 : freeOver > 0 && subtotal >= freeOver ? 0 : areaNow === 'inside_dhaka' ? inside : outside;

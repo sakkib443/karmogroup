@@ -5,6 +5,7 @@ import validateRequest from '../../middlewares/validateRequest';
 import PaymentController from './payment.controller';
 import {
     initPaymentValidation,
+    payCashValidation,
     bkashExecuteValidation,
     simulateConfirmValidation,
     retryPaymentValidation,
@@ -23,6 +24,9 @@ router.get('/methods', PaymentController.methods);
 
 // Start a payment for an existing order → { redirectUrl, transactionId }
 router.post('/init', validateRequest(initPaymentValidation), PaymentController.init);
+
+// Cash on delivery instead, for an order that stopped at the payment page.
+router.post('/cash', validateRequest(payCashValidation), PaymentController.cash);
 
 // SSLCommerz callbacks (gateway posts form-encoded; some setups use GET).
 router.get('/sslcommerz/success', PaymentController.sslcommerzSuccess);

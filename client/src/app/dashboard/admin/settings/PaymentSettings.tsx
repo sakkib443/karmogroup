@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useGetSiteContentQuery, useUpdatePaymentSettingsMutation } from '@/redux/api/siteContentApi';
+import { useGetPaymentMethodsQuery } from '@/redux/api/paymentApi';
 import { Btn, Card, Field, INPUT, TEXTAREA, Toggle, cx } from '@/components/admin/ui';
 import { CardSkeleton, Note, SaveRow } from './parts';
 import { apiError } from './helpers';
@@ -110,18 +111,14 @@ function PaymentCard({ saved }: { saved: Payment }) {
         }
     };
 
-    const shown = [
-        'Cash on delivery',
-        draft.bkash.active && 'bKash',
-        draft.nagad.active && 'Nagad',
-        draft.rocket.active && 'Rocket',
-        draft.bank.active && 'Bank transfer',
-    ].filter(Boolean).join(', ');
+    // What checkout really offers, from the server: a wallet switched on without a number is not there.
+    const { data: live } = useGetPaymentMethodsQuery(undefined);
+    const shown = ((live?.data?.methods || []) as { label: string }[]).map((m) => m.label).join(', ');
 
     return (
         <Card
             title="Payment methods at checkout"
-            description={`Customers can pay with: ${shown}.`}
+            description={shown ? `Customers now see at checkout: ${shown}.` : 'What customers can pay with at checkout.'}
         >
             <Note>
                 Cash on delivery is always offered. Switch a method on to show it at checkout too: the customer

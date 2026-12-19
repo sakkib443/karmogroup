@@ -19,7 +19,7 @@ import {
 } from "react-icons/lu";
 import GoogleSignInButton from "@/components/shared/GoogleSignInButton";
 import { API_URL } from "@/config/api";
-import { isStaffRole } from "@/components/admin/access";
+import { isPanelPath, isStaffRole, panelPath } from "@/components/admin/access";
 
 const inputCls =
   "w-full pl-11 pr-4 py-3 rounded-none border border-ink/20 bg-white text-sm text-ink placeholder:text-ink/40 outline-none transition-colors focus:border-brand";
@@ -41,7 +41,9 @@ const LoginPageInner = () => {
   const guestWishlistItems = useAppSelector((state) => state.wishlist.items);
 
   const isExpired = searchParams.get("expired") === "true";
-  const redirectPath = searchParams.get("redirect");
+  // Only a page of this site; a link must not send someone elsewhere after signing in.
+  const asked = searchParams.get("redirect");
+  const redirectPath = asked && /^\/(?![/\\])/.test(asked) ? asked : null;
 
   // Already signed in (a saved session) → no sign-in form: go to the page you were sent
   // for, or your own dashboard. Runs once on arrival, not after this page's own sign-in.
@@ -100,9 +102,10 @@ const LoginPageInner = () => {
       // Every staff role (admin, manager, online sales, agency, factory…) works in the admin panel.
       if (isStaffRole(user.role)) {
         router.push(
-          redirectPath && redirectPath.startsWith("/dashboard/admin")
-            ? redirectPath
-            : "/dashboard/admin"
+          panelPath(
+            user.role,
+            redirectPath && isPanelPath(redirectPath) ? redirectPath : "/dashboard/admin"
+          )
         );
       } else if (redirectPath) {
         router.push(redirectPath);

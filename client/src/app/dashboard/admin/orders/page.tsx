@@ -21,10 +21,11 @@ import {
 import { useGetProductsQuery } from '@/redux/api/productApi';
 import { useGetZonesQuery } from '@/redux/api/shippingApi';
 import { BD_DIVISIONS, BD_DISTRICTS, getDivision, getDistrict, districtTerms, divisionTerms, zoneTerms } from '@/lib/bdGeo';
+import { thanasOf } from '@/lib/bdThanas';
 import { toast } from 'react-hot-toast';
 import ExportMenu from './_components/ExportMenu';
 import { dateRange } from './_components/dateRange';
-import { ORDER_STATUS_CONFIG, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
+import { ORDER_STATUS_CONFIG, ORDER_VIEWS, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
 import {
     PageHeader, Btn, SearchInput, SelectPill, TableCard, TR, EmptyRow, SkeletonRows, RowMenu, Modal,
     TEXTAREA, taka, cx,
@@ -65,7 +66,12 @@ const PAYMENT: Record<string, { label: string; color: string }> = {
 };
 const PAYMENT_PILLS: PillOption[] = Object.entries(PAYMENT).map(([value, p]) => ({ value, ...p }));
 
-const STATUS_OPTIONS = Object.entries(ORDER_STATUS_CONFIG).map(([value, cfg]) => ({ value, label: cfg.label }));
+const STATUS_OPTIONS = [
+    ...Object.entries(ORDER_STATUS_CONFIG).map(([value, cfg]) => ({ value, label: cfg.label })),
+    ...Object.entries(ORDER_VIEWS).map(([value, label]) => ({ value, label })),
+];
+/** The status box holds one status or one ready-made view; the server takes them apart. */
+const statusParams = (v: string) => (v === 'all' ? {} : v in ORDER_VIEWS ? { view: v } : { status: v });
 const PAYMENT_OPTIONS = Object.entries(PAYMENT).map(([value, p]) => ({ value, label: p.label }));
 const METHOD_OPTIONS = ['cod', 'bkash', 'nagad', 'rocket', 'sslcommerz'].map((m) => ({ value: m, label: paymentMethodLabel(m) }));
 const DIVISION_OPTIONS = ['foam', 'mattress', 'fiber_pillow', 'hometex', 'chemicals'].map((d) => ({ value: d, label: divisionLabel(d) }));
@@ -248,8 +254,9 @@ export default function OrdersPage() {
 }
 
 function OrdersPageInner() {
-    // ?status=pending (the Dashboard's links) pre-selects the status filter;
-    // ?search=017… (Order insights' customer links) pre-fills the search box;
+    // ?status=pending (the Dashboard's links) pre-selects the status filter, a view such as
+    // ?status=in_process too; ?date=today pre-selects the day;
+    // ?search=017… (Compare's customer links) pre-fills the search box;
     // ?risk=review opens the orders that may be fake.
     const params = useSearchParams();
     const statusParam = params.get('status');
@@ -257,7 +264,7 @@ function OrdersPageInner() {
     // Filters
     const [search, setSearch] = useState(() => params.get('search') || '');
     const [statusFilter, setStatusFilter] = useState(
-        statusParam && Object.prototype.hasOwnProperty.call(ORDER_STATUS_CONFIG, statusParam) ? statusParam : 'all',
+        statusParam && STATUS_OPTIONS.some((o) => o.value === statusParam) ? statusParam : 'all',
     );
     const [paymentFilter, setPaymentFilter] = useState('all');
     const [methodFilter, setMethodFilter] = useState('all');
@@ -265,13 +272,14 @@ function OrdersPageInner() {
     const [divisionFilter, setDivisionFilter] = useState('all');
     const [courierFilter, setCourierFilter] = useState('all');
     const [riskFilter, setRiskFilter] = useState(() => RISK_OPTIONS.some((r) => r.value === params.get('risk')) ? params.get('risk')! : 'all');
-    const [datePreset, setDatePreset] = useState('all');
+    const [datePreset, setDatePreset] = useState(() => DATE_PRESETS.some((d) => d.value === params.get('date')) ? params.get('date')! : 'all');
     const [customFrom, setCustomFrom] = useState('');
     const [customTo, setCustomTo] = useState('');
     const [minTotal, setMinTotal] = useState('');
     const [maxTotal, setMaxTotal] = useState('');
     const [geoDivision, setGeoDivision] = useState('all');
     const [geoDistrict, setGeoDistrict] = useState('all');
+    const [thana, setThana] = useState('all');
     const [zoneFilter, setZoneFilter] = useState('all');
     const [sort, setSort] = useState('-createdAt');
     const [showFilters, setShowFilters] = useState(false);
@@ -328,7 +336,7 @@ function OrdersPageInner() {
         page: 1,
         limit: visible,
         sort,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
+        ...statusParams(statusFilter),
         paymentStatus: paymentFilter !== 'all' ? paymentFilter : undefined,
         paymentMethod: methodFilter !== 'all' ? methodFilter : undefined,
         'items.product': productFilter !== 'all' ? productFilter : undefined,
@@ -341,6 +349,7 @@ function OrdersPageInner() {
         minTotal: minQ || undefined,
         maxTotal: maxQ || undefined,
         places,
+        thana: thana !== 'all' ? thana : undefined,
         zonePlaces,
     });
     const { data: statsData } = useGetOrderStatsQuery({});
@@ -366,7 +375,7 @@ function OrdersPageInner() {
     // The Export menu: every filter on screen except the dates, and a plain-words list of them.
     const exportBase = {
         sort,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
+        ...statusParams(statusFilter),
         paymentStatus: paymentFilter !== 'all' ? paymentFilter : undefined,
         paymentMethod: methodFilter !== 'all' ? methodFilter : undefined,
         'items.product': productFilter !== 'all' ? productFilter : undefined,
@@ -377,6 +386,7 @@ function OrdersPageInner() {
         minTotal: minQ || undefined,
         maxTotal: maxQ || undefined,
         places,
+        thana: thana !== 'all' ? thana : undefined,
         zonePlaces,
     };
     const exportFilters = [
@@ -389,7 +399,7 @@ function OrdersPageInner() {
         riskFilter !== 'all' && `Fake-order check: ${RISK_OPTIONS.find((o) => o.value === riskFilter)?.label || riskFilter}`,
         q.trim() && `Search: ${q.trim()}`,
         (minQ || maxQ) && `Total: ${minQ || 0}–${maxQ || '∞'}`,
-        (geoDivision !== 'all' || geoDistrict !== 'all' || zoneFilter !== 'all') && 'Location',
+        (geoDivision !== 'all' || geoDistrict !== 'all' || zoneFilter !== 'all') && ['Location', geoDistrict !== 'all' ? getDistrict(geoDistrict)?.name : getDivision(geoDivision)?.name, thana !== 'all' && thana].filter(Boolean).join(': '),
     ].filter(Boolean) as string[];
     const screenLabel = datePreset === 'custom'
         ? 'Custom dates'
@@ -606,7 +616,7 @@ function OrdersPageInner() {
 
     const label = (opts: { value: string; label: string }[], v: string) => opts.find((o) => o.value === v)?.label || v;
     const chips = [
-        statusFilter !== 'all' && { key: 'status', text: `Status: ${getStatusConfig(statusFilter).label}`, clear: () => setStatusFilter('all') },
+        statusFilter !== 'all' && { key: 'status', text: `Status: ${STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label || statusFilter}`, clear: () => setStatusFilter('all') },
         datePreset !== 'all' && {
             key: 'date',
             text: datePreset === 'custom' ? `Date: ${customFrom || '…'} → ${customTo || '…'}` : `Date: ${label(DATE_PRESETS, datePreset)}`,
@@ -615,8 +625,9 @@ function OrdersPageInner() {
         paymentFilter !== 'all' && { key: 'payment', text: `Payment: ${PAYMENT[paymentFilter]?.label}`, clear: () => setPaymentFilter('all') },
         methodFilter !== 'all' && { key: 'method', text: `Method: ${paymentMethodLabel(methodFilter)}`, clear: () => setMethodFilter('all') },
         productFilter !== 'all' && { key: 'product', text: `Product: ${products.find((p) => p._id === productFilter)?.name || '…'}`, clear: () => setProductFilter('all') },
-        geoDivision !== 'all' && { key: 'geoDivision', text: `Division: ${getDivision(geoDivision)?.name}`, clear: () => { setGeoDivision('all'); setGeoDistrict('all'); } },
-        geoDistrict !== 'all' && { key: 'geoDistrict', text: `District: ${getDistrict(geoDistrict)?.name}`, clear: () => setGeoDistrict('all') },
+        geoDivision !== 'all' && { key: 'geoDivision', text: `Division: ${getDivision(geoDivision)?.name}`, clear: () => { setGeoDivision('all'); setGeoDistrict('all'); setThana('all'); } },
+        geoDistrict !== 'all' && { key: 'geoDistrict', text: `District: ${getDistrict(geoDistrict)?.name}`, clear: () => { setGeoDistrict('all'); setThana('all'); } },
+        thana !== 'all' && { key: 'thana', text: `Thana: ${thana}`, clear: () => setThana('all') },
         zoneFilter !== 'all' && { key: 'zone', text: `Zone: ${zones.find((z) => z._id === zoneFilter)?.name || '…'}`, clear: () => setZoneFilter('all') },
         divisionFilter !== 'all' && { key: 'division', text: `Product division: ${divisionLabel(divisionFilter)}`, clear: () => setDivisionFilter('all') },
         courierFilter !== 'all' && { key: 'courier', text: `Courier: ${label(COURIER_OPTIONS, courierFilter)}`, clear: () => setCourierFilter('all') },
@@ -624,25 +635,26 @@ function OrdersPageInner() {
         (minTotal || maxTotal) && { key: 'amount', text: `Amount: ${minTotal ? taka(Number(minTotal)) : '৳0'} – ${maxTotal ? taka(Number(maxTotal)) : 'any'}`, clear: () => { setMinTotal(''); setMaxTotal(''); } },
         search.trim() && { key: 'search', text: `“${search.trim()}”`, clear: () => setSearch('') },
     ].filter(Boolean) as { key: string; text: string; clear: () => void }[];
-    const advancedCount = [methodFilter, productFilter, divisionFilter, courierFilter, riskFilter, geoDivision, geoDistrict, zoneFilter]
+    const advancedCount = [methodFilter, productFilter, divisionFilter, courierFilter, riskFilter, geoDivision, geoDistrict, thana, zoneFilter]
         .filter((v) => v !== 'all').length + (minTotal || maxTotal ? 1 : 0);
 
     const clearAll = () => {
         setStatusFilter('all'); setPaymentFilter('all'); setMethodFilter('all'); setProductFilter('all');
         setDivisionFilter('all'); setCourierFilter('all'); setRiskFilter('all'); setDatePreset('all'); setCustomFrom(''); setCustomTo('');
         setMinTotal(''); setMaxTotal(''); setSearch('');
-        setGeoDivision('all'); setGeoDistrict('all'); setZoneFilter('all');
+        setGeoDivision('all'); setGeoDistrict('all'); setThana('all'); setZoneFilter('all');
         resetPage();
     };
 
     // A district belongs to one division: picking it sets the division; a new division drops a district outside it.
     const pickDivision = (v: string) => {
         setGeoDivision(v);
-        if (v !== 'all' && geoDistrict !== 'all' && getDistrict(geoDistrict)?.division !== v) setGeoDistrict('all');
+        if (v !== 'all' && geoDistrict !== 'all' && getDistrict(geoDistrict)?.division !== v) { setGeoDistrict('all'); setThana('all'); }
         resetPage();
     };
     const pickDistrict = (v: string) => {
         setGeoDistrict(v);
+        setThana('all');
         if (v !== 'all') setGeoDivision(getDistrict(v)?.division || 'all');
         resetPage();
     };
@@ -967,7 +979,7 @@ function OrdersPageInner() {
                     <p className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
                         <LuMapPin size={13} /> Location
                     </p>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <FilterField label="Division · বিভাগ">
                             <Select ariaLabel="Division" value={geoDivision} onChange={pickDivision}
                                 options={[{ value: 'all', label: 'All divisions' }, ...BD_DIVISIONS.map((v) => ({ value: v.key, label: `${v.name} · ${v.bn}` }))]} />
@@ -975,6 +987,11 @@ function OrdersPageInner() {
                         <FilterField label="District · জেলা">
                             <Select ariaLabel="District" value={geoDistrict} onChange={pickDistrict}
                                 options={[{ value: 'all', label: geoDivision !== 'all' ? `All districts of ${getDivision(geoDivision)?.name}` : 'All districts' }, ...districtOptions]} />
+                        </FilterField>
+                        <FilterField label="Thana · থানা">
+                            <Select ariaLabel="Thana" value={thana} onChange={withReset(setThana)}
+                                options={geoDistrict === 'all' ? [{ value: 'all', label: 'Choose a district first' }]
+                                    : [{ value: 'all', label: `All thanas of ${getDistrict(geoDistrict)?.name}` }, ...thanasOf(getDistrict(geoDistrict)?.name).map((x) => ({ value: x, label: x }))]} />
                         </FilterField>
                         <FilterField label="Zone · জোন">
                             {zones.length > 0 ? (

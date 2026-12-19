@@ -112,6 +112,12 @@ function searchMatch(search?: string) {
     return { $or: [{ orderId: rx }, { 'shippingAddress.fullName': rx }, { 'shippingAddress.phone': rx }, { trackingNumber: rx }, { consignmentId: rx }] };
 }
 
+/** One courier's parcels, and the ready ones nobody has been given yet (either can take them). */
+function carrierMatch(carrier?: string) {
+    if (carrier !== 'pathao' && carrier !== 'steadfast') return {};
+    return { $and: [{ $or: [{ carrier: new RegExp(carrier, 'i') }, { status: 'courier_entry', consignmentId: { $in: ['', null] } }] }] };
+}
+
 /* ─── Booking ──────────────────────────────────────────────── */
 
 async function bookCore(order: any, carrier: Carrier, viewer?: Viewer) {
@@ -207,14 +213,14 @@ async function refreshCore(order: any) {
 
 const CourierService = {
     /** The board: parcels of one tab (or all), newest first. */
-    async listPackages(opts: { tab?: string; search?: string; page?: number; limit?: number }) {
+    async listPackages(opts: { tab?: string; carrier?: string; search?: string; page?: number; limit?: number }) {
         const page = Math.max(1, Number(opts.page) || 1);
         const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
         const tabMatch = opts.tab && (TABS as readonly string[]).includes(opts.tab) ? { tab: opts.tab } : {};
         // "Ready to ship" lists the longest-waiting first; everything else the newest first.
         const sort: Record<string, 1 | -1> = opts.tab === 'ready' || opts.tab === 'new' ? { createdAt: 1 } : { createdAt: -1 };
         const [out] = await Order.aggregate([
-            { $match: searchMatch(opts.search) },
+            { $match: { ...searchMatch(opts.search), ...carrierMatch(opts.carrier) } },
             { $addFields: { tab: TAB_EXPR } },
             { $match: tabMatch },
             {
@@ -232,9 +238,9 @@ const CourierService = {
     },
 
     /** Parcels per tab, what needs a person, and which couriers are connected. */
-    async counts(search?: string) {
+    async counts(search?: string, carrier?: string) {
         const rows = await Order.aggregate([
-            { $match: searchMatch(search) },
+            { $match: { ...searchMatch(search), ...carrierMatch(carrier) } },
             { $addFields: { tab: TAB_EXPR, back: said(RX_BACK) } },
             {
                 $group: {

@@ -14,6 +14,7 @@
 import React, { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import CarrierTabs, { carrierTab, type CarrierTab } from '@/components/admin/courier/CarrierTabs';
 import CourierTabs from '@/components/admin/courier/CourierTabs';
 import { useViewRole } from '@/components/admin/viewRole';
 import { toast } from 'react-hot-toast';
@@ -37,6 +38,8 @@ import { getStatusConfig, paymentMethodLabel } from '@/lib/orderStatus';
 import OrderItemsPreview from '@/components/shared/OrderItemsPreview';
 import BookCourierModal from '@/components/admin/courier/BookCourierModal';
 import PageGuide from '@/components/admin/PageGuide';
+import { StepTile } from '@/components/admin/dashboards/OrdersOverview';
+import { PARCEL_COLOR } from '@/components/admin/tones';
 import {
     Btn, SearchInput, FilterBar, Badge, TableCard, TH, TD, TR, EmptyRow, SkeletonRows, Pager, cx, taka,
 } from '@/components/admin/ui';
@@ -46,16 +49,16 @@ const PAGE_SIZE = 20;
 type TabKey = CourierTab | 'all';
 
 /** The tabs, in the order a parcel moves through them. */
-const TABS: { key: TabKey; label: string; group: string; about: string }[] = [
-    { key: 'new', label: 'Not ready', group: 'Before courier', about: 'Still with the order desk or the factory (Pending → Challan Ready). They come to Ready to ship once moved to Courier Entry.' },
-    { key: 'ready', label: 'Ready to ship', group: 'Before courier', about: 'At Courier Entry, waiting to go out. Send them with Pathao or Steadfast — the longest-waiting first.' },
-    { key: 'sent', label: 'Sent to courier', group: 'With courier', about: 'Booked with the courier, waiting for them to pick it up.' },
-    { key: 'in_transit', label: 'In transit', group: 'With courier', about: 'On the way to the customer. Parcels marked shipped by hand, without a booking here, are here too.' },
-    { key: 'on_hold', label: 'On hold', group: 'With courier', about: 'The courier is holding these — usually the customer could not be reached. Call them.' },
-    { key: 'delivered', label: 'Delivered', group: 'Finished', about: 'Delivered to the customer. Cash on delivery is marked paid automatically.' },
-    { key: 'returned', label: 'Returned', group: 'Finished', about: 'Came back from the courier. Any marked “Confirm return” still has to be closed on its order.' },
-    { key: 'cancelled', label: 'Cancelled', group: 'Finished', about: 'Cancelled before reaching a courier.' },
-    { key: 'all', label: 'All', group: 'Everything', about: 'Every parcel, newest first.' },
+const TABS: { key: TabKey; label: string; about: string }[] = [
+    { key: 'new', label: 'Not ready', about: 'Still with the order desk or the factory (Pending → Challan Ready). They come to Ready to ship once moved to Courier Entry.' },
+    { key: 'ready', label: 'Ready to ship', about: 'At Courier Entry, waiting to go out. Send them with Pathao or Steadfast — the longest-waiting first.' },
+    { key: 'sent', label: 'Sent to courier', about: 'Booked with the courier, waiting for them to pick it up.' },
+    { key: 'in_transit', label: 'In transit', about: 'On the way to the customer. Parcels marked shipped by hand, without a booking here, are here too.' },
+    { key: 'on_hold', label: 'On hold', about: 'The courier is holding these — usually the customer could not be reached. Call them.' },
+    { key: 'delivered', label: 'Delivered', about: 'Delivered to the customer. Cash on delivery is marked paid automatically.' },
+    { key: 'returned', label: 'Returned', about: 'Came back from the courier. Any marked “Confirm return” still has to be closed on its order.' },
+    { key: 'cancelled', label: 'Cancelled', about: 'Cancelled before reaching a courier.' },
+    { key: 'all', label: 'All', about: 'Every parcel, newest first.' },
 ];
 
 /** Tabs where parcels can be ticked for a bulk action (book, or sync). */
@@ -81,12 +84,17 @@ export default function CourierPage() {
 
 /** ?tab=… (the section tabs, the Payouts page) opens that tab — again on every new link. */
 function FromLink() {
-    const tabParam = useSearchParams().get('tab');
+    const params = useSearchParams();
+    const tabParam = params.get('tab');
+    const courier = carrierTab(params.get('courier'));
     const start: TabKey = TABS.some((t) => t.key === tabParam) ? tabParam as TabKey : 'ready';
-    return <CourierBoard key={start} start={start} />;
+    return <CourierBoard key={`${start}${courier}`} start={start} startCarrier={courier} />;
 }
 
-function CourierBoard({ start }: { start: TabKey }) {
+function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: CarrierTab }) {
+    // All couriers, or one of them.
+    const [courier, setCourier] = useState<CarrierTab>(startCarrier);
+    const only = courier === 'all' ? undefined : courier;
     const [tab, setTab] = useState<TabKey>(start);
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
@@ -94,11 +102,12 @@ function CourierBoard({ start }: { start: TabKey }) {
 
     const { data, isLoading, isFetching, refetch } = useGetCourierPackagesQuery({
         tab: tab !== 'all' ? tab : undefined,
+        carrier: only,
         search: search || undefined,
         page,
         limit: PAGE_SIZE,
     });
-    const { data: countsData, refetch: refetchCounts } = useGetCourierCountsQuery(search ? { search } : undefined);
+    const { data: countsData, refetch: refetchCounts } = useGetCourierCountsQuery({ search: search || undefined, carrier: only });
     const counts = countsData?.data?.counts;
     const attention = countsData?.data?.attention;
     const setup = countsData?.data?.setup;
@@ -145,6 +154,10 @@ function CourierBoard({ start }: { start: TabKey }) {
     const toSync = selectedList.filter((p) => p.booked);
 
     const pickTab = (k: TabKey) => { setTab(k); setPage(1); clearSelection(); };
+
+    /** Parcels not packed yet, or cancelled before going out, belong to no courier. */
+    const shownTabs = TABS.filter((t) => !only || !['new', 'cancelled'].includes(t.key) || !!counts?.[t.key]);
+    const pickCourier = (c: CarrierTab) => { setCourier(c); pickTab(c !== 'all' && ['new', 'cancelled'].includes(tab) ? 'ready' : tab); };
 
     /* ─── Actions ─── */
     const reload = () => { refetch(); refetchCounts(); };
@@ -300,7 +313,7 @@ function CourierBoard({ start }: { start: TabKey }) {
                 subtitle="Every parcel, from a new order to delivered — send with Pathao or Steadfast and follow each one."
                 status={setup ? { pathao: setup.pathao, steadfast: setup.steadfast } : undefined}
                 right={<>
-                    {connected && typeof balance === 'number' && (
+                    {connected && courier !== 'pathao' && typeof balance === 'number' && (
                         <span className="inline-flex h-9 items-center gap-2 rounded-full bg-emerald-50 px-4 text-sm font-semibold text-emerald-700">
                             <LuWallet size={15} /> Steadfast {taka(balance)}
                         </span>
@@ -313,6 +326,8 @@ function CourierBoard({ start }: { start: TabKey }) {
                     <PageGuide page="courier" />
                 </>}
             />
+
+            <CarrierTabs value={courier} onChange={pickCourier} status={setup} />
 
             {/* ── What needs someone right now ── */}
             {!!(attention?.confirmReturn || attention?.onHold) && (
@@ -331,28 +346,13 @@ function CourierBoard({ start }: { start: TabKey }) {
             )}
 
             {/* ── Tabs, with how many parcels are in each ── */}
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
-                {TABS.map((t) => {
-                    const on = tab === t.key;
-                    const n = counts?.[t.key];
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-9">
+                {shownTabs.map((t) => {
                     const flag = (t.key === 'returned' && attention?.confirmReturn) || (t.key === 'on_hold' && attention?.onHold);
                     return (
-                        <button
-                            key={t.key}
-                            type="button"
-                            onClick={() => pickTab(t.key)}
-                            className={cx(
-                                'relative rounded-2xl border bg-white px-3 py-2.5 text-left transition',
-                                on ? 'border-[var(--color-primary)] shadow-[0_0_0_3px_rgba(var(--color-primary-rgb),0.12)]' : 'border-gray-200 hover:border-gray-300',
-                            )}
-                        >
-                            <p className="truncate text-[10px] font-medium uppercase tracking-wide text-gray-400">{t.group}</p>
-                            <p className={cx('mt-0.5 text-xl font-semibold tabular-nums', on ? 'text-[var(--color-primary)]' : 'text-gray-900')}>
-                                {n === undefined ? '–' : n.toLocaleString('en-IN')}
-                            </p>
-                            <p className="truncate text-xs font-medium text-gray-600">{t.label}</p>
-                            {!!flag && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-amber-500" aria-label="Needs attention" />}
-                        </button>
+                        <StepTile key={t.key} active={tab === t.key} onClick={() => pickTab(t.key)} label={t.label} color={PARCEL_COLOR[t.key]}
+                            value={counts?.[t.key] === undefined ? '–' : counts[t.key].toLocaleString('en-IN')}
+                            share={counts?.all ? (counts[t.key] / counts.all) * 100 : 0} mark={flag ? 'Needs attention' : undefined} />
                     );
                 })}
             </div>
@@ -371,7 +371,7 @@ function CourierBoard({ start }: { start: TabKey }) {
                         <button type="button" onClick={clearSelection} className="inline-flex items-center gap-1 text-xs text-gray-300 hover:text-white"><LuX size={13} /> clear</button>
                     </div>
                     <div className="flex items-center gap-2">
-                        {toBook.length > 0 && (['pathao', 'steadfast'] as Carrier[]).map((c) => (
+                        {toBook.length > 0 && (['pathao', 'steadfast'] as Carrier[]).filter((c) => !only || c === only).map((c) => (
                             <Btn key={c} variant="primary" icon={<LuPackage size={15} />} onClick={() => doBulkBook(c)} disabled={!available[c] || booking}
                                 title={available[c] ? undefined : `${c === 'pathao' ? 'Pathao' : 'Steadfast'} is not connected yet`}>
                                 {booking ? 'Sending…' : `Send ${toBook.length} with ${c === 'pathao' ? 'Pathao' : 'Steadfast'}`}
@@ -478,7 +478,7 @@ function CourierBoard({ start }: { start: TabKey }) {
                 </div>
             </TableCard>
 
-            <BookCourierModal key={bookTarget?.packageId || 'none'} pkg={bookTarget} isBooking={bookingOne} available={available} onClose={() => setBookTarget(null)} onConfirm={confirmBook} />
+            <BookCourierModal key={bookTarget?.packageId || 'none'} pkg={bookTarget} isBooking={bookingOne} available={available} onClose={() => setBookTarget(null)} onConfirm={confirmBook} prefer={only} />
         </div>
     );
 }
