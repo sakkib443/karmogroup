@@ -42,8 +42,7 @@ function FilmWithCover({ video }) {
         loop
         playsInline
         onLoadedData={coverGone ? undefined : hold}
-        className="absolute inset-0 h-full w-full object-cover"
-        style={video.position ? { objectPosition: video.position } : undefined}
+        className="absolute inset-0 h-full w-full object-contain"
       />
       {video.poster ? (
         <Image
@@ -51,9 +50,8 @@ function FilmWithCover({ video }) {
           alt=""
           aria-hidden
           fill
-          sizes="(min-width: 1024px) 60vw, 100vw"
-          className={`pointer-events-none object-cover transition-opacity duration-[900ms] ease-out ${coverGone ? "opacity-0" : "opacity-100"}`}
-          style={video.position ? { objectPosition: video.position } : undefined}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className={`pointer-events-none object-contain transition-opacity duration-[900ms] ease-out ${coverGone ? "opacity-0" : "opacity-100"}`}
         />
       ) : null}
     </>
@@ -64,13 +62,14 @@ function FilmWithCover({ video }) {
 const SPINE_TRIP = 6;
 
 /**
- * Two panels side by side, one screen tall under the header plus a little (client, 5 Dec 2026):
- * a photo on the left, a muted looping film on the right. Stacks on phones.
+ * A photo on the left, a muted looping film on the right. Stacks on phones.
  *
- * The photo takes 40 % and the film 60 % (client, 8 Dec 2026).
+ * The film is square and not one edge of it may be cut (client, 20 Dec 2026; before it: 40 / 60
+ * panels that cropped its sides). So the band is as tall as the screen under the header, never more
+ * than half the width, the film's panel is a square of that height, and the photo takes the rest.
  *
- * `image.fit: "contain"` shows the whole picture instead of filling the panel; a blurred copy of
- * the same picture fills the strips it leaves. `image.spineGlow` lists the orange discs along the
+ * `image.fit: "contain"` shows the whole picture instead of filling the panel. `image.wide` is the
+ * same square picture with its side colours carried on, for the width beside it. `image.spineGlow` lists the orange discs along the
  * spine and `image.spineGlowLit` is those same discs cut out white-hot; the discs light up bright
  * one after another, from the neck down to the hip, over and over.
  */
@@ -83,24 +82,23 @@ export default function PhotoFilmSplit({ image, video }) {
   const legs = Math.max(spineSteps.length - 1, 1);
   const delayFor = (i) => (i / legs) * SPINE_TRIP * 0.94;
   return (
-    <section aria-label={video.alt || "Karmo mattress film"} className="relative mb-1.5 grid bg-[#0B1A33] [container-type:inline-size] lg:h-[calc(100svh-72px)] lg:grid-cols-[2fr_3fr] lg:[container-type:size]">
+    <section aria-label={video.alt || "Karmo mattress film"} className="relative mb-1.5 grid bg-[#0B1A33] [container-type:inline-size] [--film:min(calc(100svh-112px),50vw)] lg:h-[var(--film)] lg:grid-cols-[minmax(0,1fr)_var(--film)] lg:[container-type:size]">
       <div className="relative aspect-square overflow-hidden lg:aspect-auto">
-        {/* Shown whole: a blurred, enlarged copy of the same picture fills the strips left over. */}
-        {contain ? (
+        {contain && image.wide ? (
           <Image
-            src={image.src}
+            src={image.wide}
             alt=""
             aria-hidden
             fill
-            sizes="(min-width: 1024px) 40vw, 100vw"
-            className="scale-110 object-cover blur-2xl"
+            sizes="(min-width: 1024px) 110vw, 200vw"
+            className="object-cover"
           />
         ) : null}
         <Image
           src={image.src}
           alt={image.alt || ""}
           fill
-          sizes="(min-width: 1024px) 40vw, 100vw"
+          sizes="(min-width: 1024px) 50vw, 100vw"
           className={contain ? "object-contain" : "object-cover"}
           style={image.position ? { objectPosition: image.position } : undefined}
         />
@@ -169,9 +167,9 @@ export default function PhotoFilmSplit({ image, video }) {
         {image.caption ? (
           <div className="absolute right-[5%] top-[7%] w-[42%] text-right text-white [text-shadow:0_2px_12px_rgba(0,0,0,.25)]">
             {image.caption.eyebrow ? (
-              <p className="text-[clamp(10px,1.6cqh,13px)] font-bold uppercase tracking-[0.28em] text-white/75 lg:text-[1.6cqh]">{image.caption.eyebrow}</p>
+              <p className="text-[clamp(8.5px,2.3vw,13px)] font-bold uppercase tracking-[0.2em] lg:tracking-[0.28em] text-white/75 lg:text-[1.6cqh]">{image.caption.eyebrow}</p>
             ) : null}
-            <h2 className="display mt-[0.5em] text-[clamp(1.4rem,4.6cqh,2.6rem)] font-bold uppercase leading-[1.05] tracking-[0.01em] lg:text-[4.6cqh]">
+            <h2 className="display mt-[0.5em] text-[clamp(1rem,5.3vw,2.6rem)] font-bold uppercase leading-[1.05] tracking-[0.01em] lg:text-[4.6cqh]">
               {image.caption.title}
               <span className="block text-[#7FC4FF]">{image.caption.accent}</span>
             </h2>
@@ -181,8 +179,10 @@ export default function PhotoFilmSplit({ image, video }) {
             ) : null}
           </div>
         ) : null}
+        {/* The white divider lies on the photo, so it takes nothing from the film. */}
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-white lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[3px]" />
       </div>
-      <div className="relative aspect-square overflow-hidden border-t-[3px] border-white lg:aspect-auto lg:border-l-[3px] lg:border-t-0">
+      <div className="relative aspect-square overflow-hidden lg:aspect-auto">
         <FilmWithCover video={video} />
       </div>
     </section>

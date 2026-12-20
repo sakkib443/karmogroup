@@ -370,7 +370,7 @@ const FURNITURE_PATTERN = {
       ],
     },
     background: { src: "/pages/foam/bed-automotive/foams/white-foam-folds.webp", alt: "White foam sheets folded and rolled in soft curves, lit in warm yellow" },
-    closeUp: { src: "/pages/foam/bed-automotive/foams/white-foam-rolls.webp", alt: "White foam rolls stacked on each other, seen from the end" },
+    closeUp: { src: "/pages/foam/bed-automotive/foams/foam-cells-cream-v2.webp", alt: "Cream foam magnified to show its open round cells" },
   },
   /* Three foams side by side between the contour columns and the films, the Comforter page's
      three-picture row (client, 18 Dec 2026). */

@@ -12,7 +12,7 @@ import { useEffect, useRef } from "react";
  */
 
 const W = 1280;
-const TOPPAD = 20; // room above so the highest bounce is never cut off
+const TOPPAD = 28; // room above so the highest bounce is never cut off
 const SURF = 238 + TOPPAD; // top edge of the mattress (flat)
 const BORDER_H = 160; // height of the mattress strip
 const H = SURF + BORDER_H;
@@ -22,7 +22,7 @@ const LABEL_Y = SURF + 142; // on the grey knit
 const IMG_W = 2400;
 const IMG_H = 380;
 const SQUASH_SRC = 236;
-const SLICE = 3;
+const SLICE = 1; // one unit wide, so the sunken edge is a clean curve, not steps
 const TILE_W = (IMG_W * BORDER_H) / IMG_H; // one photo repeat, in drawing units
 const EXT_TILES = 8; // how many repeats the still strip runs out on each side
 const EXT_TOTAL = 2 * EXT_TILES * TILE_W + W;
@@ -36,7 +36,9 @@ const LEVELS = [
   { label: "Extra Firm", depth: 14, spread: 72, wobble: 13, contact: 0.17 },
 ];
 const CX = [160, 480, 800, 1120];
-const BELL_BOTTOM = 58; // body centre → flat base
+const BALL_R = 66; // the body is a full ball, no flat base (client, 20 Dec 2026)
+const BELL_BOTTOM = BALL_R - 2; // drawing centre → lowest point of the ball
+const LIVE_W = 560; // only this much of the strip moves (Soft's side); the rest is painted once
 const SINK = 10; // how far the base sits into the material
 
 const G = 360; // "gravity", px/s² — low, so the bounce is slow and gentle
@@ -91,12 +93,12 @@ function Kettlebell({ id, highlight }) {
         strokeLinecap="round"
       />
       <path d="M-30 -60 C-38 -100 -26 -116 0 -117" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="4" strokeLinecap="round" />
-      {/* body — round and stout (client, 27 Nov 2026) */}
-      <path d="M-50 52 C-84 36 -86 -26 -48 -46 C-20 -60 20 -60 48 -46 C86 -26 84 36 50 52 Z" fill={`url(#kb-body-${id})`} />
+      {/* body — a full ball, with a faint light coming back up from below */}
+      <circle cy="-2" r={BALL_R} fill={`url(#kb-body-${id})`} />
+      <circle cy="-2" r={BALL_R} fill="url(#kb-rim)" />
       <ellipse cx="-24" cy="-26" rx="17" ry="11" fill="#fff" opacity="0.55" transform="rotate(-32 -24 -26)" />
       <ellipse cx="-14" cy="-36" rx="5" ry="3.2" fill="#fff" opacity="0.9" transform="rotate(-32 -14 -36)" />
-      <path d="M-50 52 H50 L46 58 H-46 Z" fill="#7a0c0a" />
-      {highlight ? <circle r="76" cy="-4" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="6 8" opacity="0.9" /> : null}
+      {highlight ? <circle r="78" cy="-2" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="6 8" opacity="0.9" /> : null}
     </g>
   );
 }
@@ -121,24 +123,30 @@ export default function FirmnessKettlebells({ highlight }) {
     img.src = EDGE;
     const cv = canvasRef.current;
     const ctx = cv?.getContext("2d");
-    const scale = 2; // canvas pixels per viewBox unit (sharp on retina)
+    // canvas pixels per drawing unit: as many as the screen really shows, between 2 and 3
+    const scale = Math.min(3, Math.max(2, ((cv?.clientWidth || W) * (window.devicePixelRatio || 1)) / W));
     if (cv) {
-      cv.width = W * scale;
-      cv.height = H * scale;
+      cv.width = Math.round(W * scale);
+      cv.height = Math.round(H * scale);
     }
+    let painted = false;
     const tileW = (IMG_W * BORDER_H) / IMG_H;
     const squashH = (SQUASH_SRC * BORDER_H) / IMG_H;
 
     const paintStrip = (states) => {
       if (!ctx || !img.complete || !img.naturalWidth) return;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.clearRect(0, SURF - 80, W, H);
+      ctx.imageSmoothingQuality = "high";
+      const until = painted ? LIVE_W : W;
+      painted = true;
+      ctx.clearRect(0, 0, until, H);
       const k = img.naturalWidth / IMG_W;
-      for (let x = 0; x < W; x += SLICE) {
+      for (let x = 0; x < until; x += SLICE) {
         const dip = surfaceY(x + SLICE / 2, states, SURF) - SURF;
         const sx = ((x % tileW) / tileW) * IMG_W;
         const sw = Math.min((SLICE / tileW) * IMG_W, IMG_W - sx);
-        const dw = (sw / IMG_W) * tileW + 0.6; // tiny overlap hides seams
+        // tiny overlap hides seams; none past the live part, which would pile up on the still part
+        const dw = Math.min(SLICE + 0.6, until - x);
         // quilted top + black band: pressed down by the dip
         ctx.drawImage(img, sx * k, 0, sw * k, SQUASH_SRC * k, x, SURF + dip, dw, squashH - dip);
         // grey knit below: unchanged
@@ -243,6 +251,10 @@ export default function FirmnessKettlebells({ highlight }) {
               </linearGradient>
             </g>
           ))}
+          <radialGradient id="kb-rim" cx="0.5" cy="0.42" r="0.6">
+            <stop offset="0.82" stopColor="#ff8a7a" stopOpacity="0" />
+            <stop offset="1" stopColor="#ff8a7a" stopOpacity="0.28" />
+          </radialGradient>
           <filter id="kb-shadow" x="-50%" y="-200%" width="200%" height="500%">
             <feGaussianBlur stdDeviation="5" />
           </filter>

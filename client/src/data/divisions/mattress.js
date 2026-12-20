@@ -216,8 +216,9 @@ const mattress = {
       src: "/pages/mattress/bands/mattress-spine-red-gradient.webp",
       alt: "A Karmo pocket-spring mattress cut open beside a human spine, with close-ups of the springs and the quilted foam layers",
       position: "center",
-      /* The whole square picture shows — nothing cropped away; a blurred copy of itself fills
-         the strips above and below (client, 8 Dec 2026). */
+      /* The whole square picture shows, nothing cropped away. The wide copy is the same picture with
+         its grey and red carried on at the sides (20 Dec 2026), so no seam or blur shows. */
+      wide: "/pages/mattress/bands/mattress-spine-red-gradient-wide.webp",
       fit: "contain",
       /* The orange discs along the spine catch fire one after another, from the neck down to the
          hip, then the run starts again (client, 8 Dec 2026). Only the disc's own shape lights up —
@@ -250,13 +251,11 @@ const mattress = {
       },
     },
     video: {
-      /* The client's finished mattress film (8 Dec 2026). Square, so it is framed a little above
-         the middle to keep the bed in view in the tall panel. Was the offer film,
+      /* The client's finished mattress film (8 Dec 2026). Square, and shown whole. Was the offer film,
          mattress-brands-film-poster-first.mp4. */
       src: "/pages/mattress/bands/mattress-final-film.mp4",
       poster: "/pages/mattress/bands/mattress-final-film-poster.webp",
       alt: "Karmo mattress film",
-      position: "center 42%",
     },
   },
   shapeGrid: {
