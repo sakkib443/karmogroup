@@ -119,11 +119,13 @@ const FILM_BY_ID = Object.fromEntries(
  *   pan   — red floral cloth, camera moving across it      (left, top)
  *   press — a hand pressing the red floral cloth           (three-part band, left)
  *   feet  — feet and water bottle on the same navy cloth    (right, top)
+ *           The bottle is held still by editing (client, 20 Dec 2026), so the clip is no longer named a
+ *           test: in the real take, feet-for-king.mp4, the bottle rocks a little.
  */
 export const INSIDE_CLIPS = {
   pan: { src: `${VID}/inside/pan-blue.mp4`, label: "Quilted cover · Close-up" }, /* blue recolour of pan-red.mp4 (client, 24 Nov 2026) — red was already on the page */
   press: { src: `${VID}/inside/press-for-king.mp4`, label: "Hand-press test · Soft to the touch" },
-  feet: { src: `${VID}/inside/feet-for-king.mp4`, label: "Weight test · Holds its shape" },
+  feet: { src: `${VID}/inside/feet-bottle-still-v2.mp4`, label: "Comfort underfoot" },
 };
 
 /** Cover fabrics — the full set of 13 (client, 23 Nov 2026), shown 7 + 6 on every mattress
