@@ -28,7 +28,7 @@ const SAMPLE: LastOrder = {
     orderNo: 'SAMPLE',
     items: [
         { name: 'Karmo 1965 Premium Sofa Foam', image: '/pages/foam/furniture/products/karmo-1965-premium-sofa-foam.webp', detail: '78 × 24 × 4 inch', quantity: 2, price: 4200 },
-        { name: 'Karmo 280 Semi Rubber Foam', image: '/pages/foam/furniture/products/karmo-280-semi-rubber-foam.webp', detail: '72 × 24 × 3 inch', quantity: 1, price: 3100 },
+        { name: 'Karmo 280 Semi Rubber Foam', image: '/pages/foam/furniture/products/karmo-280-semi-rubber-foam-set-v11.webp', detail: '72 × 24 × 3 inch', quantity: 1, price: 3100 },
     ],
     subtotal: 11500, discount: 0, delivery: 200, total: 11700, method: 'cod', days: '3-5 days',
     to: { name: 'Rahim Uddin', phone: '01700000000', address: 'House 12, Road 4', area: 'Mirpur', city: 'Dhaka' },
