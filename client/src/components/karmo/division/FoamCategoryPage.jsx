@@ -357,9 +357,9 @@ const FURNITURE_PATTERN = {
     label: "Acoustic, rebonded and bed foam",
     tileClassName: "aspect-square",
     items: [
-      { id: "acoustic-foam", img: "/pages/foam/bed-automotive/foams/acoustic-foam.webp", title: "Acoustic Foam", alt: "Six Karmo acoustic foam patterns in charcoal: pyramid, egg-crate, wave and wedge" },
+      { id: "acoustic-foam", img: "/pages/foam/bed-automotive/foams/acoustic-foam-v2.webp", title: "Acoustic Foam", alt: "Grey Karmo acoustic foam with an egg-crate surface, close up" },
       { id: "rebonded-foam", img: "/pages/foam/bed-automotive/foams/rebonded-foam.webp", title: "Rebonded Foam", alt: "Karmo rebonded foam as a block, sheets and a roll, made from pressed foam chips" },
-      { id: "bed-foam", img: "/pages/foam/bed-automotive/foams/bed-foam.webp", title: "Bed Foam", alt: "Grey and white Karmo bed foam sheets, folded and rolled" },
+      { id: "bed-foam", img: "/pages/foam/bed-automotive/foams/bed-foam-v2.webp", title: "Bed Foam", alt: "Dark grey Karmo bed foam sheets folded in curves, close up" },
     ],
   },
   /* The left film is this page's own: a finished contour chair slides in from the left, three contour
