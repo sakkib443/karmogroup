@@ -184,16 +184,13 @@ function openSpots(item, pw, H, vw, phone) {
     { x: 0.948 * pw - 0.28 * u, foot: 0.89 * H - Math.min(0.2 * H, 0.35 * big.width), w: 0.28 * u },
   ];
 }
-/* The wheel (client, 20 Dec 2026): the foams come in from the right and then all go round
-   together, once, in a single flowing move without stopping at any place: from the big place over the top,
-   down the right side and back. Then each is in its own place again; it plays again at the next hover. */
-const MATE_IN = "cubic-bezier(0.22,1,0.36,1)";
-const MATE_MS = 900;
-const MATE_DELAY = 150;
-const MATE_STEP = 100;
-const WHEEL_START = 1150; /* the foams have come in by then */
-const WHEEL_MS = 2400;
-const WHEEL_EASE = "cubic-bezier(0.4,0,0.3,1)";
+/* The wheel (client, 20 Dec 2026): the moment the column is pointed at, the single foam sets off and the two
+   others come out of it, and all go round together, once, in a single flowing move without stopping at any
+   place: from the big place over the top, down the right side and back. Only then do they stand still; it
+   plays again at the next hover. */
+const WHEEL_MS = 2600;
+const WHEEL_EASE = "cubic-bezier(0.3,0.25,0.3,1)"; /* at speed from the first moment, a soft stop */
+const WHEEL_JOIN = 0.36; /* the part of the round in which they go over from where they were to the curve */
 /* One closed, perfectly smooth curve (an ellipse) through the three places; u = 0, 1, 2 are the places and
    3 is the first one again. On the right it is drawn in a little, so nothing leaves the column. */
 function wheelPath(spots, pw) {
@@ -264,9 +261,12 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
   });
   const bigStyle = (k) => {
     const spot = spots[k === 0 ? 0 : spots.length - k];
-    const wait = MATE_DELAY + (k - 1) * MATE_STEP;
-    const ease = k === 0 ? `${phone ? 600 : MS}ms ${EASE}` : active ? `${MATE_MS}ms ${MATE_IN} ${wait}ms` : `700ms ${EASE}`;
-    const closed = () => (k === 0 ? { ...restSpot(), foot: spot.foot } : { ...spot, x: openW + 40 });
+    const ease = `${phone ? 600 : MS}ms ${EASE}`;
+    const closed = () => {
+      const { x, w } = restSpot();
+      /* The others wait small and unseen behind the single foam. */
+      return k === 0 ? { x, w, foot: 0.89 * openH } : { x: x + 0.2 * w, w: 0.6 * w, foot: 0.89 * openH - 0.15 * w };
+    };
     return {
       left: 0,
       right: "auto",
@@ -276,41 +276,65 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       zIndex: k === 0 ? 4 : 3,
       opacity: k === 0 || active ? 1 : 0,
       willChange: "translate, transform",
-      transition: `translate ${ease}, transform ${ease}, opacity ${active ? `500ms ease-out ${wait}ms` : "350ms ease-out"}`,
+      transition: `translate ${ease}, transform ${ease}, opacity ${active ? "250ms ease-out" : "350ms ease-in 250ms"}`,
     };
   };
   if (spots) foamStyle = bigStyle(0);
 
   /* The round itself: ready-made steps handed to the browser in one piece, so it runs on the graphics card. */
   const foams = useRef([]);
+  /* Where each foam is on the screen, read just before the column opens: once it has opened, the browser
+     already counts from the new places, and a foam still on its way back would jump. */
+  const seen = useRef(null);
+  const open = () => {
+    if (!active) {
+      seen.current = foams.current.map((el) => {
+        if (!el) return null;
+        const { translate, transform } = getComputedStyle(el);
+        return { translate, transform };
+      });
+    }
+    onOpen();
+  };
   const round = active && spots ? JSON.stringify({ spots, openW, foot: 0.89 * openH }) : "";
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!round || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
     const { spots: places, openW: pw, foot } = JSON.parse(round);
     const path = wheelPath(places, pw);
+    const base = places[0].w;
     const STEPS = 72;
     const els = foams.current.slice(0, places.length);
-    let running = [];
-    const timer = window.setTimeout(() => {
-      running = els.flatMap((el, k) => {
-        if (!el) return [];
-        const spots = Array.from({ length: STEPS + 1 }, (_, i) => path((k === 0 ? 0 : places.length - k) + (3 * i) / STEPS));
-        const timing = { duration: WHEEL_MS, easing: WHEEL_EASE };
-        return [
-          el.animate(
-            spots.map((s) => ({
-              translate: `${s.x}px 0px`,
-              transform: `translateY(${s.foot - foot}px) scale(${s.w / places[0].w})`,
-            })),
-            timing,
-          ),
-          /* The bigger one is always in front. */
-          el.animate(spots.map((s) => ({ zIndex: Math.round(2 + (6 * s.w) / places[0].w) })), timing),
-        ];
+    const starts = els.map((el, k) => {
+      if (!el) return null;
+      const { translate, transform } = seen.current?.[k] || getComputedStyle(el);
+      const m = new DOMMatrix(transform);
+      return { x: parseFloat(translate) || 0, foot: m.f + foot, w: m.a * base };
+    });
+    seen.current = null;
+    const running = els.flatMap((el, k) => {
+      if (!el) return [];
+      const steps = Array.from({ length: STEPS + 1 }, (_, i) => {
+        const p = i / STEPS;
+        const to = path((k === 0 ? 0 : places.length - k) + 3 * p);
+        const q = Math.min(1, p / WHEEL_JOIN);
+        const join = q * q * (3 - 2 * q);
+        const mix = (key) => starts[k][key] + (to[key] - starts[k][key]) * join;
+        return { x: mix("x"), foot: mix("foot"), w: mix("w") };
       });
-    }, WHEEL_START);
+      const timing = { duration: WHEEL_MS, easing: WHEEL_EASE };
+      return [
+        el.animate(
+          steps.map((s) => ({
+            translate: `${s.x}px 0px`,
+            transform: `translateY(${s.foot - foot}px) scale(${s.w / base})`,
+          })),
+          timing,
+        ),
+        /* The bigger one is always in front. */
+        el.animate(steps.map((s) => ({ zIndex: Math.round(2 + (6 * s.w) / base) })), timing),
+      ];
+    });
     return () => {
-      window.clearTimeout(timer);
       /* Left half-way: go on from where each foam is now, without a jump. */
       const now = els.map((el) => {
         if (!el || !running.some((a) => a.playState === "running")) return null;
@@ -328,14 +352,14 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
   /* A tap also sends mouse-enter and focus just before its click; they must not open the card, or the
      click that follows would find it open and close it at once. */
   const openOnHover = () => {
-    if (!window.matchMedia("(hover: none)").matches) onOpen();
+    if (!window.matchMedia("(hover: none)").matches) open();
   };
   const onClick = (e) => {
     if (typeof window !== "undefined" && window.matchMedia("(hover: none)").matches) {
       e.preventDefault();
       if (active) onClose?.();
       else {
-        onOpen();
+        open();
         const el = e.currentTarget;
         window.setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
       }
