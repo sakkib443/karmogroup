@@ -543,7 +543,7 @@ export default function FoamDetailSections({ product }) {
   return (
     <>
       <KnowYourFoam product={product} />
-      <FoamFeatureTriplet />
+      <FoamFeatureTriplet product={product} />
       <MadeToFit product={product} />
       {/* The "Built to last" banner was taken off the foam pages (client, 28 Nov 2026): <BuiltToLast catalogue={c} /> */}
       {/* In its place, the mattress page's "Inside every Karmo" band in foam: heading + five test clips (client, 28 Nov 2026). */}

@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
+import ContourSeatScene from "@/components/karmo/product/foam/ContourSeatScene";
 
 /**
  * Foam detail — three equal parts side by side, the mattress page's comfort band
@@ -61,7 +62,10 @@ function PlayOnceInView({ className, src, label }) {
   return <video ref={ref} className={className} src={src} muted playsInline preload="auto" aria-label={label} />;
 }
 
-export default function FoamFeatureTriplet() {
+/* A contour foam's page shows the Dhaka 2001 seat coming together on the left, in place of the 2001 reel
+   (client, 20 Dec 2026). Every other foam keeps the three clips. */
+export default function FoamFeatureTriplet({ product }) {
+  const parts = product?.contour ? [{ kind: "scene", src: "scene", label: "Karmo contour foam" }, ...PARTS.slice(1)] : PARTS;
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
 
@@ -116,9 +120,11 @@ export default function FoamFeatureTriplet() {
       </div>
 
       <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-        {PARTS.map((p, i) => (
+        {parts.map((p) => (
           <motion.div key={p.src} variants={fade} className={PART}>
-            {p.once ? (
+            {p.kind === "scene" ? (
+              <ContourSeatScene />
+            ) : p.once ? (
               <PlayOnceInView className={`${MEDIA} ${p.position}`} src={p.src} label={p.label} />
             ) : p.kind === "video" ? (
               <LazyVideo className={`${MEDIA} ${p.position}`} autoPlay muted loop playsInline preload="metadata" poster={p.poster} aria-label={p.label}>
@@ -130,9 +136,13 @@ export default function FoamFeatureTriplet() {
             {/* Soft overlay (client, 6 Dec 2026): the clips are low resolution, so a light navy tint and a
                 gentle vignette calm the compression and tie the three together. The -hd files are the
                 originals denoised, upscaled 2x and sharpened with ffmpeg. */}
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[#0b1a33]/12" />
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(0,0,0,0.38)_100%)]" />
-            <span aria-hidden className={SHADE} />
+            {p.kind === "scene" ? null : (
+              <>
+                <span aria-hidden className="pointer-events-none absolute inset-0 bg-[#0b1a33]/12" />
+                <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(0,0,0,0.38)_100%)]" />
+                <span aria-hidden className={SHADE} />
+              </>
+            )}
             {/* The side-by-side test: name each tube (client, 2 Dec 2026). */}
             {p.compare ? (
               <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[9%] z-[1] flex justify-around px-[6%]">
