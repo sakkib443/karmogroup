@@ -69,20 +69,13 @@ const CIMG = "/pages/foam/bed-automotive/contour";
 /* Shapes and colours follow the client's own contour sheet (14 Dec 2026): Dhaka in purple, Karmo with
    its straight back (it had the Catalogue design's slanted one), Catalogue in olive. `file`: the floor
    picture, when it is not named after the design. `mates`: the design's other foams, as listed in
-   data/divisions/foamContour.js. When the column opens they slide in from the right one after another, the
-   way the foams do in the page's contour film (client, 18 Dec 2026). Order = order of arrival: the first
-   stands in front, the others behind it. Pictures: [grade, colour, height, floor height], all 640 wide. */
+   data/divisions/foamContour.js: two per design, so every open column shows three foams (client, 20 Dec 2026).
+   When the column opens they come in and all go round once (see the wheel). The first one listed stands in
+   the lower place: [grade, colour, height, floor height], all 1100 wide. */
 const mates = (id, list) =>
   list.map(([grade, colour, h, floorH]) => {
-    const src = `${CIMG}/range/karmo-contour-foam-${id}-${grade}`;
-    return { id: grade, colour, src: `${src}.webp`, w: 640, h, floor: { src: `${src}-floor.webp`, h: floorH } };
-  });
-/* The same foams in full size, for a design whose foams take turns as the big one (wheel). `mirror`: that
-   photo was taken facing the other way. [grade, colour, height, floor height, mirror], all 1100 wide. */
-const bigMates = (id, list) =>
-  list.map(([grade, colour, h, floorH, mirror]) => {
     const src = `/products/foam/contour/${id}-${grade}`;
-    return { id: grade, colour, src: `${src}.webp`, w: 1100, h, mirror, floor: { src: `${src}-floor.webp`, h: floorH } };
+    return { id: grade, colour, src: `${src}.webp`, w: 1100, h, floor: { src: `${src}-floor.webp`, h: floorH } };
   });
 const contour = (id, name, colour, nameScale, h, floorH, { file = id, alt, ...bg }) => ({
   id, name, colour, nameScale, whole: true, kicker: "Contour", grade: "Design Foam",
@@ -94,11 +87,11 @@ const contour = (id, name, colour, nameScale, h, floorH, { file = id, alt, ...bg
    pages always match. */
 const gradeGround = (id) => GRADES.find((g) => g.id === id).grad;
 const CONTOUR_DESIGNS = [
-  contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { wheel: true, mates: bigMates("chattogram", [["2001", "Purple", 1068, 1388], ["ash", "Ash", 1066, 1386, true], ["4g", "Olive", 1034, 1344]]), grad: gradeGround("280") }),
-  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { mates: mates("sylhet", [["280", "Pink", 592, 770], ["ash", "Ash", 589, 766]]), grad: gradeGround("poly") }),
-  contour("dhaka", "Dhaka", "Purple", 0.7, 955, 1242, { file: "dhaka-purple", mates: mates("dhaka", [["280", "Pink", 645, 838], ["ash", "Ash", 588, 764]]), grad: gradeGround("2001") }),
-  contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", alt: "Karmo exclusive contoured sofa foam set", mates: mates("karmo", [["2001", "Purple", 610, 794], ["4g", "Olive", 595, 773]]), grad: gradeGround("1965") }),
-  contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", alt: "Karmo custom contour sofa foam designs catalogue", mates: mates("catalogue", [["1965", "Bright Yellow", 596, 776], ["2001", "Purple", 598, 777]]), grad: gradeGround("4g") }),
+  contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { mates: mates("chattogram", [["2001", "Purple", 1068, 1388], ["4g", "Olive", 1034, 1344]]), grad: gradeGround("280") }),
+  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { mates: mates("sylhet", [["280", "Pink", 1018, 1323], ["ash", "Ash", 1013, 1317]]), grad: gradeGround("poly") }),
+  contour("dhaka", "Dhaka", "Purple", 0.7, 955, 1242, { file: "dhaka-purple", mates: mates("dhaka", [["280", "Pink", 1108, 1440], ["ash", "Ash", 1010, 1313]]), grad: gradeGround("2001") }),
+  contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", alt: "Karmo exclusive contoured sofa foam set", mates: mates("karmo", [["2001", "Purple", 1049, 1364], ["4g", "Olive", 1022, 1329]]), grad: gradeGround("1965") }),
+  contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", alt: "Karmo custom contour sofa foam designs catalogue", mates: mates("catalogue", [["1965", "Bright Yellow", 1025, 1333], ["2001", "Purple", 1028, 1336]]), grad: gradeGround("4g") }),
 ];
 const SETS = {
   grades: { items: GRADES, label: "Karmo set foam grades" },
@@ -142,11 +135,11 @@ function useFitToHeight(active) {
    after. pw / H: the column's width and height in px; vw: 1% of the viewport width. */
 function foamTarget(item, pw, H, vw, open) {
   if (open && item.mates) {
-    /* A little smaller and left of the middle; its mates stand at the top right. */
+    /* Room for the tallest of the design's foams under the name. */
     const nameFs = Math.min(144, 0.154 * pw) * item.nameScale;
     const room = H * 0.89 - (0.09 * H + Math.min(27.2, 0.075 * pw) * 1.2 + nameFs + 40);
-    const width = Math.max(60, Math.min(0.47 * pw, 0.92 * ((room * item.w) / item.h)));
-    return { width, right: pw * 0.62 - width / 2 };
+    const tall = Math.max(...[item, ...item.mates].map((f) => f.h / f.w));
+    return { width: Math.max(60, Math.min(0.47 * pw, (0.92 * room) / tall)) };
   }
   if (item.whole) {
     /* The whole seat, centred in its column; open, as big as the height under the name allows. */
@@ -169,40 +162,14 @@ function foamTarget(item, pw, H, vw, open) {
   return { width, right };
 }
 
-/* Where the mates stand in the OPEN column: top right, beside the name (client, 18 Dec 2026). Shares of
-   the group's scale: x from the group's left, t from its top. First the front one, then those behind it. */
-const MATE_SPOTS = {
-  2: { width: 0.355, spots: [{ x: 0, w: 0.205, t: 0.075, z: 3 }, { x: 0.175, w: 0.18, t: 0, z: 1 }] },
-  3: { width: 0.365, spots: [{ x: 0.08, w: 0.2, t: 0.09, z: 3 }, { x: 0, w: 0.17, t: 0, z: 1 }, { x: 0.195, w: 0.17, t: 0, z: 1 }] },
-};
-/* On a phone the name takes the whole width, so the group stands just under it, a little bigger. */
-function matesBox(item, pw, H, phone) {
-  const { width, spots } = MATE_SPOTS[item.mates.length];
-  const scale = phone ? pw * 1.25 : Math.min(pw, H * 1.35);
-  const left = pw * 0.98 - width * scale;
-  const top = H * (phone ? (item.nameScale > 0.5 ? 0.31 : 0.26) : 0.045);
-  return { left, top, width: width * scale, spots: spots.map((s) => ({ left: left + s.x * scale, width: s.w * scale, top: top + s.t * scale, z: s.z })) };
-}
-/* The film's own move, in from the right edge one after another, but long and soft (client, 18 Dec 2026).
-   Only transform and opacity move, so it stays smooth on a weak computer. */
-const MATE_IN = "cubic-bezier(0.22,1,0.36,1)";
-const MATE_DELAY = 180;
-const MATE_STEP = 160;
-
-/* wheel: while the column is open its four foams go round like a clock hand (client, 20 Dec 2026). The big
-   one at the bottom left rises to the top and gets small, that one moves on to the top right, the next one
-   down to the second big place, and from there to the big place itself. One round only: it ends when the
-   first foam is back in its own place, and plays again at the next hover. Places in that order, 0 = the big
-   one: left edge and foot in px, width in px. */
-const WHEEL_FIRST = 1500; /* the foams have come in by then */
-const WHEEL_EVERY = 2600;
-const WHEEL_MOVE = 1500;
-function wheelSpots(item, pw, H, vw, phone) {
+/* Where the foams stand in the open column: the big one, the small one at the top right, the second one
+   below it. Left edge and foot in px, width in px. */
+function openSpots(item, pw, H, vw, phone) {
   if (phone) {
     return [
       { x: 0.04 * pw, foot: 0.89 * H, w: 0.58 * pw },
-      { x: 0.5 * pw, foot: 0.43 * H, w: 0.21 * pw },
-      { x: 0.755 * pw, foot: 0.43 * H, w: 0.21 * pw },
+      /* A bigger name reaches further down. */
+      { x: 0.7 * pw, foot: (item.nameScale > 0.5 ? 0.485 : 0.45) * H, w: 0.22 * pw },
       { x: 0.67 * pw, foot: 0.75 * H, w: 0.295 * pw },
     ];
   }
@@ -212,42 +179,44 @@ function wheelSpots(item, pw, H, vw, phone) {
   return [
     /* In line with the name's left edge (client, 20 Dec 2026). */
     { x: 0.07 * pw, foot: 0.89 * H, w: big.width },
-    { x: 0.98 * pw - 0.365 * u, foot: topFoot, w: 0.17 * u },
-    { x: 0.98 * pw - 0.17 * u, foot: topFoot, w: 0.17 * u },
+    { x: 0.98 * pw - 0.27 * u, foot: topFoot, w: 0.17 * u },
     /* Raised off the big one's floor line, and a little smaller (client, 20 Dec 2026). */
     { x: 0.948 * pw - 0.28 * u, foot: 0.89 * H - Math.min(0.2 * H, 0.35 * big.width), w: 0.28 * u },
   ];
 }
-/* Sideways and up/down run on slightly different curves, so the foams travel in an arc, not in a straight
-   line: LEAD gets going first, LATE follows. Per place reached: [sideways, up/down and size]. */
-const LEAD = "cubic-bezier(0.4,0,0.2,1)";
-const LATE = "cubic-bezier(0.65,0,0.3,1)";
-const WHEEL_EASE = [[LEAD, LATE], [LEAD, LEAD], [LEAD, LATE], [LATE, LEAD]];
-const WHEEL_Z = [3, 1, 1, 2];
+/* The wheel (client, 20 Dec 2026): the foams come in from the right and then all go round
+   together, once, in a single flowing move without stopping at any place: from the big place over the top,
+   down the right side and back. Then each is in its own place again; it plays again at the next hover. */
+const MATE_IN = "cubic-bezier(0.22,1,0.36,1)";
+const MATE_MS = 900;
+const MATE_DELAY = 150;
+const MATE_STEP = 100;
+const WHEEL_START = 1150; /* the foams have come in by then */
+const WHEEL_MS = 2400;
+const WHEEL_EASE = "cubic-bezier(0.4,0,0.3,1)";
+/* One closed, perfectly smooth curve (an ellipse) through the three places; u = 0, 1, 2 are the places and
+   3 is the first one again. On the right it is drawn in a little, so nothing leaves the column. */
+function wheelPath(spots, pw) {
+  const along = (key, u) => {
+    const [a, b, c] = spots.map((s) => s[key]);
+    const q = (2 * Math.PI * u) / 3;
+    return (a + b + c) / 3 + ((2 * a - b - c) / 3) * Math.cos(q) + ((b - c) / Math.sqrt(3)) * Math.sin(q);
+  };
+  const over = (u) => along("x", u) + along("w", u) - 0.985 * pw;
+  const pull = Math.max(0, over(1.5), 2 * over(1.75));
+  return (at) => {
+    const u = at % 3;
+    const inward = u > 1 && u < 2 ? pull * Math.sin(Math.PI * (u - 1)) ** 2 : 0;
+    return { x: along("x", u) - inward, foot: along("foot", u), w: along("w", u) };
+  };
+}
 
 function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) {
   const { textRef, blockRef } = useFitToHeight(active);
 
-  /* wheel: how many places the foams have moved on since the column opened. */
-  const [turn, setTurn] = useState(0);
-  const turns = item.wheel && active ? item.mates.length + 1 : 0;
-  useEffect(() => {
-    if (!turns || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    let done = 0;
-    let timer = window.setTimeout(function next() {
-      done += 1;
-      setTurn(done);
-      if (done < turns) timer = window.setTimeout(next, WHEEL_EVERY);
-    }, WHEEL_FIRST);
-    return () => {
-      window.clearTimeout(timer);
-      setTurn(0);
-    };
-  }, [turns]);
-
   /* Target column width for this state (the flex-grow shares). */
   let foamStyle;
-  if (geo && geo.W >= 768) {
+  if (geo && geo.W >= 768 && !item.mates) {
     const n = count;
     const pw =
       mode === "rest" ? geo.W / n : active ? (geo.W * OPEN_GROW) / (OPEN_GROW + n - 1) : geo.W / (OPEN_GROW + n - 1);
@@ -260,8 +229,6 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
     };
   }
   const openW = !geo ? 0 : geo.W >= 768 ? (geo.W * OPEN_GROW) / (OPEN_GROW + count - 1) : geo.W;
-  /* Phone: an open card is 4 : 5, whatever the height of the whole grid. */
-  const mateBox = item.mates && !item.wheel && geo ? matesBox(item, openW, geo.W >= 768 ? geo.H : openW * 1.25, geo.W < 768) : null;
   const fitT = item.fit ? `translateY(${item.drop || 0}%) scale(${item.fit})` : "";
   if (!foamStyle) {
     /* Phone: a card in a two-column grid. The foam stands centred at the bottom and swells a
@@ -274,60 +241,86 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       transformOrigin: "50% 100%",
       transition: `transform 600ms ${EASE}`,
     };
-    if (active && mateBox) {
-      foamStyle = { ...foamStyle, left: "4%", width: "58%", transform: "none" };
-    }
   } else if (item.fit) {
     foamStyle = { ...foamStyle, transform: fitT, transformOrigin: "100% 100%" };
   }
 
-  /* wheel: every foam is laid out at the big size and only moved and scaled (no width changes), so it stays
-     sharp and runs on the graphics card. k: 0 = the foam shown at rest, then the mates. */
+  /* With mates: every foam is laid out at its open size and only moved and scaled (no width changes), so it
+     stays sharp and runs on the graphics card. */
   const phone = Boolean(geo) && geo.W < 768;
-  const spots = item.wheel && geo ? wheelSpots(item, openW, phone ? openW * 1.25 : geo.H, geo.vw, phone) : null;
-  const wheelStyle = (k) => {
-    const H = phone ? openW * 1.25 : geo.H;
-    const base = spots[0].w;
-    const start = k === 0 ? 0 : spots.length - k;
-    const at = active ? (start + turn) % spots.length : start;
-    const spot = spots[at];
-    let { x, w } = spot;
-    let up = spot.foot - 0.89 * H;
-    let transition;
-    if (active && turn > 0) {
-      const [side, rest] = WHEEL_EASE[at];
-      transition = `translate ${WHEEL_MOVE}ms ${side}, transform ${WHEEL_MOVE}ms ${rest}`;
-    } else if (k === 0) {
-      if (!active) {
-        /* Closed: the foam alone, in the middle of its column, as in the other columns. */
-        const pw = phone ? (geo.W - 6) / 2 : mode === "rest" ? geo.W / count : geo.W / (OPEN_GROW + count - 1);
-        const t = phone ? { width: 0.7 * pw, right: 0.15 * pw } : foamTarget(item, pw, geo.H, geo.vw, false);
-        w = t.width;
-        x = pw - t.right - t.width;
-        up = 0;
-      }
-      transition = `translate ${phone ? 600 : MS}ms ${EASE}, transform ${phone ? 600 : MS}ms ${EASE}`;
-    } else {
-      const wait = MATE_DELAY + (k - 1) * MATE_STEP;
-      if (!active) x = openW + 40;
-      transition = active
-        ? `translate 1300ms ${MATE_IN} ${wait}ms, transform 1300ms ${MATE_IN} ${wait}ms, opacity 600ms ease-out ${wait}ms`
-        : `translate 700ms ${EASE}, transform 700ms ${EASE}, opacity 350ms ease-out`;
-    }
+  /* Phone: an open card is 4 : 5, whatever the height of the whole grid. */
+  const openH = !geo ? 0 : phone ? openW * 1.25 : geo.H;
+  const spots = item.mates && geo ? openSpots(item, openW, openH, geo.vw, phone) : null;
+  /* The design's own foam: closed, alone in the middle of its column. */
+  const restSpot = () => {
+    const pw = phone ? (wide ? geo.W : (geo.W - 6) / 2) : mode === "rest" ? geo.W / count : geo.W / (OPEN_GROW + count - 1);
+    const t = phone ? (wide ? { width: 0.48 * pw, right: 0.04 * pw } : { width: 0.7 * pw, right: 0.15 * pw }) : foamTarget(item, pw, geo.H, geo.vw, false);
+    return { w: t.width, x: pw - t.right - t.width };
+  };
+  /* k: 0 = the foam shown at rest, then the mates. */
+  const place = ({ x, foot, w }) => ({
+    translate: `${x}px 0px`,
+    transform: `translateY(${foot - 0.89 * openH}px) scale(${w / spots[0].w})`,
+  });
+  const bigStyle = (k) => {
+    const spot = spots[k === 0 ? 0 : spots.length - k];
+    const wait = MATE_DELAY + (k - 1) * MATE_STEP;
+    const ease = k === 0 ? `${phone ? 600 : MS}ms ${EASE}` : active ? `${MATE_MS}ms ${MATE_IN} ${wait}ms` : `700ms ${EASE}`;
+    const closed = () => (k === 0 ? { ...restSpot(), foot: spot.foot } : { ...spot, x: openW + 40 });
     return {
       left: 0,
       right: "auto",
-      width: `${base}px`,
-      translate: `${x}px 0`,
-      transform: `translateY(${up}px) scale(${w / base})`,
+      width: `${spots[0].w}px`,
+      ...place(active ? spot : closed()),
       transformOrigin: "0 100%",
-      zIndex: active ? WHEEL_Z[at] : k === 0 ? 2 : 1,
+      zIndex: k === 0 ? 4 : 3,
       opacity: k === 0 || active ? 1 : 0,
       willChange: "translate, transform",
-      transition,
+      transition: `translate ${ease}, transform ${ease}, opacity ${active ? `500ms ease-out ${wait}ms` : "350ms ease-out"}`,
     };
   };
-  if (spots) foamStyle = wheelStyle(0);
+  if (spots) foamStyle = bigStyle(0);
+
+  /* The round itself: ready-made steps handed to the browser in one piece, so it runs on the graphics card. */
+  const foams = useRef([]);
+  const round = active && spots ? JSON.stringify({ spots, openW, foot: 0.89 * openH }) : "";
+  useEffect(() => {
+    if (!round || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const { spots: places, openW: pw, foot } = JSON.parse(round);
+    const path = wheelPath(places, pw);
+    const STEPS = 72;
+    const els = foams.current.slice(0, places.length);
+    let running = [];
+    const timer = window.setTimeout(() => {
+      running = els.flatMap((el, k) => {
+        if (!el) return [];
+        const spots = Array.from({ length: STEPS + 1 }, (_, i) => path((k === 0 ? 0 : places.length - k) + (3 * i) / STEPS));
+        const timing = { duration: WHEEL_MS, easing: WHEEL_EASE };
+        return [
+          el.animate(
+            spots.map((s) => ({
+              translate: `${s.x}px 0px`,
+              transform: `translateY(${s.foot - foot}px) scale(${s.w / places[0].w})`,
+            })),
+            timing,
+          ),
+          /* The bigger one is always in front. */
+          el.animate(spots.map((s) => ({ zIndex: Math.round(2 + (6 * s.w) / places[0].w) })), timing),
+        ];
+      });
+    }, WHEEL_START);
+    return () => {
+      window.clearTimeout(timer);
+      /* Left half-way: go on from where each foam is now, without a jump. */
+      const now = els.map((el) => {
+        if (!el || !running.some((a) => a.playState === "running")) return null;
+        const { translate, transform } = getComputedStyle(el);
+        return { translate, transform };
+      });
+      running.forEach((a) => a.cancel());
+      now.forEach((from, k) => from && els[k].animate([from, {}], { duration: 600, easing: EASE }));
+    };
+  }, [round]);
 
   /* Touch screens have no hover: the first tap opens the column, the next one follows the link. */
   /* Phones / touch: a tap never leaves the page — it opens the card big (full row, taller)
@@ -384,7 +377,7 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       {/* Title, top-left, behind the foam. Sizes are shares of the column width (cqw), so they
           grow and shrink in step with it. */}
       <span
-        className={`${condensed.className} foam-grade-type pointer-events-none absolute left-[1.6vw] top-[9%] z-[1] flex w-max items-start text-left uppercase text-white`}
+        className={`${condensed.className} foam-grade-type pointer-events-none absolute left-[1.6vw] top-[9%] ${item.mates ? "z-[10]" : "z-[1]"} flex w-max items-start text-left uppercase text-white`}
         style={{ textShadow: "0 2px 14px rgba(0,0,0,0.18)" }}
       >
         {/* Open: the grade on its side, read bottom-up, as long as the heading is tall. */}
@@ -445,39 +438,9 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       </span>
       </span>
 
-      {mateBox && (near || active) && (
-        <>
-          {item.mates.map((m, i) => {
-            const s = mateBox.spots[i];
-            const wait = MATE_DELAY + i * MATE_STEP;
-            return (
-              <span
-                key={m.id}
-                className="pointer-events-none absolute block motion-reduce:transition-none!"
-                style={{
-                  left: `${s.left}px`,
-                  width: `${s.width}px`,
-                  top: `${s.top}px`,
-                  zIndex: s.z,
-                  transform: active ? "translateX(0)" : `translateX(${openW - s.left + 40}px)`,
-                  opacity: active ? 1 : 0,
-                  willChange: "transform, opacity",
-                  transition: active
-                    ? `transform 1300ms ${MATE_IN} ${wait}ms, opacity 600ms ease-out ${wait}ms`
-                    : `transform 700ms ${EASE}, opacity 450ms ease-out`,
-                }}
-              >
-                <Image src={m.floor.src} alt="" aria-hidden width={m.w} height={m.floor.h} loading="eager" className="absolute left-0 top-0 block h-auto w-full max-w-none" />
-                <Image src={m.src} alt={`${m.colour} Karmo contour foam seat, ${item.name} design`} width={m.w} height={m.h} loading="eager" className="relative block h-auto w-full" />
-              </span>
-            );
-          })}
-        </>
-      )}
-
       {spots && (near || active) && item.mates.map((m, i) => (
-        <span key={m.id} className="pointer-events-none absolute bottom-[11%] block motion-reduce:transition-none!" style={wheelStyle(i + 1)}>
-          <span className="relative block" style={m.mirror ? { transform: "scaleX(-1)" } : undefined}>
+        <span key={m.id} ref={(el) => { foams.current[i + 1] = el; }} className="pointer-events-none absolute bottom-[11%] block motion-reduce:transition-none!" style={bigStyle(i + 1)}>
+          <span className="relative block">
             <Image src={m.floor.src} alt="" aria-hidden width={m.w} height={m.floor.h} loading="eager" className="absolute left-0 top-0 block h-auto w-full max-w-none" />
             <Image src={m.src} alt={`${m.colour} Karmo contour foam seat, ${item.name} design`} width={m.w} height={m.h} loading="eager" className="relative block h-auto w-full" />
           </span>
@@ -487,6 +450,7 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       {/* The foam, pinned by its right edge, bottom 5%. On desktop its width and right offset are
           set to the end state (see foamTarget) and eased there in one go with the column. */}
       <span
+        ref={(el) => { foams.current[0] = el; }}
         className={`pointer-events-none absolute left-[1.6vw] z-[2] block w-[84%] ${item.whole ? "bottom-[11%]" : "bottom-[5%]"}`}
         style={foamStyle}
       >
