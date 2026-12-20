@@ -34,6 +34,9 @@ import FurnitureGradesLineup from "@/components/karmo/division/FurnitureGradesLi
 import QuadMosaic from "@/components/karmo/division/QuadMosaic";
 import FoamFloorOverlay from "@/components/karmo/division/FoamFloorOverlay";
 import FoamGradesAccordion from "@/components/karmo/division/FoamGradesAccordion";
+import FoamZoomBand from "@/components/karmo/division/FoamZoomBand";
+import FootwearHero from "@/components/karmo/division/FootwearHero";
+import FootwearDualFoam from "@/components/karmo/division/FootwearDualFoam";
 import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
 import MattressReviews from "@/components/karmo/division/MattressReviews";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
@@ -153,7 +156,8 @@ export default function DivisionPage({ data }) {
       {data.lounge?.asHero && <DivisionAbout {...data.lounge} />}
       {data.videoHero && <DivisionVideoHero {...data.videoHero} />}
       {!data.banner?.hidden && <DivisionBanner {...data.banner} />}
-      {data.about?.asHero && !data.bedAutomotiveHero && !data.videoHero && !data.lounge?.asHero && (
+      {data.footwearHero && <FootwearHero />}
+      {data.about?.asHero && !data.footwearHero && !data.bedAutomotiveHero && !data.videoHero && !data.lounge?.asHero && (
         <DivisionAbout {...data.about} />
       )}
       {data.useHomeTrustStrip ? (
@@ -178,12 +182,14 @@ export default function DivisionPage({ data }) {
       {data.photoFilmSplit && <PhotoFilmSplit {...data.photoFilmSplit} />}
       {data.imagePair && <DivisionImagePair {...data.imagePair} />}
       {data.mattressFilm && !data.mattressFilm.afterProducts && <MattressFilmStage {...data.mattressFilm} />}
+      {data.zoomBand && <FoamZoomBand {...data.zoomBand} />}
       {/* A page may swap the "Why choose" columns for full-screen hover tiles (Comforter, 7 Dec 2026). */}
       {data.tileRow ? (
         <HoverTileRow {...data.tileRow} />
       ) : data.recommended?.columns && (
         <DivisionRecommended {...data.recommended} />
       )}
+      {data.footwearDualFoam && <FootwearDualFoam />}
       {/* Trial rows under the two tile rows, so the client can compare (Comforter, 9 Dec 2026). */}
       {data.tileRowTrial && <HoverTileRow {...data.tileRowTrial} />}
       {data.whyChoose?.items?.length > 0 && (

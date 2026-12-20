@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
+import PagePath from "@/components/karmo/chrome/PagePath";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { useGlobal } from "@/cms/CmsProvider";
 import { imageStyle } from "@/cms/core";
@@ -72,6 +73,7 @@ export default function StandardStrip() {
 
   return (
     <section className="relative bg-white">
+      <PagePath />
       <motion.div
         variants={group}
         {...reveal}

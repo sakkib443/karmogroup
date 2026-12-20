@@ -28,12 +28,15 @@ export default function FoamProductDetailPage({ product }) {
     );
   }
 
+  const section = product.contour ? ["Bed & Automotive", "/foam/bed-automotive"] : ["Furniture & Upholstery", "/foam/furniture"];
+  const trail = [["Foam", "/foam"], section, [product.name]];
+
   if (isFoamSet(product)) {
     return (
       <>
         <FoamStaticDetail product={product} />
         <FoamCatalogueSheet catalogue={product.catalogue} />
-        <ProductPromiseStrip items={FOAM_PROMISES} />
+        <ProductPromiseStrip items={FOAM_PROMISES} trail={trail} />
         <FoamRelated current={product.slug} />
         <OrderAndContact />
       </>
@@ -44,7 +47,7 @@ export default function FoamProductDetailPage({ product }) {
     <>
       <FoamHero product={product} />
       <ProductDescription description={foamDescription(product)} />
-      <ProductPromiseStrip items={FOAM_PROMISES} />
+      <ProductPromiseStrip items={FOAM_PROMISES} trail={trail} />
       <FoamDetailSections product={product} />
       {/* "Feel the density — Three ways to sit" band removed (client, 24 Nov 2026). */}
       {/* "More foam — Other grades" taken off the foam detail page (client, 28 Nov 2026): <FoamRelated current={product.slug} /> */}

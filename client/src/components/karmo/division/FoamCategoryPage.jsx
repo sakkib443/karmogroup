@@ -195,6 +195,9 @@ export function buildFoamCategoryData(key) {
     // Footwear-only: drop the shared shape-grid feature cards and show just the
     // two "Designed to endure" shoe photos, full-bleed 50/50.
     footwearEndureBand: key === "footwear" ? true : null,
+    /* Its own first banner and the dual-foam insole banner (client, 20 Dec 2026). */
+    footwearHero: key === "footwear",
+    footwearDualFoam: key === "footwear",
     ...(key === "footwear" ? { furnitureBrands: FOOTWEAR_PICTURES } : {}),
     // Footwear and Bed & Automotive both drop the generic
     // "Built density by density" zones band.
@@ -350,6 +353,25 @@ const FURNITURE_PATTERN = {
   },
   /* The five contour designs in place of Furniture's seven grades (client, 8 Dec 2026). */
   furnitureGrades: { ...foamFurniture.furnitureGrades, set: "contour" },
+  /* Between the contour columns and the three foams: the client's folded foam picture with a beam of light
+     from one spot to their close picture of the foam rolls (client, 20 Dec 2026). */
+  zoomBand: {
+    label: "Karmo foam, close up",
+    copy: {
+      badge: "PU Foam",
+      title: "High-Performance",
+      accent: "Foam",
+      body: "Engineered for comfort, support\nand long-lasting performance.",
+      points: [
+        { icon: "layers", label: "Cushioning\nPerformance" },
+        { icon: "feather", label: "Lightweight\n& Flexible" },
+        { icon: "air", label: "Breathable\nStructure" },
+        { icon: "shield", label: "Durable\n& Long-Lasting" },
+      ],
+    },
+    background: { src: "/pages/foam/bed-automotive/foams/white-foam-folds.webp", alt: "White foam sheets folded and rolled in soft curves, lit in warm yellow" },
+    closeUp: { src: "/pages/foam/bed-automotive/foams/white-foam-rolls.webp", alt: "White foam rolls stacked on each other, seen from the end" },
+  },
   /* Three foams side by side between the contour columns and the films, the Comforter page's
      three-picture row (client, 18 Dec 2026). */
   tileRow: {

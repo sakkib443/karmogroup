@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
+import PagePath from "@/components/karmo/chrome/PagePath";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 
 /**
@@ -64,13 +65,15 @@ export const FOAM_PROMISES = [
   },
 ];
 
-export default function ProductPromiseStrip({ items } = {}) {
+export default function ProductPromiseStrip({ items, trail } = {}) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const promises = items?.length ? items : DEFAULT_PROMISES;
 
   return (
     <section className="border-y border-ink/8 bg-white">
+      {/* The comforter and pillow pages already have their path over the photo, so they pass none. */}
+      {trail && <PagePath trail={trail} className="pb-2 pt-5 md:pt-6" />}
       <motion.ul
         variants={group}
         {...reveal}

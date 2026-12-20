@@ -36,7 +36,7 @@ export default function ProductDetailPage({ product }) {
     <>
       <ProductHero product={product} />
       <ProductDescription description={mattressDescription(product)} />
-      <ProductPromiseStrip />
+      <ProductPromiseStrip trail={[["Mattress", "/mattress"], [product.name]]} />
       {/* The animated 'moving layers' build band (ProductInsideFilm) was taken off the page (client, 22 Nov 2026) — the picture band below shows the same layers. */}
       {/* Each mattress's own exploded layers, from the brochure (client, 23 Nov 2026).
           The earlier shared picture band was <ProductInside product={product} />. */}

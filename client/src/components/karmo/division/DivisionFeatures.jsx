@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
+import PagePath from "@/components/karmo/chrome/PagePath";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 
 /**
@@ -34,6 +35,7 @@ export default function DivisionFeatures({ items = [] }) {
 
   return (
     <section className="mb-1 bg-white md:mb-1.5">
+      <PagePath />
       <motion.ul
         variants={group}
         {...reveal}
