@@ -123,7 +123,7 @@ const FILM_BY_ID = Object.fromEntries(
  *           test: in the real take, feet-for-king.mp4, the bottle rocks a little.
  */
 export const INSIDE_CLIPS = {
-  pan: { src: `${VID}/inside/pan-blue.mp4`, label: "Quilted cover · Close-up" }, /* blue recolour of pan-red.mp4 (client, 24 Nov 2026) — red was already on the page */
+  pan: { src: `${VID}/inside/pan-green-leaf.mp4`, label: "Quilted cover · Close-up" }, /* the Green Leaf cloth laid on the pan-red.mp4 shot, feather and all (client, 20 Dec 2026); was pan-blue.mp4 */
   press: { src: `${VID}/inside/press-for-king.mp4`, label: "Hand-press test · Soft to the touch" },
   feet: { src: `${VID}/inside/feet-bottle-still-v2.mp4`, label: "Comfort underfoot" },
 };

@@ -55,7 +55,7 @@ const SLIDES = [
 ];
 
 /* Fallback clips; each mattress page passes its own (product.insideClips). Left column: feet-and-water-bottle shot over the press test; right column: the red-cloth clip over the ball drop (the hand-press clip lives in the three-part band, ProductFeatureSlides). */
-const DEFAULT_PAN = { src: "/products/videos/inside/pan-blue.mp4", label: "Cover in motion" };
+const DEFAULT_PAN = { src: "/products/videos/inside/pan-green-leaf.mp4", label: "Cover in motion" };
 /* Middle tall column: the Tanzin Tisha model film; the rotating layer pictures (TallMorph) moved to the middle of the three-part band, ProductFeatureSlides (client, 24 Nov 2026). Earlier: /shared/videos/tvc-mattress.mp4. */
 /* Label was "Tanzin Tisha"; the clip compares spring types (client, 26 Nov 2026). */
 const MODEL = { src: "/pages/mattress/mattress-model-film.mp4", label: "Karmo tempered spring vs ordinary spring", position: "55% center" };
