@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 
 import ProductDetailPage from "@/components/karmo/product/ProductDetailPage";
 import {
-  getMattressProductDetail,
-  getMattressProductSlugs,
+  getMattressPageSlugs,
+  getMattressProductByPageSlug,
 } from "@/components/karmo/product/productDetailData";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
@@ -15,19 +15,19 @@ import { breadcrumbSchema, productSchema } from "@/lib/schema";
  */
 
 export function generateStaticParams() {
-  return getMattressProductSlugs().map((slug) => ({ slug }));
+  return getMattressPageSlugs().map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getMattressProductDetail(slug);
+  const product = getMattressProductByPageSlug(slug);
   if (!product) {
     return { title: "Mattress" };
   }
-  const path = `/mattress/${product.slug}`;
+  const path = product.href;
   const seo = seoProductForPage(path);
   return pageMetadata({
-    title: seo?.title || `Karmo ${product.name}`,
+    title: seo?.title || product.name,
     description: seo?.description || product.description,
     path,
     image: product.cover,
@@ -37,17 +37,17 @@ export async function generateMetadata({ params }) {
 
 export default async function MattressProductPage({ params }) {
   const { slug } = await params;
-  const product = getMattressProductDetail(slug);
+  const product = getMattressProductByPageSlug(slug);
   if (!product) notFound();
 
-  const path = `/mattress/${product.slug}`;
+  const path = product.href;
   return (
     <>
       <JsonLd
         data={[
           breadcrumbSchema([["Mattress", "/mattress"], [product.name, path]]),
           productSchema({
-            name: `Karmo ${product.name}`,
+            name: product.name,
             description: seoProductForPage(path)?.description || product.description,
             images: [product.cover, ...product.realGallery.slice(1), ...product.letterGallery],
             sku: product.sku,

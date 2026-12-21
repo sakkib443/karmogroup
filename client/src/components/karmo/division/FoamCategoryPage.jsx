@@ -128,28 +128,28 @@ const FOOTWEAR_LOUNGE_IMAGE = {
   height: 941,
 };
 /* Four pictures in one row right under the icon strip, the same section the Furniture page has
-   (client, 15 Dec 2026). The pictures are ours for now; the client may swap them. */
+   (client, 15 Dec 2026). The first two are the client's own pictures (21 Dec 2026). */
 const FOOTWEAR_TILES = "/pages/foam/footwear/tiles";
 const FOOTWEAR_PICTURES = {
   heading: "Footwear foam in use",
   sofas: [
     {
+      id: "cream-foam-rolls",
+      src: `${FOOTWEAR_TILES}/cream-foam-rolls.webp`,
+      alt: "Soft cream foam sheets rolled and folded, very close",
+      label: "Footwear foam",
+    },
+    {
+      id: "insole-layers",
+      src: `${FOOTWEAR_TILES}/insole-layers.webp`,
+      alt: "A shoe insole in front of cream, green and pink foam rolls, a round close view showing its layers",
+      label: "Insole foam",
+    },
+    {
       id: "running-shoe",
       src: `${FOOTWEAR_TILES}/running-shoe.webp`,
       alt: "A blue sports shoe on pebbles beside a roll of Karmo foam",
       label: "Sports shoe foam",
-    },
-    {
-      id: "sole-layers",
-      src: `${FOOTWEAR_TILES}/sole-layers.webp`,
-      alt: "The sole of a sports shoe opened into three layers, a blue foam cushion in the middle",
-      label: "Sole foam",
-    },
-    {
-      id: "insole-fitting",
-      src: `${FOOTWEAR_TILES}/insole-fitting.webp`,
-      alt: "A shoemaker setting a foam insole onto a sports shoe sole",
-      label: "Insole foam",
     },
     {
       id: "peeling-rolls",
@@ -195,9 +195,10 @@ export function buildFoamCategoryData(key) {
     // Footwear-only: drop the shared shape-grid feature cards and show just the
     // two "Designed to endure" shoe photos, full-bleed 50/50.
     footwearEndureBand: key === "footwear" ? true : null,
-    /* Its own first banner and the dual-foam insole banner (client, 20 Dec 2026). */
-    footwearHero: key === "footwear",
-    footwearDualFoam: key === "footwear",
+    /* The dual-foam insole is the first banner now; `true` brings back the red shoe one (client, 21 Dec 2026). */
+    footwearHero: key === "footwear" ? "dual-foam" : null,
+    /* The client's five foam pictures as full-width banners, spread down the page (21 Dec 2026). */
+    footwearBanners: key === "footwear",
     ...(key === "footwear" ? { furnitureBrands: FOOTWEAR_PICTURES } : {}),
     // Footwear and Bed & Automotive both drop the generic
     // "Built density by density" zones band.

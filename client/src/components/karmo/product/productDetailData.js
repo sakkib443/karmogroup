@@ -302,6 +302,11 @@ export function getMattressProductSlugs() {
   return catalog.map((p) => p.id);
 }
 
+const pageSlug = (item) => item.href.split("/").pop();
+
+/** The last part of every mattress page's address, e.g. "karmo-king-mattress". */
+export const getMattressPageSlugs = () => catalog.map(pageSlug);
+
 function buildRealGallery(item) {
   /* The product's own shots only. The d-01…d-09 detail renders are not in this row —
      the fabric swatches show them (FABRIC_RENDERS). */
@@ -313,7 +318,7 @@ function buildRealGallery(item) {
 
 /** Alt text for every picture the buy box can show: { src: alt }, with the product named. */
 function altsFor(item, letterGallery, fabrics) {
-  const name = `Karmo ${item.name}`;
+  const { name } = item;
   /* The topper page borrows plates photographed on a full mattress, so they are not called a topper. */
   const plateName = item.id === "topper" ? "Karmo mattress" : name;
   const cloths = LETTER_CLOTHS[item.id] || LETTER_CLOTHS.topper;
@@ -345,6 +350,8 @@ function toDetail(item) {
 
   return {
     slug: item.id,
+    /** The page's address; `slug` is the id that prices, carts and orders go by. */
+    href: item.href,
     sku: `KM-${String(item.id).toUpperCase().slice(0, 12)}`,
     division: "Mattress",
     divisionHref: "/mattress",
@@ -403,6 +410,12 @@ export function getMattressProductDetail(productId) {
   const item = catalog.find((p) => p.id === productId);
   if (!item) return null;
   return toDetail(item);
+}
+
+/** The mattress shown at /mattress/<slug>, or null. */
+export function getMattressProductByPageSlug(slug) {
+  const item = catalog.find((p) => pageSlug(p) === slug);
+  return item ? toDetail(item) : null;
 }
 
 /** Default Matrexx PDP (legacy `/product-detail` redirect target). */

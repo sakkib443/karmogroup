@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { API_URL, API_CONFIGURED } from '@/config/api';
 import { SITE_URL } from '@/config/site';
 import { getFoamProductSlugs } from '@/components/karmo/product/foamProductDetailData';
-import { getMattressProductSlugs } from '@/components/karmo/product/productDetailData';
+import { getMattressPageSlugs } from '@/components/karmo/product/productDetailData';
 import { getPillowProductSlugs } from '@/components/karmo/product/pillow/pillowDetailData';
 import { getComforterProductSlugs } from '@/components/karmo/product/comforter/comforterDetailData';
 // Content pictures of each page, written by scripts/collect-page-images.mjs.
@@ -21,7 +21,7 @@ const SECTIONS = [
 const COMPANY = ['/about', '/contact', '/portfolio', '/career', '/media/news', '/media/ads', '/media/memory', '/privacy', '/terms', '/refund'];
 const cataloguePaths = [
     ...getFoamProductSlugs().map((s: string) => `/foam/${s}`),
-    ...getMattressProductSlugs().map((s: string) => `/mattress/${s}`),
+    ...getMattressPageSlugs().map((s: string) => `/mattress/${s}`),
     ...getPillowProductSlugs().map((s: string) => `/hometex/pillow/${s}`),
     ...getComforterProductSlugs().map((s: string) => `/hometex/comforter/${s}`),
 ];

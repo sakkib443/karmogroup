@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 
 /* The eight mattresses with a page of their own, then the folding mattress, which the page shows only as a brand logo. */
 const ITEMS = [
-  ...mattress.products.items.map((p) => ({ name: `Karmo ${p.name}`, path: p.href, image: p.image })),
+  ...mattress.products.items.map((p) => ({ name: p.name, path: p.href, image: p.image })),
   { name: "Karmo Folding Mattress" },
 ];
 

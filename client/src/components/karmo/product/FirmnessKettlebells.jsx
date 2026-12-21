@@ -13,10 +13,10 @@ import { useEffect, useRef } from "react";
 
 const W = 1280;
 const TOPPAD = 28; // room above so the highest bounce is never cut off
-const SURF = 238 + TOPPAD; // top edge of the mattress (flat)
-const BORDER_H = 160; // height of the mattress strip
+const SURF = 230 + TOPPAD; // top edge of the mattress (flat)
+const BORDER_H = 200; // height of the mattress strip: tall enough for Soft to go right down into it
 const H = SURF + BORDER_H;
-const LABEL_Y = SURF + 142; // on the grey knit
+const LABEL_Y = SURF + 176; // on the grey knit
 // The strip photo itself gives under the weights (client, 27 Nov 2026): it is drawn in thin
 // vertical slices; the quilted top + black band (source rows 0..SQUASH_SRC) squash, the knit stays.
 const IMG_W = 2400;
@@ -29,11 +29,12 @@ const EXT_TOTAL = 2 * EXT_TILES * TILE_W + W;
 const CUT_L = ((EXT_TILES * TILE_W + 1) * 100) / EXT_TOTAL; // the still strip stops 1 unit inside the drawing
 const CUT_R = ((EXT_TILES * TILE_W + W - 1) * 100) / EXT_TOTAL;
 const EDGE = "/pages/home/sizes/mattress-border-profile.webp?v=flush4"; // 2400×380, repeats sideways
+// Soft goes deepest, then each level sits the same step (24) higher (client, 21 Dec 2026; was 50/36/25/14).
 const LEVELS = [
-  { label: "Soft", depth: 50, spread: 130, wobble: 4, contact: 0.72 },
-  { label: "Medium Soft", depth: 36, spread: 100, wobble: 9, contact: 0.3 },
-  { label: "Firm", depth: 25, spread: 84, wobble: 11, contact: 0.23 },
-  { label: "Extra Firm", depth: 14, spread: 72, wobble: 13, contact: 0.17 },
+  { label: "Soft", depth: 84, spread: 132, wobble: 4, contact: 0.72 },
+  { label: "Medium Soft", depth: 60, spread: 112, wobble: 9, contact: 0.3 },
+  { label: "Firm", depth: 36, spread: 92, wobble: 11, contact: 0.23 },
+  { label: "Extra Firm", depth: 12, spread: 72, wobble: 13, contact: 0.17 },
 ];
 const CX = [160, 480, 800, 1120];
 const BALL_R = 66; // the body is a full ball, no flat base (client, 20 Dec 2026)
@@ -46,7 +47,7 @@ const airTime = (h) => 2 * Math.sqrt((2 * h) / G);
 const REST = (i) => ({ lift: 0, dip: LEVELS[i].depth, shadow: 1 });
 
 /** One weight bounces like a ball, non-stop; the other three always sit still in their dips. */
-const BOUNCE_H = 72;
+const BOUNCE_H = 64;
 function statesAt(time, active) {
   const lv = LEVELS[active];
   const period = airTime(BOUNCE_H) + lv.contact;
@@ -54,7 +55,7 @@ function statesAt(time, active) {
   let st;
   if (s < lv.contact) {
     // squashing into the mattress and pushing off again
-    st = { lift: 0, dip: lv.depth * 1.4 * Math.sin((Math.PI * s) / lv.contact), shadow: 1 };
+    st = { lift: 0, dip: lv.depth * 1.2 * Math.sin((Math.PI * s) / lv.contact), shadow: 1 };
   } else {
     const u = s - lv.contact;
     const v0 = Math.sqrt(2 * G * BOUNCE_H);

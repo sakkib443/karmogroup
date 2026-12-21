@@ -79,7 +79,7 @@ const SLIDES = [
   {
     id: "mattress", kicker: "Karmo King mattress", word: "SLEEP", name: "Deep Sleep", tagline: "Sink into something dreamy.",
     body: "Quilted top, firm support and breathable fabric, on a bed that is ready the night it arrives.",
-    tags: ["Quilted top", "Firm support", "Made in Bangladesh"], price: 38990, href: "/mattress/king",
+    tags: ["Quilted top", "Firm support", "Made in Bangladesh"], price: 38990, href: "/mattress/karmo-king-mattress",
     img: `${P}/bed-king.webp`, w: 1862, h: 1116, size: "min(37vw, 48svh * 1.67)", dy: "5svh",
     bg: ["#6c5ab8", "#50419a", "#2c2165"], tint: "rgba(213,190,255,0.17)", accent: "#e3d6ff", deep: "#1d1550",
     card: [["Size", ["Single", "Queen", "King"], 2], ["Feel", ["Soft", "Medium", "Firm"], 1], ["Height", ['6"', '8"', '10"'], 1]],

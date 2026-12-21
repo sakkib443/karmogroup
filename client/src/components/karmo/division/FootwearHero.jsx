@@ -20,8 +20,8 @@ import { group, rise } from "@/components/karmo/motion";
 
 /**
  * The Footwear page's first banner: the layout of the home page's footwear band with its own shoe and
- * its own words (client, 20 Dec 2026). The shoe is cut from mosaic/footwear-sole-v4.webp and turned
- * Karmo red, because the blue one is already lower on this page. Every fact here is already on the
+ * its own words (client, 20 Dec 2026). The shoe is the home page's opened shoe with its upper turned Karmo red
+ * (client, 21 Dec 2026; before that red-trainer-cutout.webp, a whole trainer). Every fact here is already on the
  * site: the three densities in data/divisions/foam.js, closed-cell from the client's brochure.
  */
 const CLAIMS = [
@@ -104,10 +104,10 @@ export default function FootwearHero() {
             </motion.div>
           </div>
 
-          {/* Tilted as if stepping off; the dot sits on the heel of the white foam sole and tilts with it. */}
-          <div className="relative mx-auto aspect-[1308/700] w-full max-w-[40rem] -rotate-[12deg] lg:-ml-[5%] lg:w-[106%] lg:max-w-none">
-            <Image src="/pages/foam/footwear/banners/red-trainer-cutout.webp" alt="Red running shoe with a thick white foam sole" fill priority unoptimized sizes="(min-width: 1024px) 42vw, 92vw" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.6)]" />
-            <TargetDot dotRef={dot} className="hidden lg:flex" style={{ left: "92%", top: "63%" }} />
+          {/* The dot sits on the heel of the white foam layer. */}
+          <div className="relative mx-auto aspect-[1097/1090] w-full max-w-[34rem] lg:max-w-[calc((100svh-290px)*1.006)]">
+            <Image src="/pages/foam/footwear/banners/red-shoe-layers.webp" alt="Red sports shoe opened up to show its foam insole, white foam midsole and rubber outsole" fill priority unoptimized sizes="(min-width: 1024px) 42vw, 92vw" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.6)]" />
+            <TargetDot dotRef={dot} className="hidden lg:flex" style={{ left: "94.7%", top: "51.9%" }} />
           </div>
 
           <div className="flex items-center gap-6 lg:block">

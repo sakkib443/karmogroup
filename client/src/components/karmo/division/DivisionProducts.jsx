@@ -241,7 +241,7 @@ function MattressFloatCard({ item }) {
 
           <h3 className="mt-2 text-[1.05rem] font-bold leading-snug tracking-tight text-ink sm:text-[1.15rem]">
             <Link href={href} className="transition-colors hover:text-brand">
-              Karmo {item.name}
+              {item.name}
             </Link>
           </h3>
 
@@ -415,7 +415,7 @@ function MattressCatalogueCard({ item }) {
       <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 sm:pt-3">
         <h3 className="text-[14px] font-bold leading-snug text-ink sm:text-[17px]">
           <Link href={href} className="transition-colors hover:text-brand">
-            Karmo {item.name}
+            {item.name}
           </Link>
         </h3>
 

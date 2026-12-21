@@ -48,23 +48,18 @@ function Copy({ badge, title, accent, body, points }) {
 
   return (
     <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="relative z-10 px-6 pt-12 sm:px-10 lg:flex lg:h-full lg:w-[47vw] lg:flex-col lg:justify-center lg:pb-6 lg:pl-[5vw] lg:pr-0 lg:pt-12">
-      <motion.p variants={rise} className="display w-fit bg-brand px-4 pb-1.5 pt-2 text-[13px] font-semibold uppercase leading-none tracking-[0.14em] text-white lg:text-[clamp(13px,1vw,18px)]">
+      {/* The home page's section wording: small red line, light capitals, second line red (client, 21 Dec 2026). */}
+      <motion.p variants={rise} className="text-[11px] font-semibold uppercase tracking-[0.3em] text-brand">
         {badge}
       </motion.p>
-      <motion.h2 variants={rise} className="display mt-5 font-semibold leading-[1.02] tracking-[-0.01em] text-ink lg:mt-[clamp(1rem,2.6vh,1.75rem)]">
-        <span className="block text-[clamp(2rem,8.6vw,3.25rem)] lg:text-[clamp(2.4rem,3.9vw,4.6rem)]">{title}</span>
-        <span className="relative mt-1 block w-fit text-[clamp(2.75rem,12vw,4.5rem)] font-bold text-brand lg:text-[clamp(3.2rem,5.4vw,6.4rem)]">
-          {accent}
-          <svg aria-hidden viewBox="0 0 240 18" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-[112%] lg:-bottom-3 lg:h-4" fill="none" stroke="currentColor" strokeLinecap="round">
-            <path d="M3 9C70 2 160 1 237 6" strokeWidth="4" />
-            <path d="M30 16C80 11 130 10 178 13" strokeWidth="2.5" />
-          </svg>
-        </span>
+      <motion.h2 variants={rise} className="display section-heading title-card-line mt-3 uppercase text-ink">
+        <span className="block">{title}</span>
+        <span className="block text-brand">{accent}</span>
       </motion.h2>
-      <motion.p variants={rise} className="body-copy mt-6 whitespace-pre-line text-[15px] font-medium leading-[1.6] text-ink/80 lg:mt-[clamp(1.4rem,3.6vh,2.4rem)] lg:text-[clamp(15px,1.15vw,21px)]">
+      <motion.p variants={rise} className="body-copy mt-4 whitespace-pre-line text-[15px] leading-[1.6] text-ink/70">
         {body}
       </motion.p>
-      <motion.ul variants={rise} className="mt-8 grid grid-cols-2 gap-y-6 sm:grid-cols-4 lg:mt-[clamp(1.6rem,5vh,3.5rem)] lg:-ml-[1.4vw] lg:max-w-[43vw]">
+      <motion.ul variants={rise} className="mt-8 grid grid-cols-2 gap-y-6 sm:grid-cols-4 lg:mt-[clamp(1.8rem,5.5vh,3.5rem)] lg:-ml-[1.4vw] lg:max-w-[43vw]">
         {points.map(({ icon, label }, i) => (
           <li key={icon} className={`flex flex-col items-center px-2 text-center ${i % 2 ? "border-l border-ink/20" : ""} ${i === 2 ? "sm:border-l sm:border-ink/20" : ""}`}>
             <svg viewBox="0 0 48 48" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-11 w-11 text-brand lg:h-[clamp(40px,3.2vw,58px)] lg:w-[clamp(40px,3.2vw,58px)]">

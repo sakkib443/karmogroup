@@ -88,10 +88,10 @@ const DAY = 864e5;
 
 const PRODUCTS = [
     { name: 'King Mattress', slug: 'king', division: 'mattress', size: 'Damask 1 · 69 × 81 × 4 inch', price: 9622 },
-    { name: 'Prestige Mattress', slug: 'prestige', division: 'mattress', size: 'Damask 1 · 69 × 81 × 4 inch', price: 10447 },
-    { name: 'Orthopedic Mattress', slug: 'orthopedic', division: 'mattress', size: 'Damask 1 · 69 × 81 × 4 inch', price: 12096 },
-    { name: 'Pillow Top Pocket Spring Mattress', slug: 'pillow-top-pocket-spring', division: 'mattress', size: 'Damask 1 · 69 × 81 × 12 inch', price: 44537 },
-    { name: 'Mattress Topper', slug: 'topper', division: 'mattress', size: 'Damask 1 · 69 × 81 × 8 inch', price: 4948 },
+    { name: 'Karmo Prestige Mattress', slug: 'prestige', division: 'mattress', size: 'Damask 1 · 69 × 81 × 4 inch', price: 10447 },
+    { name: 'Karmo Orthopedic Mattress', slug: 'orthopedic', division: 'mattress', size: 'Damask 1 · 69 × 81 × 4 inch', price: 12096 },
+    { name: 'Karmo Pillow Top Pocket Spring Mattress', slug: 'pillow-top-pocket-spring', division: 'mattress', size: 'Damask 1 · 69 × 81 × 12 inch', price: 44537 },
+    { name: 'Karmo Mattress Topper', slug: 'topper', division: 'mattress', size: 'Damask 1 · 69 × 81 × 8 inch', price: 4948 },
     { name: 'Poly Foam Combo Offer', slug: 'poly', division: 'foam', size: '72 × 48 × 4 inch', price: 4734 },
     { name: 'HD Foam Combo Offer', slug: 'hd', division: 'foam', size: '72 × 48 × 4 inch', price: 7270 },
     { name: '280 Foam Combo Offer', slug: 'combo-280', division: 'foam', size: '72 × 48 × 4 inch', price: 5463 },

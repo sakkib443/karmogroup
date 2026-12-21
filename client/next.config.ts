@@ -1,5 +1,18 @@
 import type { NextConfig } from "next";
 
+/* Mattress page addresses before the client's final name list (21 Dec 2026). Old links, bookmarks and Google
+   results go on to the new address for good. */
+const OLD_MATTRESS_ADDRESSES: Record<string, string> = {
+  "king": "karmo-king-mattress",
+  "prestige": "karmo-prestige-mattress",
+  "orthopedic": "karmo-orthopedic-mattress",
+  "imperial-eurotop": "karmo-imperial-euro-top-mattress",
+  "bonnell-spring": "karmo-bonnell-spring-mattress",
+  "pillow-top-pocket-spring": "karmo-pillow-top-pocket-spring-mattress",
+  "euro-top-pocket-spring": "karmo-euro-top-pocket-spring-mattress",
+  "topper": "karmo-mattress-topper",
+};
+
 const nextConfig: NextConfig = {
   // The super admin's own address for the panel. The pages live once, under /dashboard/admin;
   // AdminLayout keeps the right address in the bar for each role (access.ts → panelPath).
@@ -11,7 +24,10 @@ const nextConfig: NextConfig = {
   },
   // Order insights was taken out on 20 Dec 2026: Analytics and Compare hold everything it had.
   async redirects() {
-    return ["admin", "super-admin"].map((panel) => ({ source: `/dashboard/${panel}/order-insights`, destination: `/dashboard/${panel}/analytics`, permanent: false }));
+    return [
+      ...["admin", "super-admin"].map((panel) => ({ source: `/dashboard/${panel}/order-insights`, destination: `/dashboard/${panel}/analytics`, permanent: false })),
+      ...Object.entries(OLD_MATTRESS_ADDRESSES).map(([from, to]) => ({ source: `/mattress/${from}`, destination: `/mattress/${to}`, permanent: true })),
+    ];
   },
   // Files in /public are served with max-age=0 by default, so every repeat
   // visit re-checks each image and video. Let browsers keep them for a week.

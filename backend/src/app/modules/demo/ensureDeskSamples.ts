@@ -262,7 +262,7 @@ export async function ensureDeskSamples(): Promise<void> {
 
     const inquiries = db.collection('inquiries');
     const messages = [
-        ['Nabila Rahman', '01711001001', 'product', '/mattress/king', 'Is the Magnific King available in 10 inch?'],
+        ['Nabila Rahman', '01711001001', 'product', '/mattress/karmo-king-mattress', 'Is the Magnific King available in 10 inch?'],
         ['Tanvir Ahmed', '01822001002', 'contact_form', '/contact', 'Do you deliver to Chattogram within three days?'],
         ['Farhana Islam', '01933001003', 'chat', '/', 'Please call me about a showroom visit in Sylhet.'],
         ['Rakib Hasan', '01644001004', 'product', '/mattress/ortho', 'Looking for a firm mattress for back pain.'],

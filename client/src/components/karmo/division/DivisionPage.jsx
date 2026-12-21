@@ -37,6 +37,7 @@ import FoamGradesAccordion from "@/components/karmo/division/FoamGradesAccordion
 import FoamZoomBand from "@/components/karmo/division/FoamZoomBand";
 import FootwearHero from "@/components/karmo/division/FootwearHero";
 import FootwearDualFoam from "@/components/karmo/division/FootwearDualFoam";
+import FootwearFoamBanner from "@/components/karmo/division/FootwearFoamBanner";
 import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
 import MattressReviews from "@/components/karmo/division/MattressReviews";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
@@ -156,7 +157,7 @@ export default function DivisionPage({ data }) {
       {data.lounge?.asHero && <DivisionAbout {...data.lounge} />}
       {data.videoHero && <DivisionVideoHero {...data.videoHero} />}
       {!data.banner?.hidden && <DivisionBanner {...data.banner} />}
-      {data.footwearHero && <FootwearHero />}
+      {data.footwearHero && (data.footwearHero === "dual-foam" ? <FootwearDualFoam /> : <FootwearHero />)}
       {data.about?.asHero && !data.footwearHero && !data.bedAutomotiveHero && !data.videoHero && !data.lounge?.asHero && (
         <DivisionAbout {...data.about} />
       )}
@@ -167,6 +168,7 @@ export default function DivisionPage({ data }) {
       )}
       {data.quadMosaic && <QuadMosaic {...data.quadMosaic} />}
       {data.furnitureBrands && <FurnitureBrands {...data.furnitureBrands} />}
+      {data.footwearBanners && <FootwearFoamBanner id="footbeds" />}
       {data.pictureStory && <PictureStory {...data.pictureStory} />}
       {data.furnitureGrades?.accordion && <FoamGradesAccordion set={data.furnitureGrades.set} />}
       {data.rollAccordion && <FoamGradesAccordion {...data.rollAccordion} />}
@@ -189,7 +191,7 @@ export default function DivisionPage({ data }) {
       ) : data.recommended?.columns && (
         <DivisionRecommended {...data.recommended} />
       )}
-      {data.footwearDualFoam && <FootwearDualFoam />}
+      {data.footwearBanners && <FootwearFoamBanner id="closedCell" />}
       {/* Trial rows under the two tile rows, so the client can compare (Comforter, 9 Dec 2026). */}
       {data.tileRowTrial && <HoverTileRow {...data.tileRowTrial} />}
       {data.whyChoose?.items?.length > 0 && (
@@ -219,8 +221,11 @@ export default function DivisionPage({ data }) {
         ) : (
           <DivisionAbout {...loungeBand} />
         ))}
+      {data.footwearBanners && <FootwearFoamBanner id="highResilience" />}
       {/* Footwear: the two-shoe band sits under the comfort banner (client, 5 Dec 2026). */}
       {data.footwearEndureBand && <FootwearEndureBand />}
+      {data.footwearBanners && <FootwearFoamBanner id="highPerformance" />}
+      {data.footwearBanners && <FootwearFoamBanner id="lastingComfort" />}
       {data.about && !data.about.asHero && !data.about.beforeShapeGrid && (
         <DivisionAbout {...data.about} />
       )}

@@ -272,10 +272,10 @@
 |---:|---|---|:-:|:-:|:-:|---|
 | ১৯ | Karmo King Mattress | `karmo-king-size-luxury-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
 | ২০ | Karmo Prestige Mattress | `karmo-prestige-premium-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
-| ২১ | Karmo Orthopaedic Mattress | `karmo-orthopaedic-mattress-bangladesh.webp` | ✅ | ✅ | ✅ | কিছু না |
-| ২২ | Karmo Euro Top Mattress | `karmo-euro-top-luxury-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
+| ২১ | Karmo Orthopedic Mattress | `karmo-orthopaedic-mattress-bangladesh.webp` | ✅ | ✅ | ✅ | কিছু না |
+| ২২ | Karmo Imperial Euro Top Mattress | `karmo-euro-top-luxury-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
 | ২৩ | Karmo Bonnell Spring Mattress | `karmo-bonnell-spring-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
-| ২৪ | Karmo Pocket Spring Mattress | `karmo-pocket-spring-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
+| ২৪ | Karmo Pillow Top Pocket Spring Mattress | `karmo-pocket-spring-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
 | ২৫ | Karmo Euro Top Pocket Spring Mattress | `karmo-euro-top-pocket-spring-mattress.webp` | ✅ | ✅ | ✅ | কিছু না |
 | ২৬ | Karmo Folding Mattress | `karmo-3-fold-folding-mattress.webp` | ⬜ | ⬜ | ⬜ | আসল ছবি ও নিজস্ব পেজ |
 | ২৭ | Karmo Mattress Topper | `karmo-memory-microfiber-mattress-topper.webp` | ✅ | ✅ | ✅ | কিছু না |

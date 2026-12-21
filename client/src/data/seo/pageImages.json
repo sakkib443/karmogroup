@@ -215,8 +215,13 @@
   "/pages/foam/hero/footwear-closed-cell-bg.webp",
   "/pages/home/footwear/foam-microstructure.webp",
   "/pages/foam/footwear/tiles/running-shoe.webp",
-  "/pages/foam/footwear/tiles/sole-layers.webp",
-  "/pages/foam/footwear/tiles/insole-fitting.webp",
+  "/pages/foam/footwear/tiles/insole-layers.webp",
+  "/pages/foam/footwear/tiles/cream-foam-rolls.webp",
+  "/pages/foam/footwear/banners/pu-foam-footbeds-v2.webp",
+  "/pages/foam/footwear/banners/closed-cell-pink-foam.webp",
+  "/pages/foam/footwear/banners/high-resilience-green-foam-v2.webp",
+  "/pages/foam/footwear/banners/high-performance-blue-foam.webp",
+  "/pages/foam/footwear/banners/pu-foam-teal-folds.webp",
   "/pages/foam/footwear/tiles/peeling-rolls.webp",
   "/pages/foam/furniture/why/footwear-sunset-stride.webp",
   "/pages/foam/furniture/why/flexible-running-shoe-beside-foam-roll.webp",
@@ -479,7 +484,7 @@
   "/pages/foam/detail/angle/karmo-signature-foam-embossed-blocks.webp",
   "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
  ],
- "/mattress/king": [
+ "/mattress/karmo-king-mattress": [
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-a.webp",
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-r.webp",
@@ -506,7 +511,7 @@
   "/products/mattress/inside/king-layers-cutout.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
- "/mattress/prestige": [
+ "/mattress/karmo-prestige-mattress": [
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-a.webp",
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-r.webp",
@@ -532,7 +537,7 @@
   "/products/mattress/inside/prestige-layers-cutout.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
- "/mattress/orthopedic": [
+ "/mattress/karmo-orthopedic-mattress": [
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-a.webp",
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-r.webp",
@@ -558,7 +563,7 @@
   "/products/mattress/inside/orthopedic-layers-cutout.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
- "/mattress/imperial-eurotop": [
+ "/mattress/karmo-imperial-euro-top-mattress": [
   "/products/mattress/karmo-letters/imperial/karmo-imperial-euro-top-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/imperial/karmo-imperial-euro-top-mattress-letter-a.webp",
   "/products/mattress/karmo-letters/imperial/karmo-imperial-euro-top-mattress-letter-r.webp",
@@ -583,7 +588,7 @@
   "/products/mattress/quilting/red-white-flower.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
- "/mattress/bonnell-spring": [
+ "/mattress/karmo-bonnell-spring-mattress": [
   "/products/mattress/karmo-letters/bonnell-v2/karmo-bonnell-spring-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/bonnell-v2/karmo-bonnell-spring-mattress-letter-a.webp",
   "/products/mattress/karmo-letters/bonnell-v2/karmo-bonnell-spring-mattress-letter-r.webp",
@@ -608,7 +613,7 @@
   "/products/mattress/quilting/red-gold-peony.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
- "/mattress/pillow-top-pocket-spring": [
+ "/mattress/karmo-pillow-top-pocket-spring-mattress": [
   "/products/mattress/karmo-letters/pillowtop-v2/karmo-pillow-top-pocket-spring-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/pillowtop-v2/karmo-pillow-top-pocket-spring-mattress-letter-a.webp",
   "/products/mattress/karmo-letters/pillowtop-v2/karmo-pillow-top-pocket-spring-mattress-letter-r.webp",
@@ -633,7 +638,7 @@
   "/products/mattress/quilting/white-blue-flower.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
- "/mattress/euro-top-pocket-spring": [
+ "/mattress/karmo-euro-top-pocket-spring-mattress": [
   "/products/mattress/karmo-letters/eurotop-v2/karmo-euro-top-pocket-spring-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/eurotop-v2/karmo-euro-top-pocket-spring-mattress-letter-a.webp",
   "/products/mattress/karmo-letters/eurotop-v2/karmo-euro-top-pocket-spring-mattress-letter-r.webp",
@@ -658,7 +663,7 @@
   "/products/mattress/quilting/cream-red-rose.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
- "/mattress/topper": [
+ "/mattress/karmo-mattress-topper": [
   "/products/mattress/karmo-letters/letter-K.webp",
   "/products/mattress/karmo-letters/letter-A.webp",
   "/products/mattress/karmo-letters/letter-R.webp",
