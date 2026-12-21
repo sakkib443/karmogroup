@@ -21,9 +21,6 @@ const GRADES = {
 /** e.g. "contour-dhaka-280": { was: "৳ 2,000", now: "৳ 1,700" } */
 const PRICES = {};
 
-/** Covers redrawn since the first set (a new file name, so nobody sees the old one from cache). */
-const NEW_COVERS = { "contour-karmo-1965": "-v6", "contour-karmo-4g": "-v5" };
-
 const DESIGNS = [
   { id: "karmo", name: "Karmo", grades: ["1965", "4g", "2001"] },
   { id: "dhaka", name: "Dhaka", grades: ["ash", "280", "2001"] },
@@ -42,7 +39,8 @@ const toItem = (design, key) => {
     name: `${design.name} Design Foam – ${g.name}`,
     shortName: `${design.id.slice(0, 3)}-${key}`,
     href: `/foam/${id}`,
-    image: `${pic}-cover${NEW_COVERS[id] || ""}.webp`,
+    /* The client's own pictures: each foam standing in a room (21 Dec 2026). */
+    image: `${pic}-cover-room.webp`,
     alt: `Karmo contour seat foam, ${design.name} design, ${g.name} in ${g.colour.toLowerCase()}`,
     line: `Contour design foam · ${design.name} design · ${g.name}, ${g.colour.toLowerCase()}`,
     specs: [g.name, g.colour, "Seat + back"],

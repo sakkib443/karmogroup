@@ -56,7 +56,7 @@ function Copy({ badge, title, accent, body, points }) {
         <span className="block">{title}</span>
         <span className="block text-brand">{accent}</span>
       </motion.h2>
-      <motion.p variants={rise} className="body-copy mt-4 whitespace-pre-line text-[15px] leading-[1.6] text-ink/70">
+      <motion.p variants={rise} className="body-copy mt-4 whitespace-pre-line text-[15px] leading-[1.6] text-ink">
         {body}
       </motion.p>
       <motion.ul variants={rise} className="mt-8 grid grid-cols-2 gap-y-6 sm:grid-cols-4 lg:mt-[clamp(1.8rem,5.5vh,3.5rem)] lg:-ml-[1.4vw] lg:max-w-[43vw]">
@@ -115,9 +115,7 @@ export default function FoamZoomBand({ background, closeUp, label, copy }) {
   return (
     <section aria-label={label} className="relative mb-1.5 w-full overflow-hidden bg-[#efe6d6] lg:h-svh lg:min-h-[600px]">
       <Image src={background.src} alt={background.alt} fill unoptimized sizes="100vw" className="object-cover" />
-      {/* A pale wash under the words only, so the foam stays clear on the right. */}
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,251,243,0.93)_0%,rgba(255,251,243,0.86)_48%,rgba(255,251,243,0)_72%)] lg:bg-[linear-gradient(90deg,rgba(255,251,243,0.86)_0%,rgba(255,251,243,0.76)_28%,rgba(255,251,243,0.36)_44%,rgba(255,251,243,0)_58%)]" />
-
+      {/* No wash over the picture: the client wants the foam clear all across (21 Dec 2026). */}
       <Copy {...copy} />
 
       <div ref={stageRef} className="relative h-[88vw] md:h-[62vw] lg:absolute lg:inset-0 lg:h-auto">
