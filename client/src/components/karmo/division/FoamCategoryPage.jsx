@@ -199,6 +199,7 @@ export function buildFoamCategoryData(key) {
     footwearHero: key === "footwear" ? "dual-foam" : null,
     /* The client's five foam pictures as full-width banners, spread down the page (21 Dec 2026). */
     footwearBanners: key === "footwear",
+    footwearCatalogue: key === "footwear",
     ...(key === "footwear" ? { furnitureBrands: FOOTWEAR_PICTURES } : {}),
     // Footwear and Bed & Automotive both drop the generic
     // "Built density by density" zones band.

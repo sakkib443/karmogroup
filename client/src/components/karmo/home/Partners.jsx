@@ -44,7 +44,7 @@ function LogoTile({ item, copy = false }) {
   );
 }
 
-function Row({ items, direction, still }) {
+export function Row({ items, direction, still }) {
   if (still) {
     return (
       <div className="flex justify-center gap-3 overflow-x-auto px-4 pb-1 sm:gap-4">

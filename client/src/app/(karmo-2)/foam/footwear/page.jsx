@@ -1,7 +1,7 @@
 import FoamCategoryPage from "@/components/karmo/division/FoamCategoryPage";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
-import { seoProductsOnPage } from "@/data/seo/products";
+import { footwearRange } from "@/data/divisions/foamFootwear";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
 
 const PATH = "/foam/footwear";
@@ -17,8 +17,7 @@ export const metadata = pageMetadata({
   imageAlt: "Karmo industrial peeling foam roll for footwear manufacturing",
 });
 
-/* Only the peeling roll has a picture on this page; the other three are listed by name. */
-const ITEMS = seoProductsOnPage(PATH).map((p) => ({ name: p.name, ...(ROLL_PICTURE.endsWith(p.file) && { image: ROLL_PICTURE }) }));
+const ITEMS = footwearRange.map((p) => ({ name: p.name, image: p.image }));
 
 export default function FoamFootwearRoute() {
   return (

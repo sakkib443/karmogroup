@@ -38,6 +38,10 @@ import FoamZoomBand from "@/components/karmo/division/FoamZoomBand";
 import FootwearHero from "@/components/karmo/division/FootwearHero";
 import FootwearDualFoam from "@/components/karmo/division/FootwearDualFoam";
 import FootwearFoamBanner from "@/components/karmo/division/FootwearFoamBanner";
+import FootwearRange from "@/components/karmo/division/FootwearRange";
+import FootwearCutaway from "@/components/karmo/division/FootwearCutaway";
+import FootwearDensityChart from "@/components/karmo/division/FootwearDensityChart";
+import FootwearPartners from "@/components/karmo/division/FootwearPartners";
 import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
 import MattressReviews from "@/components/karmo/division/MattressReviews";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
@@ -168,7 +172,11 @@ export default function DivisionPage({ data }) {
       )}
       {data.quadMosaic && <QuadMosaic {...data.quadMosaic} />}
       {data.furnitureBrands && <FurnitureBrands {...data.furnitureBrands} />}
+      {/* The four foams, the cut-open shoe, the density chart and the shoe makers come from the
+          Karmo Foam Catalogue (client, 21 Dec 2026). */}
       {data.footwearBanners && <FootwearFoamBanner id="footbeds" />}
+      {data.footwearCatalogue && <FootwearRange />}
+      {data.footwearCatalogue && <FootwearCutaway />}
       {data.pictureStory && <PictureStory {...data.pictureStory} />}
       {data.furnitureGrades?.accordion && <FoamGradesAccordion set={data.furnitureGrades.set} />}
       {data.rollAccordion && <FoamGradesAccordion {...data.rollAccordion} />}
@@ -192,6 +200,7 @@ export default function DivisionPage({ data }) {
         <DivisionRecommended {...data.recommended} />
       )}
       {data.footwearBanners && <FootwearFoamBanner id="closedCell" />}
+      {data.footwearCatalogue && <FootwearDensityChart />}
       {/* Trial rows under the two tile rows, so the client can compare (Comforter, 9 Dec 2026). */}
       {data.tileRowTrial && <HoverTileRow {...data.tileRowTrial} />}
       {data.whyChoose?.items?.length > 0 && (
@@ -226,6 +235,7 @@ export default function DivisionPage({ data }) {
       {data.footwearEndureBand && <FootwearEndureBand />}
       {data.footwearBanners && <FootwearFoamBanner id="highPerformance" />}
       {data.footwearBanners && <FootwearFoamBanner id="lastingComfort" />}
+      {data.footwearCatalogue && <FootwearPartners />}
       {data.about && !data.about.asHero && !data.about.beforeShapeGrid && (
         <DivisionAbout {...data.about} />
       )}

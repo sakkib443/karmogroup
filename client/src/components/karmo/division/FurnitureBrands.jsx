@@ -8,18 +8,18 @@ import Link from "next/link";
  * homepage Our Divisions: wash + inset white frame + foam label.
  */
 
-export default function FurnitureBrands({ heading, sofas = [] }) {
+export default function FurnitureBrands({ id = "our-brands", heading, sofas = [] }) {
   if (!sofas.length) return null;
 
   return (
     <section
-      id="our-brands"
+      id={id}
       aria-label={heading || "Furniture foam in the room"}
-      className="relative mb-1.5 w-full overflow-hidden"
+      className="relative mb-1.5 w-full scroll-mt-28 overflow-hidden"
     >
       <ul className="grid grid-cols-2 gap-[2px] md:grid-cols-4 md:gap-1">
         {sofas.slice(0, 4).map((sofa) => (
-          <li key={sofa.id} className="min-w-0">
+          <li key={sofa.id} id={sofa.anchor} className="min-w-0 scroll-mt-28">
             <article className="group relative block aspect-square overflow-hidden bg-[#e8e8e8]">
               <Image
                 src={sofa.src}
