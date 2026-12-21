@@ -1,6 +1,8 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import FoamHero from "@/components/karmo/product/foam/FoamHero";
 import ProductDescription from "@/components/karmo/product/ProductDescription";
 import { foamDescription } from "@/components/karmo/product/productDescriptions";
@@ -10,6 +12,7 @@ import ProductPromiseStrip, { FOAM_PROMISES } from "@/components/karmo/product/P
 import FoamDetailSections from "@/components/karmo/product/foam/FoamDetailSections";
 import FoamStaticDetail from "@/components/karmo/product/foam/FoamStaticDetail";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
+import { withFoamOffer } from "@/components/karmo/product/foamProductDetailData";
 import { isFoamSet } from "@/components/karmo/product/catalogueQuote";
 
 /**
@@ -17,6 +20,21 @@ import { isFoamSet } from "@/components/karmo/product/catalogueQuote";
  * The other grades keep the buy box, catalogue sheet and rubber-grade copy.
  */
 export default function FoamProductDetailPage({ product }) {
+  if (!product?.offers) return <FoamDetailView product={product} />;
+  /* The page is built as the Set Foam; `?offer=combo` turns it into the combo offer. */
+  return (
+    <Suspense fallback={<FoamDetailView product={product} />}>
+      <FoamOfferView product={product} />
+    </Suspense>
+  );
+}
+
+function FoamOfferView({ product }) {
+  const offer = useSearchParams().get("offer") === "combo" ? "combo" : "set";
+  return <FoamDetailView key={offer} product={withFoamOffer(product, offer)} />;
+}
+
+function FoamDetailView({ product }) {
   if (!product) {
     return (
       <div className="shell py-24 text-center">
@@ -29,7 +47,7 @@ export default function FoamProductDetailPage({ product }) {
   }
 
   const section = product.contour ? ["Bed & Automotive", "/foam/bed-automotive"] : ["Furniture & Upholstery", "/foam/furniture"];
-  const trail = [["Foam", "/foam"], section, [product.name]];
+  const trail = [["Foam", "/foam"], section, [product.title || product.name]];
 
   if (isFoamSet(product)) {
     return (

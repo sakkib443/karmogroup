@@ -46,9 +46,9 @@ export default async function FoamProductPage({ params }) {
     <>
       <JsonLd
         data={[
-          breadcrumbSchema([["Foam", "/foam"], [product.name, path]]),
+          breadcrumbSchema([["Foam", "/foam"], [product.title || product.name, path]]),
           productSchema({
-            name: `Karmo ${product.name}`,
+            name: product.title || `Karmo ${product.name}`,
             description: seoProductForPage(path)?.description || product.description,
             images: [product.cover, ...product.realGallery.slice(1), ...product.letterGallery],
             sku: product.sku,

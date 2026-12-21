@@ -5,6 +5,7 @@
 
 import foam from "@/data/divisions/foam";
 import { contourFoams } from "@/data/divisions/foamContour";
+import { comboItems, setFoamItems } from "@/data/divisions/foamFurniture";
 import {
   defaultFoamHeightFor,
   foamSizePresetsFor,
@@ -233,6 +234,33 @@ function contourCatalogue({ base, colour, design, grade }) {
   };
 }
 
+/** The two ways one foam page opens (client, 21 Dec 2026): the plain Set Foam, or the combo with the
+ *  five free cushions (`?offer=combo`). Same foam and price; only the name and first picture change. */
+function offersOf(id) {
+  const pick = (list) => {
+    const card = list.find((p) => p.id === id);
+    return card ? { title: card.name, cover: card.image, alt: card.alt } : null;
+  };
+  const set = pick(setFoamItems);
+  const combo = pick(comboItems);
+  return set && combo ? { set, combo } : null;
+}
+
+export function withFoamOffer(product, offer) {
+  const o = product.offers?.[offer];
+  if (!o) return product;
+  return {
+    ...product,
+    offer,
+    title: o.title,
+    cover: o.cover,
+    realGallery: [o.cover],
+    gallery: [o.cover],
+    imageAlt: o.alt,
+    imageAlts: { ...product.imageAlts, [o.cover]: o.alt },
+  };
+}
+
 function toDetail(item) {
   const grade = String(item.id).replace(/^combo-/, "");
   const price = parseTaka(item.now);
@@ -248,8 +276,9 @@ function toDetail(item) {
   );
   const densityValue = catalogue?.technical?.find((row) => row.label === "Density")?.value;
 
-  return {
+  const detail = {
     slug: item.id,
+    offers: contour ? null : offersOf(item.id),
     /* The set-foam grade whose room, stack and facts the page shows; its own slug for a set foam. */
     gradeSlug: contour?.base || item.id,
     contour,
@@ -323,6 +352,7 @@ function toDetail(item) {
     textureSrc: "/products/foam/foam-pore-texture.webp",
     pricingFamily: "foam",
   };
+  return withFoamOffer(detail, "set");
 }
 
 /** Every furniture grade with a density, lightest first — the scale on the detail page. */

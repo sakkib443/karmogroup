@@ -333,6 +333,8 @@ export default function DivisionPage({ data }) {
           ))}
         </div>
       )}
+      {/* Furniture: the plain Set Foam row above the combo offers (client, 21 Dec 2026). */}
+      {data.setProducts && <DivisionProducts {...data.setProducts} />}
       {data.products && !data.products.hidden ? (
         data.products.groups ? (
           <ContourProducts {...data.products} />

@@ -397,7 +397,8 @@ certifications: [
     textured: true,
     variant: "foam",
     offersId: "foam-offers",
-    items: liveFurnitureFoamOffers,
+    /* Combo cards, so they open the product page on its combo offer (client, 21 Dec 2026). */
+    items: liveFurnitureFoamOffers.map((item) => ({ ...item, href: `${item.href}?offer=combo` })),
   },
 };
 

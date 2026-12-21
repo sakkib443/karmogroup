@@ -19,7 +19,7 @@ import { useAppDispatch } from "@/redux";
 import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
-import { FOAM_PIECES, FOAM_SET_PARTS, foamSetDims, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
+import { FOAM_PIECES, COMBO_LABEL, FOAM_SET_PARTS, foamSetDims, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
 import FoamCustomOrder from "@/components/karmo/product/foam/FoamCustomOrder";
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -92,6 +92,8 @@ export default function FoamHero({ product }) {
   const fixedPrice = !rule;
   const realGallery = product.realGallery?.length ? product.realGallery : product.gallery || [];
   const cover = product.cover || realGallery[0];
+  const title = product.title || product.name;
+  const combo = product.offer === "combo";
   /* Cover photo first in the left strip, then K-A-R-M-O, so the cover can always be clicked back (client, 2 Dec 2026). */
   const letterGallery = product.letterGallery?.length ? [cover, ...product.letterGallery].filter(Boolean) : [];
   /* The big picture and every thumbnail are named after what they show. The big picture already
@@ -163,7 +165,9 @@ export default function FoamHero({ product }) {
       return PIECE_IDS.filter((id) => pieces[id] > 0).map((id) => ({
         ...base,
         id: `${product.slug}_${id}`,
-        name: product.name,
+        /* A single piece is never part of the combo. */
+        name: product.offers?.set.title || product.name,
+        image: product.offers?.set.cover || base.image,
         price: pieceQuotes[id].total,
         mrp: pieceQuotes[id].base,
         quantity: pieces[id],
@@ -173,12 +177,12 @@ export default function FoamHero({ product }) {
     }
     return [{
       ...base,
-      id: `${product.slug}_${showOptions ? "set" : "std"}`,
-      name: product.name,
+      id: `${product.slug}_${showOptions ? (combo ? "combo" : "set") : "std"}`,
+      name: title,
       price: unitPrice,
       mrp: mrpUnit || unitPrice,
       quantity: qty,
-      size: showOptions ? `1 Set · ${SET_ROWS.map((r) => `${r.name} ${inches(r)} × ${r.pieces}`).join(" + ")}` : product.pack || "Standard",
+      size: showOptions ? `${combo ? COMBO_LABEL : "1 Set"} · ${SET_ROWS.map((r) => `${r.name} ${inches(r)} × ${r.pieces}`).join(" + ")}${combo ? " + 5 free cushions" : ""}` : product.pack || "Standard",
       /* The order server re-quotes the price from these (see catalogueQuote). */
       dims: fixedPrice ? undefined : setDims,
     }];
@@ -224,7 +228,7 @@ export default function FoamHero({ product }) {
             ? <Link href="/foam/bed-automotive#foam-offers" className="hover:text-brand">Bed &amp; Automotive</Link>
             : <Link href="/foam/furniture" className="hover:text-brand">Furniture</Link>}
           <span className="mx-2">/</span>
-          <span className="text-ink/70">{product.name}</span>
+          <span className="text-ink/70">{title}</span>
         </motion.nav>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
@@ -324,7 +328,7 @@ export default function FoamHero({ product }) {
             </div>
 
             <h1 className="display mt-2 text-[1.7rem] font-light uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[2.1rem]">
-              {product.name}
+              {title}
             </h1>
 
             {/* Rating removed; the catalogue's "NO FILLER" seal instead (client, 2 Dec 2026): a red

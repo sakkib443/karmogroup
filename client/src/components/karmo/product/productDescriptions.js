@@ -51,7 +51,7 @@ export function foamDescription(product) {
   sections.push({ heading: "Specifications", items: facts(specs) });
   const sizes = [...(c.setSizes || []), ...(c.bedSizes || [])];
   if (sizes.length) sections.push({ heading: "Sizes", items: sizes.map((text) => ({ text })) });
-  return { title: product.name, intro: c.use || c.note || product.description, sections };
+  return { title: product.title || product.name, intro: c.use || c.note || product.description, sections };
 }
 
 export function mattressDescription(product) {

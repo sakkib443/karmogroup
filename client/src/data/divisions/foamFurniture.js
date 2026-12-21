@@ -133,6 +133,39 @@ export const liveFurnitureFoamOffers = [
   /* Foam (Sit) and Foam (Back), the single pieces, deleted (client, 13 Dec 2026). */
 ];
 
+/* The same seven sets as plain "Set Foam", on the client's own dark covers (21 Dec 2026). Page, price
+   and pieces are the combo card's, so the two rows can never quote different prices. */
+const SET_FOAM = {
+  poly: ["Karmo Poly Set Foam", "poly"],
+  "combo-280": ["Karmo 280 Set Foam", "280"],
+  "combo-2001": ["Karmo 2001 Set Foam", "2001"],
+  hd: ["Karmo HD Set Foam", "hd"],
+  "combo-4g": ["Karmo 4G Set Foam", "4g"],
+  "combo-1965": ["Karmo 1965 Set Foam", "1965"],
+  "combo-signature": ["Karmo Signature Set Foam", "signature"],
+};
+export const setFoamItems = liveFurnitureFoamOffers.map((item) => {
+  const [name, file] = SET_FOAM[item.id];
+  return {
+    ...item,
+    name,
+    image: `${COVER}/karmo-${file}-set-foam.webp`,
+    alt: `${name}: five seat and five back pieces, stacked`,
+    /* The Signature cover is blue; its colour name is still to come from the client. */
+    specs: item.id === "combo-signature" ? item.specs.filter((s) => s !== "Charcoal") : item.specs,
+  };
+});
+
+/* The combo row keeps the client's own offer covers, the foam set with the five free cushions
+   (client, 21 Dec 2026). /foam stays on the covers without cushions. */
+export const comboItems = liveFurnitureFoamOffers.map((item) => ({
+  ...item,
+  /* One page per foam: this opens it on the combo offer's picture and name. */
+  href: `${item.href}?offer=combo`,
+  image: item.image.replace("-set-v11.webp", ".webp"),
+  alt: `${item.name}: the foam set with five free cushions`,
+}));
+
 const foamFurniture = {
   slug: "foam-furniture",
 
@@ -560,16 +593,31 @@ const foamFurniture = {
   promise: { hidden: true },
   spotlight: false,
 
+  /* Two rows (client, 21 Dec 2026): the plain Set Foam first, the combo offers under it as before. */
+  setProducts: {
+    eyebrow: "Set Foam",
+    headingLead: "Special offer price",
+    headingAccent: "for you",
+    body: "",
+    textured: true,
+    textureSrc: "/pages/foam/mosaic/foam-texture-hq.webp",
+    variant: "foam",
+    offersId: "set-foam",
+    contactLine: false,
+    centreLast: false, /* the seventh card at the left (client, 21 Dec 2026) */
+    items: setFoamItems,
+  },
   products: {
-    eyebrow: "Best price",
-    headingLead: "Hot offer",
+    eyebrow: "Combo / Hot offer",
+    headingLead: "Combo offer price",
     headingAccent: "for you",
     body: "",
     textured: true,
     textureSrc: "/pages/foam/mosaic/foam-texture-hq.webp",
     variant: "foam",
     offersId: "foam-offers",
-    items: liveFurnitureFoamOffers,
+    centreLast: false,
+    items: comboItems,
   },
 };
 

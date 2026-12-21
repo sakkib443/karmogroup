@@ -7,6 +7,9 @@
 import { getPricingRule, quoteMattressListPrice, quoteMattressPrice } from "./mattressPricing";
 import { getFoamPricingRule, quoteFoamListPrice, quoteFoamPrice } from "./foamPricing";
 
+/** How a combo set's cart line starts; the order's name is told from it (api/catalogue-quote). */
+export const COMBO_LABEL = "Combo Set";
+
 /** The website's standing sales discount. */
 export const OFFER_PCT = 15;
 

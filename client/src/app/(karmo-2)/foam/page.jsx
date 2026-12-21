@@ -15,7 +15,7 @@ export const metadata = pageMetadata({
   imageAlt: "Office chair and car seat cut open to show Karmo foam, beside a stack of Karmo foam blocks",
 });
 
-const ITEMS = foam.products.items.map((p) => ({ name: `Karmo ${p.name}`, path: p.href, image: p.image }));
+const ITEMS = foam.products.items.map((p) => ({ name: `Karmo ${p.name}`, path: p.href.split("?")[0], image: p.image }));
 
 /**
  * `/foam` — Foam division catalogue (mattress-parity layout).

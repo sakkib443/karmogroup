@@ -719,6 +719,10 @@ export default function DivisionProducts({
   variant = "default",
   /** Live-shop style: hover image fades in over the front photo. */
   hoverOverlay = false,
+  /** The "Need a custom size?" line under the cards; off when another product row follows. */
+  contactLine = true,
+  /** Foam cards: a card alone on the last row stands in the middle; off keeps it at the left. */
+  centreLast = true,
 }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
@@ -802,7 +806,7 @@ export default function DivisionProducts({
                 `relative z-[1] mx-auto grid w-full items-stretch ${catalogue ? "grid-cols-2 gap-3 px-3 sm:px-5" : "grid-cols-1 gap-5 px-5"} sm:grid-cols-2 sm:gap-6 md:px-8 lg:grid-cols-3 lg:px-10 ${
                   comforterGrid
                     ? "max-w-[1540px] lg:gap-8 pt-4 sm:pt-6"
-                    : `max-w-[1680px] lg:gap-7 ${catalogue ? "pt-2 sm:pt-3 lg:pt-3" : "pt-6 sm:pt-8 lg:pt-10"} ${foamGrid ? LONE_LAST_CARD : ""}`
+                    : `max-w-[1680px] lg:gap-7 ${catalogue ? "pt-2 sm:pt-3 lg:pt-3" : "pt-6 sm:pt-8 lg:pt-10"} ${foamGrid && centreLast ? LONE_LAST_CARD : ""}`
                 }`
               : "relative z-[1] mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-5 px-6 sm:grid-cols-2 sm:gap-6 md:px-10 lg:grid-cols-4 lg:gap-8 lg:px-12"
           }
@@ -830,7 +834,7 @@ export default function DivisionProducts({
         </motion.div>
       )}
 
-      <motion.div
+      {contactLine && <motion.div
         variants={group}
         {...reveal}
         viewport={VIEWPORT}
@@ -852,7 +856,7 @@ export default function DivisionProducts({
             Send a message
           </Link>
         </motion.p>
-      </motion.div>
+      </motion.div>}
     </section>
   );
 }

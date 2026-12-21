@@ -349,7 +349,7 @@ function KnowYourFoam({ product }) {
             <Copy light oneLine eyebrow={c.grade || "Karmo Foam"} note={c.color || "Catalogue"} line1="Know your" line2="foam" tagline="Factory tested">
               <Body light>
                 {c.note ||
-                  `${product.name} is ${c.grade ? c.grade.toLowerCase() : "Karmo"} foam${c.noFiller ? " with no filler" : ""}. Every number below comes from the Karmo Foam Catalogue.`}
+                  `${product.title || product.name} is ${c.grade ? c.grade.toLowerCase() : "Karmo"} foam${c.noFiller ? " with no filler" : ""}. Every number below comes from the Karmo Foam Catalogue.`}
               </Body>
             </Copy>
             <Rows light compact rows={rows} />
