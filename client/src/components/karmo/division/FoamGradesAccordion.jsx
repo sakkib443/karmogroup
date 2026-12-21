@@ -68,27 +68,28 @@ const GRADES = [
 const CIMG = "/pages/foam/bed-automotive/contour";
 /* Shapes and colours follow the client's own contour sheet (14 Dec 2026): Dhaka in purple, Karmo with
    its straight back (it had the Catalogue design's slanted one), Catalogue in olive. `file`: the floor
-   picture, when it is not named after the design. `mates`: the design's other foams, as listed in
+   picture, when it is not named after the design. `own`: the big foam is this picture instead. `mates`: the design's other foams, as listed in
    data/divisions/foamContour.js: two per design, so every open column shows three foams (client, 20 Dec 2026).
-   When the column opens they swing out of the middle to their places (see the swirl). The first one listed stands in
+   When the column opens they come out from under the big foam to their places (see HIDE). The first one listed stands in
    the lower place: [grade, colour, height, floor height], all 1100 wide. */
 const mates = (id, list) =>
   list.map(([grade, colour, h, floorH]) => {
     const src = `/products/foam/contour/${id}-${grade}`;
     return { id: grade, colour, src: `${src}.webp`, w: 1100, h, floor: { src: `${src}-floor.webp`, h: floorH } };
   });
-const contour = (id, name, colour, nameScale, h, floorH, { file = id, alt, ...bg }) => ({
+const contour = (id, name, colour, nameScale, h, floorH, { file = id, own, alt, ...bg }) => ({
   id, name, colour, nameScale, whole: true, kicker: "Contour", grade: "Design Foam",
   label: `Contour Design Foam, ${name} Design`, alt: alt || `Karmo contour sofa seat and back foam ${name} design`,
-  href: `#contour-${id}`, src: `${CIMG}/karmo-contour-sofa-foam-${id}.webp`, w: 1100, h, floor: { src: `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
+  href: `#contour-${id}`, src: own ? `${own}.webp` : `${CIMG}/karmo-contour-sofa-foam-${id}.webp`, w: 1100, h, floor: { src: own ? `${own}-floor.webp` : `${CIMG}/${file}-floor.webp`, h: floorH }, ...bg,
 });
 /* Each design stands on the Furniture background of its own foam colour, as the grades do there (client,
-   18 Dec 2026): red on 280, purple on 2001, yellow on 1965, olive on 4G; Sylhet, purple too, on Poly. From GRADES, so the two
+   18 Dec 2026): red on 280, purple on 2001, yellow on 1965, olive on 4G, Sylhet's ash on Poly. From GRADES, so the two
    pages always match. */
 const gradeGround = (id) => GRADES.find((g) => g.id === id).grad;
 const CONTOUR_DESIGNS = [
   contour("chattogram", "Chattogram", "Red", 0.4, 1066, 1386, { mates: mates("chattogram", [["2001", "Purple", 1068, 1388], ["4g", "Olive", 1034, 1344]]), grad: gradeGround("280") }),
-  contour("sylhet", "Sylhet", "Purple", 0.7, 968, 1258, { mates: mates("sylhet", [["280", "Pink", 1018, 1323], ["ash", "Ash", 1013, 1317]]), grad: gradeGround("poly") }),
+  /* The ash foam is the big one, the purple one stands small (client, 21 Dec 2026). */
+  contour("sylhet", "Sylhet", "Ash", 0.7, 1013, 1317, { own: "/products/foam/contour/sylhet-ash", mates: mates("sylhet", [["280", "Pink", 1018, 1323], ["2001", "Purple", 969, 1260]]), grad: gradeGround("poly") }),
   contour("dhaka", "Dhaka", "Purple", 0.7, 955, 1242, { file: "dhaka-purple", mates: mates("dhaka", [["280", "Pink", 1108, 1440], ["ash", "Ash", 1010, 1313]]), grad: gradeGround("2001") }),
   contour("karmo", "Karmo", "Yellow", 0.7, 1022, 1329, { file: "karmo-straight", alt: "Karmo exclusive contoured sofa foam set", mates: mates("karmo", [["2001", "Purple", 1049, 1364], ["4g", "Olive", 1022, 1329]]), grad: gradeGround("1965") }),
   contour("catalogue", "Catalogue", "Olive", 0.44, 1022, 1329, { file: "catalogue-olive", alt: "Karmo custom contour sofa foam designs catalogue", mates: mates("catalogue", [["1965", "Bright Yellow", 1025, 1333], ["2001", "Purple", 1028, 1336]]), grad: gradeGround("4g") }),
@@ -184,36 +185,29 @@ function openSpots(item, pw, H, vw, phone) {
     { x: 0.948 * pw - 0.28 * u, foot: 0.89 * H - Math.min(0.2 * H, 0.35 * big.width), w: 0.28 * u },
   ];
 }
-/* The swirl (client, 21 Dec 2026): when the column opens, its two other foams come out of one point in the
-   middle and swing out anticlockwise, growing, to their places; when it closes they swing back clockwise the
-   same way and go into that point. The big foam keeps to its own place. */
-const SWIRL_MS = 1700;
-const SWIRL_BACK = 1.25; /* a little quicker on the way in */
-const SWIRL_EASE = "cubic-bezier(0.4,0.15,0.4,0.9)"; /* on the move at once, in both directions */
-const SWIRL_TURN = 2 * Math.PI;
-/* The point itself, as shares of the column: clear of the big foam's back. */
-const HUB = { x: 0.5, y: 0.45 };
-/* Steps of one foam from the point (first) to its place (last), measured from the point and sideways in shares
-   of the column (cqw), so the ring stays in the middle and inside the column while that swells or narrows. `base`: the width it is laid out at. */
-function swirlSteps(spot, mate, pw, H, base) {
-  const ratio = mate.h / mate.w;
-  const dx = (spot.x + spot.w / 2) / pw - HUB.x;
-  const dy = (spot.foot - (spot.w * ratio) / 2) / H - HUB.y;
-  const STEPS = 72;
-  return Array.from({ length: STEPS + 1 }, (_, i) => {
-    const p = i / STEPS;
-    const w = spot.w * (0.03 + 0.97 * p);
-    const turn = SWIRL_TURN * (1 - p);
-    const out = p ** 1.5;
-    const cx = (dx * Math.cos(turn) - dy * Math.sin(turn)) * out * pw;
-    const cy = (dx * Math.sin(turn) + dy * Math.cos(turn)) * out * H;
-    /* Never past the column's right edge. */
-    const mid = Math.min(cx, (0.99 - HUB.x) * pw - w / 2);
-    return {
-      transform: `translate(calc(${((100 * mid) / pw).toFixed(3)}cqw - ${(w / 2).toFixed(2)}px), ${(cy - (w * ratio) / 2).toFixed(2)}px) scale(${(w / base).toFixed(4)})`,
-      opacity: Math.min(1, p / 0.12),
-    };
-  });
+/* How the two small foams come and go (client, 21 Dec 2026): at rest they are tucked behind the big foam. When the
+   column opens they slip out from under it, swing low to the right and rise to their places; when it closes they go
+   back the same way and disappear behind it. Each one's way (0 = hidden, 1 = in its place) follows a soft spring, so
+   turning round half-way never jumps, and is drawn frame by frame from where the big foam and the column's edge are
+   at that moment. */
+const HIDE = { x: 0.38, y: 0.6, w: 0.32 }; /* the hiding point and size, as shares of the big foam */
+/* Spring speed, [the lower foam, the top one]: the top one leads on the way out and follows on the way in. */
+const PACE = { out: [4.1, 4.9], in: [5.3, 4.7] };
+const curve = (a, b, c, d, t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+
+/* Draws one small foam. `col`: the column's size now; `big`: the big foam's box in it now; `goal`: its place. */
+function drawMate(el, way, col, big, goal) {
+  const w = Math.min(HIDE.w * big.w + (goal.w * goal.openW - HIDE.w * big.w) * way, 1.5 * goal.w * col.w);
+  const h = w * goal.ratio;
+  const from = { x: big.x + HIDE.x * big.w, y: big.y + HIDE.y * big.h };
+  const to = { x: goal.x * col.w, y: goal.y * col.h };
+  const x = curve(from.x, from.x + 0.1 * col.w, Math.min(to.x + 0.04 * col.w, 0.9 * col.w), to.x, way);
+  const y = curve(from.y, 0.92 * col.h, 0.86 * col.h, to.y, way);
+  /* Never past the column's right edge or its foot. */
+  const left = Math.min(x, 0.99 * col.w - w / 2) - w / 2;
+  const top = Math.min(y, 0.96 * col.h - h / 2) - h / 2;
+  el.style.transform = `translate(${left.toFixed(2)}px, ${top.toFixed(2)}px) scale(${(w / goal.base).toFixed(4)})`;
+  el.style.opacity = Math.min(1, way / 0.03).toFixed(3);
 }
 
 function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) {
@@ -277,52 +271,52 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       transition: `translate ${ease}, transform ${ease}`,
     };
   }
-  /* The first of the mates stands in the lower place. Without motion they simply appear there. */
-  const swirls = spots ? item.mates.map((m, i) => swirlSteps(spots[spots.length - 1 - i], m, openW, openH, spots[0].w)) : null;
-  const mateStyle = (i) => ({
-    left: `${HUB.x * 100}%`,
-    top: `${HUB.y * 100}%`,
-    width: `${spots[0].w}px`,
-    transform: swirls[i].at(-1).transform,
-    transformOrigin: "0 0",
-    zIndex: 5,
-    opacity: active ? 1 : 0,
-    willChange: "transform, opacity",
-  });
-
-  /* One ready-made run per foam, played forwards to open and backwards to close: leaving half-way simply turns
-     it round where it is, without a jump. */
-  const mateEls = useRef([]);
-  const runs = useRef([]);
-  const activeRef = useRef(active);
-  const drive = () => {
-    runs.current.forEach((run) => {
-      const at = run.currentTime || 0;
-      if (activeRef.current ? at >= SWIRL_MS : at <= 0) return;
-      run.playbackRate = activeRef.current ? 1 : -SWIRL_BACK;
-      run.play();
-    });
-  };
   const shown = Boolean(spots) && (near || active);
-  const swirlKey = shown ? JSON.stringify(swirls) : "";
+  /* The first of the mates stands in the lower place. Middle and size in shares of the open column. */
+  const goalKey = shown
+    ? JSON.stringify(item.mates.map((m, i) => {
+      const s = spots[spots.length - 1 - i];
+      const ratio = m.h / m.w;
+      return { x: (s.x + s.w / 2) / openW, y: (s.foot - (s.w * ratio) / 2) / openH, w: s.w / openW, ratio, openW, base: spots[0].w };
+    }))
+    : "";
+  const bigEl = useRef(null);
+  const mateEls = useRef([]);
+  const springs = useRef([{ at: 0, v: 0 }, { at: 0, v: 0 }]);
   useLayoutEffect(() => {
-    if (!swirlKey || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    runs.current = JSON.parse(swirlKey).map((steps, i) => {
-      const run = mateEls.current[i].animate(steps, { duration: SWIRL_MS, easing: SWIRL_EASE, fill: "both" });
-      run.pause();
-      /* A new window size while the column is open: they are already in their places. */
-      run.currentTime = activeRef.current ? SWIRL_MS : 0;
-      return run;
-    });
-    return () => {
-      runs.current.forEach((run) => run.cancel());
-      runs.current = [];
+    if (!goalKey) return undefined;
+    const goals = JSON.parse(goalKey);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const end = active ? 1 : 0;
+    const t0 = performance.now();
+    let last = t0;
+    let raf = 0;
+    const frame = (now) => {
+      const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
+      last = now;
+      const bigBox = bigEl.current.getBoundingClientRect();
+      const colBox = bigEl.current.parentElement.getBoundingClientRect();
+      const col = { w: colBox.width, h: colBox.height };
+      const big = { x: bigBox.left - colBox.left, y: bigBox.top - colBox.top, w: bigBox.width, h: bigBox.height };
+      let moving = false;
+      goals.forEach((goal, i) => {
+        const s = springs.current[i];
+        const pace = (active ? PACE.out : PACE.in)[i];
+        const off = s.at - end;
+        const pull = s.v + pace * off;
+        const fade = Math.exp(-pace * dt);
+        s.at = end + (off + pull * dt) * fade;
+        s.v = (pull - pace * (off + pull * dt)) * fade;
+        if (still || (Math.abs(s.at - end) < 0.0008 && Math.abs(s.v) < 0.005)) Object.assign(s, { at: end, v: 0 });
+        else moving = true;
+        drawMate(mateEls.current[i], Math.min(1, Math.max(0, s.at)), col, big, goal);
+      });
+      /* On until the column itself has come to rest too. */
+      if (moving || now - t0 < MS + 150) raf = requestAnimationFrame(frame);
     };
-  }, [swirlKey]);
-  useLayoutEffect(() => {
-    activeRef.current = active;
-    drive();
-  }, [active]);
+    frame(t0);
+    return () => cancelAnimationFrame(raf);
+  }, [goalKey, active]);
 
   /* Touch screens have no hover: the first tap opens the column, the next one follows the link. */
   /* Phones / touch: a tap never leaves the page — it opens the card big (full row, taller)
@@ -441,7 +435,7 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       </span>
 
       {shown && item.mates.map((m, i) => (
-        <span key={m.id} ref={(el) => { mateEls.current[i] = el; }} className="pointer-events-none absolute block" style={mateStyle(i)}>
+        <span key={m.id} ref={(el) => { mateEls.current[i] = el; }} className="pointer-events-none absolute left-0 top-0 z-[3] block opacity-0" style={{ width: `${spots[0].w}px`, transformOrigin: "0 0", willChange: "transform, opacity" }}>
           <span className="relative block">
             <Image src={m.floor.src} alt="" aria-hidden width={m.w} height={m.floor.h} loading="eager" className="absolute left-0 top-0 block h-auto w-full max-w-none" />
             <Image src={m.src} alt={`${m.colour} Karmo contour foam seat, ${item.name} design`} width={m.w} height={m.h} loading="eager" className="relative block h-auto w-full" />
@@ -452,6 +446,7 @@ function Panel({ item, count, active, mode, geo, near, wide, onOpen, onClose }) 
       {/* The foam, pinned by its right edge, bottom 5%. On desktop its width and right offset are
           set to the end state (see foamTarget) and eased there in one go with the column. */}
       <span
+        ref={bigEl}
         className={`pointer-events-none absolute left-[1.6vw] z-[2] block w-[84%] ${item.whole ? "bottom-[11%]" : "bottom-[5%]"}`}
         style={foamStyle}
       >

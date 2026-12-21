@@ -15,7 +15,7 @@ function Slab({ y, className = "", fill }) {
 
 function FoamMark() {
   return (
-    <svg viewBox="0 0 120 120" aria-hidden fill="none" className="h-[92px] w-[92px] shrink-0 lg:h-[clamp(104px,9vw,150px)] lg:w-[clamp(104px,9vw,150px)]">
+    <svg viewBox="0 0 120 120" aria-hidden fill="none" className="h-[60px] w-[60px] shrink-0">
       <circle cx="60" cy="60" r="57" fill="#D44348" fillOpacity="0.06" />
       <circle className={css.ring} cx="60" cy="60" r="57" stroke="#D44348" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="3 8" strokeLinecap="round" />
       <Slab y={71} fill="#D44348" />
@@ -30,7 +30,7 @@ export default function FoamComingSoon({ foam }) {
   const [lead, accent] = foam.name;
   return (
     <>
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-200 md:aspect-[2.33/1] lg:aspect-auto lg:h-[48svh] lg:min-h-[320px]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-200 md:aspect-[2.33/1] lg:aspect-auto lg:h-[56svh] lg:min-h-[380px]">
         <Image src={foam.image} alt={foam.alt} fill priority unoptimized sizes="100vw" className={`object-cover ${foam.position || "object-center"}`} />
       </div>
       <PagePath trail={[["Foam", "/foam"], ["Bed & Automotive", "/foam/bed-automotive"], [foam.name.join(" ")]]} className="pt-5" />
@@ -38,10 +38,10 @@ export default function FoamComingSoon({ foam }) {
         <h1 className="text-[13px] font-semibold uppercase tracking-[0.3em] text-ink md:text-[15px]">
           {lead} <span className="text-brand">{accent}</span>
         </h1>
-        {/* The foam mark stands beside the words from 1024px, above them on a phone. */}
-        <div className="mt-4 flex flex-col items-center justify-center gap-3 lg:mt-3 lg:flex-row lg:gap-[2.2vw]">
+        {/* The size of every other section heading (client, 21 Dec 2026). */}
+        <div className="mt-4 flex items-center justify-center gap-4">
         <FoamMark />
-        <p aria-label="Coming Soon" className="display flex flex-wrap justify-center gap-x-[0.35em] text-[clamp(3rem,8vw,7rem)] font-light uppercase leading-[1.02] tracking-[0.06em] text-ink">
+        <h2 aria-label="Coming Soon" className="display section-heading title-card-line flex gap-x-[0.3em] uppercase text-ink">
           {["Coming", "Soon"].map((word, w) => (
             <span key={word} aria-hidden className="inline-block whitespace-nowrap">
               {[...word].map((l, i) => (
@@ -49,9 +49,9 @@ export default function FoamComingSoon({ foam }) {
               ))}
             </span>
           ))}
-        </p>
+        </h2>
         </div>
-        <span aria-hidden className="mx-auto mt-4 block h-[3px] w-[min(70vw,420px)] overflow-hidden rounded-full bg-ink/10">
+        <span aria-hidden className="mx-auto mt-5 block h-[2px] w-[220px] overflow-hidden rounded-full bg-ink/10">
           <span className={`block h-full w-1/3 rounded-full bg-brand ${css.light}`} />
         </span>
       </section>

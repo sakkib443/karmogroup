@@ -398,11 +398,18 @@ const FURNITURE_PATTERN = {
       filmAlt: "Contour chair beside three Karmo contour foams, a magnifying glass showing the foam inside the chair",
       filmLabel: "Karmo contour foam",
       filmBackdrop: "linear-gradient(180deg, #e3d9cf 0%, #e3d9cf 81%, #8d6a4b 82%, #8d6a4b 100%)",
-      /* Middle tile: the client's picture of a coach seat on an open road, in place of the HD foam in a
-         field, which stays on Furniture (client, 14 Dec 2026). */
+      /* Middle tile: the client's open road, with the kinds of chair Karmo foam goes into passing over it
+         one after another (client, 21 Dec 2026). The road is the coach-seat picture with the seat taken
+         out; the other chairs are cut from pictures already on this site. */
       middleFilm: undefined,
-      middleStill: "/pages/foam/bed-automotive/rooms/karmo-automotive-foam-coach-seat.webp",
-      middleFilmAlt: "A blue coach seat with grey armrests standing on an open country road between green fields",
+      middleStill: "/pages/foam/bed-automotive/seats/open-road.webp",
+      middleFilmAlt: "An open country road between green fields",
+      middleSeats: [
+        { src: "/pages/foam/bed-automotive/seats/coach-seat.webp", alt: "Blue coach seat with grey armrests" },
+        { src: "/pages/foam/bed-automotive/seats/office-chair.webp", alt: "Brown leather office chair, its seat cut open to show the Karmo foam" },
+        { src: "/pages/foam/bed-automotive/seats/lounge-chair.webp", alt: "Orange lounge chair on wooden legs" },
+        { src: "/pages/foam/bed-automotive/seats/car-seat.webp", alt: "Brown leather car seat, its back cut open to show the Karmo foam" },
+      ],
       middleFilmLabel: "Karmo automotive foam",
     },
     /* Right film, also this page's own: foam chips fly in, a press squeezes them into one rebonded block,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
@@ -415,7 +415,60 @@ function InsidePhotoCard({ photo }) {
   );
 }
 
-function FilmPanel({ film, still, filmAlt = "", overlay, topImage, topImageFade = ["72%", "82%"], position, label }) {
+/* Chairs that pass through a still, one after another, without end: each comes in from the
+   right, stands for a moment and leaves to the left as the next one arrives (client, 21 Dec 2026).
+   Every picture has the frame of the still behind it, with the chair already in its place.
+   Waits while off screen; with reduced motion the first chair just stands there. */
+const SEAT_STAY = 3400; // ms from one chair to the next, the move included
+
+function PassingSeats({ seats, run }) {
+  const [seen, setSeen] = useState(false);
+  const [{ now, before }, setTurn] = useState({ now: 0, before: -1 });
+  const loaded = useRef(new Set());
+
+  if (run && !seen) setSeen(true);
+
+  useEffect(() => {
+    if (!run) return undefined;
+    const timer = setInterval(() => {
+      setTurn((turn) => {
+        const next = (turn.now + 1) % seats.length;
+        /* a picture still on its way is waited for, never slid in empty */
+        return loaded.current.has(next) ? { now: next, before: turn.now } : turn;
+      });
+    }, SEAT_STAY);
+    return () => clearInterval(timer);
+  }, [run, seats.length]);
+
+  return seats.map((seat, i) => {
+    if (i > 0 && !seen) return null;
+    const moving = i === now || i === before;
+    return (
+      <div
+        key={seat.src}
+        aria-hidden={i !== now}
+        className="pointer-events-none absolute inset-0 will-change-transform"
+        style={{
+          transform: `translate3d(${i === now ? 0 : i === before ? -100 : 100}%, 0, 0)`,
+          transition: moving ? "transform 1300ms cubic-bezier(0.65, 0, 0.25, 1)" : "none",
+          visibility: moving ? "visible" : "hidden",
+        }}
+      >
+        <Image
+          src={seat.src}
+          alt={seat.alt}
+          fill
+          loading={i > 0 ? "eager" : undefined}
+          sizes="(min-width: 768px) 30vw, 100vw"
+          className="object-cover object-center"
+          onLoad={() => loaded.current.add(i)}
+        />
+      </div>
+    );
+  });
+}
+
+function FilmPanel({ film, still, seats, filmAlt = "", overlay, topImage, topImageFade = ["72%", "82%"], position, label }) {
   const reduceMotion = useReducedMotion();
   const videoRef = useRef(null);
   const wrapRef = useRef(null);
@@ -449,6 +502,7 @@ function FilmPanel({ film, still, filmAlt = "", overlay, topImage, topImageFade 
           className="object-cover object-center"
         />
       ) : null}
+      {seats?.length ? <PassingSeats seats={seats} run={inView && !reduceMotion} /> : null}
       {!reduceMotion && film ? (
         <LazyVideo
           ref={videoRef}
@@ -837,7 +891,7 @@ function OrganizedGrid({ highlights, spotlight, inside, reveal, stage }) {
     const ratios = spotlight.filmRatios;
     const films = [
       <OrganizedSpotlight key="spotlight" data={spotlight} reveal={reveal} />,
-      <FilmPanel key="film" film={spotlight.middleFilm} still={spotlight.middleStill} filmAlt={spotlight.middleFilmAlt} position={spotlight.middleFilmPosition} label={spotlight.middleFilmLabel} />,
+      <FilmPanel key="film" film={spotlight.middleFilm} still={spotlight.middleStill} seats={spotlight.middleSeats} filmAlt={spotlight.middleFilmAlt} position={spotlight.middleFilmPosition} label={spotlight.middleFilmLabel} />,
       <InsidePhotoCard key="photo" photo={inside?.photo} />,
     ];
     return (
