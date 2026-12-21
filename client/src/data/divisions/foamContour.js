@@ -1,6 +1,6 @@
 /**
  * Bed & Automotive: the contour design foams, grouped by design (client, 17 Dec 2026).
- * The order of the designs and the foams in each one follow the client's own contour sheet.
+ * The designs run in the menu's order (client, 21 Dec 2026); the foams in each one follow the client's own contour sheet.
  *
  * PRICE: the client has not sent any yet, so every foam says "Price on call" and Order Now sends a
  * request to the desk. To sell one normally, give it `now: "৳ 1,234"` (and `was` for the crossed-out
@@ -22,10 +22,10 @@ const GRADES = {
 const PRICES = {};
 
 const DESIGNS = [
-  { id: "karmo", name: "Karmo", grades: ["1965", "4g", "2001"] },
-  { id: "dhaka", name: "Dhaka", grades: ["ash", "280", "2001"] },
   { id: "chattogram", name: "Chattogram", grades: ["2001", "4g", "280", "ash"] },
   { id: "sylhet", name: "Sylhet", grades: ["2001", "280", "ash"] },
+  { id: "dhaka", name: "Dhaka", grades: ["ash", "280", "2001"] },
+  { id: "karmo", name: "Karmo", grades: ["1965", "4g", "2001"] },
   { id: "catalogue", name: "Catalogue", grades: ["1965", "4g", "2001"] },
 ];
 

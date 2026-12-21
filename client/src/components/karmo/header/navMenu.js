@@ -59,10 +59,10 @@ export const nav = [
           { name: "Contour Design Foam – Dhaka Design", href: "/foam/bed-automotive#contour-dhaka", icon: `${MENU}/bed-auto-icons/dhaka.webp` },
           { name: "Contour Design Foam – Karmo Design", href: "/foam/bed-automotive#contour-karmo", icon: `${MENU}/bed-auto-icons/karmo-design.webp` },
           { name: "Contour Design Foam – Catalogue Design", href: "/foam/bed-automotive#contour-catalogue", icon: `${MENU}/bed-auto-icons/catalogue-design.webp` },
-          { name: "Acoustic Foam", href: "/foam/bed-automotive#acoustic-foam", icon: `${MENU}/bed-auto-icons/acoustic.webp` },
+          { name: "Acoustic Foam", href: "/foam/acoustic-foam", icon: `${MENU}/bed-auto-icons/acoustic.webp` },
           /* Rebonded foam goes in above Bed Foam (client, 12 Dec 2026). */
-          { name: "Rebonded Foam", href: "/foam/bed-automotive#rebonded-foam", icon: `${MENU}/bed-auto-icons/rebonded.webp` },
-          { name: "Bed Foam", href: "/foam/bed-automotive#bed-foam", icon: `${MENU}/bed-auto-icons/bed-foam.webp` },
+          { name: "Rebonded Foam", href: "/foam/rebonded-foam", icon: `${MENU}/bed-auto-icons/rebonded.webp` },
+          { name: "Bed Foam", href: "/foam/bed-foam", icon: `${MENU}/bed-auto-icons/bed-foam.webp` },
         ],
       },
       {
