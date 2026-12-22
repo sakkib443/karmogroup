@@ -5,7 +5,7 @@ import {
   getPillowProductDetail,
   getPillowProductSlugs,
 } from "@/components/karmo/product/pillow/pillowDetailData";
-import { applyProductOverride, overrideFor } from "@/components/karmo/product/productOverrides";
+import { editedPage, overrideFor, withPillowSizePrices } from "@/components/karmo/product/productOverrides";
 import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
@@ -21,13 +21,9 @@ async function pillowFor(slug) {
   if (!base) return null;
   const overrides = await getProductOverrides();
   const edit = overrideFor(overrides, "pillow", base.slug);
-  const product = applyProductOverride(base, edit);
-  if (product === base && !Object.keys(overrides).length) return base;
-  const sizes = (product.sizes || []).map((s) => {
-    const p = Number(overrideFor(overrides, "pillow", s.slug)?.price);
-    return p > 0 ? { ...s, price: p } : s;
-  });
-  return { ...product, sizes, seoEdit: edit?.seo };
+  const product = withPillowSizePrices(editedPage(base, overrides, "pillow"), overrides);
+  if (product === base) return base;
+  return { ...product, seoEdit: edit?.seo };
 }
 
 export function generateStaticParams() {

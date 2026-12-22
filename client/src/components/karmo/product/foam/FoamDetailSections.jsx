@@ -27,6 +27,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import NoFillerRing from "@/components/karmo/product/foam/NoFillerRing";
 import FoamFeatureTriplet from "@/components/karmo/product/foam/FoamFeatureTriplet";
 import FoamTestingBand from "@/components/karmo/product/foam/FoamTestingBand";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /* Same band height and gutter as the homepage. */
 export const BAND_H = "lg:h-[calc(100svh-32px)]";
@@ -294,6 +295,7 @@ function ContourSeat({ contour, sizes, alt = "" }) {
 
 function KnowYourFoam({ product }) {
   const reveal = useReveal();
+  const b = bandOf(product, "foam", "knowFoam");
   const c = product.catalogue || {};
   const rows = c.technical?.length
     ? c.technical.map((r) => [r.label, r.value])
@@ -346,7 +348,7 @@ function KnowYourFoam({ product }) {
         <motion.aside {...reveal} className="relative flex flex-col justify-center px-7 py-10 text-white sm:px-9 lg:px-10 lg:py-12 xl:px-14">
           <span aria-hidden className="absolute inset-0 bg-black/50" />
           <motion.div variants={fade} className="relative w-full">
-            <Copy light oneLine eyebrow={c.grade || "Karmo Foam"} note={c.color || "Catalogue"} line1="Know your" line2="foam" tagline="Factory tested">
+            <Copy light oneLine eyebrow={c.grade || "Karmo Foam"} note={c.color || "Catalogue"} line1={b.line1} line2={b.line2} tagline={b.tagline}>
               <Body light>
                 {c.note ||
                   `${product.title || product.name} is ${c.grade ? c.grade.toLowerCase() : "Karmo"} foam${c.noFiller ? " with no filler" : ""}. Every number below comes from the Karmo Foam Catalogue.`}

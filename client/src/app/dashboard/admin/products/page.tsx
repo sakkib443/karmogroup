@@ -6,11 +6,9 @@ import { LuBedDouble, LuLayers, LuCloud, LuShirt, LuFlaskConical, LuPackage } fr
 import CountCard from '@/components/admin/CountCard';
 import { PageHeader, SearchInput, SelectPill, FilterBar, TableCard, TH, TD, TR, EmptyRow, taka } from '@/components/admin/ui';
 import { ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, ReadOnlyNote, useProductEdits, EditedBadge } from '@/components/admin/products/parts';
-import { AVAILABILITY, CATEGORIES, allProducts, catName, editHref, plain, type Availability, type CatKey, type CatalogueRow } from '@/components/admin/products/catalogue';
+import { AVAILABILITY, CATEGORIES, allProducts, catName, editHref, plain, type Availability, type CatKey } from '@/components/admin/products/catalogue';
 
-/** The editor a row opens: mattress, foam (not footwear), pillow, comforter; chemicals have none yet. */
-const editorOf = (r: CatalogueRow): string | null =>
-    r.cat === 'mattress' ? 'mattress' : r.cat === 'foam' && r.group !== 'Footwear' ? 'foam' : r.cat === 'pillow' ? 'pillow' : r.cat === 'hometex' ? 'comforter' : null;
+/** Every row opens the editor of what it shows on the website (a footwear foam: the footwear page; a chemical: its section page). */
 
 const ICON: Record<CatKey, React.ReactNode> = {
     mattress: <LuBedDouble size={18} />, foam: <LuLayers size={18} />, pillow: <LuCloud size={18} />,
@@ -107,7 +105,7 @@ export default function ProductsOverviewPage() {
                             </EmptyRow>
                         ) : shown.map((r, i) => {
                             const page = CATEGORIES.find((c) => c.key === r.cat)!.href;
-                            const editor = editorOf(r);
+                            const editor = r.edit;
                             return (
                                 <tr key={r.key} className={TR}>
                                     <td className={`${TD} text-gray-400`}>{i + 1}</td>
@@ -116,8 +114,8 @@ export default function ProductsOverviewPage() {
                                             <Thumb src={r.image} />
                                             <div className="min-w-0">
                                                 <span className="flex items-center gap-1.5">
-                                                    <Link href={editor ? editHref(editor, r.slug) : `${page}?open=${encodeURIComponent(r.slug)}`} className="line-clamp-1 font-medium text-gray-900 hover:text-[var(--color-primary)]">{r.name}</Link>
-                                                    {editor ? <EditedBadge info={edits.edited(editor, r.slug)} /> : null}
+                                                    <Link href={editor ? editHref(editor.category, editor.slug) : `${page}?open=${encodeURIComponent(r.slug)}`} className="line-clamp-1 font-medium text-gray-900 hover:text-[var(--color-primary)]">{r.name}</Link>
+                                                    {editor ? <EditedBadge info={edits.edited(editor.category, editor.slug)} /> : null}
                                                 </span>
                                                 <p className="mt-0.5 line-clamp-1 text-xs text-gray-400">{[r.sku, ...r.facts.slice(0, 2)].filter(Boolean).join(' · ')}</p>
                                             </div>

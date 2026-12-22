@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LuExternalLink, LuInfo, LuPackage, LuCalculator, LuPencil, LuEye } from 'react-icons/lu';
+import { LuExternalLink, LuInfo, LuPackage, LuCalculator, LuPencil, LuEye, LuLayers } from 'react-icons/lu';
 import { Badge, cx, taka, fmtDate, INPUT } from '@/components/admin/ui';
 import { useViewRole } from '@/components/admin/viewRole';
 import { canOpen } from '@/components/admin/access';
@@ -167,6 +167,22 @@ export function EditLink({ category, slug, canEdit = true }: { category: string;
     return (
         <Link href={editHref(category, slug)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:border-gray-300 hover:bg-gray-50">
             {canEdit ? <><LuPencil size={12} /> Edit</> : <><LuEye size={12} /> View</>}
+        </Link>
+    );
+}
+
+/**
+ * "All <category> pages": the bands every details page of the category shares (promise strip,
+ * layers, firmness, order & contact…), edited once for all of them, with a live preview.
+ */
+export function AllPagesLink({ category, label }: { category: string; label: string }) {
+    const edits = useProductEdits();
+    const canEdit = useCanEditProducts();
+    return (
+        <Link href={editHref(category, 'all')} title="The bands every details page of this category shares: change them once for all"
+            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50">
+            {canEdit ? <LuLayers size={15} /> : <LuEye size={15} />} {label}
+            <EditedBadge info={edits.edited(category, 'all')} />
         </Link>
     );
 }

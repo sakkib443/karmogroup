@@ -24,7 +24,7 @@ import {
 import { getPillowProductDetail, getPillowProductSlugs, pillowWeightKg, quotePillowUnit, PILLOW_FEELS } from '@/components/karmo/product/pillow/pillowDetailData';
 import { COMFORTER_WEIGHT_KG, comforterCatalogue, getComforterProductDetail, quoteComforterUnit } from '@/components/karmo/product/comforter/comforterDetailData';
 import { contourGroups } from '@/data/divisions/foamContour';
-import { footwearRange, densityRows, densitySizes } from '@/data/divisions/foamFootwear';
+import { footwearContent } from '@/data/divisions/foamFootwear';
 import { comingSoonFoams } from '@/data/divisions/foamComingSoon';
 import chemicals from '@/data/divisions/chemicals';
 import { applyProductOverride, overrideFor } from '@/components/karmo/product/productOverrides';
@@ -32,7 +32,7 @@ import { applyProductOverride, overrideFor } from '@/components/karmo/product/pr
 /** Saved product edits: "<category>/<slug>" → edit (see productOverrides.js). */
 export type Overrides = Record<string, any>;
 
-/** The editor for one product (Admin → Products → edit). Category: mattress, foam, pillow, comforter. */
+/** The editor for one product (Admin → Products → edit). Category: mattress, foam, pillow, comforter, chemicals; slug "all" = the category's shared bands. */
 export const editHref = (category: string, slug: string) => `/dashboard/admin/products/edit/${category}/${slug}`;
 
 export type CatKey = 'mattress' | 'foam' | 'pillow' | 'hometex' | 'chemicals';
@@ -69,6 +69,8 @@ export type CatalogueRow = {
     /** The division an order line carries; '' when it cannot be ordered. */
     division: string;
     facts: string[];
+    /** The editor that changes this row on the website (Admin → Products → edit). */
+    edit?: { category: string; slug: string };
 };
 
 export const CATEGORIES: { key: CatKey; name: string; href: string; site: string; divisions: string[]; about: string }[] = [
@@ -138,6 +140,7 @@ export function mattressProducts(overrides?: Overrides): MattressProduct[] {
             availability: q.ok ? 'on_sale' : 'price_on_call',
             division: 'mattress',
             facts: [detail.firmness, ...(detail.specs || [])].filter(Boolean),
+            edit: { category: 'mattress', slug },
             detail,
             rule,
             heights: heightsOf(rule, detail.defaultHeight),
@@ -191,6 +194,7 @@ function foamProduct(slug: string, group: string, overrides?: Overrides): FoamPr
         priceFor: rule && ref ? `${ref.note} ${ref.l}×${ref.w}×${inch(ref.h)}` : detail.askPrice ? '—' : 'one price',
         availability: q.ok ? 'on_sale' : 'price_on_call',
         division: 'foam',
+        edit: { category: 'foam', slug },
         facts: [
             tech.find((t: any) => t.label === 'Density')?.value,
             detail.catalogue?.color || detail.contour?.colour,
@@ -218,7 +222,9 @@ export const contourFoamGroups = (overrides?: Overrides) => (contourGroups as an
 }));
 
 export type FootwearFoam = CatalogueRow;
-export const footwearFoams = (): FootwearFoam[] => (footwearRange as any[]).map((f) => ({
+/** The footwear page's content (foams, grades, sizes) with its saved edit ("foam/footwear"). */
+export const footwearPage = (overrides?: Overrides): any => applyProductOverride(footwearContent, overrideFor(overrides, 'foam', 'footwear'));
+export const footwearFoams = (overrides?: Overrides): FootwearFoam[] => (footwearPage(overrides).range as any[]).map((f) => ({
     key: `foam:${f.id}`,
     cat: 'foam',
     group: 'Footwear',
@@ -232,9 +238,11 @@ export const footwearFoams = (): FootwearFoam[] => (footwearRange as any[]).map(
     availability: 'on_quote',
     division: '',
     facts: [],
+    edit: { category: 'foam', slug: 'footwear' },
 }));
-export const footwearGrades = densityRows as { code: string; grade: string; density: number; hardness: number; range: string; colour: string; chart: string }[];
-export const footwearSizes = densitySizes as unknown as { widths: [string, string][]; thickness: number[] };
+export type FootwearGrade = { code: string; grade: string; density: number; hardness: number; range: string; colour: string; chart: string };
+export const footwearGrades = (overrides?: Overrides) => footwearPage(overrides).densityRows as FootwearGrade[];
+export const footwearSizes = (overrides?: Overrides) => footwearPage(overrides).densitySizes as { widths: [string, string][]; thickness: number[] };
 
 export const comingSoon = (overrides?: Overrides): CatalogueRow[] => (comingSoonFoams as any[]).map((code) => applyProductOverride(code, overrideFor(overrides, 'foam', code.slug))).map((f: any) => ({
     key: `foam:${f.slug}`,
@@ -250,6 +258,7 @@ export const comingSoon = (overrides?: Overrides): CatalogueRow[] => (comingSoon
     availability: 'coming_soon',
     division: '',
     facts: [f.description],
+    edit: { category: 'foam', slug: f.slug },
 }));
 
 /* ─── Pillow ─────────────────────────────────────────────── */
@@ -281,6 +290,7 @@ export function pillowProducts(overrides?: Overrides): PillowProduct[] {
             priceFor: 'fixed',
             availability: q.ok ? 'on_sale' : 'price_on_call',
             division: 'fiber_pillow',
+            edit: { category: 'pillow', slug },
             facts: [p.size, FEEL[p.feel], p.line === 'Plush' ? 'Microfibre' : 'Hollow fibre'].filter(Boolean),
             detail: p,
             family: p.family,
@@ -316,6 +326,7 @@ export function comforterProducts(overrides?: Overrides): ComforterProduct[] {
             availability: q.ok ? 'on_sale' : 'price_on_call',
             division: 'hometex',
             facts: [c.size, 'Microfiber', 'All season'],
+            edit: { category: 'comforter', slug: c.slug },
             detail,
             print: c.print,
             look: c.look,
@@ -334,14 +345,15 @@ export const hometexMenuWithoutProducts = (): string[] => {
 
 /* ─── Chemicals ──────────────────────────────────────────── */
 
-export type ChemicalSection = { label: string; href: string; items: CatalogueRow[] };
+export type ChemicalSection = { label: string; href: string; slug: string; items: CatalogueRow[] };
 
-/** The range as the Chemicals menu lists it: five sections, every product on quote. */
+/** The range as the Chemicals menu lists it: five sections (each one page, edited in Admin → Products), every product on quote. */
 export function chemicalSections(): ChemicalSection[] {
     const menu: any = (nav as any[]).find((m) => m.href === '/chemicals');
     return (menu?.columns || []).map((c: any) => ({
         label: c.label,
         href: c.href,
+        slug: String(c.href || '').split('/').pop() || '',
         items: (c.items || []).map((i: any) => ({
             key: `chemicals:${c.href}:${i.name}`,
             cat: 'chemicals' as CatKey,
@@ -356,13 +368,15 @@ export function chemicalSections(): ChemicalSection[] {
             availability: 'on_quote' as Availability,
             division: '',
             facts: [],
+            edit: { category: 'chemicals', slug: String(c.href || '').split('/').pop() || '' },
         })),
     }));
 }
 
-/** The cards lower on /chemicals: sample names and prices from the page scaffold. */
-export function chemicalPlaceholderCards(): CatalogueRow[] {
-    return ((chemicals as any).products?.items || []).map((i: any) => {
+/** The cards lower on /chemicals: sample names and prices from the page scaffold, with their saved edit ("chemicals/offers"). */
+export function chemicalPlaceholderCards(overrides?: Overrides): CatalogueRow[] {
+    const offers: any = applyProductOverride({ slug: 'offers', ...(chemicals as any).products }, overrideFor(overrides, 'chemicals', 'offers'));
+    return (offers?.items || []).map((i: any) => {
         const price = Number(String(i.now || '').replace(/[^\d]/g, '')) || 0;
         const mrp = Number(String(i.was || '').replace(/[^\d]/g, '')) || price;
         return {
@@ -379,6 +393,7 @@ export function chemicalPlaceholderCards(): CatalogueRow[] {
             availability: 'placeholder' as Availability,
             division: '',
             facts: [i.category],
+            edit: { category: 'chemicals', slug: 'offers' },
         };
     });
 }
@@ -390,12 +405,12 @@ export function allProducts(overrides?: Overrides): CatalogueRow[] {
         ...mattressProducts(overrides),
         ...furnitureFoams(overrides),
         ...contourFoamGroups(overrides).flatMap((g) => g.items),
-        ...footwearFoams(),
+        ...footwearFoams(overrides),
         ...comingSoon(overrides),
         ...pillowProducts(overrides),
         ...comforterProducts(overrides),
         ...chemicalSections().flatMap((s) => s.items),
-        ...chemicalPlaceholderCards(),
+        ...chemicalPlaceholderCards(overrides),
     ];
 }
 
@@ -404,7 +419,7 @@ export { OFFER_PCT };
 /** Strip the heavy fields for the overview table. */
 export const plain = (r: CatalogueRow): CatalogueRow => ({
     key: r.key, cat: r.cat, group: r.group, slug: r.slug, name: r.name, image: r.image, href: r.href, sku: r.sku,
-    price: r.price, mrp: r.mrp, priceFor: r.priceFor, availability: r.availability, division: r.division, facts: r.facts,
+    price: r.price, mrp: r.mrp, priceFor: r.priceFor, availability: r.availability, division: r.division, facts: r.facts, edit: r.edit,
 });
 
 /** "৳875 / CFT", "৳1,500 · ৳1,350 / SFT" — the rate a sizing rule charges. */

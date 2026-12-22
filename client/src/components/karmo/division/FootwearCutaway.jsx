@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { FiCheck } from "react-icons/fi";
 
 import { group, rise, VIEWPORT } from "@/components/karmo/motion";
-import { footwearCutaway } from "@/data/divisions/foamFootwear";
+import { useFootwear } from "@/components/karmo/division/footwearContent";
 
 /** The catalogue's cut-open shoe: which density goes in the collar, the tongue and the insole
  *  (client, 21 Dec 2026). From 1024px each part carries its own label; on a phone they are listed. */
@@ -13,7 +13,8 @@ const TONE = "33,27,23";
 
 export default function FootwearCutaway() {
   const reduce = useReducedMotion();
-  const { background, shoe, points, traits } = footwearCutaway;
+  const { cutaway, texts } = useFootwear();
+  const { background, shoe, points, traits } = cutaway;
   const reveal = reduce ? {} : { initial: "hidden", whileInView: "show" };
 
   return (
@@ -23,15 +24,15 @@ export default function FootwearCutaway() {
 
       <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="relative z-10 px-6 pt-12 sm:px-10 lg:absolute lg:inset-y-0 lg:left-[4.5vw] lg:flex lg:w-[29vw] lg:flex-col lg:justify-center lg:p-0">
         <motion.p variants={rise} className="flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-white/80">
-          Inside the shoe
+          {texts.cutawayEyebrow}
           <span aria-hidden className="h-px w-12 shrink-0 bg-brand" />
         </motion.p>
         <motion.h2 variants={rise} className="display section-heading title-card-line mt-4 uppercase text-white">
-          <span className="block">The right density</span>
-          <span className="block text-brand">in the right place</span>
+          <span className="block">{texts.cutawayLine1}</span>
+          <span className="block text-brand">{texts.cutawayLine2}</span>
         </motion.h2>
         <motion.p variants={rise} className="body-copy mt-4 max-w-[27rem] text-[15px] leading-[1.6] text-white/85">
-          One shoe needs three foams. Karmo load bearing foam comes in the density each part asks for, with support, comfort and a long life.
+          {texts.cutawayBody}
         </motion.p>
         <motion.ul variants={rise} className="mt-7 hidden grid-cols-2 gap-x-6 gap-y-3 lg:grid">
           {traits.map((t) => <Trait key={t} text={t} />)}
@@ -45,7 +46,7 @@ export default function FootwearCutaway() {
       >
         <Image
           src={shoe.src}
-          alt="A grey sports shoe cut in half, showing the foam in its collar, tongue and insole"
+          alt={texts.cutawayShoeAlt}
           width={shoe.width}
           height={shoe.height}
           sizes="(min-width: 1024px) 58vw, 92vw"

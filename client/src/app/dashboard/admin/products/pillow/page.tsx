@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PageHeader, SearchInput, SelectPill, FilterBar, TableCard, TH, TD, TR, EmptyRow, Modal, taka } from '@/components/admin/ui';
 import {
-    ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, OrdersSummary, ReadOnlyNote,
+    AllPagesLink, ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, OrdersSummary, ReadOnlyNote,
     Facts, Gallery, MiniCount, useOpenParam, DetailButton, Section, useProductEdits, EditedBadge, EditLink, useCanEditProducts,
 } from '@/components/admin/products/parts';
 import { editHref, familyName, pillowProducts, type PillowProduct } from '@/components/admin/products/catalogue';
@@ -26,7 +26,7 @@ export default function PillowProductsPage() {
 
     return (
         <div>
-            <PageHeader title="Pillow" subtitle="Karmo Plush and RelaxTime pillows, combos and cushions as the pillow page sells them." />
+            <PageHeader title="Pillow" subtitle="Karmo Plush and RelaxTime pillows, combos and cushions as the pillow page sells them." actions={<AllPagesLink category="pillow" label="All pillow pages" />} />
             <ProductsTabs />
             <ReadOnlyNote />
 

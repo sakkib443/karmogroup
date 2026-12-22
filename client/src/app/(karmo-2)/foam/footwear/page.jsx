@@ -1,7 +1,10 @@
 import FoamCategoryPage from "@/components/karmo/division/FoamCategoryPage";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
-import { footwearRange } from "@/data/divisions/foamFootwear";
+import { FootwearContentProvider } from "@/components/karmo/division/footwearContent";
+import { editedPage } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
+import { footwearContent } from "@/data/divisions/foamFootwear";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
 
 const PATH = "/foam/footwear";
@@ -17,18 +20,21 @@ export const metadata = pageMetadata({
   imageAlt: "Karmo industrial peeling foam roll for footwear manufacturing",
 });
 
-const ITEMS = footwearRange.map((p) => ({ name: p.name, image: p.image }));
-
-export default function FoamFootwearRoute() {
+/** The footwear foams, chart and logos with what staff changed in Admin → Products → Foam → Footwear page. */
+export default async function FoamFootwearRoute() {
+  const content = editedPage(footwearContent, await getProductOverrides(), "foam");
+  const items = content.range.map((p) => ({ name: p.name, image: p.image }));
   return (
     <>
       <JsonLd
         data={[
           breadcrumbSchema([["Foam", "/foam"], ["Footwear", PATH]]),
-          collectionSchema({ name: "Karmo Footwear Foam", description: DESCRIPTION, path: PATH, items: ITEMS }),
+          collectionSchema({ name: "Karmo Footwear Foam", description: DESCRIPTION, path: PATH, items }),
         ]}
       />
-      <FoamCategoryPage categoryKey="footwear" />
+      <FootwearContentProvider content={content}>
+        <FoamCategoryPage categoryKey="footwear" />
+      </FootwearContentProvider>
     </>
   );
 }

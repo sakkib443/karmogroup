@@ -5,7 +5,7 @@ import {
   getMattressPageSlugs,
   getMattressProductByPageSlug,
 } from "@/components/karmo/product/productDetailData";
-import { applyProductOverride, overrideFor } from "@/components/karmo/product/productOverrides";
+import { editedPage } from "@/components/karmo/product/productOverrides";
 import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
@@ -20,10 +20,10 @@ export function generateStaticParams() {
   return getMattressPageSlugs().map((slug) => ({ slug }));
 }
 
-/** The mattress with what staff changed in Admin → Products (nothing changed = the code's own). */
+/** The mattress with what staff changed in Admin → Products: the shared bands, then its own edit (nothing changed = the code's own). */
 async function productFor(slug) {
   const base = getMattressProductByPageSlug(slug);
-  return base && applyProductOverride(base, overrideFor(await getProductOverrides(), "mattress", base.slug));
+  return base && editedPage(base, await getProductOverrides(), "mattress");
 }
 
 export async function generateMetadata({ params }) {

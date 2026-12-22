@@ -158,3 +158,31 @@ export const MATTRESS_LAYERS = {
 export function layersFor(slug) {
   return MATTRESS_LAYERS[slug] || MATTRESS_LAYERS.king;
 }
+
+const filled = (v) => typeof v === "string" && v.trim() !== "";
+
+/**
+ * A mattress's layers with what Admin → Products changed in its "Layer by layer" band
+ * (product.bands.layers: lead, layersImage, quilting, items[i].title / .note). The drawing
+ * (mat, thickness) always stays the code's. Nothing changed = the very same object.
+ */
+export function layersForProduct(slug, band) {
+  const spec = layersFor(slug);
+  if (!band || typeof band !== "object") return spec;
+  const items = Array.isArray(band.items) ? band.items : null;
+  const changed = filled(band.lead) || filled(band.layersImage) || filled(band.quilting) || items;
+  if (!changed) return spec;
+  return {
+    ...spec,
+    lead: filled(band.lead) ? band.lead : spec.lead,
+    layersImage: filled(band.layersImage) ? band.layersImage : spec.layersImage,
+    quilting: filled(band.quilting) ? band.quilting : spec.quilting,
+    layers: items
+      ? spec.layers.map((layer, i) => ({
+          ...layer,
+          ...(filled(items[i]?.title) ? { title: items[i].title } : {}),
+          ...(filled(items[i]?.note) ? { note: items[i].note } : {}),
+        }))
+      : spec.layers,
+  };
+}

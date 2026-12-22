@@ -5,7 +5,8 @@ import { motion, useInView } from "framer-motion";
 import Image from "next/image";
 import { FiLayers } from "react-icons/fi";
 
-import { layersFor } from "@/components/karmo/product/mattressLayers";
+import { layersForProduct } from "@/components/karmo/product/mattressLayers";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Inside the mattress — a realistic, always-open exploded view of the product's own
@@ -1084,7 +1085,9 @@ export default function MattressLayersExplode({ product, assemble = false }) {
   const ref = useRef(null);
   const seen = useInView(ref, { once: true, amount: 0.45 });
   const open = !assemble || seen;
-  const spec = layersFor(product?.slug);
+  const band = product?.bands?.layers;
+  const spec = useMemo(() => layersForProduct(product?.slug, band), [product?.slug, band]);
+  const words = bandOf(product, "mattress", "layers");
   const layers = spec.layers;
   const n = layers.length;
   const L = useMemo(() => layout(layers), [layers]);
@@ -1149,19 +1152,19 @@ export default function MattressLayersExplode({ product, assemble = false }) {
       >
         <div className="max-w-xl">
           {quilting ? <QuiltLens src={quilting} name={name} on={seen || !assemble} lensRef={lensRef} /> : null}
-          <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand">Layer by layer</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand">{words.eyebrow}</p>
           {assemble ? (
             /* Two lines only: "Inside every" / "Karmo <name>" (client, 27 Nov 2026). */
             <h2
               className="display mt-3 font-light uppercase leading-[1.1] tracking-[0.01em] text-ink"
               style={{ fontSize: "clamp(1.3rem, 0.25rem + 1.6vw, 2.25rem)" }}
             >
-              <span className="block whitespace-nowrap">Inside every</span>
+              <span className="block whitespace-nowrap">{words.headingLead}</span>
               <span className="block whitespace-nowrap font-bold text-brand">Karmo {name}</span>
             </h2>
           ) : (
             <h2 className="display mt-3 text-[1.7rem] font-light uppercase leading-[1.05] tracking-[0.01em] text-ink sm:text-[2.1rem] lg:text-[2.6rem]">
-              Inside every <span className="block font-bold text-brand">Karmo {name}</span>
+              {`${words.headingLead} `}<span className="block font-bold text-brand">Karmo {name}</span>
             </h2>
           )}
           <p className="body-copy mt-3 max-w-xl text-[15px] leading-relaxed text-ink/65">{spec.lead}</p>

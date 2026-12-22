@@ -10,6 +10,9 @@
  * "Every option" = every mattress and foam product × every preset size × every height its rule
  * allows, a few custom sizes, every sit/back piece and half-set, every pillow and comforter — run
  * through the same function /api/catalogue-quote answers the order server with.
+ * Also: chemicals section pages, the /chemicals cards, the footwear page, the shared bands
+ * ("All <category> pages") and the pillow size chips — unchanged with nothing saved; a saved
+ * edit reaches them (override mode).
  * Reads code only; no database, no network.
  */
 import { createJiti } from "jiti";
@@ -19,7 +22,7 @@ import fs from "node:fs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, "..", "src");
-const jiti = createJiti(import.meta.url, { alias: { "@": src }, jsx: true });
+const jiti = createJiti(import.meta.url, { alias: { "@": src }, jsx: true, extensions: [".js", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".json", ".jsx"] });
 const load = (p) => jiti.import(path.join(src, p));
 
 const mode = process.argv[2] || "compare";
@@ -154,6 +157,33 @@ if (mode === "snapshot") {
     }
     console.log(`${all.length} product pages with no override: ${pageDiffs} differences`);
     if (pageDiffs) process.exitCode = 1;
+
+    /* The pages added on 22 Dec 2026: chemicals sections, the /chemicals cards, the footwear page,
+       the shared bands and the pillow size chips — with nothing saved, each is the code's own object. */
+    const chem = await load("data/divisions/chemicalSections.js");
+    const chemDiv = (await load("data/divisions/chemicals.js")).default;
+    const foot = await load("data/divisions/foamFootwear.js");
+    const bands = await load("components/karmo/product/productBands.js");
+    const pages = [
+      ...chem.chemicalSections.map((c) => ["chemicals", c]),
+      ["chemicals", { slug: "offers", ...chemDiv.products }],
+      ["foam", foot.footwearContent],
+      ...all.map((p) => [p.division === "mattress" ? "mattress" : p.division === "foam" ? "foam" : p.family ? "pillow" : "comforter", p]),
+    ];
+    let extraDiffs = 0;
+    for (const [cat, p] of pages) {
+      for (const ov of [{}, { "other/thing": { name: "x" } }]) {
+        if (ovMod.editedPage(p, ov, cat) !== p) { extraDiffs += 1; console.log("DIFF editedPage", cat, p.slug); }
+      }
+      if (ovMod.withPillowSizePrices(p, {}) !== p) extraDiffs += 1;
+      for (const key of Object.keys(bands.BANDS[cat] || {})) {
+        if (JSON.stringify(bands.bandOf(p, cat, key)) !== JSON.stringify(bands.BANDS[cat][key])) { extraDiffs += 1; console.log("DIFF band", cat, key); }
+      }
+    }
+    const layers = await load("components/karmo/product/mattressLayers.js");
+    for (const slug of mattressData.getMattressProductSlugs()) if (layers.layersForProduct(slug, undefined) !== layers.layersFor(slug)) extraDiffs += 1;
+    console.log(`${pages.length} pages (chemicals, footwear, shared bands, pillow chips) with nothing saved: ${extraDiffs} differences`);
+    if (extraDiffs) process.exitCode = 1;
   }
   if (diffs || missing) process.exitCode = 1;
 } else if (mode === "override") {
@@ -211,6 +241,63 @@ if (mode === "snapshot") {
   const media = applyProductOverride(king, { cover: "/api/media/0123456789abcdef01234567" });
   check("uploaded cover is served from the database (API media URL)", /\/api\/media\/0123456789abcdef01234567$/.test(media.cover), media.cover);
 
+  /* Shared bands ("<category>/all"): every page of the category, a product's own band edit wins, prices untouched. */
+  const { editedPage, withPillowSizePrices } = ovMod;
+  const bands = await load("components/karmo/product/productBands.js");
+  const layers = await load("components/karmo/product/mattressLayers.js");
+  const shared = {
+    [overrideKey("mattress", "all")]: { bands: { firmness: { heading: "Pick your feel" }, promise: { items: [{ src: "/x.webp", scale: 1, title: "Free pillow", note: "With every mattress" }] } } },
+    [overrideKey("mattress", "prestige")]: { bands: { firmness: { heading: "Prestige feel" } } },
+  };
+  const kingPage = editedPage(king, shared, "mattress");
+  const prestigePage = editedPage(mattressData.getMattressProductDetail("prestige"), shared, "mattress");
+  check("all mattress pages: King shows the shared heading", bands.bandOf(kingPage, "mattress", "firmness").heading === "Pick your feel");
+  check("all mattress pages: the other firmness words stay", bands.bandOf(kingPage, "mattress", "firmness").eyebrow === "Find your feel");
+  check("all mattress pages: promise strip replaced on King", bands.bandOf(kingPage, "mattress", "promise").items[0].title === "Free pillow");
+  check("a product's own band edit beats the shared one (Prestige)", bands.bandOf(prestigePage, "mattress", "firmness").heading === "Prestige feel");
+  check("Prestige still gets the shared promise strip", bands.bandOf(prestigePage, "mattress", "promise").items[0].title === "Free pillow");
+  const kq = quoteLine({ slug: "king", division: "mattress", dims: { width: queen.w, length: queen.l, height: queen.h } }, shared);
+  check("shared bands change no price", kq.unit === plainQ.unit && kq.mrp === plainQ.mrp, `${kq.unit}`);
+  const foamShared = editedPage(foamData.getFoamProductDetail("combo-280"), { [overrideKey("foam", "all")]: { bands: { testing: { accent: "Made in BD." } } } }, "foam");
+  check("all foam pages: the testing band words", bands.bandOf(foamShared, "foam", "testing").accent === "Made in BD." && bands.bandOf(foamShared, "foam", "testing").heading === "Factory tested.");
+  const lay = layers.layersForProduct("king", { lead: "New lead", items: [{ title: "Top quilt", note: "" }] });
+  check("layer band: new lead and first layer name, drawing kept", lay.lead === "New lead" && lay.layers[0].title === "Top quilt" && lay.layers[0].note === layers.layersFor("king").layers[0].note && lay.layers.length === layers.layersFor("king").layers.length && lay.layers[0].mat === layers.layersFor("king").layers[0].mat);
+  check("order & contact band: only filled words replace Site content", JSON.stringify(bands.orderContactOver({ orderTitle: "How to make", sendLabel: "Send" }, { orderTitle: "", sendLabel: "Ask now", hidden: false })) === JSON.stringify({ orderTitle: "How to make", sendLabel: "Ask now" }));
+
+  /* Pillow size chips: a sibling's edited price (as typed in the editor) is on the chip. */
+  const pp = pillowData.getPillowProductDetail(pslug);
+  const sib = (pp.sizes || []).find((x) => x.slug !== pslug);
+  if (sib) {
+    const chips = withPillowSizePrices(pp, { [overrideKey("pillow", sib.slug)]: { price: 777 }, [overrideKey("pillow", pslug)]: { price: 999 } });
+    check("pillow size chips carry the edited prices (sibling and itself)", chips.sizes.find((x) => x.slug === sib.slug).price === 777 && chips.sizes.find((x) => x.slug === pslug).price === 999);
+  }
+
+  /* Chemicals section, /chemicals cards, footwear page. */
+  const chem = await load("data/divisions/chemicalSections.js");
+  const poly = editedPage(chem.getChemicalSection("polyurethane"), { [overrideKey("chemicals", "polyurethane")]: { banner: { line2: "& more", items: ["TDI"] } } }, "chemicals");
+  check("chemicals section: new heading line and chips, picture kept", poly.banner.line2 === "& more" && poly.banner.items.length === 1 && poly.banner.src === chem.getChemicalSection("polyurethane").banner.src);
+  const chemDiv = (await load("data/divisions/chemicals.js")).default;
+  const offers = editedPage({ slug: "offers", ...chemDiv.products }, { [overrideKey("chemicals", "offers")]: { items: [{ id: "x", category: "adhesives", name: "Karmo Super 1L", image: "/a.webp", alt: "", was: null, now: "৳ 650" }] } }, "chemicals");
+  check("/chemicals cards: list replaced, heading kept", offers.items.length === 1 && offers.items[0].now === "৳ 650" && offers.headingLead === chemDiv.products.headingLead);
+  const foot = await load("data/divisions/foamFootwear.js");
+  const fw = editedPage(foot.footwearContent, { [overrideKey("foam", "footwear")]: { texts: { chartAccent: "in Bangladesh" }, densitySizes: { thickness: [1, 2] } } }, "foam");
+  check("footwear page: chart words and thickness, the rest kept", fw.texts.chartAccent === "in Bangladesh" && fw.texts.chartHeading === "Every density" && fw.densitySizes.thickness.length === 2 && fw.densitySizes.widths.length === 3 && fw.densityRows.length === foot.densityRows.length);
+
+  /* Editor: what a CFT rate really changes, worked out live. */
+  const schema = await load("components/admin/products/editor/schema.ts");
+  const ep = schema.editorProduct("mattress", "king");
+  const cft = ep.sections.find((x) => x.key === "price").fields.find((f) => f.path === "pricing.cftRate");
+  if (cft) {
+    const withMrp = cft.note(ep.original);
+    const noMrp = cft.note({ ...ep.original, mrp: 0, price: 0 });
+    check("editor: with an MRP the CFT rate is flagged as changing no price", withMrp?.tone === "warn", withMrp?.text?.slice(0, 50));
+    check("editor: without an MRP the rate sets every price", noMrp?.tone === "info" && /sets the price/.test(noMrp.text), noMrp?.text?.slice(0, 50));
+  }
+  const allEp = schema.editorProduct("mattress", "all");
+  check("editor: All mattress pages has its sections and a preview list", allEp?.kind === "all" && allEp.sections.length >= 5 && allEp.previews.length === mattressData.getMattressProductSlugs().length);
+  check("editor: chemicals, cards and footwear open", ["polyurethane", "offers"].every((x) => schema.editorProduct("chemicals", x)) && schema.editorProduct("foam", "footwear")?.kind === "footwear");
+  check("editor: an unchanged form saves nothing (King, All, footwear, chemicals)", [ep, allEp, schema.editorProduct("foam", "footwear"), schema.editorProduct("chemicals", "evergain")].every((e) => Object.keys(schema.diffProduct(e.original, JSON.parse(JSON.stringify(e.original)))).length === 0));
+
   const failed = checks.filter((c) => !c).length;
   console.log(`${checks.length - failed}/${checks.length} checks passed`);
   if (failed) process.exitCode = 1;
@@ -242,5 +329,18 @@ if (mode === "live") {
     quote: { name: quote.name, unit: quote.unit, mrp: quote.mrp },
     admin: { name: admin.name, price: admin.price, mrp: admin.mrp },
     foamSitPiece: piece.unit,
+    bands: (() => {
+      const bands = ovMod.editedPage(mattressData.getMattressProductDetail("prestige"), overrides, "mattress").bands || {};
+      const kingBands = ovMod.editedPage(mattressData.getMattressProductDetail("king"), overrides, "mattress").bands || {};
+      return { prestigeFirmness: bands.firmness?.heading || null, kingFirmness: kingBands.firmness?.heading || null };
+    })(),
+    chemicals: await (async () => {
+      const chem = await load("data/divisions/chemicalSections.js");
+      return ovMod.editedPage(chem.getChemicalSection("evergain"), overrides, "chemicals").banner.line2;
+    })(),
+    footwear: await (async () => {
+      const foot = await load("data/divisions/foamFootwear.js");
+      return ovMod.editedPage(foot.footwearContent, overrides, "foam").range[0].name;
+    })(),
   }));
 }

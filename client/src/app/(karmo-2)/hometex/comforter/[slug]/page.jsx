@@ -5,7 +5,7 @@ import {
   getComforterProductDetail,
   getComforterProductSlugs,
 } from "@/components/karmo/product/comforter/comforterDetailData";
-import { applyProductOverride, overrideFor } from "@/components/karmo/product/productOverrides";
+import { editedPage } from "@/components/karmo/product/productOverrides";
 import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
@@ -18,7 +18,7 @@ export function generateStaticParams() {
 /** The comforter with what staff changed in Admin → Products (nothing changed = the code's own). */
 async function comforterFor(slug) {
   const base = getComforterProductDetail(slug);
-  return base && applyProductOverride(base, overrideFor(await getProductOverrides(), "comforter", base.slug));
+  return base && editedPage(base, await getProductOverrides(), "comforter");
 }
 
 export async function generateMetadata({ params }) {

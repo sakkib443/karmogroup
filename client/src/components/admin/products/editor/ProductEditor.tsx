@@ -18,9 +18,10 @@ import {
     LuRotateCcw, LuSave, LuUndo2, LuTriangleAlert, LuLock, LuHistory,
 } from 'react-icons/lu';
 import { deepMerge } from '@/cms/core';
-import { applyProductOverride } from '@/components/karmo/product/productOverrides';
+import { ALL_PAGES, applyProductOverride, overrideKey, withPillowSizePrices } from '@/components/karmo/product/productOverrides';
+import { footwearContent } from '@/data/divisions/foamFootwear';
 import { pricingRuleOf, quoteFoamPiece, quoteFoamUnit, quoteMattressUnit, hasFoamParts } from '@/components/karmo/product/catalogueQuote';
-import { useGetProductContentQuery, useResetProductContentMutation, useSaveProductContentMutation } from '@/redux/api/productContentApi';
+import { useGetProductContentQuery, useGetProductOverridesQuery, useResetProductContentMutation, useSaveProductContentMutation } from '@/redux/api/productContentApi';
 import { Badge, Btn, cx, fmtDateTime, taka } from '@/components/admin/ui';
 import { PriceGrid, useCanEditProducts } from '../parts';
 import { heightsOf, type Quote } from '../catalogue';
@@ -37,7 +38,9 @@ type Device = keyof typeof DEVICES;
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v ?? {}));
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 const apiError = (e: unknown, fallback: string) => (e as { data?: { message?: string } })?.data?.message || fallback;
-const CATEGORY_PAGE: Record<string, string> = { mattress: 'mattress', foam: 'foam', pillow: 'pillow', comforter: 'hometex' };
+const CATEGORY_PAGE: Record<string, string> = { mattress: 'mattress', foam: 'foam', pillow: 'pillow', comforter: 'hometex', chemicals: 'chemicals' };
+const backHref = (ep: EditorProduct) => `/dashboard/admin/products/${CATEGORY_PAGE[ep.category]}${ep.kind === 'footwear' ? `?open=${footwearContent.range[0]?.id || ''}` : ''}`;
+const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function revalidateSite() {
     let token = '';
@@ -61,6 +64,9 @@ export default function ProductEditor({ category, slug }: { category: string; sl
 function Editor({ ep }: { ep: EditorProduct }) {
     const canEdit = useCanEditProducts();
     const { data, isLoading, isError } = useGetProductContentQuery({ category: ep.category, slug: ep.slug }, { refetchOnMountOrArgChange: true });
+    /* Every saved edit: the category's shared bands (laid under this product) and, for the preview, the other products' own edits. */
+    const all = useGetProductOverridesQuery(undefined, { refetchOnMountOrArgChange: true });
+    const overrides: Record<string, any> = useMemo(() => all.data?.data || {}, [all.data]);
     const [saveContent, { isLoading: saving }] = useSaveProductContentMutation();
     const [resetContent, { isLoading: resetting }] = useResetProductContentMutation();
 
@@ -73,21 +79,44 @@ function Editor({ ep }: { ep: EditorProduct }) {
     const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
     const [offer, setOffer] = useState<'set' | 'combo'>('set');
     const [frameKey, setFrameKey] = useState(0);
+    /* "All <category> pages": which product's page the preview shows. */
+    const [previewSlug, setPreviewSlug] = useState(ep.previews?.[0]?.slug || ep.base.slug);
+    /* The category's shared bands when the editor opened (a product's own band edits go over them). */
+    const [catBands, setCatBands] = useState<Record<string, any> | null>(null);
 
     // Load what is saved once — the editor owns the form after that.
     const d = data?.data;
-    if (d && !loaded) {
+    const ready = Boolean(d) && (!ep.bands || all.isSuccess || all.isError);
+    if (d && ready && !loaded) {
         setLoaded(true);
         const ov = clone(d.override || {});
+        const cb = ep.bands ? overrides[overrideKey(ep.category, ALL_PAGES)]?.bands : null;
+        const start = isObj(cb) && Object.keys(cb).length ? deepMerge(clone(ep.original), { bands: clone(cb) }) : clone(ep.original);
+        setCatBands(isObj(cb) && Object.keys(cb).length ? clone(cb) : null);
         setSaved(ov);
-        setDraft(deepMerge(clone(ep.original), ov));
+        setDraft(deepMerge(start, ov));
         setMeta({ at: d.updatedAt, by: d.updatedBy?.name, versions: d.versions?.length || 0 });
     }
 
-    const override = useMemo(() => diffProduct(ep.original, draft), [ep.original, draft]);
+    /* What "original" means in the form: the code's product, with the category's shared bands for a product. */
+    const original = useMemo(() => (catBands ? deepMerge(clone(ep.original), { bands: clone(catBands) }) : ep.original), [ep.original, catBands]);
+    const override = useMemo(() => diffProduct(original, draft), [original, draft]);
     const dirty = !same(override, saved);
     const edited = Object.keys(saved).length > 0;
-    const preview = useMemo(() => applyProductOverride(ep.base, override), [ep.base, override]);
+    const choice = ep.previews?.find((c) => c.slug === previewSlug) || null;
+    const previewPath = choice?.path || ep.path;
+    const previewBase = choice?.base || ep.base;
+    const preview = useMemo(() => {
+        if (ep.kind === 'all') {
+            // The chosen page as the website would show it with this category edit: shared bands, then that product's own saved edit.
+            const shared = applyProductOverride(previewBase, { bands: override.bands || {} });
+            return applyProductOverride(shared, overrides[overrideKey(ep.category, previewBase.slug)]);
+        }
+        const base = catBands ? applyProductOverride(ep.base, { bands: catBands }) : ep.base;
+        const page = applyProductOverride(base, override);
+        // A pillow's size chips show each size's price, this one's as it is being typed.
+        return ep.category === 'pillow' ? withPillowSizePrices(page, { ...overrides, [overrideKey('pillow', ep.slug)]: override }) : page;
+    }, [ep, previewBase, override, overrides, catBands]);
     const problems = useMemo(() => problemsOf(override, draft), [override, draft]);
 
     // Leaving with unsaved changes? Ask first.
@@ -103,17 +132,18 @@ function Editor({ ep }: { ep: EditorProduct }) {
     const frame = useRef<HTMLIFrameElement>(null);
     const latest = useRef(preview);
     useEffect(() => { latest.current = preview; }, [preview]);
+    const frameSlug = previewBase.slug;
     const post = useCallback((product: any) => {
-        frame.current?.contentWindow?.postMessage({ type: 'karmo-product:data', slug: ep.base.slug, product }, window.location.origin);
-    }, [ep.base.slug]);
+        frame.current?.contentWindow?.postMessage({ type: 'karmo-product:data', slug: frameSlug, product }, window.location.origin);
+    }, [frameSlug]);
     useEffect(() => {
         const onMessage = (e: MessageEvent) => {
             if (e.origin !== window.location.origin) return;
-            if (e.data?.type === 'karmo-product:ready' && e.data.slug === ep.base.slug) post(latest.current);
+            if (e.data?.type === 'karmo-product:ready' && e.data.slug === frameSlug) post(latest.current);
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
-    }, [ep.base.slug, post]);
+    }, [frameSlug, post]);
     useEffect(() => {
         const t = setTimeout(() => post(preview), 150);
         return () => clearTimeout(t);
@@ -130,7 +160,8 @@ function Editor({ ep }: { ep: EditorProduct }) {
     }, []);
     const devWidth = DEVICES[device].width;
     const scale = box.w ? Math.min(1, box.w / devWidth) : 1;
-    const frameSrc = `${ep.path}?productPreview=1${offer === 'combo' ? '&offer=combo' : ''}`;
+    const [pathOnly, hash] = previewPath.split('#');
+    const frameSrc = `${pathOnly}?productPreview=1${previewBase.offers && offer === 'combo' ? '&offer=combo' : ''}${hash ? `#${hash}` : ''}`;
 
     /* ── Save, reset, discard ── */
     const save = async () => {
@@ -150,7 +181,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
         try {
             const res = await resetContent({ category: ep.category, slug: ep.slug }).unwrap();
             setSaved({});
-            setDraft(clone(ep.original));
+            setDraft(clone(original));
             setMeta({ at: res.data?.updatedAt, by: res.data?.updatedBy?.name, versions: res.data?.versions?.length || 0 });
             await revalidateSite();
             toast.success('Back to the original product');
@@ -160,7 +191,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
     };
     const discard = () => {
         if (!window.confirm('Throw away the changes you have not saved?')) return;
-        setDraft(deepMerge(clone(ep.original), clone(saved)));
+        setDraft(deepMerge(clone(original), clone(saved)));
     };
 
     const status = !canEdit ? { text: 'View only — a super admin or admin can change products', tone: 'text-gray-500' }
@@ -174,7 +205,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
         <div className="flex h-[calc(100vh-7.5rem)] min-h-[620px] flex-col">
             {/* Top bar */}
             <div className="mb-3 flex flex-wrap items-center gap-3">
-                <Link href={`/dashboard/admin/products/${CATEGORY_PAGE[ep.category]}`} className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50" aria-label="Back to the list">
+                <Link href={backHref(ep)} className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50" aria-label="Back to the list">
                     <LuChevronLeft size={18} />
                 </Link>
                 <div className="min-w-0">
@@ -187,7 +218,13 @@ function Editor({ ep }: { ep: EditorProduct }) {
                 </div>
 
                 <div className="ml-auto flex flex-wrap items-center gap-2">
-                    {ep.base.offers ? (
+                    {ep.previews ? (
+                        <select value={previewSlug} onChange={(e) => setPreviewSlug(e.target.value)} title="Which page to preview"
+                            className="h-9 max-w-[220px] rounded-md border border-gray-200 bg-white px-2 text-sm text-gray-700">
+                            {ep.previews.map((c) => <option key={c.slug} value={c.slug}>Preview: {c.title}</option>)}
+                        </select>
+                    ) : null}
+                    {previewBase.offers ? (
                         <div className="inline-flex rounded-md bg-gray-100 p-0.5" title="Which page to preview">
                             {(['set', 'combo'] as const).map((o) => (
                                 <button key={o} type="button" onClick={() => setOffer(o)} className={cx('rounded px-2.5 py-1 text-xs font-medium', offer === o ? 'bg-white shadow-sm' : 'text-gray-500')}>
@@ -210,7 +247,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
                     <button type="button" onClick={() => setFrameKey((k) => k + 1)} title="Reload preview" className="hidden h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 md:inline-flex">
                         <LuRefreshCw size={15} />
                     </button>
-                    <a href={ep.path} target="_blank" rel="noreferrer" title="Open the live page" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50">
+                    <a href={previewPath} target="_blank" rel="noreferrer" title="Open the live page" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50">
                         <LuExternalLink size={15} />
                     </a>
                     {canEdit ? (
@@ -245,7 +282,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
             <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[440px_minmax(0,1fr)]">
                 {/* Sections */}
                 <div className={cx('min-h-0 overflow-y-auto pr-1', mobileView === 'preview' && 'hidden lg:block')}>
-                    {isLoading ? (
+                    {isLoading || (!loaded && !isError) ? (
                         <div className="space-y-2.5">{[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse rounded-md bg-gray-100" />)}</div>
                     ) : isError ? (
                         <p className="rounded-md border border-red-100 bg-red-50 p-6 text-center text-sm text-red-600">Could not load this product&apos;s saved edits. Is the server running?</p>
@@ -268,7 +305,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
                                         </button>
                                         {open ? (
                                             <div className="border-t border-gray-100 px-4 pb-4 pt-4">
-                                                <Fields fields={s.fields} value={draft} defaults={ep.original} product={draft} disabled={!canEdit} onChange={setDraft} />
+                                                <Fields fields={s.fields} value={draft} defaults={original} product={draft} disabled={!canEdit} onChange={setDraft} />
                                                 {s.key === 'price' ? <PricePreview ep={ep} product={preview} /> : null}
                                             </div>
                                         ) : null}
@@ -292,7 +329,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
                                 <iframe
                                     key={`${frameSrc}-${frameKey}`}
                                     ref={frame}
-                                    title={`${ep.title} preview`}
+                                    title={`${choice?.title || ep.title} preview`}
                                     src={frameSrc}
                                     className="origin-top-left border-0 bg-white"
                                     style={{ width: devWidth, height: box.h / scale, transform: `scale(${scale})` }}
@@ -308,7 +345,7 @@ function Editor({ ep }: { ep: EditorProduct }) {
 
 /** The prices the edited product charges, worked out live with the website's own sums. */
 function PricePreview({ ep, product }: { ep: EditorProduct; product: any }) {
-    if (ep.kind === 'soon') return null;
+    if (ep.kind === 'soon' || ep.kind === 'all' || ep.kind === 'chemical' || ep.kind === 'offers' || ep.kind === 'footwear') return null;
     if (ep.category === 'pillow' || ep.category === 'comforter') {
         return (
             <p className="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">

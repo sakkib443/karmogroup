@@ -12,6 +12,7 @@ import TextureSlides from "@/components/karmo/home/TextureSlides";
 import { useGlobal, CmsText } from "@/cms/CmsProvider";
 import { imageStyle } from "@/cms/core";
 import { orderContact, contact as contactSection, telHref } from "@/cms/pages/global";
+import { orderContactOver } from "@/components/karmo/product/productBands";
 
 /**
  * Order guide + contact — content from the client's live site, rebuilt to
@@ -73,8 +74,9 @@ function ColumnHeading({ eyebrow, title, accent, size }) {
   );
 }
 
-export default function OrderAndContact({ textureSlides = false }) {
-  const c = useGlobal("orderContact", orderContact.defaults);
+export default function OrderAndContact({ textureSlides = false, band }) {
+  /* A product page can put its own words over Site content's, or hide the band (Admin → Products, productBands.js). */
+  const c = orderContactOver(useGlobal("orderContact", orderContact.defaults), band);
   const info = useGlobal("contact", contactSection.defaults);
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };

@@ -9,7 +9,7 @@
  * saved as /api/media/<id>.
  */
 import React, { useState } from 'react';
-import { LuChevronDown, LuChevronUp, LuCopy, LuTrash2, LuPlus, LuImage, LuVideo, LuRotateCcw } from 'react-icons/lu';
+import { LuChevronDown, LuChevronUp, LuCopy, LuTrash2, LuPlus, LuImage, LuVideo, LuRotateCcw, LuInfo } from 'react-icons/lu';
 import { resolveMedia } from '@/cms/core';
 import { cx } from '@/components/admin/ui';
 import MediaLibrary from '@/components/admin/cms/MediaLibrary';
@@ -84,7 +84,7 @@ function ListField({ def, value, onChange, disabled, product }: { def: FieldDef;
                                 <span className="truncate">{label(it, i)}</span>
                             </button>
                         )}
-                        {!disabled && (
+                        {!disabled && !def.fixed && (
                             <span className="flex shrink-0 items-center">
                                 <button type="button" title="Up" onClick={() => move(i, -1)} className="p-1 text-gray-400 hover:text-gray-700"><LuChevronUp size={14} /></button>
                                 <button type="button" title="Down" onClick={() => move(i, 1)} className="p-1 text-gray-400 hover:text-gray-700"><LuChevronDown size={14} /></button>
@@ -100,7 +100,7 @@ function ListField({ def, value, onChange, disabled, product }: { def: FieldDef;
                     ) : null}
                 </div>
             ))}
-            {!disabled && (
+            {!disabled && !def.fixed && (
                 <button type="button" onClick={add} className={SMALL_BTN}><LuPlus size={13} /> Add {def.addLabel || 'one'}</button>
             )}
         </div>
@@ -159,6 +159,17 @@ function Field({ def, value, onChange, disabled, product }: { def: FieldDef; val
     }
 }
 
+/** A field's live note (e.g. what a CFT rate really changes), from the product as it is being edited. */
+function FieldNote({ def, product }: { def: FieldDef; product: any }) {
+    const n = def.note ? def.note(product) : null;
+    if (!n) return null;
+    return (
+        <p className={cx('mt-1.5 flex items-start gap-1.5 rounded-md px-2.5 py-1.5 text-[11.5px] leading-snug', n.tone === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-sky-50 text-sky-800')}>
+            <LuInfo size={12} className="mt-0.5 shrink-0" />{n.text}
+        </p>
+    );
+}
+
 /** A set of fields over one object (the product, or one item of a list). */
 export function Fields({ fields, value, onChange, disabled, product, defaults }: {
     fields: FieldDef[]; value: any; onChange: (v: any) => void; disabled?: boolean; product: any; defaults?: any;
@@ -183,6 +194,7 @@ export function Fields({ fields, value, onChange, disabled, product, defaults }:
                         </div>
                         <Field def={def} value={v} disabled={disabled || def.readOnly} product={product} onChange={(n) => onChange(setAt(value, def.path, n))} />
                         {def.help ? <p className="mt-1 text-[11px] leading-snug text-gray-400">{def.help}</p> : null}
+                        <FieldNote def={def} product={product} />
                     </div>
                 );
             })}

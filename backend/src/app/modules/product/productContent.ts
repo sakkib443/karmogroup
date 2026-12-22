@@ -14,6 +14,9 @@ import { ActivityLogService } from '../activityLog/activityLog.service';
  * the product page, the category cards and /api/catalogue-quote (the price the order is checked
  * against), so all three always agree. No document = the product exactly as written in code.
  *
+ * Slug "all" = the bands every details page of the category shares (only `bands`, no prices).
+ * Chemicals: a section page (polyurethane…) or "offers" (the cards on /chemicals); foam/footwear = the footwear page.
+ *
  * Mounted under /api/products (product.routes.ts), before '/:id':
  *   GET    /api/products/content                    every saved edit { "<cat>/<slug>": edit }  (public)
  *   GET    /api/products/content/admin/list         which products are edited, by whom        (super admin, admin, manager)
@@ -25,7 +28,9 @@ import { ActivityLogService } from '../activityLog/activityLog.service';
  * are saved here as "/api/media/<id>".
  */
 
-export const PRODUCT_CONTENT_CATEGORIES = ['mattress', 'foam', 'pillow', 'comforter'] as const;
+export const PRODUCT_CONTENT_CATEGORIES = ['mattress', 'foam', 'pillow', 'comforter', 'chemicals'] as const;
+/** "<category>/all": the bands every details page of the category shares — words and pictures only. */
+export const ALL_PAGES = 'all';
 const KEEP_VERSIONS = 10;
 const MAX_BYTES = 512 * 1024;
 
@@ -110,10 +115,22 @@ export function priceProblems(o: Record<string, any>): string[] {
     return out;
 }
 
-const overrideOf = (body: any) => {
+/** A category-wide edit ("<category>/all") may only hold the shared bands — never a price or a name. */
+export function allPagesProblems(o: Record<string, any>): string[] {
+    const extra = Object.keys(o).filter((k) => k !== 'bands');
+    if (extra.length) return [`Shared page bands only (not ${extra.slice(0, 3).join(', ')})`];
+    if ('bands' in o && !isObj(o.bands)) return ['Bands are not valid'];
+    return [];
+}
+
+const overrideOf = (body: any, slug: string) => {
     const o = body?.override;
     if (!isObj(o)) throw new AppError(400, 'Send the product edit');
     if (JSON.stringify(o).length > MAX_BYTES) throw new AppError(413, 'This edit is too large to save');
+    if (slug === ALL_PAGES) {
+        const bad = allPagesProblems(o);
+        if (bad.length) throw new AppError(400, bad.join('; '));
+    }
     const problems = priceProblems(o);
     if (problems.length) throw new AppError(400, problems.slice(0, 5).join('; '));
     return o;
@@ -162,7 +179,7 @@ router.get('/:category/:slug', ...viewers, catchAsync(async (req: Request, res: 
 router.put('/:category/:slug', ...editors, catchAsync(async (req: Request, res: Response) => {
     const category = categoryOf(req.params.category);
     const slug = slugOf(req.params.slug);
-    const override = overrideOf(req.body);
+    const override = overrideOf(req.body, slug);
     const doc: any = (await ProductContent.findOne({ category, slug })) || new ProductContent({ category, slug, override: {} });
     if (doc.updatedAt && isObj(doc.override) && Object.keys(doc.override).length) {
         doc.versions.unshift({ at: doc.updatedAt, by: doc.updatedBy, override: doc.override });

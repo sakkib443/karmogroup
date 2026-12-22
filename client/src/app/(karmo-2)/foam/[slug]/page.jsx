@@ -7,7 +7,7 @@ import {
   getFoamProductDetail,
   getFoamProductSlugs,
 } from "@/components/karmo/product/foamProductDetailData";
-import { applyProductOverride, overrideFor } from "@/components/karmo/product/productOverrides";
+import { applyProductOverride, editedPage, overrideFor } from "@/components/karmo/product/productOverrides";
 import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
@@ -31,7 +31,7 @@ async function foamFor(slug) {
   const base = soonBase ? null : getFoamProductDetail(slug);
   return {
     soon: soonBase && applyProductOverride(soonBase, overrideFor(overrides, "foam", soonBase.slug)),
-    product: base && applyProductOverride(base, overrideFor(overrides, "foam", base.slug)),
+    product: base && editedPage(base, overrides, "foam"),
   };
 }
 

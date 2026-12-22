@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { LuCircleCheck, LuTriangleAlert } from 'react-icons/lu';
 import { PageHeader, SearchInput, FilterBar, TableCard, TH, TD, TR, EmptyRow, Modal, Badge, taka } from '@/components/admin/ui';
 import {
-    ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, OrdersSummary, ReadOnlyNote,
+    AllPagesLink, ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, OrdersSummary, ReadOnlyNote,
     Facts, Gallery, PriceGrid, PriceChecker, MiniCount, useOpenParam, DetailButton, Section, Notes, useProductEdits, EditedBadge, EditLink, useCanEditProducts,
 } from '@/components/admin/products/parts';
 import { OFFER_PCT, editHref, heightText, mattressProducts, rateText, type MattressProduct } from '@/components/admin/products/catalogue';
@@ -27,7 +27,7 @@ export default function MattressProductsPage() {
 
     return (
         <div>
-            <PageHeader title="Mattress" subtitle="Karmo Matrexx mattresses as the website sells them: priced by size from the sales calculator." />
+            <PageHeader title="Mattress" subtitle="Karmo Matrexx mattresses as the website sells them: priced by size from the sales calculator." actions={<AllPagesLink category="mattress" label="All mattress pages" />} />
             <ProductsTabs />
             <ReadOnlyNote />
 

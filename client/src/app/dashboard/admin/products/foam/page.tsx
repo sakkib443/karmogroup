@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { LuTriangleAlert } from 'react-icons/lu';
 import { PageHeader, SearchInput, FilterBar, TableCard, TH, TD, TR, EmptyRow, Modal, Badge, Segmented, taka } from '@/components/admin/ui';
 import {
-    ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, OrdersSummary, ReadOnlyNote,
+    AllPagesLink, ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, OrdersSummary, ReadOnlyNote,
     Facts, Gallery, PriceGrid, PriceChecker, MiniCount, useOpenParam, DetailButton, Section, Notes, useProductEdits, EditedBadge, EditLink, useCanEditProducts,
 } from '@/components/admin/products/parts';
 import {
@@ -21,7 +21,10 @@ export default function FoamProductsPage() {
     const canEdit = useCanEditProducts();
     const furniture = useMemo(() => furnitureFoams(edits.overrides), [edits.overrides]);
     const contour = useMemo(() => contourFoamGroups(edits.overrides), [edits.overrides]);
-    const footwear = useMemo(() => footwearFoams(), []);
+    const footwear = useMemo(() => footwearFoams(edits.overrides), [edits.overrides]);
+    const grades = useMemo(() => footwearGrades(edits.overrides), [edits.overrides]);
+    const rolls = useMemo(() => footwearSizes(edits.overrides), [edits.overrides]);
+    const footwearEdited = edits.edited('foam', 'footwear');
     const soon = useMemo(() => comingSoon(edits.overrides), [edits.overrides]);
     const all = useMemo(() => [...furniture, ...contour.flatMap((g) => g.items)], [furniture, contour]);
     const [open, setOpen] = useOpenParam();
@@ -37,14 +40,14 @@ export default function FoamProductsPage() {
 
     return (
         <div>
-            <PageHeader title="Foam" subtitle="Karmo Foam as the website sells it: furniture grades cut to size, contour sets, footwear foams and coming-soon pages." />
+            <PageHeader title="Foam" subtitle="Karmo Foam as the website sells it: furniture grades cut to size, contour sets, footwear foams and coming-soon pages." actions={<AllPagesLink category="foam" label="All foam pages" />} />
             <ProductsTabs />
             <ReadOnlyNote />
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
                 <MiniCount label="Furniture & Upholstery" value={furniture.length} hint="Cut to size, by CFT" active={active === 'furniture'} onClick={() => setTab('furniture')} />
                 <MiniCount label="Contour design foams" value={contourCount} hint={`${contour.length} designs · price on call`} active={active === 'contour'} onClick={() => setTab('contour')} />
-                <MiniCount label="Footwear" value={footwear.length} hint={`${footwearGrades.length} density grades · on quote`} active={active === 'footwear'} onClick={() => setTab('footwear')} />
+                <MiniCount label="Footwear" value={footwear.length} hint={`${grades.length} density grades · on quote`} active={active === 'footwear'} onClick={() => setTab('footwear')} />
                 <MiniCount label="Coming soon" value={soon.length} hint="Acoustic, rebonded, bed foam" active={active === 'soon'} onClick={() => setTab('soon')} />
             </div>
 
@@ -138,28 +141,40 @@ export default function FoamProductsPage() {
 
             {active === 'footwear' && (
                 <div className="space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-4 py-3">
+                        <p className="text-sm text-gray-700">
+                            One page, <span className="font-medium">/foam/footwear</span>: the four foams, the shoe cut-away, the density chart, roll sizes and partner logos are edited together.
+                        </p>
+                        <span className="inline-flex items-center gap-1.5"><EditedBadge info={footwearEdited} /><EditLink category="foam" slug="footwear" canEdit={canEdit} /></span>
+                    </div>
                     <TableCard>
                         <table className="w-full">
                             <thead><tr><th className={TH}>Footwear foam</th><th className={TH}>Availability</th><th className={TH} /></tr></thead>
                             <tbody>
                                 {footwear.map((r) => (
                                     <tr key={r.key} className={TR}>
-                                        <td className={TD}><span className="flex items-center gap-3"><Thumb src={r.image} /><span className="font-medium text-gray-900">{r.name}</span></span></td>
+                                        <td className={TD}>
+                                            <Link href={editHref('foam', 'footwear')} className="flex items-center gap-3">
+                                                <Thumb src={r.image} />
+                                                <span className="font-medium text-gray-900 hover:text-[var(--color-primary)]">{r.name}</span>
+                                                <EditedBadge info={footwearEdited} />
+                                            </Link>
+                                        </td>
                                         <td className={TD}><AvailabilityBadge value={r.availability} /></td>
-                                        <td className={`${TD} text-right`}><SiteLink href={r.href} /></td>
+                                        <td className={`${TD} text-right`}><span className="inline-flex items-center gap-2"><SiteLink href={r.href} /><EditLink category="foam" slug="footwear" canEdit={canEdit} /></span></td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </TableCard>
                     <div>
-                        <h3 className="mb-2 text-sm font-semibold text-gray-900">Density chart on the footwear page <span className="font-normal text-gray-400">· {footwearGrades.length} grades</span></h3>
+                        <h3 className="mb-2 text-sm font-semibold text-gray-900">Density chart on the footwear page <span className="font-normal text-gray-400">· {grades.length} grades</span></h3>
                         <TableCard>
                             <table className="w-full">
                                 <thead><tr><th className={TH}>Code</th><th className={TH}>Grade</th><th className={`${TH} text-right`}>Density</th><th className={`${TH} text-right`}>Hardness</th><th className={TH}>Range</th><th className={TH}>Colour</th></tr></thead>
                                 <tbody>
-                                    {footwearGrades.map((g) => (
-                                        <tr key={g.code} className={TR}>
+                                    {grades.map((g, i) => (
+                                        <tr key={`${g.code}-${i}`} className={TR}>
                                             <td className={`${TD} font-mono text-xs`}>{g.code}</td>
                                             <td className={TD}><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: g.chart }} />{g.grade}</td>
                                             <td className={`${TD} text-right tabular-nums`}>{g.density}</td>
@@ -172,7 +187,7 @@ export default function FoamProductsPage() {
                             </table>
                         </TableCard>
                         <p className="mt-2 text-xs text-gray-500">
-                            Roll widths: {footwearSizes.widths.map(([g, w]) => `${g} ${w}`).join(' · ')}. Thickness (mm): {footwearSizes.thickness.join(', ')}.
+                            Roll widths: {rolls.widths.map(([g, w]) => `${g} ${w}`).join(' · ')}. Thickness (mm): {rolls.thickness.join(', ')}. Change them in <Link href={editHref('foam', 'footwear')} className="font-medium text-[var(--color-primary)] hover:underline">the footwear page editor</Link>.
                         </p>
                     </div>
                 </div>

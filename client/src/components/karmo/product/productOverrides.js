@@ -10,14 +10,22 @@
  *   - The page shows deepMerge(code product, override). No override = exactly the code's product.
  *
  * Categories: mattress (slug = the product id, e.g. "king"), foam (grade / contour / coming-soon
- * slug), pillow, comforter.
+ * slug, or "footwear" for the footwear page), pillow, comforter, chemicals (a section page, e.g.
+ * "polyurethane", or "offers" for the sample cards on /chemicals); "<category>/all" = shared bands.
  *
  * Pictures and videos uploaded in the editor live in the media library (GridFS) and are saved as
  * "/api/media/<id>"; resolveMedia() turns them into full URLs on the API.
  */
 import { deepMerge, resolveMedia } from "@/cms/core";
 
-export const PRODUCT_CATEGORIES = ["mattress", "foam", "pillow", "comforter"];
+export const PRODUCT_CATEGORIES = ["mattress", "foam", "pillow", "comforter", "chemicals"];
+
+/**
+ * "<category>/all": the bands every details page of the category shares (productBands.js),
+ * saved from Admin → Products → "All <category> pages". Only `bands` — never a price — so the
+ * checkout quote does not need it.
+ */
+export const ALL_PAGES = "all";
 
 export const overrideKey = (category, slug) => `${category}/${slug}`;
 
@@ -57,6 +65,35 @@ export function applyProductOverride(base, override) {
 
 /** The override for one product out of the map of all of them. */
 export const overrideFor = (overrides, category, slug) => overrides?.[overrideKey(category, slug)];
+
+/** The category's shared-band edit laid over a product (nothing saved = the same object). */
+export function withCategoryBands(product, overrides, category) {
+  const bands = overrideFor(overrides, category, ALL_PAGES)?.bands;
+  if (!product || !bands || typeof bands !== "object" || !Object.keys(bands).length) return product;
+  return applyProductOverride(product, { bands });
+}
+
+/** A product as its page shows it: code → the category's shared bands → the product's own edit. */
+export function editedPage(base, overrides, category, slug = base?.slug) {
+  if (!base) return base;
+  return applyProductOverride(withCategoryBands(base, overrides, category), overrideFor(overrides, category, slug));
+}
+
+/**
+ * A pillow's size chips (its siblings in the same family) carry each sibling's edited price.
+ * The page and the editor's live preview both use this, so a price typed in the editor shows
+ * on the chip at once. Nothing edited = the same object.
+ */
+export function withPillowSizePrices(product, overrides) {
+  if (!product || !Array.isArray(product.sizes) || !overrides || !Object.keys(overrides).length) return product;
+  let changed = false;
+  const sizes = product.sizes.map((s) => {
+    const p = Number(overrideFor(overrides, "pillow", s.slug)?.price);
+    if (p > 0 && p !== s.price) { changed = true; return { ...s, price: p }; }
+    return s;
+  });
+  return changed ? { ...product, sizes } : product;
+}
 
 /**
  * A product card (category page, menus) with the product's edit: its name, picture and price.

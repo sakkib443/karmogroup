@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PageHeader, SearchInput, FilterBar, Modal, Badge, taka, cx } from '@/components/admin/ui';
 import {
-    ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersSummary, ReadOnlyNote,
+    AllPagesLink, ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersSummary, ReadOnlyNote,
     Facts, Gallery, MiniCount, useOpenParam, Section, useProductEdits, EditedBadge, useCanEditProducts,
 } from '@/components/admin/products/parts';
 import { comforterProducts, discountOf, editHref, hometexMenuWithoutProducts, type ComforterProduct } from '@/components/admin/products/catalogue';
@@ -26,7 +26,7 @@ export default function HometexProductsPage() {
 
     return (
         <div>
-            <PageHeader title="HomeTex" subtitle="Karmo comforters as the comforter page sells them." />
+            <PageHeader title="HomeTex" subtitle="Karmo comforters as the comforter page sells them." actions={<AllPagesLink category="comforter" label="All comforter pages" />} />
             <ProductsTabs />
             <ReadOnlyNote />
 
