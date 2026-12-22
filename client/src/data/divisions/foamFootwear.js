@@ -82,3 +82,107 @@ export const footwearPartners = [
   "apex", "bata", "bay-footwear", "lotto", "step", "pegasus", "bion-footwear", "earth-footwear", "panda-footwear", "hamko-footwear",
   "mk-footwear", "tk-footwear", "leatherx-footwear", "royal-footwear", "italy-footwear", "edison-footwear",
 ];
+
+/**
+ * The four footwear foams, one section each under the two big pictures (client, 22 Dec 2026).
+ * Facts from the Karmo Foam Catalogue: page 18 (peeling roll foam and foam lamination), page 19
+ * (load bearing high density foam) and page 22 (visco-elastic foam). The words are set again in the
+ * site's own type; the pictures are the catalogue's.
+ */
+const SIZES = [
+  { grade: "D13 – D60", width: "60″" },
+  { grade: "D65 – D70", width: "48″" },
+  { grade: "D85 – D100", width: "36″" },
+];
+export const footwearFoams = [
+  {
+    id: "peeling-roll",
+    lead: "Peeling roll",
+    accent: "foam",
+    image: `${R}/karmo-peeling-roll-foam.webp`,
+    alt: "Rolls of cream and white Karmo peeling foam",
+    badge: "No filler used",
+    intro:
+      "A continuous foam that speeds up the work. Shoe and fabric makers get the full range of grades for home and trade use, and every roll is pure foam, with no filler.",
+    specs: [
+      ["Length", "Continuous roll"],
+      ["Width", "Up to 60 inch"],
+      ["Thickness", "From 1 mm, as you need"],
+      ["Density", "15 – 120 kg/m³"],
+    ],
+    listTitle: "Made for",
+    list: ["Laminated foam sheet", "Printed foam fabric", "Inner jackets", "Helmets", "Bags", "Interiors"],
+    gallery: [
+      { src: `${R}/peeling-roll-foam-footbeds.webp`, alt: "Foam footbeds in pink, cream, navy and blue", caption: "Foot beds" },
+      { src: `${R}/white-foam-roll.webp`, alt: "A roll of white Karmo foam, part of it unrolled", caption: "Peeled to any thickness" },
+    ],
+  },
+  {
+    id: "load-bearing",
+    lead: "Load bearing",
+    accent: "high density foam",
+    image: `${R}/karmo-load-bearing-high-density-foam.webp`,
+    alt: "Folded sheets of purple Karmo high density footwear foam",
+    intro:
+      "Our specialty footwear foam for collars, tongues and insoles. It comes in many densities, bears load well, springs back, keeps its shape under pressure and stays firm, so a shoe gives more support, comfort and life.",
+    specs: [
+      ["Length", "1 metre (39.37″) or 1 yard (36″)"],
+      ["Width", "36″, 54″ or 60″, by density"],
+      ["Thickness", "1 – 22 mm"],
+    ],
+    sizes: SIZES,
+    listTitle: "Why it lasts",
+    list: ["High density", "Durable", "Closed cell structure", "Load bearing", "Strong cells"],
+    gallery: [
+      { src: `${R}/load-bearing-foam-grey-sheet.webp`, alt: "A curved sheet of grey high density foam", caption: "Grey sheet" },
+      { src: "/pages/foam/footwear/tiles/insole-layers.webp", alt: "The layers of a foam insole", caption: "Insoles" },
+    ],
+  },
+  {
+    id: "visco-elastic",
+    lead: "Visco elastic",
+    accent: "memory foam",
+    image: `${R}/karmo-visco-elastic-memory-foam.webp`,
+    alt: "A hand print slowly fading in cream Karmo memory foam",
+    intro:
+      "Memory foam takes the shape of the body and slowly comes back. It is adaptive, reactive and hypoallergenic, so it is good for the body and the mind.",
+    specs: [["Thickness", "2 – 22 mm, or any size you need"]],
+    sizes: SIZES,
+    listTitle: "Why memory foam",
+    list: [
+      "Less movement at night",
+      "Eases aches and pains",
+      "Better blood flow",
+      "Keeps the spine in line",
+      "Less strain on pressure points",
+      "Good in every sleeping position",
+      "Keeps dust mites down",
+      "Hypoallergenic",
+    ],
+    gallery: [
+      { src: `${R}/visco-elastic-memory-foam-footbed.webp`, alt: "A footbed opened into its layers: spandex, shaping cloth and 8 mm memory foam", caption: "Footbed with 8 mm memory foam" },
+      { src: `${R}/visco-elastic-pocket-spring-mattress.webp`, alt: "A pillow top pocket spring mattress", caption: "Pillow top pocket spring mattress" },
+    ],
+  },
+  {
+    id: "lamination",
+    lead: "Lamination",
+    accent: "foam",
+    image: `${R}/karmo-footwear-lamination-roll-foam.webp`,
+    alt: "Red fabric bonded to a layer of grey foam, seen from the edge",
+    intro:
+      "Lamination bonds a fabric to the face of the foam. It makes the material stronger and better at its job, can make it waterproof, adds a protective coat and joins many materials into one.",
+    specs: [
+      ["Base foam", "Karmo peeling roll foam"],
+      ["Width", "Up to 60 inch"],
+      ["Thickness", "From 1 mm, as you need"],
+      ["Density", "15 – 120 kg/m³"],
+    ],
+    listTitle: "What it does",
+    list: ["Waterproofs the material", "Adds a protective coat", "Makes it stronger", "Joins many materials into one"],
+    gallery: [
+      { src: `${R}/peeling-roll-foam-in-bags.webp`, alt: "Navy school bags and a pouch lined with laminated foam", caption: "Bags" },
+      { src: "/pages/foam/footwear/tiles/sole-layers.webp", alt: "Layers of foam and fabric in a shoe sole", caption: "Shoe layers" },
+    ],
+  },
+];

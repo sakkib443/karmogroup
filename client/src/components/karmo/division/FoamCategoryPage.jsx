@@ -127,38 +127,6 @@ const FOOTWEAR_LOUNGE_IMAGE = {
   width: 1672,
   height: 941,
 };
-/* Four pictures in one row right under the icon strip, the same section the Furniture page has
-   (client, 15 Dec 2026). The first two are the client's own pictures (21 Dec 2026). */
-const FOOTWEAR_TILES = "/pages/foam/footwear/tiles";
-const FOOTWEAR_PICTURES = {
-  heading: "Footwear foam in use",
-  sofas: [
-    {
-      id: "cream-foam-rolls",
-      src: `${FOOTWEAR_TILES}/cream-foam-rolls.webp`,
-      alt: "Soft cream foam sheets rolled and folded, very close",
-      label: "Footwear foam",
-    },
-    {
-      id: "insole-layers",
-      src: `${FOOTWEAR_TILES}/insole-layers.webp`,
-      alt: "A shoe insole in front of cream, green and pink foam rolls, a round close view showing its layers",
-      label: "Insole foam",
-    },
-    {
-      id: "running-shoe",
-      src: `${FOOTWEAR_TILES}/running-shoe.webp`,
-      alt: "A blue sports shoe on pebbles beside a roll of Karmo foam",
-      label: "Sports shoe foam",
-    },
-    {
-      id: "peeling-rolls",
-      src: `${FOOTWEAR_TILES}/peeling-rolls.webp`,
-      alt: "White peeling foam rolls stacked on each other",
-      label: "Peeling roll foam",
-    },
-  ],
-};
 function footwearLounge() {
   return {
     ...foam.lounge,
@@ -196,11 +164,13 @@ export function buildFoamCategoryData(key) {
     // two "Designed to endure" shoe photos, full-bleed 50/50.
     footwearEndureBand: key === "footwear" ? true : null,
     /* The dual-foam insole is the first banner now; `true` brings back the red shoe one (client, 21 Dec 2026). */
-    footwearHero: key === "footwear" ? "dual-foam" : null,
+    /* First banner: a slider of the foam-cell picture and the closed-cell foam (client, 22 Dec 2026);
+       "foam-cells" shows the foam-cell picture alone, "dual-foam" brings back the insole one. */
+    footwearHero: key === "footwear" ? "slider" : null,
     /* The client's five foam pictures as full-width banners, spread down the page (21 Dec 2026). */
     footwearBanners: key === "footwear",
     footwearCatalogue: key === "footwear",
-    ...(key === "footwear" ? { furnitureBrands: FOOTWEAR_PICTURES } : {}),
+    /* The four "in use" pictures (footwear/tiles/) are off: the four foams took their place (client, 22 Dec 2026). */
     // Footwear and Bed & Automotive both drop the generic
     // "Built density by density" zones band.
     zones:
@@ -217,6 +187,19 @@ export function buildFoamCategoryData(key) {
         ...c,
         image: "/pages/foam/furniture/why/footwear-sunset-stride.webp",
         alt: "A runner's Karmo sports shoe striking the road at sunset, the foam layers of the sole in view",
+        /* Collar, tongue and insole marked on the shoe, as on the cut-open shoe that was here (client, 22 Dec 2026).
+           at = dot, to = end of the slanted line, [x%, y%] of the picture (1129 x 1393). */
+        imageSize: [1129, 1393],
+        points: [
+          { id: "collar", at: [43.5, 37.5], to: [32, 32], part: "Collar", density: "Mid density" },
+          { id: "tongue", at: [66, 42.5], to: [79, 34.5], part: "Tongue", density: "Low density" },
+          { id: "insole", at: [50, 58], to: [38, 68.5], part: "Insole", density: "High density" },
+        ],
+      } : c.id === "density" ? {
+        /* The hand and shoe now sit on the client's cream foam, not the orange ground (22 Dec 2026). */
+        ...c,
+        image: "/pages/foam/furniture/why/flexible-running-shoe-on-cream-foam-v2.webp",
+        alt: "Hand bending a running shoe to show its flexible foam sole, against soft cream Karmo foam",
       } : c)),
     } : foam.recommended,
 
@@ -236,7 +219,8 @@ export function buildFoamCategoryData(key) {
         src: "/pages/foam/bed-automotive/hero-automotive-bus-seats.webp",
         position: "object-center"
       },
-      /* The client's own two pictures, nothing else (18 Dec 2026). The foams are already in them. */
+      /* The client's three banners (22 Dec 2026): the bus-seat film, the office chair and car seat, and the
+         bed, acoustic and rebonded foam picture. The foams are already in them. */
       slides: [{
         id: "bed-auto-bus-seats",
         align: "left",
@@ -251,7 +235,13 @@ export function buildFoamCategoryData(key) {
           alt: "Blue coach seats, a magnifying glass showing the Karmo Poly foam inside one, beside a Karmo Poly stack and two contour seat foams",
           position: "object-[20%_50%] md:object-center"
         },
-        holdMs: 5500
+        video: {
+          src: "/pages/foam/bed-automotive/videos/hero-bus-seats-film.mp4",
+          poster: "/pages/foam/bed-automotive/videos/hero-bus-seats-film-poster.webp",
+          position: "object-[20%_50%] md:object-center",
+          loop: true
+        },
+        holdMs: 8000
       }, {
         id: "bed-auto-chair-seat",
         align: "right",
@@ -266,6 +256,23 @@ export function buildFoamCategoryData(key) {
           alt: "A leather office chair and a car seat cut open to show the Karmo foam inside, beside a Karmo 2001 contour seat and a stack of Karmo Signature foam",
           position: "object-[80%_50%] md:object-center"
         },
+        holdMs: 5500
+      }, {
+        id: "bed-auto-bed-acoustic-rebonded",
+        align: "left",
+        valign: "top",
+        topPad: "13vh",
+        headingLead: "Soft beds,",
+        headingAccent: "quiet rooms",
+        kicker: "Bed foam, acoustic foam and rebonded foam",
+        cta: null,
+        image: {
+          src: "/pages/foam/bed-automotive/hero-bed-acoustic-rebonded-foam.webp",
+          alt: "Karmo foams laid out in diamonds: pink bed foam sheets in a stack, black sheets, and grey acoustic and rebonded foam in waves and egg-crate shapes",
+          position: "object-[30%_50%] md:object-center"
+        },
+        /* the grey and white foam is busy behind the words: a light wash keeps them readable */
+        overlay: { color: "#000000", opacity: 38 },
         holdMs: 5500
       }]
     } : key === "footwear" ? footwearLounge() : foam.lounge,
