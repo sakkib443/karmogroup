@@ -1,7 +1,10 @@
+"use client";
+
 import Image from "next/image";
 
 import PagePath from "@/components/karmo/chrome/PagePath";
 import css from "./FoamComingSoon.module.css";
+import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
 
 /* One foam slab seen from a corner; `y` is the height of its top face. */
 function Slab({ y, className = "", fill }) {
@@ -26,7 +29,8 @@ function FoamMark() {
 }
 
 /** A foam whose products are not ready yet: its banner, then its name and a moving "Coming Soon". */
-export default function FoamComingSoon({ foam }) {
+export default function FoamComingSoon({ foam: initial }) {
+  const foam = useLiveProduct(initial);
   const [lead, accent] = foam.name;
   return (
     <>

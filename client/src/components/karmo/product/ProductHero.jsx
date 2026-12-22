@@ -21,8 +21,9 @@ import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getPricingRule } from "@/components/karmo/product/mattressPricing";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
-import { OFFER_PCT, quoteMattressUnit } from "@/components/karmo/product/catalogueQuote";
+import { offerPctOf, quoteMattressUnit } from "@/components/karmo/product/catalogueQuote";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import { useTrackViewItem } from "@/lib/useTrackViewItem";
 
 const DEFAULT_BUYBOX_ICONS = [
   {
@@ -203,8 +204,8 @@ export default function ProductHero({ product }) {
   const defaultSize = sizes.find((s) => s.id === "queen") || sizes[0];
   const isFoam = product.pricingFamily === "foam";
   const pricingRule = isFoam
-    ? getFoamPricingRule(product.slug)
-    : getPricingRule(product.slug);
+    ? getFoamPricingRule(product.slug, product.pricing)
+    : getPricingRule(product.slug, product.pricing);
   /* No sales-calculator rule (e.g. Foam Sit / Back): sold by the piece at the
      catalogue price, so there is no size to choose. */
   const fixedPrice = !pricingRule;
@@ -281,8 +282,8 @@ export default function ProductHero({ product }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.slug]);
 
-  /* Fixed sales discount — not a user control. */
-  const discountPct = OFFER_PCT;
+  /* Fixed sales discount — not a user control (an admin price edit sets its own). */
+  const discountPct = offerPctOf(product);
 
   /* The same quote the order server checks the checkout against (catalogueQuote). */
   const quote = useMemo(
@@ -291,6 +292,8 @@ export default function ProductHero({ product }) {
   );
 
   const unitPrice = quote.total || 0;
+  // ViewContent for Meta, TikTok and GA4, at the price shown when the page opened.
+  useTrackViewItem({ id: product.slug, name: product.name, price: unitPrice, category: product.division });
   const mrpUnit = quote.base || unitPrice;
   const lineTotal = unitPrice * qty;
   const lineMrp = mrpUnit * qty;

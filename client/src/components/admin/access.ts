@@ -104,18 +104,18 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
 /* ─── Pages ──────────────────────────────────────────────── */
 
 /** Pages only the super admin opens. */
-const SUPERADMIN_ONLY = ['/accounts', '/investors', '/suppliers', '/purchases', '/marketing', '/roles'];
+const SUPERADMIN_ONLY = ['/accounts', '/investors', '/suppliers', '/purchases', '/marketing', '/roles', '/staff/roles'];
 
 /** Everything each role below admin may open (and nothing else). '/' is the Dashboard. */
 const ROLE_PAGES: Record<string, string[]> = {
-    manager: ['/', '/counters', '/orders', '/incomplete-orders', '/returns', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/compare', '/staff-activity', '/payments', '/notifications', '/profile'],
+    manager: ['/', '/counters', '/orders', '/incomplete-orders', '/returns', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/compare', '/staff', '/payments', '/notifications', '/profile'],
     online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/courier', '/fraud-check', '/sms', '/inquiries', '/notifications', '/profile'],
     agency: ['/', '/orders', '/sms', '/notifications', '/profile'],
     factory: ['/', '/orders', '/factory', '/notifications', '/profile'],
 };
 /** …except these, inside their pages. */
 const ROLE_BLOCKED: Record<string, string[]> = {
-    manager: ['/products/moderation'],
+    manager: ['/products/moderation', '/staff/roles'],
     agency: ['/orders/new'],
     factory: ['/orders/new'],
 };
@@ -175,6 +175,8 @@ const ACTIONS = {
     reprint: ['superadmin', 'admin'],
     courier: ['superadmin', 'admin', 'manager', 'online_sales'],
     payment: ['superadmin', 'admin'],
+    /** Which marketplace sold an order, and its vendor challan. */
+    vendor: ['superadmin', 'admin', 'manager', 'online_sales'],
     /** Ask the gateway again, and send a customer's money back. */
     refund: ['superadmin', 'admin'],
     /** Read every attempt to pay an order. */
@@ -194,10 +196,11 @@ export const can = (role: string | undefined, action: OrderAction): boolean =>
     !!role && (ACTIONS[action] as readonly string[]).includes(role);
 
 const STEPS: Record<string, Record<string, string[]>> = {
-    agency: { pending: ['confirmed', 'cancelled'] },
+    agency: { pending: ['confirmed', 'cancelled', 'hold'], hold: ['pending', 'confirmed', 'cancelled'] },
     online_sales: {
-        pending: ['confirmed', 'cancelled'],
-        confirmed: ['pending', 'cancelled'],
+        pending: ['confirmed', 'cancelled', 'hold'],
+        confirmed: ['pending', 'cancelled', 'hold'],
+        hold: ['pending', 'confirmed', 'cancelled'],
         challan_ready: ['courier_entry'],
         courier_entry: ['challan_ready', 'shipped'],
         shipped: ['delivered', 'returned'],

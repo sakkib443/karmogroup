@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * The super admin / admin / manager dashboard's numbers, from GET /orders/admin/overview:
+ * The super admin / admin / manager dashboard's numbers, from GET /reports/overview (the
+ * period there is Analytics' sales report for the same days, so both pages agree):
  *   TodayCards   — today at a glance (Dhaka day, midnight to midnight)
  *   OrdersTrend  — orders or sales per day for the running 7 or 30 days, a smooth area
  *                  chart, with that period's totals in the panel beside it
@@ -10,7 +11,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LuArrowUpRight, LuShoppingCart, LuPhoneCall, LuFactory, LuPackageCheck } from 'react-icons/lu';
-import { useGetOrderOverviewQuery } from '@/redux/api/orderApi';
+import { useGetOverviewQuery } from '@/redux/api/reportApi';
 import { taka, cx } from '@/components/admin/ui';
 import { toneOf } from '@/components/admin/tones';
 import { STATUS_COLOR } from '@/lib/orderStatus';
@@ -74,8 +75,8 @@ export function TodayCard({ label, value, hint, icon, tone, href }: {
 }
 
 export function TodayCards() {
-    const { data, isLoading } = useGetOrderOverviewQuery(30);
-    const t = data?.data?.today || {};
+    const { data, isLoading } = useGetOverviewQuery(30);
+    const t: Partial<NonNullable<typeof data>['data']['today']> = data?.data?.today || {};
     const v = (x: unknown) => (isLoading ? '…' : n(x));
     return (
         <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -86,7 +87,7 @@ export function TodayCards() {
             />
             <TodayCard
                 label="Awaiting confirmation" value={v(t.pending)} tone="bg-amber-500" icon={<LuPhoneCall size={18} />}
-                hint="Waiting for the call" href={`${ORDERS}?status=pending`}
+                hint={isLoading ? 'Waiting for the call' : `Waiting for the call${t.hold ? ` · ${n(t.hold)} on hold` : ''}`} href={`${ORDERS}?status=pending`}
             />
             <TodayCard
                 label="In process" value={v(t.inProcess)} tone="bg-violet-500" icon={<LuFactory size={18} />}
@@ -103,7 +104,7 @@ export function TodayCards() {
 /* ─── The chart ──────────────────────────────────────────── */
 
 /** Smooth line through the points that never overshoots a value (monotone cubic, like d3's curveMonotoneX). */
-function monotonePath(pts: { x: number; y: number }[]) {
+export function monotonePath(pts: { x: number; y: number }[]) {
     const len = pts.length;
     if (!len) return '';
     if (len === 1) return `M${pts[0].x},${pts[0].y}`;
@@ -129,7 +130,7 @@ function monotonePath(pts: { x: number; y: number }[]) {
 }
 
 /** A round top for the y axis: 0, step, 2·step… with 4 steps. */
-function niceTicks(max: number, floor: number) {
+export function niceTicks(max: number, floor: number) {
     const top = Math.max(max, floor);
     const raw = top / 4;
     const p = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -279,7 +280,7 @@ export function Collected({ pct }: { pct: number }) {
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100">
                 <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-[width] duration-500" style={{ width: `${Math.min(100, pct)}%` }} />
             </div>
-            <p className="mt-2 text-[11px] leading-snug text-gray-400">Sold counts an order once it is confirmed. Earned = delivered or paid online. Cancelled, returned and refunded orders are left out.</p>
+            <p className="mt-2 text-[11px] leading-snug text-gray-400">Sold counts an order once it is confirmed, delivery charge included. Received = paid in full (online or cash on delivery) or the advance so far. Pending, on hold, cancelled, returned and refunded orders are left out.</p>
         </div>
     );
 }
@@ -287,11 +288,11 @@ export function Collected({ pct }: { pct: number }) {
 export function OrdersTrend() {
     const [days, setDays] = useState<7 | 30>(30);
     const [metric, setMetric] = useState<'orders' | 'revenue'>('orders');
-    const { data, isLoading, isFetching, isError } = useGetOrderOverviewQuery(days);
+    const { data, isLoading, isFetching, isError } = useGetOverviewQuery(days);
     const o = data?.data;
     const daily = useMemo(() => o?.daily || [], [o]);
-    const p = o?.period || {};
-    const range = o ? `${dayLabel(p.from)} → ${dayLabel(p.to)}` : '';
+    const p: Partial<NonNullable<typeof o>['period']> = o?.period || {};
+    const range = o ? `${dayLabel(p.from || '')} → ${dayLabel(p.to || '')}` : '';
 
     return (
         <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
@@ -318,11 +319,13 @@ export function OrdersTrend() {
                 <div className="mt-4">
                     <Row label={`Sold · ${n(p.soldOrders)} confirmed`} value={taka(p.sold)} dot="#d44348" />
                     <Row label={`Not confirmed yet · ${n(p.pending)}`} value={taka(p.pendingValue)} tone="text-gray-500" dot="#9ca3af" />
-                    <Row label="Earned" value={taka(p.earned)} tone="text-emerald-600" dot="#10b981" />
+                    <Row label={`On hold · ${n(p.hold)}`} value={taka(p.holdValue)} tone="text-gray-500" dot="#a855f7" />
+                    <Row label="Received" value={taka(p.earned)} tone="text-emerald-600" dot="#10b981" />
                     <Row label="Still to collect" value={taka(p.toCollect)} tone="text-amber-600" dot="#f59e0b" />
-                    <Row label="Delivery charge" value={taka(p.delivery)} dot="#0ea5e9" />
+                    <Row label="Delivery charge (in sold)" value={taka(p.delivery)} dot="#0ea5e9" />
                     <Row label="Average order" value={taka(p.average)} dot="#8b5cf6" />
-                    <Row label="Cancelled / returned" value={n(p.cancelled)} tone="text-gray-500" dot="#475569" />
+                    <Row label="Cancelled" value={n(p.cancelled)} tone="text-gray-500" dot="#475569" />
+                    <Row label="Returned / refunded" value={n(p.returned)} tone="text-gray-500" dot="#475569" />
                 </div>
                 <Collected pct={Number(p.collectedPct || 0)} />
             </Panel>
@@ -335,6 +338,7 @@ export function OrdersTrend() {
 const PIPELINE: { key: string; label: string; of?: string[] }[] = [
     { key: 'all', label: 'All orders' },
     { key: 'pending', label: 'Pending' },
+    { key: 'hold', label: 'Hold' },
     { key: 'confirmed', label: 'Confirmed' },
     { key: 'factory', label: 'Factory' },
     { key: 'challan_ready', label: 'Challan ready' },

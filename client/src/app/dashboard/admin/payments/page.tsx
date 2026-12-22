@@ -3,6 +3,10 @@
 /**
  * Payments — money received from customers in a date range: who paid how much, when and
  * how. Cash on delivery counts on the delivery day; bKash / Nagad / card on the order day.
+ * An advance is its own row on the day it was entered; the rest comes on the paid day.
+ * Received is split into parts that add up to it: on sold orders (the same as Analytics'
+ * Received for the same orders), on returned orders whose refund is not recorded, and on
+ * orders not confirmed yet. Still to be paid is split into sold orders and not confirmed.
  * Super admin, admin, manager. Data: GET /api/reports/payments. The super admin and admins
  * also see whether SSLCommerz and bKash are set up (PaymentSetup).
  */
@@ -11,7 +15,7 @@ import Link from 'next/link';
 import { LuWallet, LuTruck, LuSmartphone, LuUndo2, LuClock } from 'react-icons/lu';
 import PageGuide from '@/components/admin/PageGuide';
 import { PageHeader, Card, Badge, Pager, SearchInput, SelectPill, taka, cx, fmtDateTime, fmtDate } from '@/components/admin/ui';
-import { paymentMethodLabel } from '@/lib/orderStatus';
+import { paymentMethodLabel, ORDER_STATUS_CONFIG } from '@/lib/orderStatus';
 import { useGetPaymentsQuery } from '@/redux/api/reportApi';
 import RangeBar, { startRange } from '../analytics/_components/RangeBar';
 import { fmtPeriod } from '../analytics/_components/period';
@@ -21,6 +25,15 @@ import { DemoMark } from '@/components/admin/orders/orderRisk';
 const n = (v: unknown) => Number(v || 0).toLocaleString('en-IN');
 const orders = (k: number | undefined) => `${n(k)} order${k === 1 ? '' : 's'}`;
 const METHODS = ['cod', 'bkash', 'nagad', 'rocket', 'sslcommerz'];
+
+function Part({ label, value, hint, tone }: { label: string; value: number | undefined; hint?: React.ReactNode; tone?: string }) {
+    return (
+        <li className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+            <span className="min-w-0 text-gray-700">{label}{hint && <span className="ml-1.5 text-xs text-gray-400">{hint}</span>}</span>
+            <span className={cx('shrink-0 font-semibold tabular-nums', tone || 'text-gray-900')}>{taka(value)}</span>
+        </li>
+    );
+}
 
 function Kpi({ label, value, hint, icon, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon: React.ReactNode; tone: string }) {
     return (
@@ -52,26 +65,55 @@ export default function PaymentsPage() {
         <div className={cx('transition-opacity', isFetching && !isLoading && 'opacity-70')}>
             <PageHeader title="Payments" subtitle={r ? `Money received from customers · ${fmtPeriod(r.from, r.to)}` : 'Money received from customers'} actions={<PageGuide page="payments" />} />
 
-            <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-3"><RangeBar value={range} onChange={(v) => { setRange(v); reset(); }} /></div>
+            <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-3"><RangeBar value={range} onChange={(v) => { setRange(v); reset(); }} keys={['today', 'yesterday', '7d', '30d', 'month', 'lastMonth', 'year', 'all']} /></div>
 
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-                <Kpi label="Received" value={dash ?? taka(s?.received)} hint={`${n(s?.orders)} paid order${s?.orders === 1 ? '' : 's'}`} icon={<LuWallet size={16} />} tone="bg-emerald-500" />
-                <Kpi label="Cash on delivery" value={dash ?? taka(s?.cod)} hint="Collected at the door" icon={<LuTruck size={16} />} tone="bg-sky-500" />
+                <Kpi label="Received" value={dash ?? taka(s?.received)} hint={`${n(s?.orders)} order${s?.orders === 1 ? '' : 's'}${s?.advance ? ` · ${taka(s.advance)} advance` : ''}`} icon={<LuWallet size={16} />} tone="bg-emerald-500" />
+                <Kpi label="Cash on delivery" value={dash ?? taka(s?.cod)} hint="Collected at the door, less any advance" icon={<LuTruck size={16} />} tone="bg-sky-500" />
                 <Kpi label="Online" value={dash ?? taka(s?.online)} hint="bKash · Nagad · card" icon={<LuSmartphone size={16} />} tone="bg-violet-500" />
                 <Kpi label="Refunded" value={dash ?? taka(s?.refunded.value)} hint={orders(s?.refunded.n)} icon={<LuUndo2 size={16} />} tone="bg-amber-500" />
-                <Kpi label="Still to be paid" value={dash ?? taka(s?.due.value)} hint={`${n(s?.due.n)} open order${s?.due.n === 1 ? '' : 's'}, any date`} icon={<LuClock size={16} />} tone="bg-gray-500" />
+                <Kpi label="Still to be paid" value={dash ?? taka(s?.due.value)} hint={`${n(s?.due.n)} open order${s?.due.n === 1 ? '' : 's'}, any date · sold ${taka(s?.due.sold.value)} + not confirmed ${taka(s?.due.unconfirmed.value)}`} icon={<LuClock size={16} />} tone="bg-gray-500" />
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <Card title="What the received money is for" description="The parts add up to Received. On sold orders = Analytics' Received for the same orders.">
+                    <ul className="divide-y divide-gray-100">
+                        <Part label="On sold orders" hint={orders(s?.parts.sold.n)} value={s?.parts.sold.value} tone="text-emerald-600" />
+                        <Part label="On returned orders — refund not recorded" hint={orders(s?.parts.unrefunded.n)} value={s?.parts.unrefunded.value} tone={s?.parts.unrefunded.value ? 'text-rose-600' : undefined} />
+                        <Part label="On orders not yet confirmed (pending / on hold)" hint={orders(s?.parts.unconfirmed.n)} value={s?.parts.unconfirmed.value} tone="text-amber-600" />
+                        <li className="flex items-baseline justify-between gap-3 pt-2 text-sm font-semibold"><span>Received</span><span className="tabular-nums">{taka(s?.received)}</span></li>
+                    </ul>
+                    <p className="mb-1 mt-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-500">Still to be paid (any date)</p>
+                    <ul className="divide-y divide-gray-100">
+                        <Part label="On sold orders" hint={orders(s?.due.sold.n)} value={s?.due.sold.value} tone="text-amber-600" />
+                        <Part label="On orders not yet confirmed" hint={orders(s?.due.unconfirmed.n)} value={s?.due.unconfirmed.value} tone="text-gray-500" />
+                    </ul>
+                    {!!r?.unrefunded.length && (
+                        <div className="mt-4 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+                            <p className="text-xs font-semibold text-rose-700">Returned or cancelled but the money is still marked received — open each and record the refund:</p>
+                            <ul className="mt-2 divide-y divide-rose-100 text-sm">
+                                {r.unrefunded.map((o) => (
+                                    <li key={o._id} className="flex items-center gap-3 py-1.5">
+                                        <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{o.orderId}</Link>
+                                        <Badge tone="amber">{ORDER_STATUS_CONFIG[o.status]?.label || o.status}</Badge>
+                                        <span className="min-w-0 flex-1 truncate text-xs text-gray-500">{o.customer || '—'} · {o.phone}</span>
+                                        <span className="font-semibold tabular-nums text-rose-700">{taka(o.value)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </Card>
                 <Card title="By method">
                     {!(r?.methods || []).length ? <p className="py-6 text-center text-sm text-gray-400">No payments in this period.</p> : (
                         <ul className="space-y-3">
                             {r!.methods.map((m) => {
+                                const label = m.method === 'advance' ? 'Advance' : paymentMethodLabel(m.method);
                                 const total = r!.methods.reduce((a, x) => a + x.value, 0) || 1;
                                 return (
                                     <li key={m.method}>
                                         <div className="flex items-baseline justify-between text-sm">
-                                            <span className="font-medium text-gray-800">{paymentMethodLabel(m.method)}<span className="ml-1.5 text-xs text-gray-400">{orders(m.orders)}</span></span>
+                                            <span className="font-medium text-gray-800">{label}<span className="ml-1.5 text-xs text-gray-400">{orders(m.orders)}</span></span>
                                             <span className="tabular-nums text-gray-900">{taka(m.value)} <span className="text-xs text-gray-400">{Math.round((m.value / total) * 100)}%</span></span>
                                         </div>
                                         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(2, (m.value / total) * 100)}%` }} /></div>
@@ -109,12 +151,12 @@ export default function PaymentsPage() {
                             <th className="py-2 pr-3">Paid</th><th className="py-2 pr-3">Customer</th><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Method</th><th className="py-2 text-right">Amount</th>
                         </tr></thead>
                         <tbody>{(r?.rows || []).map((p) => (
-                            <tr key={p._id} className="border-t border-gray-100">
+                            <tr key={`${p._id}-${p.kind}`} className="border-t border-gray-100">
                                 <td className="whitespace-nowrap py-2.5 pr-3 text-gray-500">{fmtDateTime(p.paidAt)}</td>
                                 <td className="py-2.5 pr-3"><span className="font-medium text-gray-900">{p.customer || '—'}</span><span className="block text-xs text-gray-400">{p.phone}</span></td>
                                 <td className="py-2.5 pr-3"><Link href={`/dashboard/admin/orders/${p._id}`} className="font-semibold text-gray-700 hover:text-[var(--color-primary)]">{p.orderId}</Link></td>
-                                <td className="py-2.5 pr-3">{paymentMethodLabel(p.paymentMethod)}{p.demoPayment && <span className="ml-1.5"><DemoMark order={p} /></span>}{p.paymentStatus === 'refunded' && <Badge tone="amber" className="ml-1.5">Refunded</Badge>}</td>
-                                <td className={cx('py-2.5 text-right font-semibold tabular-nums', p.paymentStatus === 'refunded' ? 'text-amber-600 line-through' : 'text-gray-900')}>{taka(p.total)}</td>
+                                <td className="py-2.5 pr-3">{paymentMethodLabel(p.paymentMethod)}{p.demoPayment && <span className="ml-1.5"><DemoMark order={p} /></span>}{p.kind === 'advance' && <Badge tone="gray" className="ml-1.5">Advance</Badge>}{p.kind === 'collected' && <Badge tone="gray" className="ml-1.5">Part delivery</Badge>}{p.kind === 'refunded' && <Badge tone="amber" className="ml-1.5">Refunded</Badge>}</td>
+                                <td className={cx('py-2.5 text-right font-semibold tabular-nums', p.kind === 'refunded' ? 'text-amber-600 line-through' : 'text-gray-900')}>{taka(p.total)}</td>
                             </tr>
                         ))}</tbody>
                     </table>

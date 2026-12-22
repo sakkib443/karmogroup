@@ -33,6 +33,7 @@ import {
 import { useBookCourierPackageMutation, useRefreshCourierStatusMutation } from '@/redux/api/courierApi';
 import OrderProgress from '@/components/order/OrderProgress';
 import { toast } from 'react-hot-toast';
+import { copyText as copyClipboard } from '@/lib/copyText';
 import {
     ORDER_STATUS_CONFIG,
     getStatusConfig,
@@ -47,10 +48,12 @@ import EditOrderModal from '@/components/admin/orders/EditOrderModal';
 import OrderPipeline from '@/components/admin/orders/OrderPipeline';
 import { CancelOrderModal } from '@/components/admin/orders/OrderActions';
 import FakeOrderCard from '@/components/admin/orders/FakeOrderCard';
+import OrderTrackingCard from '@/components/admin/marketing/OrderTrackingCard';
 import PaymentAttempts from '@/components/admin/orders/PaymentAttempts';
 import { DemoMark, FakeOrderModal, showsFakeCard, onlinePaymentUnfinished } from '@/components/admin/orders/orderRisk';
 import { can, nextStatuses, ROLE_LABEL } from '@/components/admin/access';
 import { useViewRole } from '@/components/admin/viewRole';
+import { OrderVendorCard, AdvanceRows } from '@/components/admin/vendors/OrderVendorParts';
 
 // Shared status badge built from the canonical 11-state config
 const StatusBadge = ({ status }: { status: string }) => {
@@ -128,6 +131,7 @@ interface CourierOrder {
     total?: number;
     paymentMethod?: string;
     paymentStatus?: string;
+    advancePaid?: number;
     shippingCost?: number;
     discount?: number;
     note?: string;
@@ -151,7 +155,7 @@ const apiError = (e: unknown, fallback: string) =>
 // Mirrors codFor(order) in backend courier.service.ts — change the two together. Read-only:
 // it only shows the amount; the server works it out again when it books.
 function codFor(order: CourierOrder): number {
-    return order.paymentStatus === 'paid' ? 0 : Math.round(order.total || 0);
+    return order.paymentStatus === 'paid' ? 0 : Math.max(0, Math.round((order.total || 0) - (order.advancePaid || 0)));
 }
 
 // What bookCore() in courier.service.ts sends to the courier, rebuilt the same way,
@@ -342,7 +346,7 @@ export default function OrderDetailsPage() {
 
     const copyTrackingCode = async (code: string) => {
         try {
-            await navigator.clipboard.writeText(code);
+            if (!(await copyClipboard(code))) throw new Error('blocked');
             toast.success('Copied');
         } catch {
             toast.error('Could not copy — select the code and copy it by hand');
@@ -370,8 +374,14 @@ export default function OrderDetailsPage() {
 
     const handleUpdatePayment = async () => {
         if (!selectedPaymentStatus) return;
+        // A refund needs a reason; a refunded order no longer counts as a sale anywhere.
+        let note: string | undefined;
+        if (selectedPaymentStatus === 'refunded') {
+            note = window.prompt('Why is the money given back? (a refunded order no longer counts as a sale)')?.trim();
+            if (!note || note.length < 3) { toast.error('Write the reason for the refund (at least 3 letters)'); return; }
+        }
         try {
-            await updatePayment({ id, paymentStatus: selectedPaymentStatus }).unwrap();
+            await updatePayment({ id, paymentStatus: selectedPaymentStatus, note }).unwrap();
             toast.success('Payment status updated');
             setSelectedPaymentStatus('');
         } catch (error) {
@@ -682,6 +692,12 @@ export default function OrderDetailsPage() {
                         </div>
                     </div>
 
+                    {/* Which marketplace sold it, and its vendor challan */}
+                    {role !== 'factory' && <OrderVendorCard order={order} canEdit={can(role, 'vendor')} />}
+
+                    {/* Which ad it came from, and what Facebook, Google and TikTok were told (super admin) */}
+                    {role === 'superadmin' && <OrderTrackingCard order={order} />}
+
                     {/* Payment Information — not for the factory, which sees no money */}
                     {seeMoney && <div className="bg-white rounded-md border border-gray-200 shadow-sm overflow-hidden">
                         <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100 text-gray-800">
@@ -757,6 +773,8 @@ export default function OrderDetailsPage() {
                                     </span>
                                 </div>
                             )}
+
+                            <AdvanceRows order={order} canEdit={can(role, 'payment')} />
 
                             {/* Change Payment Status (admins only) */}
                             {can(role, 'payment') && <div className="flex justify-between items-center text-sm pt-1">

@@ -1,4 +1,5 @@
 import { SiteContent } from './siteContent.model';
+import { marketingUpdate } from './siteContent.marketing';
 
 const SiteContentService = {
     // Get site content (creates default if not exists)
@@ -136,6 +137,12 @@ const SiteContentService = {
 
     // Update site content (partial update)
     async update(data: any) {
+        // Tracking IDs go into the storefront's scripts: only the super admin's own,
+        // checked endpoint (updateMarketing) may change them.
+        // Both shapes: { marketing: {…} } and dotted keys like { 'marketing.gtmId': … }.
+        if (data && typeof data === 'object') {
+            for (const k of Object.keys(data)) if (k === 'marketing' || k.startsWith('marketing.')) delete data[k];
+        }
         const content = await SiteContent.findOneAndUpdate(
             { _key: 'main' },
             { $set: data },
@@ -145,6 +152,13 @@ const SiteContentService = {
     },
 
     // Update a specific section
+    // PUT /api/site-content/marketing: the tracking IDs (super admin; only exact IDs)
+    async updateMarketing(data: unknown) {
+        const set = marketingUpdate(data);
+        if (!Object.keys(set).length) return SiteContent.findOne({ _key: 'main' });
+        return SiteContent.findOneAndUpdate({ _key: 'main' }, { $set: set }, { new: true, upsert: true });
+    },
+
     /** bKash / Nagad / Rocket / bank shown at checkout. Only the parts sent are changed. */
     async updatePayment(data: any) {
         const mobile = (m: any) => ({ number: String(m?.number || '').trim(), accountType: m?.accountType === 'Merchant' || m?.accountType === 'Agent' ? m.accountType : 'Personal', active: m?.active !== false });

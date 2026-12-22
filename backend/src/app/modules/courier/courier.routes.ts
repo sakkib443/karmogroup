@@ -21,6 +21,7 @@ router.post('/bulk-book', ...desk, CourierController.bulkBook);
 router.post('/bulk-status', ...desk, CourierController.bulkRefresh);
 
 // One parcel (board and order page). packageId is the order's own id.
+router.get('/orders/:orderId/packages/:packageId/preview', ...desk, CourierController.preview);
 router.post('/orders/:orderId/packages/:packageId/book', ...desk, CourierController.book);
 router.get('/orders/:orderId/packages/:packageId/status', ...desk, CourierController.refreshStatus);
 

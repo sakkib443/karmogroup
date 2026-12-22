@@ -7,7 +7,22 @@ import { baseApi } from './baseApi';
 export type CourierTab = 'new' | 'ready' | 'sent' | 'in_transit' | 'on_hold' | 'delivered' | 'returned' | 'cancelled';
 
 /** What a parcel needs from a person: confirm a courier return, or call about a hold. */
-export type CourierAttention = 'confirm_return' | 'on_hold' | null;
+export type CourierAttention = 'confirm_return' | 'on_hold' | 'partial_delivery' | null;
+
+/** GET …/preview — exactly what sending would send, and what staff should check first. */
+export interface ICourierPreview {
+    /** Why it cannot be sent now (e.g. payment not verified); empty = it can. */
+    blocked: string;
+    cod: number;
+    address: string;
+    itemQuantity: number;
+    description: string;
+    /** Pathao only. */
+    weightKg: number | null;
+    city: string;
+    zone: string;
+    warnings: string[];
+}
 
 export interface ICourierCounts {
     counts: Record<CourierTab | 'all', number>;
@@ -34,6 +49,14 @@ export interface ICourierPackage {
     paymentMethod: string;
     paymentStatus: string;
     codAmount: number;
+    /** How the courier says it ended: '' | delivered | partial | returned. */
+    courierOutcome?: string;
+    /** Cash the courier reported collecting; null = not reported. */
+    courierCollected?: number | null;
+    /** Warnings saved when it was sent (area not matched, weight guessed). */
+    warnings?: string[];
+    /** bKash/Rocket/Nagad transaction given but not verified — cannot be sent yet. */
+    paymentUnverified?: boolean;
     customer: string;
     phone: string;
     city: string;
@@ -49,7 +72,7 @@ export interface IBulkResult {
     booked?: number;
     ok?: number;
     failed: number;
-    results: { orderId: string; packageId: string; ok: boolean; trackingNumber?: string; courierStatus?: string; needsConfirmation?: boolean; error?: string }[];
+    results: { orderId: string; packageId: string; ok: boolean; trackingNumber?: string; courierStatus?: string; needsConfirmation?: boolean; warnings?: string[]; error?: string }[];
 }
 
 /** A package as saved right after it was booked (POST …/book returns it). */
@@ -112,6 +135,12 @@ export const courierApi = baseApi.injectEndpoints({
             invalidatesTags: ['Orders'],
         }),
 
+        // GET /courier/orders/:orderId/packages/:packageId/preview?carrier= — what would be sent (no booking)
+        getCourierPreview: builder.query<{ data: ICourierPreview }, PkgRef & { carrier: Carrier }>({
+            query: ({ orderId, packageId, carrier }) => ({ url: `/courier/orders/${orderId}/packages/${packageId}/preview`, params: { carrier } }),
+            keepUnusedDataFor: 0,
+        }),
+
         // POST /courier/orders/:orderId/packages/:packageId/book
         bookCourierPackage: builder.mutation<{ data: IBookedPackage; message?: string }, PkgRef & { carrier: Carrier }>({
             query: ({ orderId, packageId, carrier }) => ({
@@ -145,6 +174,7 @@ export const {
     useBulkBookCourierMutation,
     useBulkRefreshCourierMutation,
     useBookCourierPackageMutation,
+    useGetCourierPreviewQuery,
     useRefreshCourierStatusMutation,
     useLazyGetCourierBalanceQuery,
     useGetCourierBalanceQuery,

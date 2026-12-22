@@ -25,6 +25,7 @@ import {
     FaLinkedinIn, FaPinterestP, FaEnvelope, FaInstagram
 } from 'react-icons/fa';
 import { FaXTwitter, FaTiktok } from 'react-icons/fa6';
+import { useTrackViewItem } from '@/lib/useTrackViewItem';
 
 export default function ProductDetailsPage() {
     const { slug } = useParams();
@@ -99,6 +100,9 @@ export default function ProductDetailsPage() {
     const shipsFrom: string = siteContentRes?.data?.contact?.address || '';
 
     const { data: reviewsData } = useGetProductReviewsQuery({ productId: product?._id }, { skip: !product?._id });
+    // ViewContent for Meta, TikTok and GA4, once the product has loaded.
+    // The price the customer pays with no option picked yet, as discountedPrice below works it out.
+    useTrackViewItem(product ? { id: product._id, name: product.name, price: Number(getDisplayPrice(product).currentPrice) || 0, category: product.category?.name || 'General' } : null);
     const reviews = reviewsData?.data || [];
     const [createReviewMutation] = useCreateReviewMutation();
 

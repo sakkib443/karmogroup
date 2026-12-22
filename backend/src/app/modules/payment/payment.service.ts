@@ -7,6 +7,7 @@ import { CheckoutService } from '../checkout/checkout.service';
 import { type Viewer, actorOf } from '../order/order.desk';
 import { assessAndSave } from '../fraud/fraud.risk';
 import { emitFinanceUpdate } from '../../utils/socket';
+import { onOrderStatus } from '../tracking/tracking.events';
 import { Transaction } from './payment.model';
 import { ITransaction, PaymentMethod, GatewayMethod, TransactionStatus } from './payment.interface';
 import {
@@ -377,7 +378,11 @@ const refund = async (transactionId: string, reason: string, viewer: Viewer) => 
         ] } },
     }, { new: true });
     emitFinanceUpdate('payment_status:refunded');
-    if (updated && !still) notifyOrderPayment(updated, 'refunded');
+    if (updated && !still) {
+        notifyOrderPayment(updated, 'refunded');
+        // Google Analytics takes the sale back (only if it was reported).
+        onOrderStatus(updated._id, 'refunded').catch((e) => console.error('[tracking] refund:', e?.message || e));
+    }
     return { transactionId, status: 'refunded' as TransactionStatus, message: demo ? 'Demo refund done — no real money moved.' : `৳${amount} is on its way back to the customer.` };
 };
 

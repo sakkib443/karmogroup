@@ -9,6 +9,11 @@ import HomeTwoSectionSnap from "@/components/karmo/chrome/HomeTwoSectionSnap";
 import OfferPopup from "@/components/karmo/chrome/OfferPopup";
 import { CmsScope } from "@/cms/CmsProvider";
 import { getPageContent } from "@/cms/server";
+import MarketingTags from "@/components/marketing/MarketingTags";
+import { getMarketingIds, marketingMetadata } from "@/lib/marketingServer";
+
+/** Search Console, Bing and Meta domain verification tags, set under Digital marketing. */
+export const generateMetadata = marketingMetadata;
 
 /**
  * Live homepage chrome — the Home Two header and offset, promoted to `/`.
@@ -46,7 +51,7 @@ export default async function KarmoTwoLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   // Site-wide content (logos, contact, shared bands) — Admin → Site content → Brand & contact.
-  const site = await getPageContent("global");
+  const [site, marketing] = await Promise.all([getPageContent("global"), getMarketingIds()]);
   return (
     <ThemeControl
       classNames={FACES.map((f) => f.className).join(" ")}
@@ -56,6 +61,8 @@ export default async function KarmoTwoLayout({
       }}
     >
       <CmsScope page="global" content={site}>
+      {/* GTM, GA4, Meta and TikTok, each only when its ID is set under Digital marketing. */}
+      <MarketingTags ids={marketing} />
       <SmoothScroll />
       <HomeTwoSectionSnap />
       <Header />

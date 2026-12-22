@@ -74,13 +74,23 @@ export const staffOrderValidation = z.object({
         paymentMethod: z.enum(['cod', 'bkash', 'rocket', 'nagad']).default('cod'),
         paymentDetails: paymentDetailsValidation,
         paymentStatus: z.enum(['pending', 'paid']).optional(),
-        status: z.enum(['pending', 'confirmed']).optional(),
+        // Part paid before delivery (admins only, like marking paid).
+        advancePaid: z.number().min(0, 'Advance cannot be negative').optional(),
+        advanceMethod: z.enum(['cash', 'bkash', 'nagad', 'rocket', 'bank', 'sslcommerz']).optional(),
+        // Sold through a marketplace: which one, and its own order number.
+        vendor: z.string().trim().optional(),
+        vendorOrderId: z.string().trim().max(60).optional(),
+        status: z.enum(['pending', 'confirmed', 'hold']).optional(),
         deliveryArea: z.enum(['inside_dhaka', 'outside_dhaka']).optional(),
         shipping: z.object({
             mode: z.enum(['auto', 'free', 'custom']),
             amount: z.number().min(0).optional(),
         }).optional(),
+        // A discount typed by hand: admins and managers only (checked in the service).
         discount: z.number().min(0).optional(),
+        // The customer's coupon, checked like on the website.
+        couponCode: z.string().trim().max(20).optional(),
+        couponCodes: z.array(z.string().trim().max(20)).max(5).optional(),
         note: z.string().optional(),
         adminNote: z.string().optional(),
     }),

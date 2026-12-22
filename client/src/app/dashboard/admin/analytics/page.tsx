@@ -138,9 +138,11 @@ export default function AnalyticsPage() {
                     </p>
                     <p className="mt-1.5 text-sm text-gray-500">{ordersText(t?.sold || 0)} confirmed · {num(t?.pieces)} {t?.pieces === 1 ? 'piece' : 'pieces'} ordered</p>
                     <div className="mt-3">
-                        <Row label="Earned" value={taka(t?.earned)} tone="text-emerald-600" />
-                        <Row label="Still to collect" value={taka((t?.soldValue || 0) - (t?.earned || 0))} tone="text-amber-600" />
+                        <Row label="Received" value={taka(t?.earned)} tone="text-emerald-600" />
+                        <Row label="Still to collect" value={taka(t?.due ?? (t?.soldValue || 0) - (t?.earned || 0))} tone="text-amber-600" />
                         <Row label={`Not confirmed yet · ${num(t?.pending)}`} value={taka(t?.pendingValue)} tone="text-gray-500" />
+                        <Row label={`On hold · ${num(t?.hold)}`} value={taka(t?.holdValue)} tone="text-gray-500" />
+                        <Row label="Delivery charge (in sales)" value={taka(t?.shipping)} />
                         <Row label="Average order" value={taka(t?.average)} />
                         <Row label={`Cancelled · ${num(t?.cancelled)}`} value={taka(t?.cancelledValue)} tone="text-gray-500" />
                         <Row label={`Returned · ${num(t?.returned)}`} value={taka(t?.returnedValue)} tone="text-gray-500" />

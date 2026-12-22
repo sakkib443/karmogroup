@@ -11,6 +11,7 @@ import PayChoices from './PayChoices';
 import OrderDetails from './OrderDetails';
 import { brandOf, CLOSED_ORDER } from './gateways';
 import { useBagDone } from './paidBag';
+import { useTrackPurchase } from './useTrackPurchase';
 
 export type Landing = 'success' | 'fail' | 'cancel';
 
@@ -48,6 +49,8 @@ function PaymentResultInner({ landing }: { landing: Landing }) {
 
     const orderNo: string | undefined = order?.orderId;
     useBagDone(orderNo, Boolean(order) && !unplaced);
+    // Purchase for Meta, TikTok and GA4, once the gateway has confirmed the money (not demo payments).
+    useTrackPurchase(orderPaid && !unplaced && !t?.demo ? orderNo : undefined, Number(order?.total) || undefined);
     const links = (strong: boolean) => unplaced ? <NoOrderLinks /> : <OrderLinks id={order?._id} orderNo={orderNo} strong={strong} />;
     const rows = (status: string): [string, React.ReactNode][] => [
         ['Order number', unplaced ? undefined : orderNo],

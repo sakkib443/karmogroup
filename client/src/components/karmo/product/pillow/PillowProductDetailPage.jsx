@@ -9,6 +9,8 @@ import ProductDescription from "@/components/karmo/product/ProductDescription";
 import { pillowDescription } from "@/components/karmo/product/productDescriptions";
 import ProductPromiseStrip from "@/components/karmo/product/ProductPromiseStrip";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
+import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Pillow detail, in exactly the Comforter detail page's order (client, 14 Dec 2026):
@@ -18,12 +20,6 @@ import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 const P = "/pages/hometex/pillow";
 const A = `${P}/aesthetic`;
 
-const PROMISES = [
-  { src: "/shared/trust/cartoon-v3/superbrand-v3.webp", scale: 0.92, title: "Quality checked", note: "Every pillow is checked before it leaves" },
-  { src: "/shared/trust/cartoon-v3/delivery-fast-v1.webp", scale: 1, title: "Fast delivery", note: "Careful doorstep delivery across Bangladesh" },
-  { src: "/shared/trust/cartoon-v3/trusted-v3.webp", scale: 0.92, title: "Soft fibre fill", note: "Full in the cover, not flat in the middle" },
-  { src: "/shared/trust/cartoon-v3/legacy-60-v2.webp", scale: 1, title: "Trusted since 1965", note: "Six decades of comfort from Karmo" },
-];
 
 const PLUSH_STACK = { src: `${P}/karmo-plush-pillows-microfibre-bowl.webp`, alt: "Two white Karmo Plush pillows on a bed beside a wooden bowl of their soft fibre", label: "Premium microfibre inside" };
 const PRESS = { src: `${P}/hand-pressing-karmo-pillow.webp`, alt: "A hand pressing deep into a soft Karmo pillow", label: "Soft to the touch" };
@@ -79,7 +75,7 @@ const STORIES = {
   },
 };
 
-function storyOf(product) {
+export function storyOf(product) {
   if (product.kind === "cushion") return STORIES.cushion;
   if (product.family === "side") return STORIES.side;
   return product.line === "Plush" ? STORIES.plush : STORIES.relax;
@@ -87,7 +83,7 @@ function storyOf(product) {
 
 /* Lifestyle photo first, then the product and its pack. Clean photos only: the offer posters carry an old
    price and "Free Delivery" in the picture. */
-function photosOf(product) {
+export function photosOf(product) {
   const main = { src: product.image, alt: product.alt };
   const pack = { src: product.hover, alt: product.hoverAlt || `${product.name} in its Karmo pack` };
   const cushions = { src: "/products/hometex/pillow/karmo-soft-sofa-bed-cushion.webp", alt: "Two plump white square Karmo cushions, one on the other" };
@@ -116,9 +112,11 @@ function photosOf(product) {
 /* What is in the box, as printed on Karmo's own offer artwork. */
 const CONTENTS = { "plush-combo": "2 + 1 bolster", "relax-combo": "2 + 1 bolster", "plush-combo-2060": "2 pillows", "relax-combo-999": "2 pillows" };
 
-export default function PillowProductDetailPage({ product }) {
+export default function PillowProductDetailPage({ product: initial }) {
+  const product = useLiveProduct(initial);
   if (!product) return null;
-  const story = storyOf(product);
+  /* Admin → Products edits: the story band merges over the design's, the photos replace it. */
+  const story = product.story ? { ...storyOf(product), ...product.story } : storyOf(product);
   const cushion = product.kind === "cushion";
   const feel = (PILLOW_FEELS.find((f) => f.id === product.feel) || PILLOW_FEELS[3]).label;
   const filling = product.line === "Plush" ? "Microfibre" : "Hollow fibre";
@@ -152,11 +150,11 @@ export default function PillowProductDetailPage({ product }) {
   };
   return (
     <>
-      <PillowProductHero key={product.slug} product={product} title={title} photos={photosOf(product)} facts={[facts[0], facts[1], facts[5]]} kinds={kinds} count={pillowCount} cart={cart} />
-      <ProductDescription description={pillowDescription(product, feel)} />
-      <ProductPromiseStrip items={PROMISES} />
+      <PillowProductHero key={product.slug} product={product} title={title} photos={product.photos?.length ? product.photos : photosOf(product)} facts={[facts[0], facts[1], facts[5]]} kinds={kinds} count={pillowCount} cart={cart} />
+      <ProductDescription description={product.descriptionPanel || pillowDescription(product, feel)} />
+      <ProductPromiseStrip items={bandOf(product, "pillow", "promise").items} />
       <PillowStory name={title} story={story} facts={facts} cards={cards} />
-      <OrderAndContact />
+      <OrderAndContact band={bandOf(product, "pillow", "orderContact")} />
     </>
   );
 }

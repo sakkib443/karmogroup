@@ -284,6 +284,11 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
             <div className="flex flex-col items-start gap-1">
                 <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', cfg.badgeBg, cfg.badgeText)}>{cfg.label}</span>
                 {p.attention === 'on_hold' && <Badge tone="amber">On hold — call customer</Badge>}
+                {p.attention === 'partial_delivery' && (
+                    <Badge tone="amber">Partly delivered{typeof p.courierCollected === 'number' ? ` — collected ${taka(p.courierCollected)}` : ' — amount not reported'}</Badge>
+                )}
+                {p.paymentUnverified && !p.booked && <Badge tone="red">Payment not verified</Badge>}
+                {!!p.warnings?.length && <span className="text-[11px] text-amber-600" title={p.warnings.join('\n')}>⚠ {p.warnings.length} check{p.warnings.length > 1 ? 's' : ''} in courier panel</span>}
                 {p.booked && p.courierStatus && p.attention !== 'on_hold' && (
                     <span className="text-[11px] text-gray-400">Courier: {p.courierStatus.replace(/_/g, ' ')}</span>
                 )}

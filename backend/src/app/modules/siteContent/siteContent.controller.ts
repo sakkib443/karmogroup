@@ -23,6 +23,12 @@ const SiteContentController = {
         sendResponse(res, { statusCode: 200, success: true, message: 'Payment methods saved', data: content });
     }),
 
+    // PUT /api/site-content/marketing — tracking IDs and verification codes (super admin)
+    updateMarketing: catchAsync(async (req: Request, res: Response) => {
+        const content = await SiteContentService.updateMarketing(req.body || {});
+        sendResponse(res, { statusCode: 200, success: true, message: 'Tracking IDs saved', data: content });
+    }),
+
     updateSection: catchAsync(async (req: Request, res: Response) => {
         const { section } = req.params;
         const validSections = ['ticker', 'contact', 'floating', 'footer', 'defaultTagline', 'seo', 'announcement', 'legalPages'];

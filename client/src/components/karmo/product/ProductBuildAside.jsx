@@ -9,6 +9,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { productFeatures } from "@/components/karmo/product/productDetailData";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * PDP band — short left copy + asymmetric media flush right:
@@ -286,6 +287,7 @@ export function VideoTile({ src, label, lines, stack, lift, drop, position, star
 export default function ProductBuildAside({ product, cols = "1fr 1fr 1fr", screenFit = false }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
+  const b = bandOf(product, "mattress", "buildAside");
   const clips = product?.insideClips;
   const SHOT_4 = clips?.pan || DEFAULT_PAN;
   const SHOT_5 = { ...(clips?.feet || DEFAULT_FEET), position: "90% center" }; /* right side of the picture, so the bottle is in view (the setting before the last two tweaks) */
@@ -331,14 +333,14 @@ export default function ProductBuildAside({ product, cols = "1fr 1fr 1fr", scree
           </div>
 
           <div className="relative min-w-0 max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Inside every Karmo mattress</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{b.eyebrow}</p>
             <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-              Five layers. <span className="text-brand">Built to last.</span>
+              {`${b.heading} `}<span className="text-brand">{b.accent}</span>
             </h2>
 
             <Link href="/contact" className="group mt-5 inline-flex items-center gap-3">
               <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink underline decoration-ink/20 underline-offset-4 transition-colors group-hover:decoration-brand">
-                Talk to us
+                {b.linkLabel}
               </span>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors duration-300 group-hover:border-brand group-hover:bg-brand group-hover:text-white">
                 <FiArrowUpRight />

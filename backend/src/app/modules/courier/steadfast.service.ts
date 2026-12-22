@@ -16,6 +16,18 @@ function ensureConfigured(): void {
     }
 }
 
+/** A read from Steadfast that gives up after `ms` (it never hangs a request or a sync). */
+async function get(path: string, what: string, ms = 20_000): Promise<{ res: Response; data: any }> {
+    let res: Response;
+    try {
+        res = await fetch(`${base_url}${path}`, { headers: headers(), signal: AbortSignal.timeout(ms) });
+    } catch {
+        throw new AppError(504, `Steadfast did not answer in time (${what}). Try again in a minute.`);
+    }
+    const data: any = await res.json().catch(() => ({}));
+    return { res, data };
+}
+
 const headers = () => ({
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -36,18 +48,25 @@ const SteadfastService = {
     // POST /create_order → { status, message, consignment: { consignment_id, tracking_code, status, ... } }
     async createConsignment(input: CreateConsignmentInput) {
         ensureConfigured();
-        const res = await fetch(`${base_url}/create_order`, {
-            method: 'POST',
-            headers: headers(),
-            body: JSON.stringify({
-                invoice: input.invoice,
-                recipient_name: input.recipientName,
-                recipient_phone: input.recipientPhone,
-                recipient_address: input.recipientAddress,
-                cod_amount: input.codAmount,
-                note: input.note || '',
-            }),
-        });
+        let res: Response;
+        try {
+            res = await fetch(`${base_url}/create_order`, {
+                method: 'POST',
+                headers: headers(),
+                body: JSON.stringify({
+                    invoice: input.invoice,
+                    recipient_name: input.recipientName,
+                    recipient_phone: input.recipientPhone,
+                    recipient_address: input.recipientAddress,
+                    cod_amount: input.codAmount,
+                    note: input.note || '',
+                }),
+                signal: AbortSignal.timeout(30_000),
+            });
+        } catch {
+            // No answer: Steadfast may or may not have made the parcel.
+            throw Object.assign(new AppError(504, 'Steadfast did not answer. Check the Steadfast panel for this invoice before trying again — it may already be booked.'), { unsure: true });
+        }
         const data: any = await res.json().catch(() => ({}));
         if (!res.ok || !data?.consignment) {
             throw new AppError(res.status || 502, data?.message || 'Steadfast: failed to create the consignment.');
@@ -64,10 +83,7 @@ const SteadfastService = {
     // GET /status_by_trackingcode/{code} → { status, delivery_status }
     async getStatusByTrackingCode(trackingCode: string) {
         ensureConfigured();
-        const res = await fetch(`${base_url}/status_by_trackingcode/${encodeURIComponent(trackingCode)}`, {
-            headers: headers(),
-        });
-        const data: any = await res.json().catch(() => ({}));
+        const { res, data } = await get(`/status_by_trackingcode/${encodeURIComponent(trackingCode)}`, 'parcel status');
         if (!res.ok) throw new AppError(res.status || 502, data?.message || 'Steadfast: failed to fetch status.');
         return data as { status: number; delivery_status: string };
     },
@@ -75,27 +91,33 @@ const SteadfastService = {
     // GET /status_by_cid/{consignment_id}
     async getStatusByCid(cid: string) {
         ensureConfigured();
-        const res = await fetch(`${base_url}/status_by_cid/${encodeURIComponent(cid)}`, { headers: headers() });
-        const data: any = await res.json().catch(() => ({}));
+        const { res, data } = await get(`/status_by_cid/${encodeURIComponent(cid)}`, 'parcel status');
         if (!res.ok) throw new AppError(res.status || 502, data?.message || 'Steadfast: failed to fetch status.');
         return data as { status: number; delivery_status: string };
     },
 
-    // GET /payments → the payouts Steadfast has made (newest first)
-    async getPayments(): Promise<any[]> {
+    /**
+     * GET /payments?page=N → one page of the payouts Steadfast has made. The list comes either
+     * bare or Laravel-paged ({ data: { data: [...], current_page, last_page, next_page_url } });
+     * hasMore is true only when the answer itself says there is a next page.
+     */
+    async getPaymentsPage(page = 1): Promise<{ list: any[]; hasMore: boolean }> {
         ensureConfigured();
-        const res = await fetch(`${base_url}/payments`, { headers: headers() });
-        const data: any = await res.json().catch(() => ({}));
+        const { res, data } = await get(`/payments${page > 1 ? `?page=${page}` : ''}`, 'payouts');
         if (!res.ok) throw new AppError(res.status || 502, data?.message || 'Steadfast: failed to fetch payments.');
-        const list = Array.isArray(data) ? data : data?.data?.data || data?.data || data?.payments || [];
-        return Array.isArray(list) ? list : [];
+        const paged = data?.data && !Array.isArray(data.data) && typeof data.data === 'object' ? data.data : data;
+        const raw = Array.isArray(data) ? data : Array.isArray(paged?.data) ? paged.data : Array.isArray(data?.data) ? data.data : data?.payments || [];
+        const list = Array.isArray(raw) ? raw : [];
+        const cur = Number(paged?.current_page) || page;
+        const last = Number(paged?.last_page) || 0;
+        const hasMore = !!list.length && (!!paged?.next_page_url || (last > 0 && cur < last));
+        return { list, hasMore };
     },
 
     // GET /payments/{id} → one payout with the consignments it settled
     async getPayment(id: string | number): Promise<{ payment: any; consignments: any[] }> {
         ensureConfigured();
-        const res = await fetch(`${base_url}/payments/${encodeURIComponent(String(id))}`, { headers: headers() });
-        const data: any = await res.json().catch(() => ({}));
+        const { res, data } = await get(`/payments/${encodeURIComponent(String(id))}`, 'one payout');
         if (!res.ok) throw new AppError(res.status || 502, data?.message || 'Steadfast: failed to fetch the payment.');
         const body = data?.data && !Array.isArray(data.data) ? data.data : data;
         const consignments = body?.consignments || body?.consignment || (Array.isArray(data?.data) ? data.data : []) || [];
@@ -105,8 +127,7 @@ const SteadfastService = {
     // GET /get_balance → { status, current_balance }
     async getBalance() {
         ensureConfigured();
-        const res = await fetch(`${base_url}/get_balance`, { headers: headers() });
-        const data: any = await res.json().catch(() => ({}));
+        const { res, data } = await get('/get_balance', 'balance');
         if (!res.ok) throw new AppError(res.status || 502, data?.message || 'Steadfast: failed to fetch balance.');
         return data as { status: number; current_balance: number };
     },

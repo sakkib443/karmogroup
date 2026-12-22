@@ -35,11 +35,22 @@ const CONTENT = `
 
 <h2>4. Cookies</h2>
 <ul>
-  <li><strong>Purpose:</strong> Cookies help us remember your preferences and the items in your cart.</li>
-  <li><strong>Your Control:</strong> You can disable cookies in your browser settings, though some features of the site may then be limited.</li>
+  <li><strong>Purpose:</strong> Cookies help us remember your preferences and the items in your cart, and tell us which of our advertisements brought you to the site (see section 5).</li>
+  <li><strong>Advertising cookies:</strong> Facebook (Meta), TikTok and Google set cookies such as <code>_fbp</code>, <code>_fbc</code>, <code>_ttp</code> and <code>_ga</code>. Our own server renews these cookies so they last up to about 13 months. They contain a random number, not your name or phone number.</li>
+  <li><strong>Your Control:</strong> You can delete or block cookies in your browser settings, though some features of the site may then be limited.</li>
 </ul>
 
-<h2>5. Contact Us</h2>
+<h2>5. Advertising &amp; Measurement</h2>
+<p>We advertise on Facebook, Instagram, TikTok and Google. To learn which advertisements lead to real orders, and to show our ads to people likely to be interested, our website and our server tell these platforms about some of the things visitors do on our website:</p>
+<ul>
+  <li><strong>What is shared:</strong> pages and products viewed, items added to the cart, starting checkout, tapping our phone or WhatsApp links, and orders placed, confirmed, delivered or returned, with the products and the amount.</li>
+  <li><strong>Details sent with an order:</strong> your phone number, email address, name and city (Facebook), or your phone number and email address (TikTok), are turned into a one-way code (SHA-256 hashing) before they leave our server, so the platforms can match the order to their own users without receiving the details themselves. Google receives only our internal account number, not your contact details. Your IP address and browser type are also sent to Facebook and TikTok with these events, as they require.</li>
+  <li><strong>Not shared:</strong> your full address, payment details and order notes are never sent to advertising platforms.</li>
+  <li><strong>Our own counts:</strong> we count visits, product views and cart additions on our own server to improve the shop. These counts use a random visitor number kept in your browser, not your name or phone number; our server deletes the visitor number after 40 days and keeps only the daily totals.</li>
+  <li><strong>The platforms' rules:</strong> Meta, TikTok and Google use this information under their own privacy policies. You can manage the ads you see in your Facebook, Instagram, TikTok and Google account settings.</li>
+</ul>
+
+<h2>6. Contact Us</h2>
 <p>If you have any questions about this Privacy Policy or your personal data, please email us at <a href="mailto:info@karmogroup.com">info@karmogroup.com</a>.</p>
 `;
 

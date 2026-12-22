@@ -25,6 +25,8 @@ import ResultShell from '@/components/payment/ResultShell';
 import CityInput, { AreaInput } from '@/components/payment/CityInput';
 import { findDistrict } from '@/lib/bdGeo';
 import { isThana, thanasOf } from '@/lib/bdThanas';
+import { trackBeginCheckout } from '@/lib/marketing';
+import { collectAttribution } from '@/lib/attribution';
 
 const PAY_NOTE: Record<string, string> = {
     cod: 'Pay when it arrives',
@@ -113,7 +115,8 @@ const CheckoutPage = () => {
     };
 
     // Coupons from the cart page (several can be stacked), worked out again for this order.
-    const { coupons: appliedCoupons } = useLiveCoupons(items, totalPrice);
+    // The phone counts toward a coupon's per-customer limit (a guest is known by it).
+    const { coupons: appliedCoupons } = useLiveCoupons(items, totalPrice, formData.phone);
     const couponDiscount = couponDiscountTotal(appliedCoupons);
     const couponFreeShipping = couponHasFreeShipping(appliedCoupons);
 
@@ -169,6 +172,14 @@ const CheckoutPage = () => {
         // Once the order is placed the bag is emptied: stay for the thank-you step or the gateway.
         if (cartRead && items.length === 0 && !orderSaved.current) router.push('/cart');
     }, [items, router, cartRead]);
+
+    // InitiateCheckout / begin_checkout: once, when the bag has been read and is not empty.
+    const checkoutTracked = useRef(false);
+    useEffect(() => {
+        if (!cartRead || checkoutTracked.current || items.length === 0) return;
+        checkoutTracked.current = true;
+        trackBeginCheckout(items.map((i: any) => ({ id: String(i.productId || i.id), name: i.name, price: Number(i.price) || 0, quantity: Number(i.quantity) || 1, category: i.category || undefined })), totalPrice);
+    }, [cartRead, items, totalPrice]);
 
     // Keep selected payment valid if admin hides the current method
     useEffect(() => {
@@ -320,7 +331,9 @@ const CheckoutPage = () => {
             orderPayload.items.map((i) => [i.product, i.quantity, i.color, i.size, i.dims, i.option, i.price]),
             orderPayload.shippingAddress, orderPayload.deliveryArea, usedCoupons.map((c) => c.code),
         ]));
-        const body = { ...orderPayload, checkoutKey, device: deviceId() };
+        // `tracking`: which ad the customer came from (click IDs, UTM tags, the ad networks'
+        // cookies), so our server can report the sale to Meta, GA4 and TikTok itself.
+        const body = { ...orderPayload, checkoutKey, device: deviceId(), tracking: collectAttribution((window as any).__karmoTrack?.ga4Id) };
 
         // Only a gateway method hands the browser off after the order is created.
         // Manual send-money and COD both land straight on the success page — the
@@ -349,7 +362,7 @@ const CheckoutPage = () => {
             // Keep what was ordered for the page that follows.
             if (order?.orderId) saveLastOrder({
                 orderNo: order.orderId,
-                items: items.map((i: any) => ({ name: i.name, image: i.image, detail: [i.color, i.size].filter(Boolean).join(' · '), quantity: i.quantity, price: i.price })),
+                items: items.map((i: any) => ({ id: String(i.productId || i.id || ''), category: i.category || undefined, name: i.name, image: i.image, detail: [i.color, i.size].filter(Boolean).join(' · '), quantity: i.quantity, price: i.price })),
                 subtotal: totalPrice,
                 discount: Number(order.discount ?? couponDiscount) || 0,
                 delivery: Number(order.shippingCost ?? shippingCost) || 0,
@@ -632,6 +645,13 @@ const CheckoutPage = () => {
                                     <dd className="tabular-nums">−{tk(couponDiscount)}</dd>
                                 </div>
                             )}
+                            {/* A coupon the shop says no to is left off the order, and the customer is told why. */}
+                            {appliedCoupons.filter((c) => c.off).map((c) => (
+                                <div key={c.code} className="flex items-start gap-1.5 text-[13px] text-brand">
+                                    <LuTag size={14} className="mt-0.5 shrink-0" />
+                                    <span>{c.code} is not applied: {c.off}</span>
+                                </div>
+                            ))}
                             <div className="flex justify-between gap-4">
                                 <dt className="text-ink/60">Delivery{estimatedDays && ` (${estimatedDays})`}</dt>
                                 <dd className={freeShipping ? 'text-right text-[#15803d]' : 'tabular-nums text-ink'}>

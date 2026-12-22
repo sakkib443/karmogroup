@@ -11,6 +11,7 @@ import { useAppDispatch } from "@/redux";
 import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
+import { useTrackViewItem } from "@/lib/useTrackViewItem";
 
 /* Sections shared by the pillow and comforter detail pages. */
 
@@ -31,6 +32,8 @@ export function useBuy(cart) {
   const router = useRouter();
   const [qty, setQty] = useState(1);
   const item = () => ({ ...cart, quantity: qty });
+  // Every HomeTex product page (bed sheet, pillow, comforter…) buys through here: ViewContent once.
+  useTrackViewItem({ id: cart.productId || cart.id, name: cart.name, price: Number(cart.price) || 0, category: cart.category });
 
   const onAdd = () => {
     dispatch(addToCart(item()));

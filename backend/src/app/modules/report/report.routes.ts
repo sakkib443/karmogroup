@@ -14,6 +14,11 @@ router.get('/sales', ...ops, catchAsync(async (req: Request, res: Response) => {
     sendResponse(res, { statusCode: 200, success: true, message: 'Sales report', data: await ReportService.sales(q(req)) });
 }));
 
+// The dashboard home page: today, and the last 7 / 30 days (?days=7|30) — the same numbers as /sales.
+router.get('/overview', ...ops, catchAsync(async (req: Request, res: Response) => {
+    sendResponse(res, { statusCode: 200, success: true, message: 'Dashboard overview', data: await ReportService.overview(q(req)) });
+}));
+
 router.get('/breakdown', ...ops, catchAsync(async (req: Request, res: Response) => {
     sendResponse(res, { statusCode: 200, success: true, message: 'Customers, products, places and timing', data: await ReportService.breakdown(q(req)) });
 }));

@@ -1,4 +1,6 @@
 import DivisionPage from "@/components/karmo/division/DivisionPage";
+import { cardsWithOverrides } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import mattress from "@/data/divisions/mattress";
@@ -27,7 +29,12 @@ const ITEMS = [
  * picture is a file in public/ named in data/divisions/mattress.js.
  * Lives in (karmo-2) so it shares HeaderTwo + Footer with the homepage.
  */
-export default function MattressRoute() {
+export default async function MattressRoute() {
+  /* The cards show what staff changed in Admin → Products (name, picture, price). */
+  const overrides = await getProductOverrides();
+  const data = Object.keys(overrides).length
+    ? { ...mattress, products: { ...mattress.products, items: cardsWithOverrides(mattress.products.items, overrides, "mattress") } }
+    : mattress;
   return (
     <>
       <JsonLd
@@ -36,7 +43,7 @@ export default function MattressRoute() {
           collectionSchema({ name: "Karmo Mattress", description: DESCRIPTION, path: "/mattress", items: ITEMS }),
         ]}
       />
-      <DivisionPage data={mattress} />
+      <DivisionPage data={data} />
     </>
   );
 }

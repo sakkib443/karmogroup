@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- RTK cache patching and CSV rows are untyped */
 import { baseApi } from './baseApi';
 
 export const productApi = baseApi.injectEndpoints({
@@ -169,7 +170,16 @@ export const productApi = baseApi.injectEndpoints({
                 }
             },
         }),
-        // Admin QC: get pending/rejected products — Backend route: GET /api/products/admin/pending
+        // Admin: every uploaded product, drafts / pending / rejected included — GET /api/products/admin/list
+        getAdminProducts: builder.query({
+            query: (params: { searchTerm?: string; status?: string; approval?: string; page?: number; limit?: number }) => ({ url: '/products/admin/list', params }),
+            providesTags: ['Products'],
+        }),
+        // Admin: how much of each website catalogue product was ordered and sold — GET /api/products/admin/catalogue-orders
+        getCatalogueOrders: builder.query<{ data: CatalogueOrderRow[] }, void>({
+            query: () => '/products/admin/catalogue-orders',
+        }),
+        // Admin QC: { products, counts } for pending / rejected / approved / all — GET /api/products/admin/pending
         getPendingProducts: builder.query({
             query: (params) => ({ url: '/products/admin/pending', params }),
             providesTags: ['Products'],
@@ -229,5 +239,15 @@ export const {
     useIncrementProductStatMutation,
     useGetPendingProductsQuery,
     useApproveProductMutation,
-    useRejectProductMutation,    useBulkUploadProductsMutation,    useGetProductLowStockQuery,
+    useRejectProductMutation,
+    useBulkUploadProductsMutation,
+    useGetProductLowStockQuery,
+    useGetAdminProductsQuery,
+    useGetCatalogueOrdersQuery,
 } = productApi;
+
+/** One website product on orders: placed (not cancelled, returned, refunded or on hold) and sold. */
+export type CatalogueOrderRow = {
+    division: string; slug: string; orders: number; quantity: number; value: number;
+    soldQuantity: number; soldValue: number; lastOrderedAt?: string;
+};

@@ -44,6 +44,10 @@ router.patch('/admin/:id/status', authMiddleware, authorizeRoles(...R.confirmers
 router.patch('/admin/:id/note', authMiddleware, authorizeRoles(...R.orderViewers), OrderController.addNote);
 router.post('/admin/:id/sms', authMiddleware, authorizeRoles(...R.confirmers), validateRequest(smsValidation), OrderController.sendSms);
 
+router.patch('/admin/:id/vendor', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.setVendor);
+router.get('/admin/:id/vendor-challan', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.vendorChallan);
+// Money already received — like marking paid, admins only.
+router.patch('/admin/:id/advance', authMiddleware, authorizeRoles(...R.admin), OrderController.setAdvance);
 router.patch('/admin/:id/payment', authMiddleware, authorizeRoles(...R.admin), OrderController.updatePaymentStatus);
 router.patch('/admin/:id/tracking', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.updateOrderTracking);
 router.post('/admin/:id/pathao', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.sendWithPathao);

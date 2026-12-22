@@ -5,6 +5,8 @@ import {
   getMattressPageSlugs,
   getMattressProductByPageSlug,
 } from "@/components/karmo/product/productDetailData";
+import { applyProductOverride, overrideFor } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { seoProductForPage } from "@/data/seo/products";
@@ -18,17 +20,23 @@ export function generateStaticParams() {
   return getMattressPageSlugs().map((slug) => ({ slug }));
 }
 
+/** The mattress with what staff changed in Admin → Products (nothing changed = the code's own). */
+async function productFor(slug) {
+  const base = getMattressProductByPageSlug(slug);
+  return base && applyProductOverride(base, overrideFor(await getProductOverrides(), "mattress", base.slug));
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getMattressProductByPageSlug(slug);
+  const product = await productFor(slug);
   if (!product) {
     return { title: "Mattress" };
   }
   const path = product.href;
   const seo = seoProductForPage(path);
   return pageMetadata({
-    title: seo?.title || product.name,
-    description: seo?.description || product.description,
+    title: product.seo?.title || seo?.title || product.name,
+    description: product.seo?.description || seo?.description || product.description,
     path,
     image: product.cover,
     imageAlt: product.imageAlt,
@@ -37,7 +45,7 @@ export async function generateMetadata({ params }) {
 
 export default async function MattressProductPage({ params }) {
   const { slug } = await params;
-  const product = getMattressProductByPageSlug(slug);
+  const product = await productFor(slug);
   if (!product) notFound();
 
   const path = product.href;
@@ -48,7 +56,7 @@ export default async function MattressProductPage({ params }) {
           breadcrumbSchema([["Mattress", "/mattress"], [product.name, path]]),
           productSchema({
             name: product.name,
-            description: seoProductForPage(path)?.description || product.description,
+            description: product.seo?.description || seoProductForPage(path)?.description || product.description,
             images: [product.cover, ...product.realGallery.slice(1), ...product.letterGallery],
             sku: product.sku,
             path,

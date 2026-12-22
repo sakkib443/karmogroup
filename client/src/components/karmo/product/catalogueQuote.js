@@ -13,6 +13,18 @@ export const COMBO_LABEL = "Combo Set";
 /** The website's standing sales discount. */
 export const OFFER_PCT = 15;
 
+/**
+ * A product's sales discount: the standing offer, unless its price was edited in the admin
+ * (then the edited MRP → offer gap, `product.offerPct`, set by applyProductOverride).
+ */
+export const offerPctOf = (product) => (Number.isFinite(Number(product?.offerPct)) ? Number(product.offerPct) : OFFER_PCT);
+
+/** The calculator rule a product is priced with: the code's own, with any admin price edit. */
+export const pricingRuleOf = (product) =>
+  product?.pricingFamily === "foam"
+    ? getFoamPricingRule(product?.slug, product?.pricing)
+    : getPricingRule(product?.slug, product?.pricing);
+
 /** The size the catalogue was/now prices are quoted at (Queen, else the first preset). */
 const refSizeOf = (product) => (product.sizes || []).find((s) => s.id === "queen") || (product.sizes || [])[0];
 
@@ -26,9 +38,9 @@ export const isFoamSet = () => false;
  * catalogue was/now at the Queen size.
  */
 export function quoteMattressUnit(product, { width, length, height } = {}) {
-  const discountPct = OFFER_PCT;
+  const discountPct = offerPctOf(product);
   const isFoam = product.pricingFamily === "foam";
-  const rule = isFoam ? getFoamPricingRule(product.slug) : getPricingRule(product.slug);
+  const rule = isFoam ? getFoamPricingRule(product.slug, product.pricing) : getPricingRule(product.slug, product.pricing);
   const listMrp = product.mrp || 0;
   const listOffer = product.price || 0;
 
@@ -59,31 +71,36 @@ export function quoteMattressUnit(product, { width, length, height } = {}) {
       refWidth: ref?.w,
       refHeight: ref?.h || product.defaultHeight,
     };
-    return isFoam ? quoteFoamListPrice(product.slug, listArgs) : quoteMattressListPrice(product.slug, listArgs);
+    return isFoam
+      ? quoteFoamListPrice(product.slug, { ...listArgs, offerPct: discountPct }, rule)
+      : quoteMattressListPrice(product.slug, listArgs, rule);
   }
 
   return isFoam
-    ? quoteFoamPrice(product.slug, { length, width, height, discountPct })
-    : quoteMattressPrice(product.slug, { length, width, height, discountPct });
+    ? quoteFoamPrice(product.slug, { length, width, height, discountPct }, rule)
+    : quoteMattressPrice(product.slug, { length, width, height, discountPct }, rule);
 }
 
 /** The foam buy box (FoamHero): cut to size, or by the piece when there is no rule. */
 export function quoteFoamUnit(product, { width, length, height } = {}) {
   const listMrp = product.mrp || 0;
   const listOffer = product.price || 0;
-  if (!getFoamPricingRule(product.slug)) {
+  const pct = offerPctOf(product);
+  const rule = getFoamPricingRule(product.slug, product.pricing);
+  if (!rule) {
     const base = listMrp || listOffer;
     if (!base) return { ok: false, total: 0, base: 0 };
-    const total = listOffer && listMrp > listOffer ? listOffer : Math.round(base * (1 - OFFER_PCT / 100));
+    const total = listOffer && listMrp > listOffer ? listOffer : Math.round(base * (1 - pct / 100));
     return { ok: true, total, base };
   }
   const ref = refSizeOf(product);
   return listMrp
     ? quoteFoamListPrice(product.slug, {
-        length, width, height, discountPct: OFFER_PCT, listMrp, listOffer,
+        length, width, height, discountPct: pct, listMrp, listOffer,
         refLength: ref?.l, refWidth: ref?.w, refHeight: ref?.h || product.defaultHeight,
-      })
-    : quoteFoamPrice(product.slug, { length, width, height, discountPct: OFFER_PCT });
+        offerPct: pct,
+      }, rule)
+    : quoteFoamPrice(product.slug, { length, width, height, discountPct: pct }, rule);
 }
 
 /** A foam combo set, as the catalogue lists it. The page no longer sells the halves, but a cart
@@ -124,9 +141,11 @@ export function quoteFoamPart(product, option) {
   return { ok: !!set.ok, total: Math.round(set.total * share), base: Math.round(set.base * share) };
 }
 
-/** One sit or back piece at its own price. */
+/** One sit or back piece at its own price (an admin edit, product.piecePrices, wins). */
 export function quoteFoamPiece(product, option) {
-  const total = hasFoamParts(product) ? (FOAM_PIECE_PRICE[product.slug] || FOAM_PIECE_PRICE.default)[option] || 0 : 0;
+  const edited = Number(product?.piecePrices?.[option]);
+  const own = (FOAM_PIECE_PRICE[product.slug] || FOAM_PIECE_PRICE.default)[option] || 0;
+  const total = hasFoamParts(product) ? (edited > 0 ? edited : own) : 0;
   return { ok: total > 0, total, base: total };
 }
 

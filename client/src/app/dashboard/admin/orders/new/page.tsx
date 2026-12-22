@@ -10,6 +10,7 @@
  */
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import {
     LuPlus, LuMinus, LuX, LuSearch, LuUserCheck, LuUserPlus, LuPackagePlus, LuCheck, LuPenLine, LuChevronDown,
@@ -19,6 +20,10 @@ import { useCreateAdminOrderMutation, type ManualOrderInput } from '@/redux/api/
 import { useLookupCustomerQuery } from '@/redux/api/userApi';
 import { useGetProductsQuery } from '@/redux/api/productApi';
 import { useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
+import { useGetVendorsQuery, useLazyCheckVendorOrderIdQuery, useLazyGetVendorPriceForQuery, type VendorPriceLookup, ADVANCE_METHODS, type AdvanceMethod } from '@/redux/api/vendorApi';
+import { todayDhaka } from '@/components/admin/vendors/vendorUi';
+import { useValidateCouponMutation } from '@/redux/api/couponApi';
+import { VendorBadge } from '@/components/admin/vendors/vendorUi';
 import { can } from '@/components/admin/access';
 import { PageHeader, Btn, Field, INPUT, TEXTAREA, Segmented, taka, cx } from '@/components/admin/ui';
 import { karmoCatalogue, quoteItem, heightRule, referenceSize, type CatalogueItem } from '@/components/admin/orders/karmoCatalogue';
@@ -41,7 +46,36 @@ type Line = {
     price: string;
     mrp: number;
     priceEdited: boolean;
+    /** Vendor + product + size whose vendor price was last looked up for this line. */
+    vendorKey?: string;
+    /** That vendor's price row for today (null = none), and the price the line had before it was filled in. */
+    vendorRow?: { mrp: number; salePrice: number; discount: number; exactSize: boolean; was: string; wasMrp: number } | null;
 };
+
+/* ─── The vendor's own price on a line ───────────────────── */
+
+/** What the server matches a line on: the catalogue slug or product id, else the typed name. */
+const productKeyOf = (l: Line) => (l.kind === 'catalogue' ? l.item?.slug || '' : l.kind === 'product' ? l.productId || '' : '');
+const vendorKeyOf = (vendor: string, l: Line) => `${vendor}|${productKeyOf(l)}|${l.name.trim().toLowerCase()}|${sizeOf(l)}`;
+
+/**
+ * A vendor order line takes the vendor's selling price from its price row for today; staff
+ * may still type another price. No row: the line goes back to the price it had.
+ */
+function applyVendorPrice(l: Line, key: string, r: VendorPriceLookup | null): Line {
+    const row = r?.row;
+    if (row) {
+        const was = l.vendorRow ? l.vendorRow.was : l.price;
+        const wasMrp = l.vendorRow ? l.vendorRow.wasMrp : l.mrp;
+        return { ...l, vendorKey: key, price: String(row.salePrice), mrp: row.mrp, priceEdited: true,
+            vendorRow: { mrp: row.mrp, salePrice: row.salePrice, discount: row.discount, exactSize: r.exactSize, was, wasMrp } };
+    }
+    if (l.vendorRow) {
+        const back = { ...l, price: l.vendorRow.was, mrp: l.vendorRow.wasMrp, priceEdited: l.kind !== 'catalogue' };
+        return { ...requote(back), vendorKey: key, vendorRow: null };
+    }
+    return { ...l, vendorKey: key, vendorRow: null };
+}
 
 const DIVISIONS = [
     { value: 'mattress', label: 'Mattress' },
@@ -178,7 +212,7 @@ function ProductPicker({ onPick, onCustom }: { onPick: (l: Line) => void; onCust
 
 const SMALL = 'h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-sm text-gray-800 outline-none transition focus:border-[var(--color-primary)]';
 
-function LineRow({ line, onChange, onRemove }: { line: Line; onChange: (l: Line) => void; onRemove: () => void }) {
+function LineRow({ line, onChange, onRemove, vendor = '' }: { line: Line; onChange: (l: Line) => void; onRemove: () => void; vendor?: string }) {
     const set = (patch: Partial<Line>) => onChange(requote({ ...line, ...patch }));
     const price = num(line.price);
     const total = Number.isFinite(price) ? price * line.qty : 0;
@@ -276,6 +310,13 @@ function LineRow({ line, onChange, onRemove }: { line: Line; onChange: (l: Line)
                                 onChange={(e) => onChange({ ...line, price: e.target.value.replace(/[^\d.]/g, ''), priceEdited: true })} />
                         </label>
                         {line.mrp > price && Number.isFinite(price) && <span className="text-xs text-gray-400 line-through">{taka(line.mrp)}</span>}
+                        {vendor && line.vendorKey?.startsWith(`${vendor}|`) && (line.vendorRow ? (
+                            <span className={cx('text-xs', Math.round(price) === line.vendorRow.salePrice ? 'text-gray-500' : 'font-medium text-amber-700')}>
+                                Vendor price {taka(line.vendorRow.salePrice)} · MRP {taka(line.vendorRow.mrp)} · discount {taka(line.vendorRow.discount)}
+                                {!line.vendorRow.exactSize && ' (row for every size)'}
+                                {Math.round(price) !== line.vendorRow.salePrice && ' — this price differs'}
+                            </span>
+                        ) : <span className="text-xs font-medium text-red-600">No vendor price for this product{sizeOf(line) ? ' / size' : ''} today</span>)}
                         {line.priceEdited && line.kind === 'catalogue' && (
                             <button type="button" onClick={() => onChange(requote({ ...line, priceEdited: false }))}
                                 className="text-xs font-medium text-[var(--color-primary)] hover:underline">Website price</button>
@@ -333,7 +374,7 @@ function AddOrder() {
     const { role } = useViewRole();
     const mayMarkPaid = can(role, 'payment');
     const [createOrder, { isLoading: saving }] = useCreateAdminOrderMutation();
-    const [savingAs, setSavingAs] = useState<'pending' | 'confirmed' | null>(null);
+    const [savingAs, setSavingAs] = useState<'pending' | 'confirmed' | 'hold' | null>(null);
 
     /* Customer */
     const [cust, setCust] = useState({ phone: params.get('phone') || '', fullName: params.get('name') || '', email: '', address: '', city: '', area: '' });
@@ -377,18 +418,95 @@ function AddOrder() {
     const autoCharge = subtotal <= 0 ? 0 : freeOver > 0 && subtotal >= freeOver ? 0 : areaNow === 'inside_dhaka' ? inside : outside;
     const delivery = shipMode === 'free' ? 0 : shipMode === 'custom' ? (Number.isFinite(num(shipAmount)) ? num(shipAmount) : 0) : autoCharge;
 
-    /* Discount, payment, notes */
+    /* Coupon, discount, payment, notes */
+    // The customer's coupon is checked by the server on this order's lines and prices, with
+    // this customer's phone (per-customer limit); the order is checked again when saved.
+    const [couponCode, setCouponCode] = useState('');
+    const [coupon, setCoupon] = useState<{ code: string; key: string; discount: number; freeShipping: boolean; error: string } | null>(null);
+    const [validateCoupon] = useValidateCouponMutation();
+    const couponLines = lines.map((l) => ({
+        product: (l.kind === 'catalogue' ? l.item?.slug : l.kind === 'product' ? l.productId : '') || 'custom',
+        price: Number.isFinite(num(l.price)) ? Math.max(0, num(l.price)) : 0,
+        quantity: l.qty,
+        ...(l.division ? { division: l.division } : {}),
+    }));
+    const couponKey = JSON.stringify([couponCode.trim().toUpperCase(), couponLines, subtotal, phoneOk ? phone : '']);
+    useEffect(() => {
+        const code = couponCode.trim().toUpperCase();
+        if (!code || subtotal <= 0) return;
+        const t = setTimeout(() => {
+            validateCoupon({ code, orderAmount: subtotal, items: couponLines, ...(phoneOk ? { phone } : {}) }).unwrap()
+                .then((r: any) => setCoupon({ code, key: couponKey, discount: r?.data?.discount || 0, freeShipping: Boolean(r?.data?.freeShipping), error: '' }))
+                .catch((e: any) => setCoupon({ code, key: couponKey, discount: 0, freeShipping: false, error: e?.data?.message || 'This coupon cannot be used' }));
+        }, 400);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [couponKey]);
+    const couponNow = couponCode.trim() && coupon?.key === couponKey ? coupon : null;
+    const couponOff = couponNow && !couponNow.error ? couponNow.discount : 0;
+    const couponFree = Boolean(couponNow && !couponNow.error && couponNow.freeShipping);
+    // A discount typed by hand: admins and managers only (the server checks it too).
+    const mayDiscount = ['superadmin', 'admin', 'manager'].includes(String(role));
     const [discount, setDiscount] = useState('');
-    const discountNum = Math.min(subtotal, Number.isFinite(num(discount)) ? num(discount) : 0);
-    const total = Math.max(0, subtotal - discountNum) + delivery;
+    const extraOff = mayDiscount && Number.isFinite(num(discount)) ? Math.max(0, num(discount)) : 0;
+    const discountNum = Math.min(subtotal, couponOff + extraOff);
+    const deliveryNow = couponFree ? 0 : delivery;
+    const total = Math.max(0, subtotal - discountNum) + deliveryNow;
     const [method, setMethod] = useState<PayMethod>('cod');
     const [sender, setSender] = useState('');
     const [trx, setTrx] = useState('');
-    const [paid, setPaid] = useState(false);
+    // Cash on delivery, paid in full, or part paid now and the rest at the door (admins only).
+    const [plan, setPlan] = useState<'unpaid' | 'full' | 'advance'>('unpaid');
+    const [advance, setAdvance] = useState('');
+    // How the advance came in (Accounts cash book); until chosen, the payment way above (COD → cash).
+    const [advanceWay, setAdvanceWay] = useState<AdvanceMethod | ''>('');
+    const advanceMethod: AdvanceMethod = advanceWay || (method === 'cod' ? 'cash' : (method as AdvanceMethod));
+    const advanceNum = plan === 'advance' && Number.isFinite(num(advance)) ? Math.max(0, num(advance)) : 0;
+    const due = plan === 'full' ? 0 : Math.max(0, total - advanceNum);
     const [note, setNote] = useState('');
+
+    /* Sold through a marketplace? Its own order number may be used only once. */
+    const { data: vendors = [] } = useGetVendorsQuery({ active: true });
+    const [vendor, setVendor] = useState('');
+    const [vendorOrderId, setVendorOrderId] = useState('');
+    const [checkId] = useLazyCheckVendorOrderIdQuery();
+    // Each line takes the chosen vendor's price for today (looked up again when its product or size changes);
+    // back to Karmo's website, the lines go back to their own prices.
+    const [lookupVendorPrice] = useLazyGetVendorPriceForQuery();
+    useEffect(() => {
+        if (!vendor) return;
+        const todo = lines.filter((l) => l.name.trim() && l.vendorKey !== vendorKeyOf(vendor, l));
+        if (!todo.length) return;
+        const t = setTimeout(() => {
+            for (const l of todo) {
+                const key = vendorKeyOf(vendor, l);
+                const fill = (r: VendorPriceLookup | null) => setLines((ls) => ls.map((x) => (x.key === l.key && vendorKeyOf(vendor, x) === key ? applyVendorPrice(x, key, r) : x)));
+                lookupVendorPrice({ id: vendor, product: productKeyOf(l) || undefined, name: l.name.trim(), size: sizeOf(l) || undefined, date: todayDhaka() }).unwrap()
+                    .then(fill).catch(() => fill(null));
+            }
+        }, 400);
+        return () => clearTimeout(t);
+    }, [vendor, lines, lookupVendorPrice]);
+    // The last answer from the server, for which vendor + ID; it counts only while they still match.
+    const [idCheck, setIdCheck] = useState<{ key: string; order: { _id: string; orderId: string } | null }>({ key: '', order: null });
+    const idKey = vendor && vendorOrderId.trim() ? `${vendor}|${vendorOrderId.trim()}` : '';
+    const usedOn = idKey && idCheck.key === idKey ? idCheck.order : null;
+    useEffect(() => {
+        if (!idKey) return;
+        const [v, ref] = idKey.split('|');
+        const t = setTimeout(() => {
+            checkId({ vendor: v, vendorOrderId: ref }).unwrap()
+                .then((r) => setIdCheck({ key: idKey, order: r.used ? r.order : null }))
+                .catch(() => setIdCheck({ key: idKey, order: null }));
+        }, 350);
+        return () => clearTimeout(t);
+    }, [idKey, checkId]);
     const [adminNote, setAdminNote] = useState('');
 
-    const submit = async (status: 'pending' | 'confirmed') => {
+    const submit = async (status: 'pending' | 'confirmed' | 'hold') => {
+        if (usedOn) { toast.error(`This vendor order ID is already used on order ${usedOn.orderId}`); return; }
+        if (plan === 'advance' && !(advanceNum > 0)) { toast.error('Enter the advance received'); return; }
+        if (plan === 'advance' && advanceNum >= total) { toast.error('The advance covers the whole order — choose Full payment'); return; }
         if (!phoneOk) { toast.error('Enter the mobile number (01XXXXXXXXX)'); return; }
         if (!cust.fullName.trim()) { toast.error('Enter the customer’s name'); return; }
         if (!cust.address.trim()) { toast.error('Enter the delivery address'); return; }
@@ -399,6 +517,8 @@ function AddOrder() {
             if (!(num(l.price) >= 0)) { toast.error(`Enter the price of “${l.name}”`); return; }
         }
         if (shipMode === 'custom' && !(num(shipAmount) >= 0)) { toast.error('Enter the delivery charge'); return; }
+        if (couponCode.trim() && !couponNow) { toast.error('Checking the coupon — try again in a moment'); return; }
+        if (couponNow?.error) { toast.error(couponNow.error); return; }
 
         const body: ManualOrderInput = {
             items: lines.map((l) => ({
@@ -421,11 +541,15 @@ function AddOrder() {
             },
             paymentMethod: method,
             ...(method !== 'cod' && (sender.trim() || trx.trim()) ? { paymentDetails: { senderNumber: sender.trim() || undefined, transactionId: trx.trim() || undefined } } : {}),
-            paymentStatus: mayMarkPaid && paid ? 'paid' : 'pending',
+            paymentStatus: mayMarkPaid && plan === 'full' ? 'paid' : 'pending',
+            ...(mayMarkPaid && plan === 'advance' ? { advancePaid: Math.round(advanceNum), advanceMethod } : {}),
+            ...(vendor ? { vendor, vendorOrderId: vendorOrderId.trim() || undefined } : {}),
             status,
             ...(areaNow ? { deliveryArea: areaNow } : {}),
             shipping: shipMode === 'custom' ? { mode: 'custom', amount: Math.round(num(shipAmount)) } : { mode: shipMode },
-            ...(discountNum > 0 ? { discount: Math.round(discountNum) } : {}),
+            // The coupon's own discount is worked out by the server; only the extra is sent.
+            ...(extraOff > 0 ? { discount: Math.round(extraOff) } : {}),
+            ...(couponNow && !couponNow.error ? { couponCode: couponNow.code } : {}),
             note: note.trim() || undefined,
             adminNote: adminNote.trim() || undefined,
         };
@@ -433,7 +557,7 @@ function AddOrder() {
         setSavingAs(status);
         try {
             const res = await createOrder(body).unwrap();
-            toast.success(`Order ${res?.data?.orderId || ''} ${status === 'confirmed' ? 'confirmed' : 'saved'}`);
+            toast.success(`Order ${res?.data?.orderId || ''} ${status === 'confirmed' ? 'confirmed' : status === 'hold' ? 'put on hold' : 'saved'}`);
             router.push(res?.data?._id ? `/dashboard/admin/orders/${res.data._id}` : '/dashboard/admin/orders');
         } catch (err: any) {
             toast.error(err?.data?.errorMessages?.[0]?.message || err?.data?.message || 'Could not create the order');
@@ -492,13 +616,44 @@ function AddOrder() {
                         </header>
                         {lines.length > 0 && (
                             <ul className="divide-y divide-gray-100 border-y border-gray-100">
-                                {lines.map((l) => <LineRow key={l.key} line={l} onChange={changeLine} onRemove={() => removeLine(l.key)} />)}
+                                {lines.map((l) => <LineRow key={l.key} line={l} vendor={vendor} onChange={changeLine} onRemove={() => removeLine(l.key)} />)}
                             </ul>
                         )}
                         <div className="px-5 py-4">
                             <ProductPicker onPick={addLine} onCustom={() => addLine(customLine())} />
                         </div>
                     </section>
+
+                    {/* Sold through */}
+                    <Section title="Sold through" hint="Karmo's own website, or a marketplace such as Othoba or CartUp.">
+                        <div className="space-y-4">
+                            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Vendor">
+                                <Choice on={!vendor} onClick={() => { setVendor(''); setVendorOrderId(''); setLines((ls) => ls.map((l) => (l.vendorKey ? { ...applyVendorPrice(l, '', null), vendorKey: undefined } : l))); }}>Karmo website</Choice>
+                                {vendors.map((v) => (
+                                    <Choice key={v._id} on={vendor === v._id} onClick={() => setVendor(v._id)}>
+                                        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: v.color }} />{v.name}</span>
+                                    </Choice>
+                                ))}
+                                {!vendors.length && can(role, 'payment') && (
+                                    <Link href="/dashboard/admin/vendors" className="self-center text-xs text-[var(--color-primary)] hover:underline">Add vendors first</Link>
+                                )}
+                            </div>
+                            {vendor && (
+                                <div className="max-w-sm">
+                                    <Field label="Vendor order ID" hint="The marketplace's own order number, if there is one.">
+                                        <input className={cx(INPUT, 'rounded-md', usedOn && 'border-red-400 bg-red-50/40')} placeholder="e.g. 2761115-1" value={vendorOrderId}
+                                            onChange={(e) => setVendorOrderId(e.target.value)} />
+                                    </Field>
+                                    {usedOn && (
+                                        <p className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                                            ⚠ এই Vendor Order ID ইতিমধ্যে ব্যবহৃত হয়েছে — order{' '}
+                                            <a href={`/dashboard/admin/orders/${usedOn._id}`} target="_blank" rel="noreferrer" className="font-semibold underline">{usedOn.orderId}</a>
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </Section>
 
                     {/* Delivery & payment */}
                     <Section title="Delivery & payment">
@@ -537,10 +692,26 @@ function AddOrder() {
                                     </div>
                                 )}
                                 {mayMarkPaid && (
-                                    <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm text-gray-700">
-                                        <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="h-4 w-4 accent-[var(--color-primary)]" />
-                                        Payment already received
-                                    </label>
+                                    <div className="mt-4">
+                                        <p className="mb-2 text-sm font-medium text-gray-700">Money received</p>
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <Segmented<'unpaid' | 'full' | 'advance'> value={plan} onChange={setPlan}
+                                                options={[{ value: 'unpaid', label: 'Nothing yet' }, { value: 'full', label: 'Full payment' }, { value: 'advance', label: 'Some advance' }]} />
+                                            {plan === 'advance' && (
+                                                <label className="relative">
+                                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">৳</span>
+                                                    <input className={cx(SMALL, 'w-32 pl-6')} inputMode="numeric" aria-label="Advance amount" placeholder="Advance" value={advance}
+                                                        onChange={(e) => setAdvance(e.target.value.replace(/[^\d.]/g, ''))} />
+                                                </label>
+                                            )}
+                                            {plan === 'advance' && (
+                                                <select className={cx(SMALL, 'w-36')} aria-label="Advance paid by" value={advanceMethod} onChange={(e) => setAdvanceWay(e.target.value as AdvanceMethod)}>
+                                                    {ADVANCE_METHODS.map((m) => <option key={m.value} value={m.value}>Paid by {m.label}</option>)}
+                                                </select>
+                                            )}
+                                        </div>
+                                        {plan === 'advance' && advanceNum > 0 && <p className="mt-1.5 text-xs text-gray-500">The courier collects the rest: {taka(due)}.</p>}
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -566,18 +737,42 @@ function AddOrder() {
                         <dl className="mt-4 space-y-2.5 text-sm">
                             <div className="flex justify-between"><dt className="text-gray-500">Subtotal · {pieces} pc{pieces === 1 ? '' : 's'}</dt><dd className="tabular-nums text-gray-900">{taka(subtotal)}</dd></div>
                             <div className="flex items-center justify-between gap-3">
-                                <dt className="text-gray-500">Discount</dt>
-                                <dd className="relative">
-                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400">−৳</span>
-                                    <input className={cx(SMALL, 'h-8 w-24 pl-7 text-right')} inputMode="numeric" aria-label="Discount" placeholder="0" value={discount}
-                                        onChange={(e) => setDiscount(e.target.value.replace(/[^\d.]/g, ''))} />
+                                <dt className="text-gray-500">Coupon</dt>
+                                <dd>
+                                    <input className={cx(SMALL, 'h-8 w-28 text-right uppercase')} aria-label="Coupon code" placeholder="Code" value={couponCode}
+                                        onChange={(e) => setCouponCode(e.target.value.toUpperCase().replace(/\s/g, ''))} />
                                 </dd>
                             </div>
-                            <div className="flex justify-between"><dt className="text-gray-500">Delivery</dt><dd className="tabular-nums text-gray-900">{subtotal > 0 && delivery === 0 ? 'Free' : taka(delivery)}</dd></div>
+                            {couponNow && (couponNow.error
+                                ? <p className="text-xs text-red-600">{couponNow.error}</p>
+                                : <div className="flex justify-between text-emerald-700"><dt>{couponNow.code}{couponNow.freeShipping ? ' · free delivery' : ''}</dt><dd className="tabular-nums">−{taka(couponOff)}</dd></div>)}
+                            {mayDiscount && (
+                                <div className="flex items-center justify-between gap-3">
+                                    <dt className="text-gray-500">Extra discount</dt>
+                                    <dd className="relative">
+                                        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400">−৳</span>
+                                        <input className={cx(SMALL, 'h-8 w-24 pl-7 text-right')} inputMode="numeric" aria-label="Discount" placeholder="0" value={discount}
+                                            onChange={(e) => setDiscount(e.target.value.replace(/[^\d.]/g, ''))} />
+                                    </dd>
+                                </div>
+                            )}
+                            <div className="flex justify-between"><dt className="text-gray-500">Delivery</dt><dd className="tabular-nums text-gray-900">{subtotal > 0 && deliveryNow === 0 ? 'Free' : taka(deliveryNow)}</dd></div>
                             <div className="flex justify-between border-t border-gray-100 pt-3 text-base">
                                 <dt className="font-semibold text-gray-900">Total</dt>
                                 <dd className="font-semibold tabular-nums text-gray-900">{taka(total)}</dd>
                             </div>
+                            {(plan === 'full' || advanceNum > 0) && (
+                                <>
+                                    <div className="flex justify-between"><dt className="text-gray-500">{plan === 'full' ? 'Paid' : 'Advance'}</dt><dd className="tabular-nums text-emerald-700">{taka(plan === 'full' ? total : advanceNum)}</dd></div>
+                                    <div className="flex justify-between"><dt className="text-gray-500">Due at delivery</dt><dd className="font-semibold tabular-nums text-amber-700">{taka(due)}</dd></div>
+                                </>
+                            )}
+                            {vendor && (
+                                <div className="flex items-center justify-between border-t border-gray-100 pt-3">
+                                    <dt className="text-gray-500">Vendor</dt>
+                                    <dd><VendorBadge name={vendors.find((v) => v._id === vendor)?.name} color={vendors.find((v) => v._id === vendor)?.color} /></dd>
+                                </div>
+                            )}
                         </dl>
 
                         <div className="mt-5 space-y-2">
@@ -586,6 +781,9 @@ function AddOrder() {
                             </Btn>
                             <Btn className="w-full" disabled={saving || !lines.length} onClick={() => submit('pending')}>
                                 {savingAs === 'pending' ? 'Saving…' : 'Save as pending'}
+                            </Btn>
+                            <Btn variant="ghost" className="w-full" disabled={saving || !lines.length} onClick={() => submit('hold')}>
+                                {savingAs === 'hold' ? 'Saving…' : 'Hold for later'}
                             </Btn>
                         </div>
                         <p className="mt-3 text-xs leading-relaxed text-gray-400">

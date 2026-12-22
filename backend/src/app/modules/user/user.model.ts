@@ -48,6 +48,8 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
         },
         isEmailVerified: { type: Boolean, default: false },
         isDeleted: { type: Boolean, default: false },
+        // Staff: the last successful password sign-in (shown on admin → Staff).
+        lastLoginAt: { type: Date },
 
         // ── Shipping Addresses ───────────────────────
         shippingAddresses: { type: [shippingAddressSchema], default: [] },

@@ -254,7 +254,6 @@ const CartPage = () => {
 
     // Several coupons can be stacked on one order (percentage / fixed / free-shipping).
     const { coupons: appliedCoupons, save: persistCoupons } = useLiveCoupons(selectedItems, selectedSubtotal);
-    const { isAuthenticated } = useAppSelector((state) => state.auth);
 
     // ─── Variant completeness (color/size) reported by each line ──
     // A line with variation options but no choice made blocks checkout.
@@ -300,22 +299,26 @@ const CartPage = () => {
         const code = couponCode.trim().toUpperCase();
         if (!code) return;
         setCouponError('');
-        if (!isAuthenticated) {
-            setCouponError('Please log in to use a coupon');
-            return;
-        }
+        // Guests can use coupons too; the per-customer limit is checked by phone at checkout.
         // Guard: don't add the same coupon twice.
         if (appliedCoupons.some((c) => c.code === code)) {
             setCouponError('This coupon is already applied');
             return;
         }
         try {
-            const items = selectedItems.map((i: any) => ({ product: i.productId, price: i.price, quantity: i.quantity }));
-            const result = await validateCoupon({ code, orderAmount: selectedSubtotal, items }).unwrap();
+            const items = selectedItems.map((i: any) => ({ product: i.productId, price: i.price, quantity: i.quantity, ...(i.category ? { division: i.category } : {}) }));
+            // The coupons already on the order: the shop allows one discount coupon per order,
+            // and one free-delivery coupon with it.
+            const active = appliedCoupons.filter((c) => !c.off);
+            const result = await validateCoupon({ code, orderAmount: selectedSubtotal, items, otherCodes: active.map((c) => c.code) }).unwrap();
             const freeShipping = Boolean(result.data?.freeShipping ?? result.freeShipping);
-            // Guard: only one free-shipping coupon is meaningful per order.
-            if (freeShipping && couponHasFreeShipping(appliedCoupons)) {
-                setCouponError('A free-shipping coupon is already applied');
+            if (freeShipping && couponHasFreeShipping(active)) {
+                setCouponError('A free-delivery coupon is already applied');
+                return;
+            }
+            const otherDiscount = active.find((c) => !c.freeShipping);
+            if (!freeShipping && otherDiscount) {
+                setCouponError(`Only one discount coupon can be used on an order. Remove ${otherDiscount.code} to use ${code} (a free-delivery coupon can go with it).`);
                 return;
             }
             const couponData: LiveCoupon = {

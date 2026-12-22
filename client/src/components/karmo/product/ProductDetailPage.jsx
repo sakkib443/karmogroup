@@ -12,12 +12,15 @@ import ProductVideoFeatures from "@/components/karmo/product/ProductVideoFeature
 import MattressLayersExplode from "@/components/karmo/product/MattressLayersExplode";
 import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
+import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Matrexx mattress product detail — buy box through build band, then the same
  * order/contact strip as home and /mattress (above Built on trust / CertifiedBy).
  */
-export default function ProductDetailPage({ product }) {
+export default function ProductDetailPage({ product: initial }) {
+  const product = useLiveProduct(initial);
   if (!product) {
     return (
       <div className="shell py-24 text-center">
@@ -35,8 +38,8 @@ export default function ProductDetailPage({ product }) {
   return (
     <>
       <ProductHero product={product} />
-      <ProductDescription description={mattressDescription(product)} />
-      <ProductPromiseStrip trail={[["Mattress", "/mattress"], [product.name]]} />
+      <ProductDescription description={product.descriptionPanel || mattressDescription(product)} />
+      <ProductPromiseStrip items={bandOf(product, "mattress", "promise").items} trail={[["Mattress", "/mattress"], [product.name]]} />
       {/* The animated 'moving layers' build band (ProductInsideFilm) was taken off the page (client, 22 Nov 2026) — the picture band below shows the same layers. */}
       {/* Each mattress's own exploded layers, from the brochure (client, 23 Nov 2026).
           The earlier shared picture band was <ProductInside product={product} />. */}
@@ -57,9 +60,9 @@ export default function ProductDetailPage({ product }) {
         />
       ) : null}
       <ProductVideoFeatures features={product.featureBands || []} />
-      <ProductFirmnessScale highlight={product.firmness || "Medium Firm"} />
+      <ProductFirmnessScale highlight={product.firmness || "Medium Firm"} band={bandOf(product, "mattress", "firmness")} />
       <ProductBuildAside product={product} />
-      <OrderAndContact />
+      <OrderAndContact band={bandOf(product, "mattress", "orderContact")} />
     </>
   );
 }

@@ -8,6 +8,7 @@ import {
     LuScanBarcode, LuShieldCheck, LuLock, LuPrinter,
 } from 'react-icons/lu';
 import { toast } from 'react-hot-toast';
+import { copyText as copyClipboard } from '@/lib/copyText';
 import {
     useUpdateOrderStatusMutation, useSendWithPathaoMutation, useIssueMemoMutation, useReprintMemoMutation,
     useIssueChallanMutation, useReprintChallanMutation,
@@ -82,7 +83,7 @@ export default function OrderPipeline({ order }: { order: any }) {
 
     const copySummary = async () => {
         try {
-            await navigator.clipboard.writeText(orderSummaryText(order));
+            if (!(await copyClipboard(orderSummaryText(order)))) throw new Error('blocked');
             setCopied(true);
             toast.success('Order summary copied');
             setTimeout(() => setCopied(false), 2000);

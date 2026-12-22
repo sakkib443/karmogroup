@@ -5,6 +5,8 @@ import {
   getComforterProductDetail,
   getComforterProductSlugs,
 } from "@/components/karmo/product/comforter/comforterDetailData";
+import { applyProductOverride, overrideFor } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
@@ -13,9 +15,15 @@ export function generateStaticParams() {
   return getComforterProductSlugs().map((slug) => ({ slug }));
 }
 
+/** The comforter with what staff changed in Admin → Products (nothing changed = the code's own). */
+async function comforterFor(slug) {
+  const base = getComforterProductDetail(slug);
+  return base && applyProductOverride(base, overrideFor(await getProductOverrides(), "comforter", base.slug));
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getComforterProductDetail(slug);
+  const product = await comforterFor(slug);
   if (!product) return { title: "Comforter — Karmo Group" };
   return pageMetadata({
     title: product.seoTitle,
@@ -28,7 +36,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ComforterProductPage({ params }) {
   const { slug } = await params;
-  const product = getComforterProductDetail(slug);
+  const product = await comforterFor(slug);
   if (!product) notFound();
   const path = `/hometex/comforter/${product.slug}`;
   return (

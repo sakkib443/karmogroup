@@ -35,7 +35,8 @@ function quoteCft(length, width, height, rate) {
  * @property {number[]} [heightOptions]
  * @property {boolean} [minBill]
  * @property {number} [cftRate]
- * @property {(l:number,w:number,h:number)=>number} [sftRate]
+ * @property {{ small: number, large: number }} [sftTiers]  SFT rate up to 78×48 inch / above it
+ * @property {Record<string, number>} [heightRates]         SFT rate by height (inch)
  * @property {string[]} notes
  */
 
@@ -44,7 +45,7 @@ export const PRICING_RULES = {
   "pillow-top-pocket-spring": {
     mode: "sft",
     heightFixed: 12,
-    sftRate: (l, w) => (l * w <= SFT_TIER.length * SFT_TIER.width ? 1500 : 1350),
+    sftTiers: { small: 1500, large: 1350 },
     notes: [
       "Height is fixed at 12 inch.",
       "78×48 inch or smaller — ৳1500 / SFT; larger — ৳1350 / SFT.",
@@ -54,7 +55,7 @@ export const PRICING_RULES = {
   "euro-top-pocket-spring": {
     mode: "sft",
     heightFixed: 12,
-    sftRate: (l, w) => (l * w <= SFT_TIER.length * SFT_TIER.width ? 1400 : 1250),
+    sftTiers: { small: 1400, large: 1250 },
     notes: [
       "Height is fixed at 12 inch.",
       "78×48 inch or smaller — ৳1400 / SFT; larger — ৳1250 / SFT.",
@@ -64,7 +65,7 @@ export const PRICING_RULES = {
   "bonnell-spring": {
     mode: "sft",
     heightOptions: [8, 10],
-    sftRate: (_l, _w, h) => (Number(h) === 10 ? 610 : 500),
+    heightRates: { 8: 500, 10: 610 },
     notes: [
       "8 inch height — ৳500 / SFT; 10 inch height — ৳610 / SFT.",
       "Formula: Length × Width ÷ 144 × SFT Price",
@@ -123,13 +124,82 @@ export const PRICING_RULES = {
   },
 };
 
-export function getPricingRule(slug) {
-  return PRICING_RULES[slug] || null;
+/** The SFT rate for a footprint and height: by height when the rule lists heights, else by size tier. */
+export function sftRateOf(rule, l, w, h) {
+  if (rule.heightRates) {
+    const rates = rule.heightRates;
+    const first = rule.heightOptions?.[0];
+    return Number(rates[Number(h)] ?? rates[first] ?? Object.values(rates)[0]) || 0;
+  }
+  const tiers = rule.sftTiers || {};
+  return l * w <= SFT_TIER.length * SFT_TIER.width ? tiers.small : tiers.large;
+}
+
+const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? undefined : Number(v));
+const taka = (n) => `৳${Number(n).toLocaleString("en-IN")}`;
+
+/** Plain-words notes for a rule edited in the admin (the code's own rules keep their notes). */
+function notesOf(rule) {
+  const out = [];
+  if (rule.heightFixed != null) out.push(`Height is fixed at ${rule.heightFixed} inch.`);
+  else if (rule.heightOptions?.length) out.push(`Height: ${rule.heightOptions.join(" or ")} inch.`);
+  else if (rule.heightMin != null) out.push(`Height ranges from ${rule.heightMin} inch to ${rule.heightMax} inch.`);
+  if (rule.mode === "sft") {
+    if (rule.heightRates) out.push(Object.entries(rule.heightRates).map(([h, r]) => `${h} inch height — ${taka(r)} / SFT`).join("; ") + ".");
+    else if (rule.sftTiers) out.push(`78×48 inch or smaller — ${taka(rule.sftTiers.small)} / SFT; larger — ${taka(rule.sftTiers.large)} / SFT.`);
+    out.push("Formula: Length × Width ÷ 144 × SFT Price");
+  } else {
+    out.push(`${taka(rule.cftRate)} CFT Price.`);
+    if (rule.minBill) out.push("Sizes below 78×36 inch are billed as 78×36 inch.");
+    out.push("Formula: Length × Width × Height ÷ 1728 × CFT Price");
+  }
+  return out;
+}
+
+/**
+ * A rule with an admin edit laid over it (Admin → Products → edit → Price). `over` holds only
+ * numbers: { cftRate, sftTiers: { small, large }, heightRates: { "8": 500 }, heightFixed,
+ * heightMin, heightMax, heightOptions }. No edit → the code's own rule, untouched.
+ */
+export function withRuleOverride(rule, over) {
+  if (!rule || !over || typeof over !== "object" || !Object.keys(over).length) return rule;
+  const next = { ...rule };
+  const cft = num(over.cftRate);
+  if (cft != null && cft > 0) next.cftRate = cft;
+  if (over.sftTiers && next.sftTiers) {
+    const small = num(over.sftTiers.small);
+    const large = num(over.sftTiers.large);
+    next.sftTiers = { small: small > 0 ? small : next.sftTiers.small, large: large > 0 ? large : next.sftTiers.large };
+  }
+  if (Array.isArray(over.heightOptions) && over.heightOptions.length) {
+    const opts = [...new Set(over.heightOptions.map(num).filter((h) => h > 0))].sort((a, b) => a - b);
+    if (opts.length) next.heightOptions = opts;
+  }
+  if (over.heightRates && typeof over.heightRates === "object") {
+    const rates = {};
+    for (const [h, r] of Object.entries({ ...(rule.heightRates || {}), ...over.heightRates })) if (num(r) > 0) rates[h] = num(r);
+    if (Object.keys(rates).length) next.heightRates = rates;
+  }
+  if (rule.heightFixed != null && num(over.heightFixed) > 0) next.heightFixed = num(over.heightFixed);
+  if (rule.heightMin != null) {
+    const lo = num(over.heightMin);
+    const hi = num(over.heightMax);
+    if (lo > 0) next.heightMin = lo;
+    if (hi > 0) next.heightMax = hi;
+    if (next.heightMax < next.heightMin) next.heightMax = next.heightMin;
+  }
+  next.notes = notesOf(next);
+  return next;
+}
+
+/** The calculator rule for a SKU; `over` = the product's saved price edit (product.pricing). */
+export function getPricingRule(slug, over) {
+  return withRuleOverride(PRICING_RULES[slug] || null, over);
 }
 
 /** Default height for a SKU (inch). */
-export function defaultHeightFor(slug) {
-  const rule = getPricingRule(slug);
+export function defaultHeightFor(slug, over) {
+  const rule = getPricingRule(slug, over);
   if (!rule) return 8;
   if (rule.heightFixed != null) return rule.heightFixed;
   if (rule.heightOptions?.length) return rule.heightOptions[0];
@@ -157,9 +227,9 @@ export function sizePresetsFor(slug) {
  */
 export function quoteMattressPrice(
   slug,
-  { length, width, height, discountPct = 0 } = {}
+  { length, width, height, discountPct = 0 } = {},
+  rule = getPricingRule(slug)
 ) {
-  const rule = getPricingRule(slug);
   let l = Math.max(0, Number(length) || 0);
   let w = Math.max(0, Number(width) || 0);
   let h = Math.max(0, Number(height) || 0);
@@ -210,7 +280,7 @@ export function quoteMattressPrice(
   let rate = null;
   let base = 0;
   if (rule.mode === "sft") {
-    rate = rule.sftRate(l, w, h);
+    rate = sftRateOf(rule, l, w, h);
     base = quoteSft(l, w, rate);
   } else {
     rate = rule.cftRate;
@@ -252,20 +322,21 @@ export function quoteMattressListPrice(
     refLength,
     refWidth,
     refHeight,
-  } = {}
+  } = {},
+  rule = getPricingRule(slug)
 ) {
   const raw = quoteMattressPrice(slug, {
     length,
     width,
     height,
     discountPct: 0,
-  });
+  }, rule);
   if (!raw.ok) return { ...raw, discountPct: Number(discountPct) || 0 };
 
   const mrp = Math.round(Number(listMrp) || 0);
   const offer = Math.round(Number(listOffer) || 0);
   if (!mrp) {
-    return quoteMattressPrice(slug, { length, width, height, discountPct });
+    return quoteMattressPrice(slug, { length, width, height, discountPct }, rule);
   }
 
   const ref = quoteMattressPrice(slug, {
@@ -273,7 +344,7 @@ export function quoteMattressListPrice(
     width: refWidth ?? width,
     height: refHeight ?? height,
     discountPct: 0,
-  });
+  }, rule);
   const scale = ref.ok && ref.base ? raw.base / ref.base : 1;
   const base = Math.round(mrp * scale);
   const pct = DISCOUNT_OPTIONS.includes(Number(discountPct))

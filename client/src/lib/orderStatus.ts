@@ -88,6 +88,13 @@ export const ORDER_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
         dot: 'bg-gray-500',
         icon: FiRotateCcw,
     },
+    hold: {
+        label: 'Hold for Later',
+        badgeBg: 'bg-yellow-50',
+        badgeText: 'text-yellow-800',
+        dot: 'bg-yellow-500',
+        icon: FiClock,
+    },
     refunded: {
         label: 'Refunded',
         badgeBg: 'bg-rose-50',
@@ -149,6 +156,7 @@ const TIMELINE_EVENT_CONFIG: Record<string, OrderStatusConfig> = {
     payment_pending: { label: 'Payment Pending', badgeBg: 'bg-amber-50', badgeText: 'text-amber-700', dot: 'bg-amber-500', icon: FiDollarSign },
     payment_failed: { label: 'Payment Failed', badgeBg: 'bg-rose-50', badgeText: 'text-rose-700', dot: 'bg-rose-500', icon: FiDollarSign },
     fraud_check: { label: 'Fake-order check', badgeBg: 'bg-gray-100', badgeText: 'text-gray-700', dot: 'bg-gray-400', icon: FiAlertCircle },
+    payment_advance: { label: 'Advance Received', badgeBg: 'bg-green-50', badgeText: 'text-green-700', dot: 'bg-green-500', icon: FiDollarSign },
     payment_refunded: { label: 'Payment Refunded', badgeBg: 'bg-rose-50', badgeText: 'text-rose-700', dot: 'bg-rose-500', icon: FiDollarSign },
 };
 
@@ -187,6 +195,7 @@ export const STATUS_COLOR: Record<string, string> = {
     cancelled: '#6B7280',
     returned: '#475569',
     refunded: '#BE185D',
+    hold: '#CA8A04',
     processing: '#7C3AED',
     on_the_way: '#0284C7',
     out_for_delivery: '#0D9488',

@@ -50,7 +50,7 @@ const ProductController = {
     }),
 
     create: catchAsync(async (req: Request, res: Response) => {
-        const product = await ProductService.createProduct(req.body);
+        const product = await ProductService.createProduct(req.body, req.user);
         sendResponse(res, { statusCode: 201, success: true, message: 'Product created', data: product });
     }),
 
@@ -89,6 +89,34 @@ const ProductController = {
         const threshold = req.query.threshold !== undefined ? Number(req.query.threshold) : 5;
         const products = await ProductService.getLowStockProducts(threshold);
         sendResponse(res, { statusCode: 200, success: true, message: 'Low-stock products fetched', data: products });
+    }),
+
+    // ── Admin list (drafts, pending and rejected too) ───────────────────
+    getAdminList: catchAsync(async (req: Request, res: Response) => {
+        const { products, meta } = await ProductService.getAdminProducts(req.query as Record<string, unknown>);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Products fetched', data: products, meta });
+    }),
+
+    // ── Product approval ────────────────────────────────────────────────
+    getApprovalQueue: catchAsync(async (req: Request, res: Response) => {
+        const data = await ProductService.getApprovalQueue(req.query as Record<string, unknown>);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Approval queue fetched', data });
+    }),
+
+    approve: catchAsync(async (req: Request, res: Response) => {
+        const product = await ProductService.approveProduct(req.params.id, req.user);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Product approved', data: product });
+    }),
+
+    reject: catchAsync(async (req: Request, res: Response) => {
+        const product = await ProductService.rejectProduct(req.params.id, req.body?.reason, req.user);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Product rejected', data: product });
+    }),
+
+    // ── Website catalogue: what was ordered, per product (read only) ────
+    getCatalogueOrders: catchAsync(async (_req: Request, res: Response) => {
+        const data = await ProductService.getCatalogueOrders();
+        sendResponse(res, { statusCode: 200, success: true, message: 'Catalogue orders fetched', data });
     }),
 
     incrementStat: catchAsync(async (req: Request, res: Response) => {

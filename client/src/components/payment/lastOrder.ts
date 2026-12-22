@@ -9,7 +9,8 @@ const KEY = 'karmo_last_order';
 
 export interface LastOrder {
     orderNo: string;
-    items: { name: string; image?: string; detail?: string; quantity: number; price: number }[];
+    /** id and category are for the shop's tracking (Purchase); older saved copies have neither. */
+    items: { id?: string; category?: string; name: string; image?: string; detail?: string; quantity: number; price: number }[];
     subtotal: number;
     discount: number;
     delivery: number;

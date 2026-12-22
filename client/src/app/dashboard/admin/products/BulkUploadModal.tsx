@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- RTK cache patching and CSV rows are untyped */
 'use client';
 
 import React, { useRef, useState } from 'react';

@@ -8,18 +8,21 @@ import ProductDescription from "@/components/karmo/product/ProductDescription";
 import { foamDescription } from "@/components/karmo/product/productDescriptions";
 import FoamCatalogueSheet from "@/components/karmo/product/foam/FoamCatalogueSheet";
 import FoamRelated from "@/components/karmo/product/foam/FoamRelated";
-import ProductPromiseStrip, { FOAM_PROMISES } from "@/components/karmo/product/ProductPromiseStrip";
+import ProductPromiseStrip from "@/components/karmo/product/ProductPromiseStrip";
 import FoamDetailSections from "@/components/karmo/product/foam/FoamDetailSections";
 import FoamStaticDetail from "@/components/karmo/product/foam/FoamStaticDetail";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import { withFoamOffer } from "@/components/karmo/product/foamProductDetailData";
 import { isFoamSet } from "@/components/karmo/product/catalogueQuote";
+import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Karmo Foam product detail. Poly is a static poster page.
  * The other grades keep the buy box, catalogue sheet and rubber-grade copy.
  */
-export default function FoamProductDetailPage({ product }) {
+export default function FoamProductDetailPage({ product: initial }) {
+  const product = useLiveProduct(initial);
   if (!product?.offers) return <FoamDetailView product={product} />;
   /* The page is built as the Set Foam; `?offer=combo` turns it into the combo offer. */
   return (
@@ -54,9 +57,9 @@ function FoamDetailView({ product }) {
       <>
         <FoamStaticDetail product={product} />
         <FoamCatalogueSheet catalogue={product.catalogue} />
-        <ProductPromiseStrip items={FOAM_PROMISES} trail={trail} />
+        <ProductPromiseStrip items={bandOf(product, "foam", "promise").items} trail={trail} />
         <FoamRelated current={product.slug} />
-        <OrderAndContact />
+        <OrderAndContact band={bandOf(product, "foam", "orderContact")} />
       </>
     );
   }
@@ -64,12 +67,12 @@ function FoamDetailView({ product }) {
   return (
     <>
       <FoamHero product={product} />
-      <ProductDescription description={foamDescription(product)} />
-      <ProductPromiseStrip items={FOAM_PROMISES} trail={trail} />
+      <ProductDescription description={product.descriptionPanel || foamDescription(product)} />
+      <ProductPromiseStrip items={bandOf(product, "foam", "promise").items} trail={trail} />
       <FoamDetailSections product={product} />
       {/* "Feel the density — Three ways to sit" band removed (client, 24 Nov 2026). */}
       {/* "More foam — Other grades" taken off the foam detail page (client, 28 Nov 2026): <FoamRelated current={product.slug} /> */}
-      <OrderAndContact />
+      <OrderAndContact band={bandOf(product, "foam", "orderContact")} />
     </>
   );
 }

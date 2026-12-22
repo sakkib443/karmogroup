@@ -4,6 +4,8 @@ import PillowHero from "@/components/karmo/division/PillowHero";
 import PillowProducts from "@/components/karmo/division/pillow/PillowProducts";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import { pillowShopItems } from "@/components/karmo/product/pillow/pillowDetailData";
+import { cardsWithOverrides } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import hometex from "@/data/divisions/hometex";
@@ -38,7 +40,9 @@ const THREE = [
   { img: `${P}/karmo-plush-hug-poster-clean.webp`, title: "A Hug You Never Let Go", alt: "A young man asleep on a white mattress, hugging a soft Karmo Plush pillow" },
 ];
 
-export default function PillowRoute() {
+export default async function PillowRoute() {
+  /* The cards show what staff changed in Admin → Products (name, picture, price). */
+  const items = cardsWithOverrides(pillowShopItems, await getProductOverrides(), "pillow");
   return (
     <>
       <JsonLd
@@ -54,7 +58,7 @@ export default function PillowRoute() {
       <PillowWideBanner image={`${P}/karmo-pillow-cane-sideboard-hero.webp`} alt="White Karmo pillows on a cane sideboard in soft morning light" position="object-right" heading="Made for quiet nights" />
       <PillowTiles items={THREE} label="More Karmo pillow comfort" />
       <PillowClosingBanner image={`${P}/karmo-plush-suitcase-banner.webp`} alt="An open suitcase packed with a white Karmo Plush pillow, headphones and a sweater" position="object-[78%_center] md:object-right" heading={"Take Karmo comfort\nwherever you go"} />
-      <PillowProducts items={pillowShopItems} />
+      <PillowProducts items={items} />
       <OrderAndContact />
     </>
   );

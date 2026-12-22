@@ -160,6 +160,7 @@ function CourierDashboard() {
                         <>
                             <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600">
                                 {OUTCOMES.map((k) => <span key={k} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: OUTCOME[k].color }} />{OUTCOME[k].label} <b className="font-semibold text-gray-900">{n(o.ended[k])}</b></span>)}
+                                {!!o.ended.cancelled && <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-gray-300" />Cancelled before pickup <b className="font-semibold text-gray-900">{n(o.ended.cancelled)}</b></span>}
                             </div>
                             <DailyBars daily={o.daily} />
                         </>

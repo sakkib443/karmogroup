@@ -30,8 +30,32 @@ const ReviewController = {
         sendResponse(res, { statusCode: 200, success: true, message: 'Review updated', data: review });
     }),
     delete: catchAsync(async (req: Request, res: Response) => {
-        await ReviewService.deleteReview(req.params.id, req.user!.userId, req.user!.role === 'superadmin' || R.ops.includes(req.user!.role));
+        await ReviewService.deleteReview(req.params.id, req.user!.userId, req.user!.role === 'superadmin' || R.ops.includes(req.user!.role), req.user);
         sendResponse(res, { statusCode: 200, success: true, message: 'Review deleted' });
+    }),
+    getCatalogueReviews: catchAsync(async (req: Request, res: Response) => {
+        const { reviews, meta } = await ReviewService.getCatalogueReviews(req.params.slug, req.query as Record<string, unknown>);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Reviews fetched', data: reviews, meta });
+    }),
+    getCatalogueSummary: catchAsync(async (req: Request, res: Response) => {
+        const data = await ReviewService.getCatalogueSummary(req.query.slugs);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Ratings fetched', data });
+    }),
+    getOne: catchAsync(async (req: Request, res: Response) => {
+        const data = await ReviewService.getOne(req.params.id);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Review fetched', data });
+    }),
+    checkOrder: catchAsync(async (req: Request, res: Response) => {
+        const data = await ReviewService.checkOrder(req.query.orderNumber, req.query.productSlug);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Order checked', data });
+    }),
+    adminCreate: catchAsync(async (req: Request, res: Response) => {
+        const data = await ReviewService.adminCreate(req.body, req.user);
+        sendResponse(res, { statusCode: 201, success: true, message: 'Review added', data });
+    }),
+    adminUpdate: catchAsync(async (req: Request, res: Response) => {
+        const data = await ReviewService.adminUpdate(req.params.id, req.body, req.user);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Review saved', data });
     }),
     likeReview: catchAsync(async (req: Request, res: Response) => {
         const review = await ReviewService.likeReview(req.params.reviewId);

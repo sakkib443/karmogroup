@@ -13,6 +13,8 @@ import AppError from '../../utils/AppError';
 import config from '../../config';
 import { ROLE_LABEL, divisionOf, divisionMeta, DIVISIONS, type Role } from '../../constants/roles';
 import { sendSms, intlPhone, isSmsConfigured } from '../../utils/sms';
+import { receivedOf, dueOf } from '../report/sales';
+import { collectedByOf } from '../accounts/accounts.rules';
 
 export type Viewer = { userId: string; role: Role; name?: string; divisions?: string[] };
 
@@ -43,7 +45,7 @@ export function scopeFor(v: Viewer): Record<string, any> {
         const today = dhakaDayStart();
         return {
             $or: [
-                { status: 'pending' },
+                { status: { $in: ['pending', 'hold'] } },
                 { 'confirmedBy.id': v.userId, confirmedAt: { $gte: today } },
                 { 'cancelledBy.id': v.userId, cancelledAt: { $gte: today } },
             ],
@@ -101,6 +103,12 @@ export function present(order: any, v: Viewer) {
     const items: any[] = o.items || [];
     o.jobs = (o.jobs || []).map((j: any) => presentJob(j, items));
 
+    // The order's money as every page shows it (report/sales.ts): what came in and what is still to come.
+    o.received = receivedOf(o);
+    o.due = dueOf(o);
+    // Marketplace orders: who took the customer's money (Accounts rule, or staff's choice).
+    o.collectedBy = collectedByOf(o);
+
     if (!isTop(v)) o.items = items.map(({ cost, ...it }: any) => it);
     if (!isTop(v) && v.role !== 'manager') delete o.client;
     delete o.checkoutKey;
@@ -112,7 +120,8 @@ export function present(order: any, v: Viewer) {
         o.items.forEach((it: any) => { delete it.price; delete it.total; });
         o.jobs = o.jobs.filter((j: any) => mayFactorySee(v, j.division));
         for (const k of ['subtotal', 'shippingCost', 'discount', 'total', 'couponCode', 'couponCodes', 'paymentDetails',
-            'transactionId', 'paymentStatus', 'paymentMethod', 'shippingFreeReason', 'courierFee', 'sms', 'memo', 'risk', 'demoPayment', 'paidAt']) delete o[k];
+            'transactionId', 'paymentStatus', 'paymentMethod', 'shippingFreeReason', 'courierFee', 'sms', 'memo', 'risk', 'demoPayment', 'paidAt',
+            'received', 'due', 'collectedBy', 'advanceMethod', 'vendorCollects']) delete o[k];
         const a = o.shippingAddress || {};
         o.shippingAddress = { fullName: a.fullName, phone: a.phone };
         if (o.user && typeof o.user === 'object') o.user = { _id: o.user._id, firstName: o.user.firstName, lastName: o.user.lastName };
@@ -142,11 +151,13 @@ export function customerView(order: any) {
 
 const STEPS: Record<string, Record<string, string[]>> = {
     agency: {
-        pending: ['confirmed', 'cancelled'],
+        pending: ['confirmed', 'cancelled', 'hold'],
+        hold: ['pending', 'confirmed', 'cancelled'],
     },
     online_sales: {
-        pending: ['confirmed', 'cancelled'],
-        confirmed: ['pending', 'cancelled'],
+        pending: ['confirmed', 'cancelled', 'hold'],
+        confirmed: ['pending', 'cancelled', 'hold'],
+        hold: ['pending', 'confirmed', 'cancelled'],
         challan_ready: ['courier_entry'],
         courier_entry: ['challan_ready', 'shipped'],
         shipped: ['delivered', 'returned'],

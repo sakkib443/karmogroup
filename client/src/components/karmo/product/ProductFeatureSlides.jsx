@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { HoverChrome, TallMorph } from "@/components/karmo/product/ProductBuildAside";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Comfort — one Karmo mattress, three ways to rest. Three equal parts side by side:
@@ -27,6 +28,7 @@ const PART = "group relative aspect-[4/5] overflow-hidden sm:aspect-auto sm:h-[c
 export default function ProductFeatureSlides({ product }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
+  const b = bandOf(product, "mattress", "featureSlides");
   const press = product?.insideClips?.press || { src: "/products/videos/inside/press-for-king.mp4", label: "Hand-press test · Soft to the touch" };
 
   return (
@@ -43,9 +45,9 @@ export default function ProductFeatureSlides({ product }) {
           <span className="absolute inset-0 bg-[#f7f3ee]/72" />
         </div>
         <div className="relative z-[1] px-6 py-9 text-center sm:px-10 lg:py-11">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Lab tested comfort</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{b.eyebrow}</p>
           <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-            One Karmo mattress. <span className="text-brand">Tested for every night.</span>
+            {`${b.heading} `}<span className="text-brand">{b.accent}</span>
           </h2>
         </div>
       </div>

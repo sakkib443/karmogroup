@@ -232,24 +232,41 @@ export default function CourierPayoutsPage() {
                     <p className="text-[13px] font-medium text-gray-700">Courier owes you</p>
                     <p className="mt-1 text-3xl font-semibold text-amber-700">{dash ?? taka(a?.owes)}</p>
                     <p className="mt-1 text-xs text-gray-500">
-                        Collected on delivered parcels, less the courier&apos;s charge, not paid out yet.
+                        Collected on delivered parcels, less delivery, COD and return charges, not paid out yet.
                         {!!a?.chargesUnknown && ` Charges on ${n(a.chargesUnknown)} parcel(s) are not reported yet, so the real figure is a little lower.`}
+                        {!!a?.collectedUnknown && ` ${n(a.collectedUnknown)} partly delivered parcel(s) are left out until the courier reports what it collected.`}
                     </p>
                 </div>
                 <div className="rounded-2xl border border-[#def0e7] bg-[#f7fdfa] p-5">
                     <p className="text-[13px] font-medium text-gray-700">Courier has paid you</p>
                     <p className="mt-1 text-3xl font-semibold text-emerald-700">{dash ?? taka(a?.paid.value)}</p>
-                    <p className="mt-1 text-xs text-gray-500">{n(a?.paid.n)} payouts in this period (by payout date).</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                        {n(a?.paid.n)} payouts in this period (by payout date).
+                        {!!a?.paid.overlap?.parcels && ` ${n(a.paid.overlap.parcels)} parcel(s) were in both a hand-written and a synced payout — counted once (${taka(a.paid.overlap.leftOut)} of the hand-written one left out).`}
+                    </p>
                 </div>
             </div>
+            {!!a && (a.mismatch.value !== 0 || a.mismatch.shortfall !== 0 || a.mismatch.payouts > 0 || a.mismatch.duplicates > 0) && (
+                <div className="mb-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                    <p className="font-semibold">Short / mismatch</p>
+                    <p className="mt-1 text-xs">
+                        {a.mismatch.value !== 0 && <>Courier collected {taka(Math.abs(a.mismatch.value))} {a.mismatch.value > 0 ? 'less' : 'more'} than expected. </>}
+                        {a.mismatch.shortfall !== 0 && <>Payouts are {taka(Math.abs(a.mismatch.shortfall))} {a.mismatch.shortfall > 0 ? 'short of' : 'over'} what the parcels add up to after charges. </>}
+                        {a.mismatch.payouts > 0 && <>{n(a.mismatch.payouts)} payout(s) to check below. </>}
+                        {a.mismatch.duplicates > 0 && <>{n(a.mismatch.duplicates)} synced payout(s) repeat one written by hand and are left out of the totals.</>}
+                    </p>
+                </div>
+            )}
             <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <Mini label="Parcels sent" value={n(a?.sent.n)} hint={`${n(a?.sent.delivered)} delivered · ${n(a?.sent.partial)} partial · ${n(a?.sent.returned)} returned · ${n(a?.sent.onTheWay)} on the way`} />
+                <Mini label="Parcels sent" value={n(a?.sent.n)} hint={`${n(a?.sent.delivered)} delivered · ${n(a?.sent.partial)} partial · ${n(a?.sent.returned)} returned${a?.sent.cancelled ? ` · ${n(a.sent.cancelled)} cancelled before pickup` : ''} · ${n(a?.sent.onTheWay)} on the way`} />
                 <Mini label="COD asked" value={taka(a?.codAsked)} hint="What buyers were asked to pay on delivery" />
                 <Mini label="COD collected" tone="text-emerald-600" value={taka(a?.codCollected)} hint="Collected by the courier on delivered parcels" />
                 <Mini label="Still with the courier" tone="text-sky-600" value={taka(a?.stillWithCourier)} hint="COD on parcels not delivered yet" />
                 <Mini label="Courier charges" tone="text-red-600" value={taka(a?.courierCharges.value)} hint={a?.courierCharges.unknown ? `${n(a.courierCharges.unknown)} parcel(s) not reported yet` : 'All charges reported'} />
-                <Mini label="Return charges" value={taka(a?.returnCharges.value)} hint={`${n(a?.returnCharges.returned)} returned parcel(s)`} />
-                <Mini label="Buyers paid for delivery" value={taka(a?.buyersPaid)} hint="Delivery charge on these orders" />
+                <Mini label="COD charges" tone="text-red-600" value={taka(a?.codCharges.value)} hint={a?.codCharges.estimated ? `${n(a.codCharges.estimated)} parcel(s) worked out at the courier's %` : 'As the courier reported'} />
+                <Mini label="Return charges" value={<>{taka(a?.returnCharges.value)}{!!a?.returnCharges.estimated && <span className="ml-1 text-xs font-medium text-amber-600">(estimate)</span>}</>}
+                    hint={`${n(a?.returnCharges.returned)} returned parcel(s)${a?.returnCharges.estimated ? ` · ${n(a.returnCharges.estimated)} not reported yet, estimated as the delivery charge` : ''}`} />
+                <Mini label="Buyers paid for delivery" value={taka(a?.buyersPaid)} hint="Delivery charge on delivered (and partly delivered) parcels" />
                 <Mini label="Delivery: you − courier" tone={(a?.deliveryDiff || 0) >= 0 ? 'text-emerald-600' : 'text-red-600'}
                     value={`${(a?.deliveryDiff || 0) >= 0 ? '+' : '−'}${taka(Math.abs(a?.deliveryDiff || 0))}`} hint="What buyers paid for delivery, less what the courier charged" />
             </div>
@@ -273,7 +290,7 @@ export default function CourierPayoutsPage() {
                                 <tr className="text-left text-xs font-semibold text-gray-500">
                                     <th className="px-5 py-3">Paid on</th><th className="px-3 py-3">Courier</th><th className="px-3 py-3">Reference</th>
                                     <th className="px-3 py-3 text-right">Parcels</th><th className="px-3 py-3 text-right">COD</th><th className="px-3 py-3 text-right">Charges</th>
-                                    <th className="px-3 py-3 text-right">Received</th><th className="px-3 py-3" />
+                                    <th className="px-3 py-3 text-right">Received</th><th className="px-3 py-3 text-right">Short / mismatch</th><th className="px-3 py-3" />
                                 </tr>
                             </thead>
                             <tbody>
@@ -285,7 +302,33 @@ export default function CourierPayoutsPage() {
                                         <td className="px-3 py-3 text-right tabular-nums">{n(p.parcels?.length)}</td>
                                         <td className="px-3 py-3 text-right tabular-nums">{taka(p.codTotal)}</td>
                                         <td className="px-3 py-3 text-right tabular-nums text-red-600">{taka(p.chargeTotal)}</td>
-                                        <td className="px-3 py-3 text-right font-semibold tabular-nums text-emerald-700">{taka(p.amount)}</td>
+                                        <td className="px-3 py-3 text-right font-semibold tabular-nums text-emerald-700">
+                                            {taka(p.amount)}
+                                            {(() => {
+                                                const taken = (p.parcels || []).filter((r) => r.supersededBy).length;
+                                                if (!taken) return null;
+                                                const all = taken === (p.parcels || []).length;
+                                                return <span className="block text-[11px] font-normal text-gray-500">{all ? 'Counted ৳0 — all parcels in a synced payout' : `Counted ${taka(Math.max(0, p.amount - (p.supersededNet || 0)))}`}</span>;
+                                            })()}
+                                        </td>
+                                        <td className="px-3 py-3 text-right text-xs tabular-nums">
+                                            {p.duplicateOf ? <span className="text-gray-500">Same as a hand-written payout — not counted</span> : <>
+                                                {!!p.shortfall && <span className={cx('block', p.shortfall > 0 ? 'text-red-600' : 'text-emerald-700')}>{p.shortfall > 0 ? 'Short ' : 'Over '}{taka(Math.abs(p.shortfall))}</span>}
+                                                {!!p.mismatchTotal && <span className="block text-red-600">COD {p.mismatchTotal > 0 ? 'less' : 'more'} by {taka(Math.abs(p.mismatchTotal))}</span>}
+                                                {!!p.conflicts?.length && <span className="block text-amber-600" title={p.conflicts.join(', ')}>{n(p.conflicts.length)} parcel(s) already paid in another payout</span>}
+                                                {(p.parcels || []).some((r) => r.supersededBy) && (
+                                                    <span className="block text-amber-600" title={(p.parcels || []).filter((r) => r.supersededBy).map((r) => r.orderNo).join(', ')}>
+                                                        {n((p.parcels || []).filter((r) => r.supersededBy).length)} parcel(s) also in a synced Steadfast payout — counted there
+                                                    </span>
+                                                )}
+                                                {(p.takenOver || []).map((t) => (
+                                                    <span key={String(t.payout)} className="block text-amber-600" title={t.orderNos.join(', ')}>
+                                                        Took {n(t.orderNos.length)} parcel(s) from hand-written payout{t.reference ? ` ${t.reference}` : ''} ({taka(t.net)})
+                                                    </span>
+                                                ))}
+                                                {!p.shortfall && !p.mismatchTotal && !p.conflicts?.length && !(p.parcels || []).some((r) => r.supersededBy) && !p.takenOver?.length && <span className="text-gray-300">—</span>}
+                                            </>}
+                                        </td>
                                         <td className="px-3 py-3 text-right">
                                             <button type="button" onClick={() => doRemove(p._id)} aria-label="Remove payout" className="rounded-full p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 size={15} /></button>
                                         </td>
@@ -339,7 +382,7 @@ export default function CourierPayoutsPage() {
                     <p className="mt-2 text-xs text-gray-400">{n(o?.last30.success.delivered)} delivered of {n(o?.last30.success.finished)} finished</p>
                 </div>
                 <Tile icon={<LuBanknote size={13} />} label="Delivered, not yet paid" tone="text-emerald-600" value={dash ?? taka(o?.last30.notPaid.value)}
-                    hint={`${n(o?.last30.notPaid.n)} parcels · after charges you get ${taka(o?.last30.notPaid.afterCharges)}`} />
+                    hint={`${n(o?.last30.notPaid.n)} parcels · after charges you get ${taka(o?.last30.notPaid.afterCharges)}${o?.last30.notPaid.collectedUnknown ? ` · ${n(o.last30.notPaid.collectedUnknown)} partial, amount not reported` : ''}`} />
             </div>
 
             {/* Chart + how they ended */}
@@ -373,6 +416,14 @@ export default function CourierPayoutsPage() {
                                 <span className="w-10 text-right text-xs tabular-nums text-gray-400">{o?.ended.total ? Math.round((o.ended[k] / o.ended.total) * 100) : 0}%</span>
                             </li>
                         ))}
+                        {!!o?.ended.cancelled && (
+                            <li className="flex items-center gap-2">
+                                <span className="h-2.5 w-2.5 rounded-full bg-gray-300" />
+                                <span className="flex-1 text-gray-700">Cancelled before pickup</span>
+                                <b className="tabular-nums text-gray-900">{n(o.ended.cancelled)}</b>
+                                <span className="w-10 text-right text-xs tabular-nums text-gray-400">{o.ended.total ? Math.round((o.ended.cancelled / o.ended.total) * 100) : 0}%</span>
+                            </li>
+                        )}
                     </ul>
                 </Card>
             </div>

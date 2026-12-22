@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
 import { productApi } from "./productApi";
 
@@ -11,6 +12,35 @@ export const reviewApi = baseApi.injectEndpoints({
                 params
             }),
             providesTags: ['Reviews']
+        }),
+        // Admin: one review — GET /api/reviews/admin/:id
+        getReview: builder.query<{ data: any }, string>({
+            query: (id) => ({ url: `/reviews/admin/${id}`, method: 'GET' }),
+            providesTags: ['Reviews'],
+        }),
+        // Admin: add a review by hand — POST /api/reviews/admin
+        adminCreateReview: builder.mutation<{ data: any }, Record<string, unknown>>({
+            query: (body) => ({ url: '/reviews/admin', method: 'POST', body }),
+            invalidatesTags: ['Reviews'],
+        }),
+        // Admin: approve / hide / reply / edit — PATCH /api/reviews/admin/:id
+        adminUpdateReview: builder.mutation<{ data: any }, { id: string } & Record<string, unknown>>({
+            query: ({ id, ...body }) => ({ url: `/reviews/admin/${id}`, method: 'PATCH', body }),
+            invalidatesTags: ['Reviews'],
+        }),
+        // Admin: does this order exist and hold the product? — GET /api/reviews/admin/check-order
+        checkReviewOrder: builder.query<{ data: { found: boolean; orderNumber?: string; status?: string; customerName?: string; phone?: string; hasProduct?: boolean; items?: { slug: string; name: string }[] } }, { orderNumber: string; productSlug?: string }>({
+            query: (params) => ({ url: '/reviews/admin/check-order', method: 'GET', params }),
+        }),
+        // Public: approved reviews of a website product by slug, with the average — GET /api/reviews/catalogue/:slug
+        getCatalogueReviews: builder.query<{ data: any[]; meta: { total: number; totalPages: number; summary: { count: number; average: number; breakdown: Record<string, number> } } }, { slug: string; page?: number; limit?: number }>({
+            query: ({ slug, ...params }) => ({ url: `/reviews/catalogue/${encodeURIComponent(slug)}`, method: 'GET', params }),
+            providesTags: (_r, _e, { slug }) => [{ type: 'Reviews' as const, id: `cat:${slug}` }],
+        }),
+        // Public: { slug: { average, count } } — GET /api/reviews/catalogue/summary?slugs=a,b
+        getCatalogueRatings: builder.query<{ data: Record<string, { average: number; count: number }> }, string[] | void>({
+            query: (slugs) => ({ url: '/reviews/catalogue/summary', method: 'GET', params: slugs?.length ? { slugs: slugs.join(',') } : undefined }),
+            providesTags: ['Reviews'],
         }),
         // User: check if eligible to review product
         canReview: builder.query<{ data: { canReview: boolean; hasPurchased: boolean; alreadyReviewed: boolean } }, string>({
@@ -154,7 +184,7 @@ export const reviewApi = baseApi.injectEndpoints({
         }),
         // Delete review — Backend route: DELETE /api/reviews/:id
         deleteReview: builder.mutation({
-            query: (id) => ({
+            query: (id: string) => ({
                 url: `/reviews/${id}`,
                 method: 'DELETE'
             }),
@@ -332,5 +362,11 @@ export const {
     useLikeReviewMutation,
     useReplyToReviewMutation,
     useLikeReplyMutation,
+    useGetReviewQuery,
+    useAdminCreateReviewMutation,
+    useAdminUpdateReviewMutation,
+    useLazyCheckReviewOrderQuery,
+    useGetCatalogueReviewsQuery,
+    useGetCatalogueRatingsQuery,
 } = reviewApi;
 

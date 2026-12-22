@@ -1,5 +1,6 @@
 import express from 'express';
 import UserController from './user.controller';
+import CustomerController from './customer.controller';
 import { authMiddleware, authorizeRoles } from '../../middlewares/auth';
 import validateRequest from '../../middlewares/validateRequest';
 import {
@@ -40,6 +41,12 @@ router.get('/admin/lookup', authMiddleware, authorizeRoles(...R.orderDesk), User
 router.post('/admin', authMiddleware, authorizeRoles(...R.admin), validateRequest(adminCreateUserValidation), UserController.adminCreateUser);
 router.get('/admin/customers', authMiddleware, authorizeRoles(...R.ops), UserController.getCustomers);
 router.post('/admin/customers', authMiddleware, authorizeRoles(...R.ops), validateRequest(adminCreateCustomerValidation), UserController.adminCreateCustomer);
+// Customers page (customer.service.ts): list with money, CSV rows, one customer's page, notes.
+router.get('/admin/customers/list', authMiddleware, authorizeRoles(...R.ops), CustomerController.list);
+router.get('/admin/customers/export', authMiddleware, authorizeRoles(...R.ops), CustomerController.exportRows);
+router.get('/admin/customers/:id/profile', authMiddleware, authorizeRoles(...R.ops), CustomerController.profile);
+router.post('/admin/customers/:id/notes', authMiddleware, authorizeRoles(...R.ops), CustomerController.addNote);
+router.delete('/admin/customers/:id/notes/:noteId', authMiddleware, authorizeRoles(...R.ops), CustomerController.deleteNote);
 router.get('/admin/:id', authMiddleware, authorizeRoles(...R.ops), UserController.getUserById);
 // Admins change anyone below them; a manager only a customer's details and password (see the service).
 router.patch('/admin/:id', authMiddleware, authorizeRoles(...R.ops), validateRequest(adminUpdateUserValidation), UserController.adminUpdateUser);

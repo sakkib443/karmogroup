@@ -3,6 +3,21 @@ import { Category } from '../category/category.model';
 import AppError from '../../utils/AppError';
 import QueryBuilder from '../../utils/QueryBuilder';
 import { bulkUploadValidation } from './product.validation';
+import { Order } from '../order/order.model';
+import { NOT_PLACED, NOT_SOLD } from '../report/sales';
+
+/** Who acted, as stored on the product. */
+export type Actor = { userId?: string; name?: string; role?: string };
+const actorOf = (a?: Actor) => (a?.userId ? { id: a.userId, name: a.name || '', role: a.role || '' } : undefined);
+
+/** Only admins (and the super admin) put a product live; anyone else's waits for approval. */
+const approvesOwn = (role?: string) => role === 'superadmin' || role === 'admin';
+
+/**
+ * What a shopper may see: not waiting for approval and not rejected. Older products have
+ * no approvalStatus, which $nin lets through.
+ */
+const APPROVED = { approvalStatus: { $nin: ['pending', 'rejected'] } };
 
 // Per-row product shape (one entry of bulkUploadValidation.body.products) — used to
 // validate each bulk row individually so one bad row doesn't abort the whole batch.
@@ -113,6 +128,7 @@ const ProductService = {
         const publicScope: Record<string, unknown> = {
             isDeleted: false,
             visibility: { $ne: 'hidden' },
+            ...APPROVED,
             ...extraFilterMerge,
         };
 
@@ -190,7 +206,7 @@ const ProductService = {
     // ── Get product by slug ─────────────────────────────────────────────
     async getProductBySlug(slug: string) {
         // Public: only approved products are reachable by slug.
-        const product = await Product.findOne({ slug, isDeleted: { $ne: true } })
+        const product = await Product.findOne({ slug, isDeleted: { $ne: true }, ...APPROVED })
             .populate('category', 'name slug');
         if (!product) throw new AppError(404, 'Product not found');
         await Product.findByIdAndUpdate(product._id, { $inc: { viewCount: 1 } });
@@ -212,6 +228,7 @@ const ProductService = {
             Product.find({
                 isDeleted: false,
                 visibility: { $ne: 'hidden' },
+                ...APPROVED,
                 name: nameRegex,
             })
                 .select('_id name slug thumbnail price discount')
@@ -236,11 +253,105 @@ const ProductService = {
         const brands: unknown[] = await Product.distinct('brand', {
             isDeleted: false,
             visibility: { $ne: 'hidden' },
+            ...APPROVED,
         });
         return (brands as string[])
             .filter((b) => typeof b === 'string' && b.trim() !== '')
             .map((b) => b.trim())
             .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    },
+
+    // ── Admin list: drafts, pending and rejected included ───────────────
+    async getAdminProducts(query: Record<string, unknown>) {
+        const filter: Record<string, unknown> = { isDeleted: false };
+        if (typeof query.status === 'string' && query.status !== 'all') filter.status = query.status;
+        if (typeof query.approval === 'string' && query.approval !== 'all') {
+            filter.approvalStatus = query.approval === 'approved' ? { $nin: ['pending', 'rejected'] } : query.approval;
+        }
+        const term = typeof query.searchTerm === 'string' ? query.searchTerm.trim() : '';
+        if (term) {
+            const rx = { $regex: escapeRegex(term), $options: 'i' };
+            filter.$or = [{ name: rx }, { sku: rx }, { slug: rx }, { brand: rx }];
+        }
+        const page = Math.max(1, Number(query.page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+        const [products, total] = await Promise.all([
+            Product.find(filter).populate('category', 'name slug').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+            Product.countDocuments(filter),
+        ]);
+        return { products, meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
+    },
+
+    // ── Approval ────────────────────────────────────────────────────────
+    async getApprovalQueue(query: Record<string, unknown>) {
+        const status = typeof query.status === 'string' ? query.status : 'pending';
+        const filter: Record<string, unknown> = { isDeleted: false };
+        if (status === 'pending' || status === 'rejected') filter.approvalStatus = status;
+        else if (status === 'approved') filter.approvalStatus = { $nin: ['pending', 'rejected'] };
+        const limit = Math.min(100, Math.max(1, Number(query.limit) || 50));
+        const [products, pending, rejected, approved] = await Promise.all([
+            Product.find(filter).populate('category', 'name slug').sort({ updatedAt: -1 }).limit(limit),
+            Product.countDocuments({ isDeleted: false, approvalStatus: 'pending' }),
+            Product.countDocuments({ isDeleted: false, approvalStatus: 'rejected' }),
+            Product.countDocuments({ isDeleted: false, approvalStatus: { $nin: ['pending', 'rejected'] } }),
+        ]);
+        return { products, counts: { pending, rejected, approved, all: pending + rejected + approved } };
+    },
+
+    async approveProduct(id: string, actor?: Actor) {
+        const product = await Product.findOne({ _id: id, isDeleted: false });
+        if (!product) throw new AppError(404, 'Product not found');
+        product.set({ approvalStatus: 'approved', rejectionReason: '', reviewedBy: actorOf(actor), reviewedAt: new Date() });
+        await product.save();
+        return product;
+    },
+
+    async rejectProduct(id: string, reason: string, actor?: Actor) {
+        const why = String(reason || '').trim();
+        if (!why) throw new AppError(400, 'Write why the product is rejected.');
+        const product = await Product.findOne({ _id: id, isDeleted: false });
+        if (!product) throw new AppError(404, 'Product not found');
+        product.set({ approvalStatus: 'rejected', rejectionReason: why.slice(0, 500), reviewedBy: actorOf(actor), reviewedAt: new Date() });
+        await product.save();
+        return product;
+    },
+
+    /**
+     * The website's own products (mattress, foam, pillows, comforters) are not in this
+     * collection: orders carry them by slug and division. How much of each was ordered
+     * (placed: not cancelled, returned, refunded or on hold) and sold (Analytics' rule),
+     * for the admin product pages. Read only.
+     */
+    async getCatalogueOrders() {
+        // Analytics' SOLD_MATCH, as an expression.
+        const SOLD = { $and: [{ $not: [{ $in: ['$status', NOT_SOLD] }] }, { $ne: ['$paymentStatus', 'refunded'] }] };
+        const rows: any[] = await Order.aggregate([
+            { $match: { status: { $nin: NOT_PLACED } } },
+            { $unwind: '$items' },
+            { $match: { 'items.slug': { $nin: ['', null] } } },
+            {
+                $group: {
+                    _id: { division: '$items.division', slug: '$items.slug' },
+                    orders: { $addToSet: '$_id' },
+                    quantity: { $sum: '$items.quantity' },
+                    value: { $sum: '$items.total' },
+                    soldQuantity: { $sum: { $cond: [SOLD, '$items.quantity', 0] } },
+                    soldValue: { $sum: { $cond: [SOLD, '$items.total', 0] } },
+                    lastOrderedAt: { $max: '$createdAt' },
+                },
+            },
+            { $sort: { value: -1 } },
+        ]);
+        return rows.map((r) => ({
+            division: r._id.division || '',
+            slug: r._id.slug,
+            orders: r.orders.length,
+            quantity: r.quantity,
+            value: r.value,
+            soldQuantity: r.soldQuantity,
+            soldValue: r.soldValue,
+            lastOrderedAt: r.lastOrderedAt,
+        }));
     },
 
     // ── Admin stats ─────────────────────────────────────────────────────
@@ -255,9 +366,15 @@ const ProductService = {
     },
 
     // ── Create product ──────────────────────────────────────────────────
-    async createProduct(payload: any) {
-        // Admin products are auto-approved and go live immediately.
-        const product = await Product.create({ ...payload });
+    async createProduct(payload: any, actor?: Actor) {
+        // An admin's product goes live at once; a manager's waits on the Product approval page.
+        delete payload.approvalStatus;
+        delete payload.rejectionReason;
+        const product = await Product.create({
+            ...payload,
+            approvalStatus: approvesOwn(actor?.role) ? 'approved' : 'pending',
+            submittedBy: actorOf(actor),
+        });
 
         // Update category product count
         await Category.findByIdAndUpdate(payload.category, { $inc: { productCount: 1 } });
@@ -272,6 +389,11 @@ const ProductService = {
         // calculation, then load → assign → save so those hooks actually run
         // (findOneAndUpdate would BYPASS them, leaving stale discounts on edit).
         delete payload.discount;
+        // Approval changes only through approve/reject.
+        delete payload.approvalStatus;
+        delete payload.rejectionReason;
+        delete payload.submittedBy;
+        delete payload.reviewedBy;
 
         const product = await Product.findOne({ _id: id, isDeleted: false });
         if (!product) throw new AppError(404, 'Product not found');
@@ -412,7 +534,7 @@ const ProductService = {
     // Prefer products the admin explicitly flagged as Featured; if none are
     // flagged yet, gracefully fall back to top sellers so the section is never empty.
     async getFeaturedProducts(limit = 8) {
-        const base: Record<string, unknown> = { isDeleted: false, status: 'active', visibility: { $ne: 'hidden' } };
+        const base: Record<string, unknown> = { isDeleted: false, status: 'active', visibility: { $ne: 'hidden' }, ...APPROVED };
         const flagged = await Product.find({ ...base, isFeatured: true })
             .populate('category', 'name slug')
             .sort({ totalSold: -1, createdAt: -1 })
@@ -432,6 +554,7 @@ const ProductService = {
             isDeleted: false,
             status: 'active',
             visibility: { $ne: 'hidden' }, // never leak hidden products into "related"
+            ...APPROVED,
         })
             .populate('category', 'name slug')
             .sort({ rating: -1 })
