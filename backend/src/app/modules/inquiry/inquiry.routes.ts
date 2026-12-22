@@ -9,9 +9,15 @@ const router = express.Router();
 router.post('/', InquiryController.create);
 router.get('/product/:productId', InquiryController.getByProduct);
 
-// Admin routes
-router.get('/', authMiddleware, authorizeRoles(...R.orderDesk), InquiryController.getAll);
-router.patch('/:id', authMiddleware, authorizeRoles(...R.orderDesk), InquiryController.updateStatus);
+// Admin routes — the inquiry desk (super admin, admin, manager, online sales)
+const desk = [authMiddleware, authorizeRoles(...R.orderDesk)];
+router.get('/', ...desk, InquiryController.getAll);
+router.get('/staff', ...desk, InquiryController.staff);
+router.get('/:id', ...desk, InquiryController.getOne);
+router.patch('/:id', ...desk, InquiryController.updateStatus);
+router.post('/:id/notes', ...desk, InquiryController.addNote);
+router.post('/:id/assign', ...desk, InquiryController.assign);
+router.post('/:id/reply', ...desk, InquiryController.reply);
 router.delete('/:id', authMiddleware, authorizeRoles('admin'), InquiryController.delete);
 
 export const InquiryRoutes = router;

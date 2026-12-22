@@ -10,6 +10,7 @@ import { useSection, CmsText } from "@/cms/CmsProvider";
 import { overlayStyle } from "@/cms/core";
 import { promise } from "@/cms/pages/home";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import LazyBackground from "@/components/karmo/LazyBackground";
 
 /**
  * "Blending tradition with innovation" — the three-claim band, rebuilt to the
@@ -445,10 +446,11 @@ export default function FoamPromise({
            effect on a replaced element like an `<img loading="lazy" decoding="async">` — it only does anything
            on something painted as a background. `bg-scroll` under `md` opts
            small screens back out; see the `stillFixed` prop note for why. */
-        <div
+        <LazyBackground
+          src={still}
+          need={() => window.innerWidth}
           aria-hidden
           className="absolute inset-0 z-0 bg-scroll bg-cover bg-center md:bg-fixed"
-          style={{ backgroundImage: `url(${still})` }}
         />
       ) : (
         <div aria-hidden className="absolute inset-0 z-0 overflow-hidden">

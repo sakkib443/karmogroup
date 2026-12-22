@@ -191,6 +191,12 @@ const AuthService = {
         }
         if (user.status === 'blocked') throw new AppError(403, 'Your account has been blocked. Contact support.');
 
+        // Staff: remember the sign-in for admin → Staff ("Last active"). A plain update, so the
+        // password hooks do not run; a failure here never stops the sign-in.
+        if (isStaffRole(user.role)) {
+            await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).catch(() => undefined);
+        }
+
         const jwtPayload: IJwtPayload = { userId: user._id!.toString(), email: user.email, role: user.role };
         const tokens = this.generateTokens(jwtPayload);
 

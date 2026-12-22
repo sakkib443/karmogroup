@@ -22,7 +22,7 @@ export default function ContourProducts({ offersId = "foam-offers", groups = [],
           over the whole section it would be soft, repeated it shows its seams. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
         <div className="sticky top-0 h-[100svh] max-h-full">
-          <Image src={textureSrc} alt="" fill sizes="100vw" className="object-cover opacity-[0.38]" />
+          <Image src={textureSrc} alt="" fill sizes="50vw" className="object-cover opacity-[0.38]" />
           <span className="absolute inset-0 bg-white/55" />
         </div>
       </div>

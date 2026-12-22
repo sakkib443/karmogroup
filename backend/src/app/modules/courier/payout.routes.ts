@@ -24,7 +24,7 @@ router.get('/', ...money, catchAsync(async (req: Request, res: Response) => {
 
 router.post('/sync', ...money, catchAsync(async (req: Request, res: Response) => {
     const data = await PayoutService.syncSteadfast(viewerOf(req));
-    sendResponse(res, { statusCode: 200, success: true, message: data.added ? `${data.added} new payout(s) from Steadfast` : 'No new payouts', data });
+    sendResponse(res, { statusCode: 200, success: true, message: [data.added ? `${data.added} new payout(s) from Steadfast` : 'No new payouts', data.takenOver ? `${data.takenOver} took over parcels from hand-written payouts (counted once)` : '', data.remaining ? `${data.remaining} more on the next sync` : ''].filter(Boolean).join(' · '), data });
 }));
 
 router.post('/manual', ...money, catchAsync(async (req: Request, res: Response) => {

@@ -105,7 +105,7 @@ const emptyForm = () => ({
     type: 'flash-sale',
     products: [] as string[],
     bannerImage: '',
-    link: '/products?sort=-discount',
+    link: '/mattress',
     startTime: toLocalInput(new Date()),
     endTime: toLocalInput(new Date(Date.now() + 8 * 60 * 60 * 1000)),
     isActive: true,
@@ -235,7 +235,7 @@ const OfferModal = ({
                         <div>
                             <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">CTA Link</label>
                             <input name="link" type="text" value={form.link} onChange={change}
-                                placeholder="/products?sort=-discount" className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md focus:ring-2 focus:ring-[var(--color-primary)] outline-none font-medium" />
+                                placeholder="/mattress" className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md focus:ring-2 focus:ring-[var(--color-primary)] outline-none font-medium" />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Sort Order</label>

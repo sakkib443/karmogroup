@@ -5,17 +5,27 @@ import {
   getComforterProductDetail,
   getComforterProductSlugs,
 } from "@/components/karmo/product/comforter/comforterDetailData";
+import { editedPage } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
+import { getShippingFacts } from "@/lib/shippingFacts.server";
+import { relatedComforters } from "@/components/karmo/product/relatedProducts";
 
 export function generateStaticParams() {
   return getComforterProductSlugs().map((slug) => ({ slug }));
 }
 
+/** The comforter with what staff changed in Admin → Products (nothing changed = the code's own). */
+async function comforterFor(slug) {
+  const base = getComforterProductDetail(slug);
+  return base && editedPage(base, await getProductOverrides(), "comforter");
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getComforterProductDetail(slug);
+  const product = await comforterFor(slug);
   if (!product) return { title: "Comforter — Karmo Group" };
   return pageMetadata({
     title: product.seoTitle,
@@ -28,7 +38,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ComforterProductPage({ params }) {
   const { slug } = await params;
-  const product = getComforterProductDetail(slug);
+  const product = await comforterFor(slug);
   if (!product) notFound();
   const path = `/hometex/comforter/${product.slug}`;
   return (
@@ -36,10 +46,10 @@ export default async function ComforterProductPage({ params }) {
       <JsonLd
         data={[
           breadcrumbSchema([["HomeTex", "/hometex"], ["Comforter", "/hometex/comforter"], [product.print, path]]),
-          productSchema({ name: `Karmo ${product.name}`, description: product.seoDescription, images: product.gallery, sku: product.slug, path, price: product.price, category: "Comforter" }),
+          productSchema({ name: `Karmo ${product.name}`, description: product.seoDescription, images: product.gallery, sku: product.slug, path, price: product.price, category: "Comforter", shipping: await getShippingFacts() }),
         ]}
       />
-      <ComforterProductDetailPage product={product} />
+      <ComforterProductDetailPage product={product} related={relatedComforters(product)} />
     </>
   );
 }

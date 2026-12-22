@@ -7,6 +7,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { VideoTile } from "@/components/karmo/product/ProductBuildAside";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Foam detail: the mattress page's "Inside every Karmo mattress" band, in foam (client, 28 Nov 2026).
@@ -86,6 +87,7 @@ const BlankTile = () => <div aria-hidden className="absolute inset-0 bg-[#ece7df
 export default function FoamTestingBand({ product }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
+  const b = bandOf(product, "foam", "testing");
   const stack = product?.contour?.cutout || stackFor(product?.slug);
   const LEFT = LEFT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <>{<VideoTile {...c} lines={undefined} />}{c.compare ? <ComparePills /> : null}</> }));
   const RIGHT = RIGHT_CLIPS.map((c) => ({ key: c.src, tile: c.blank ? <BlankTile /> : <>{<VideoTile {...c} lines={undefined} />}{c.compare ? <ComparePills /> : null}</> }));
@@ -133,14 +135,14 @@ export default function FoamTestingBand({ product }) {
           </div>
 
           <div className="relative min-w-0 max-w-3xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Inside every Karmo foam</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{b.eyebrow}</p>
             <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-              Factory tested. <span className="text-brand">Built to last.</span>
+              {`${b.heading} `}<span className="text-brand">{b.accent}</span>
             </h2>
 
             <Link href="/contact" className="group mt-5 inline-flex items-center gap-3">
               <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink underline decoration-ink/20 underline-offset-4 transition-colors group-hover:decoration-brand">
-                Talk to us
+                {b.linkLabel}
               </span>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors duration-300 group-hover:border-brand group-hover:bg-brand group-hover:text-white">
                 <FiArrowUpRight />

@@ -5,10 +5,14 @@ import {
   getMattressPageSlugs,
   getMattressProductByPageSlug,
 } from "@/components/karmo/product/productDetailData";
+import { editedPage } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { seoProductForPage } from "@/data/seo/products";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
+import { getShippingFacts } from "@/lib/shippingFacts.server";
+import { relatedMattresses } from "@/components/karmo/product/relatedProducts";
 
 /**
  * `/mattress/[slug]` — Matrexx product detail for one catalogue SKU.
@@ -18,17 +22,23 @@ export function generateStaticParams() {
   return getMattressPageSlugs().map((slug) => ({ slug }));
 }
 
+/** The mattress with what staff changed in Admin → Products: the shared bands, then its own edit (nothing changed = the code's own). */
+async function productFor(slug) {
+  const base = getMattressProductByPageSlug(slug);
+  return base && editedPage(base, await getProductOverrides(), "mattress");
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getMattressProductByPageSlug(slug);
+  const product = await productFor(slug);
   if (!product) {
     return { title: "Mattress" };
   }
   const path = product.href;
   const seo = seoProductForPage(path);
   return pageMetadata({
-    title: seo?.title || product.name,
-    description: seo?.description || product.description,
+    title: product.seo?.title || seo?.title || product.name,
+    description: product.seo?.description || seo?.description || product.description,
     path,
     image: product.cover,
     imageAlt: product.imageAlt,
@@ -37,10 +47,11 @@ export async function generateMetadata({ params }) {
 
 export default async function MattressProductPage({ params }) {
   const { slug } = await params;
-  const product = getMattressProductByPageSlug(slug);
+  const product = await productFor(slug);
   if (!product) notFound();
 
   const path = product.href;
+  const shipping = await getShippingFacts();
   return (
     <>
       <JsonLd
@@ -48,17 +59,18 @@ export default async function MattressProductPage({ params }) {
           breadcrumbSchema([["Mattress", "/mattress"], [product.name, path]]),
           productSchema({
             name: product.name,
-            description: seoProductForPage(path)?.description || product.description,
+            description: product.seo?.description || seoProductForPage(path)?.description || product.description,
             images: [product.cover, ...product.realGallery.slice(1), ...product.letterGallery],
             sku: product.sku,
             path,
             price: product.price,
             brand: product.brand,
             category: "Mattress",
+            shipping,
           }),
         ]}
       />
-      <ProductDetailPage product={product} />
+      <ProductDetailPage product={product} related={relatedMattresses(product)} />
     </>
   );
 }

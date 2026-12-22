@@ -11,6 +11,8 @@ export const ORDER_FLOW = ['pending', 'confirmed', 'factory', 'challan_ready', '
 export const ORDER_STATUSES = [
     ...ORDER_FLOW,
     'delivered', 'cancelled', 'returned', 'refunded',
+    // Put aside for now (the customer asked to wait, stock, a question) — not a sale until it moves on.
+    'hold',
     'processing', 'on_the_way', 'out_for_delivery', 'delivery_attempt',
 ] as const;
 
@@ -27,7 +29,7 @@ export const ANY_STATUS = { $in: [...ORDER_STATUSES, INCOMPLETE] };
 export const ORDER_STATUS_LABEL: Record<string, string> = {
     pending: 'Pending', confirmed: 'Confirmed', factory: 'Factory', challan_ready: 'Challan Ready',
     courier_entry: 'Courier Entry', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
-    returned: 'Returned', refunded: 'Refunded', processing: 'Processing', on_the_way: 'On the way',
+    returned: 'Returned', refunded: 'Refunded', hold: 'Hold for Later', processing: 'Processing', on_the_way: 'On the way',
     out_for_delivery: 'Out for delivery', delivery_attempt: 'Delivery attempt',
 };
 
@@ -117,6 +119,41 @@ const shippingAddressSchema = new Schema({
     postalCode: { type: String, default: '' },
 }, { _id: false });
 
+/** One ad platform's answer to the order's Purchase (server-side tracking). */
+const trackingSentSchema = new Schema({
+    event: { type: String, default: '' },        // Purchase, CompletePayment, purchase
+    status: { type: String, enum: ['sent', 'failed', 'skipped'], default: 'sent' },
+    at: { type: Date },
+    error: { type: String, default: '' },
+}, { _id: false });
+
+/**
+ * Where a website order came from (the ad networks' cookies and click IDs, the UTM tags,
+ * all from the customer's browser and shape-checked in tracking.attribution.ts) and what
+ * the server told Meta, GA4 and TikTok about it.
+ */
+const trackingSchema = new Schema({
+    fbp: String, fbc: String, ttp: String, ttclid: String, gclid: String,
+    gaClientId: String, gaSessionId: String,
+    utmSource: String, utmMedium: String, utmCampaign: String, utmContent: String, utmTerm: String,
+    landingPath: String, pageUrl: String,
+    referrer: String, inApp: String,
+    vid: String,                          // the browser's random visitor ID (matching only)
+    // Set by the first sender of each event, so each is sent only once.
+    claimedAt: { type: Date },            // Purchase
+    deliveredClaimedAt: { type: Date },   // Delivered
+    refundClaimedAt: { type: Date },      // refund (GA4)
+    sent: {
+        meta: { type: trackingSentSchema, default: undefined },
+        ga4: { type: trackingSentSchema, default: undefined },
+        tiktok: { type: trackingSentSchema, default: undefined },
+        // Later news about the same order.
+        metaDelivered: { type: trackingSentSchema, default: undefined },
+        ga4Delivered: { type: trackingSentSchema, default: undefined },
+        ga4Refund: { type: trackingSentSchema, default: undefined },
+    },
+}, { _id: false });
+
 /** The fake-order check: how doubtful the order looked, why, and what staff decided. */
 const riskSchema = new Schema({
     score: { type: Number, default: 0 },
@@ -127,6 +164,45 @@ const riskSchema = new Schema({
     verdictBy: { type: actorSchema, default: undefined },
     verdictAt: { type: Date },
     verdictNote: { type: String, default: '' },
+}, { _id: false });
+
+/**
+ * A vendor order's money as it stood when it was saved (vendor.service.ts →
+ * snapshotVendorLines): later changes to the vendor's price list or default commission
+ * never change it. Whole taka. Not loaded unless asked for (select: false), so it never
+ * reaches the customer or the factory.
+ */
+const vendorLineSnapshotSchema = new Schema({
+    itemId: { type: Schema.Types.ObjectId },              // order.items[]._id
+    name: { type: String, default: '' },
+    size: { type: String, default: '' },
+    sku: { type: String, default: '' },
+    quantity: { type: Number, default: 0 },
+    priceRow: { type: Schema.Types.ObjectId, ref: 'VendorPrice', default: null }, // null = no row covered the day
+    rowSize: { type: String, default: '' },               // '' = the row was for every size
+    mrp: { type: Number, default: 0 },
+    salePrice: { type: Number, default: 0 },               // the vendor's price per piece (the line price when no row)
+    linePrice: { type: Number, default: 0 },               // the order line's own price per piece
+    discount: { type: Number, default: 0 },                // mrp − salePrice, per piece
+    commissionType: { type: String, enum: ['percent', 'fixed', 'default'], default: 'percent' },
+    commissionValue: { type: Number, default: 0 },
+    commissionPerPiece: { type: Number, default: 0 },
+    commission: { type: Number, default: 0 },              // per piece × quantity
+    saleTotal: { type: Number, default: 0 },               // salePrice × quantity
+    payable: { type: Number, default: 0 },                 // saleTotal − commission (vendor pays Karmo)
+    flags: { type: [String], default: [] },                // no_price_row | price_differs | commission_capped | two_rows
+}, { _id: false });
+const vendorSnapshotSchema = new Schema({
+    vendor: { type: Schema.Types.ObjectId, ref: 'Vendor' },
+    vendorName: { type: String, default: '' },
+    priceDate: { type: String, default: '' },              // Dhaka day whose prices were used, YYYY-MM-DD
+    defaultCommission: { type: Number, default: 0 },
+    lines: { type: [vendorLineSnapshotSchema], default: [] },
+    saleTotal: { type: Number, default: 0 },
+    commissionTotal: { type: Number, default: 0 },
+    payableTotal: { type: Number, default: 0 },
+    flags: { type: [String], default: [] },
+    takenAt: { type: Date },
 }, { _id: false });
 
 const orderSchema = new Schema(
@@ -144,6 +220,22 @@ const orderSchema = new Schema(
         total: { type: Number, required: true },
         couponCode: { type: String, default: '' },        // primary/first applied coupon (kept for display + back-compat)
         couponCodes: { type: [String], default: [] },     // all applied coupons when several are stacked on one order
+
+        // ── What this order holds right now (order.service.ts → moveOrder) ──
+        // Each is changed only together with the status, in one atomic write, so cancelling,
+        // re-opening or returning an order gives back / takes again stock, coupon uses and the
+        // customer's totals exactly once. Orders from before these fields have none of them
+        // (undefined): they are read from the status (holdsOf).
+        // Products of the products collection are off the shelf for this order (stock −, totalSold +).
+        stockReserved: { type: Boolean },
+        // The codes whose use is counted in coupon.usedCount for this order.
+        couponsCounted: { type: [String], default: undefined },
+        // Codes on the order whose use could not be counted (the coupon was used up by the
+        // time the order was placed or re-opened). The customer keeps the price; staff see it.
+        couponsNotCounted: { type: [String], default: undefined },
+        // The order is in the customer's totalOrders / totalSpent, and with which amount.
+        customerCounted: { type: Boolean },
+        customerCountedAmount: { type: Number },
 
         // Status
         status: {
@@ -182,14 +274,36 @@ const orderSchema = new Schema(
         courierFee: { type: Number, default: 0 },        // what the courier charges Karmo for this parcel
         courierBookedAt: { type: Date },
         courierCod: { type: Number },                    // cash the courier was asked to collect, at booking
-        courierReturnFee: { type: Number, default: 0 },  // what the courier charged for bringing it back
+        courierReturnFee: { type: Number },  // what the courier charged for bringing it back (empty = not reported yet; 0 = reported free)
         courierPayout: { type: Schema.Types.ObjectId, ref: 'CourierPayout' }, // the payout that settled it
         courierPaidAt: { type: Date },
+        // ── Courier money as the courier reports it (courier module) ──
+        courierOutcome: { type: String, enum: ['', 'delivered', 'partial', 'returned'], default: '' }, // how the courier says it ended
+        courierCollected: { type: Number },               // cash the courier says it collected; empty = not reported yet
+        courierCodCharge: { type: Number },               // the courier's cash-collection (COD) charge, when reported
+        courierBookingAt: { type: Date },                 // lock while a booking is being sent (stops a double parcel)
+        courierWarnings: { type: [String], default: undefined }, // what staff were warned of at booking (area, weight)
+        parcelWeightKg: { type: Number },                 // parcel weight sent to the courier (or saved at checkout)
+        courierCityId: { type: Number },                  // Pathao city the parcel was sent to
+        courierZoneId: { type: Number },                  // Pathao zone the parcel was sent to
 
         note: { type: String, default: '' },
         adminNote: { type: String, default: '' }, // internal note shown/editable on the admin order detail
         // Where the order came from: the website, or taken by hand at the desk (phone / walk-in).
         source: { type: String, enum: ['website', 'manual'], default: 'website' },
+        // Sold through a marketplace (Othoba, CartUp…) instead of Karmo's own website.
+        vendor: { type: Schema.Types.ObjectId, ref: 'Vendor' },
+        vendorName: { type: String, default: '' },
+        vendorOrderId: { type: String, default: '', trim: true },
+        // Paid before delivery when it is not the full amount; the courier collects the rest.
+        advancePaid: { type: Number, default: 0, min: 0 },
+        // How the advance came in (Accounts cashbook); empty = not recorded.
+        advanceMethod: { type: String, enum: ['cash', 'bkash', 'nagad', 'rocket', 'bank', 'sslcommerz'] },
+        // Marketplace orders: who took the customer's money. Empty = the Accounts rule decides
+        // (accounts.service vendorCollectsOf); true = the vendor, false = Karmo.
+        vendorCollects: { type: Boolean, default: undefined },
+        // The vendor's prices, commission and payable, saved (see vendorSnapshotSchema).
+        vendorSnapshot: { type: vendorSnapshotSchema, default: undefined, select: false },
         createdBy: { type: actorSchema },
         timeline: { type: [timelineSchema], default: [] },
 
@@ -202,6 +316,10 @@ const orderSchema = new Schema(
         },
         // One per checkout attempt: a double click or a resend finds the same order.
         checkoutKey: { type: String },
+
+        // ── Ad tracking (server-side): where the order came from, and what was sent ──
+        // See modules/tracking. Website orders only; staff and marketplace orders have none.
+        tracking: { type: trackingSchema, default: undefined },
 
         // ── Order desk paperwork ──
         sms: { type: [smsSchema], default: [] },
@@ -221,6 +339,25 @@ orderSchema.pre('save', async function (next) {
         this.orderId = await nextOrderNo();
     }
     next();
+});
+
+// Ad tracking: when staff (or the courier's update) move a saved order to a new status, tell
+// modules/tracking after the save — a confirmed cash order becomes a Purchase, a delivered one
+// a Delivered event, a returned one a refund. Lazy require: tracking imports this model.
+orderSchema.pre('save', function (this: any) {
+    // A status change; and a desk order saved already confirmed (its sale may go to Meta).
+    this.$locals.trackStatus = (!this.isNew && this.isModified('status')) || (this.isNew && this.source === 'manual') ? this.status : undefined;
+});
+orderSchema.post('save', function (doc: any) {
+    const status = doc.$locals?.trackStatus;
+    if (!status) return;
+    doc.$locals.trackStatus = undefined;
+    try {
+        const { onOrderStatus } = require('../tracking/tracking.events');
+        onOrderStatus(doc._id, status).catch((e: any) => console.error('[tracking] status:', e?.message || e));
+    } catch (e: any) {
+        console.error('[tracking] status:', e?.message || e);
+    }
 });
 
 // Incomplete orders are left out of everything, also when asked for by id, so no screen or
@@ -243,6 +380,7 @@ orderSchema.index({ 'jobs.units.code': 1 });
 orderSchema.index({ 'risk.level': 1, createdAt: -1 });
 orderSchema.index({ 'client.ip': 1, createdAt: -1 });
 orderSchema.index({ 'client.device': 1, createdAt: -1 });
+orderSchema.index({ vendor: 1, vendorOrderId: 1 });
 orderSchema.index({ checkoutKey: 1 }, { unique: true, partialFilterExpression: { checkoutKey: { $type: 'string' } } });
 
 export const Order = model('Order', orderSchema);
@@ -276,3 +414,15 @@ export async function nextInSeries(key: string, start: number): Promise<number> 
     const c: any = await Counter.findOneAndUpdate({ _id: key }, { $inc: { seq: 1 } }, { upsert: true, new: true });
     return start - 1 + c.seq;
 }
+
+/**
+ * "Send money" (bKash / Nagad / Rocket by hand): the customer typed a transaction ID at
+ * checkout, but no one has checked that the money really came (paymentStatus is still
+ * pending, or the check failed). Until an admin marks it paid, the courier must collect the
+ * whole amount (less any advance). Works on a document or a lean object.
+ *   paymentMethod !== 'cod' && paymentDetails.transactionId !== '' && paymentStatus in (pending, failed)
+ */
+export const sendMoneyUnverified = (o: any): boolean =>
+    !!o && o.paymentMethod !== 'cod'
+    && !!String(o.paymentDetails?.transactionId || '').trim()
+    && ['pending', 'failed'].includes(String(o.paymentStatus || 'pending'));

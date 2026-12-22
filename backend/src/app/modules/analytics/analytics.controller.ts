@@ -7,6 +7,7 @@ import { User } from '../user/user.model';
 import { Category } from '../category/category.model';
 import AnalyticsService from './analytics.service';
 import { computeFinanceSummary } from '../finance/finance.service';
+import { SOLD_MATCH, TZ, dhakaDay, saleExpr } from '../report/sales';
 
 const AnalyticsController = {
     // GET /analytics/dashboard — Main dashboard summary
@@ -27,8 +28,8 @@ const AnalyticsController = {
             Order.countDocuments({ status: 'delivered' }),
         ]);
 
-        const todayStart = new Date();
-        todayStart.setHours(0, 0, 0, 0);
+        // Today = the Dhaka calendar day, whatever the server's clock zone.
+        const todayStart = dhakaDay();
 
         const todayOrders = await Order.countDocuments({ createdAt: { $gte: todayStart } });
 
@@ -65,14 +66,15 @@ const AnalyticsController = {
     // GET /analytics/monthly-revenue
     getMonthlyRevenue: catchAsync(async (req: Request, res: Response) => {
         const monthlyRevenue = await Order.aggregate([
-            { $match: { paymentStatus: 'paid' } },
+            // Sales by the month they were placed (Dhaka months): see report/sales.ts.
+            { $match: SOLD_MATCH },
             {
                 $group: {
                     _id: {
-                        year: { $year: '$createdAt' },
-                        month: { $month: '$createdAt' },
+                        year: { $year: { date: '$createdAt', timezone: TZ } },
+                        month: { $month: { date: '$createdAt', timezone: TZ } },
                     },
-                    revenue: { $sum: '$total' },
+                    revenue: { $sum: saleExpr() },
                     orders: { $sum: 1 },
                 },
             },
@@ -122,6 +124,7 @@ const AnalyticsController = {
     // GET /analytics/sales-by-category
     getSalesByCategory: catchAsync(async (req: Request, res: Response) => {
         const salesByCategory = await Order.aggregate([
+            { $match: SOLD_MATCH },   // sales only: not pending, on hold, cancelled or returned
             { $unwind: '$items' },
             {
                 $lookup: {
@@ -147,7 +150,7 @@ const AnalyticsController = {
                     // clearly-labelled "Uncategorized" bucket instead of a blank/null row.
                     _id: { $ifNull: ['$categoryInfo._id', 'uncategorized'] },
                     name: { $first: { $ifNull: ['$categoryInfo.name', 'Uncategorized'] } },
-                    totalSales: { $sum: '$items.total' },
+                    totalSales: { $sum: { $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] } },
                     totalItems: { $sum: '$items.quantity' },
                 },
             },

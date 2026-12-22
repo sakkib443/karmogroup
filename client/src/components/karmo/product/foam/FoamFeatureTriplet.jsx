@@ -8,6 +8,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
 import ContourSeatScene from "@/components/karmo/product/foam/ContourSeatScene";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Foam detail — three equal parts side by side, the mattress page's comfort band
@@ -65,6 +66,7 @@ function PlayOnceInView({ className, src, label }) {
 /* A contour foam's page shows the Dhaka 2001 seat coming together on the left, in place of the 2001 reel
    (client, 20 Dec 2026). Every other foam keeps the three clips. */
 export default function FoamFeatureTriplet({ product }) {
+  const b = bandOf(product, "foam", "triplet");
   const parts = product?.contour ? [{ kind: "scene", src: "scene", label: "Karmo contour foam" }, ...PARTS.slice(1)] : PARTS;
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
@@ -100,7 +102,6 @@ export default function FoamFeatureTriplet({ product }) {
               alt=""
               width={1200}
               height={741}
-              unoptimized
               className="h-full w-auto max-w-none opacity-25 min-[1400px]:opacity-70"
               style={{
                 WebkitMaskImage: "linear-gradient(to right, #000 80%, transparent 100%)",
@@ -112,9 +113,9 @@ export default function FoamFeatureTriplet({ product }) {
         <div className="relative z-[1] px-6 py-9 text-center sm:px-10 sm:py-7 lg:py-8">
           {/* No testing words here any more (client, 6 Dec 2026). Was "Lab tested · Factory proven" /
               "Tested in our lab. Proven to bounce back." */}
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">Karmo foam · Since 1965</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{b.eyebrow}</p>
           <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-            Comfort you can feel. <span className="text-brand">Made to last for years.</span>
+            {`${b.heading} `}<span className="text-brand">{b.accent}</span>
           </h2>
         </div>
       </div>
@@ -131,7 +132,7 @@ export default function FoamFeatureTriplet({ product }) {
                 <source src={p.src} type="video/mp4" />
               </LazyVideo>
             ) : (
-              <Image src={p.src} alt={p.label} fill unoptimized sizes="(min-width: 640px) 33vw, 100vw" className={`${MEDIA} ${p.position}`} />
+              <Image src={p.src} alt={p.label} fill sizes="(min-width: 640px) 33vw, 100vw" className={`${MEDIA} ${p.position}`} />
             )}
             {/* Soft overlay (client, 6 Dec 2026): the clips are low resolution, so a light navy tint and a
                 gentle vignette calm the compression and tie the three together. The -hd files are the

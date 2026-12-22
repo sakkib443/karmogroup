@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { receivedOf, dueOf } from '../report/sales';
 
 /**
  * The order list as an Excel (.xlsx) file — one row per order, the same columns the
@@ -41,13 +42,9 @@ const consignment = (o: any) =>
     o.consignmentId || (o.packages || []).map((p: any) => p.consignmentId).filter(Boolean).join(', ');
 const pieces = (o: any) => (o.items || []).reduce((n: number, it: any) => n + (Number(it.quantity) || 0), 0);
 
-/** What has been paid and what is still owed — the same rule the Orders table uses. */
+/** What has come in and what is still owed — the one rule of report/sales.ts (received / due). */
 function money(o: any) {
-    const total = Number(o.total || 0);
-    if (o.paymentStatus === 'paid') return { paid: total, due: 0 };
-    if (o.paymentStatus === 'refunded') return { paid: 0, due: 0 };
-    if (o.status === 'cancelled') return { paid: 0, due: 0 };
-    return { paid: 0, due: total };
+    return { paid: receivedOf(o), due: dueOf(o) };
 }
 
 export interface OrdersExportInfo {
@@ -83,13 +80,15 @@ export async function buildOrdersXlsx(orders: any[], info: OrdersExportInfo): Pr
         { header: 'Date', key: 'date', width: 13 },
         { header: 'Time', key: 'time', width: 10 },
         { header: 'Order No', key: 'orderId', width: 16 },
+        { header: 'Vendor', key: 'vendor', width: 14 },
+        { header: 'Vendor Order ID', key: 'vendorOrderId', width: 18 },
         { header: 'Customer', key: 'customer', width: 24 },
         { header: 'Phone', key: 'phone', width: 14 },
         { header: 'Address', key: 'address', width: 42 },
         { header: 'Pieces', key: 'pieces', width: 8 },
         { header: 'Products', key: 'products', width: 46 },
         { header: 'Total (BDT)', key: 'total', width: 13 },
-        { header: 'Paid (BDT)', key: 'paid', width: 12 },
+        { header: 'Received (BDT)', key: 'paid', width: 14 },
         { header: 'Due (BDT)', key: 'due', width: 12 },
         { header: 'Payment Method', key: 'method', width: 18 },
         { header: 'Payment Status', key: 'payment', width: 14 },
@@ -124,6 +123,8 @@ export async function buildOrdersXlsx(orders: any[], info: OrdersExportInfo): Pr
             date: d,
             time: timeText(o.createdAt),
             orderId: o.orderId || String(o._id),
+            vendor: o.vendorName || 'Karmo website',
+            vendorOrderId: o.vendorOrderId || '',
             customer: customerName(o),
             phone: String(customerPhone(o)), // text, so a leading 0 stays
             address: [a.address, a.area, a.city].filter(Boolean).join(', '),
@@ -178,7 +179,7 @@ export async function buildOrdersXlsx(orders: any[], info: OrdersExportInfo): Pr
     head(sm.addRow(['Metric', 'Value']));
     sm.addRow(['Orders', orders.length]);
     sm.addRow(['Pieces', pieceSum]);
-    for (const [name, v] of [['Total value (BDT)', totalSum], ['Paid (BDT)', paidSum], ['Due (BDT)', dueSum]] as [string, number][]) {
+    for (const [name, v] of [['Total value (BDT)', totalSum], ['Received (BDT)', paidSum], ['Due (BDT)', dueSum]] as [string, number][]) {
         const r = sm.addRow([name, v]);
         r.getCell(2).numFmt = '#,##0';
     }

@@ -1,8 +1,9 @@
 "use client";
 
-import { PageHeader } from '@/components/admin/ui';
+import { Btn, PageHeader } from '@/components/admin/ui';
 import MarketingForm, { HowTo, Note, upper } from '@/components/admin/marketing/MarketingForm';
 import { MARKETING_PATTERNS } from '@/lib/marketing';
+import ServerKeyCard from '@/components/admin/marketing/ServerKeyCard';
 
 export default function AnalyticsSettingsPage() {
     return (
@@ -10,6 +11,7 @@ export default function AnalyticsSettingsPage() {
             <PageHeader
                 title="Google Analytics"
                 subtitle="Visitors, where they come from, and what they buy — Google Analytics 4."
+                actions={<div className="flex gap-2"><Btn href="/dashboard/admin/marketing/tracking/guide">Setup guide</Btn><Btn href="/dashboard/admin/marketing/tracking">Tracking report</Btn></div>}
             />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-6 lg:col-span-2">
@@ -22,6 +24,14 @@ export default function AnalyticsSettingsPage() {
                             pattern: MARKETING_PATTERNS.ga4Id, message: 'A measurement ID looks like G-XXXXXXXXXX', normalize: upper,
                             hint: 'Page views, product views, add to cart, checkout and purchases (with order value in BDT) are sent automatically.',
                         }]}
+                    />
+                    <ServerKeyCard
+                        platform="ga4"
+                        title="Measurement Protocol (server-side)"
+                        description="Our own server also tells Google Analytics about orders, so a purchase still counts when the browser blocks the tag. Needs the measurement ID above."
+                        keyLabel="API secret"
+                        keyHint="Admin → Data streams → your web stream → Measurement Protocol API secrets → Create"
+                        testCode={false}
                     />
                 </div>
                 <div className="space-y-6">

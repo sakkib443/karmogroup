@@ -6,64 +6,16 @@ import { motion, useReducedMotion } from "framer-motion";
 import PagePath from "@/components/karmo/chrome/PagePath";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 
+import { FOAM_PROMISES, MATTRESS_PROMISES } from "@/components/karmo/product/productBands";
+
 /**
  * Four service claims under the buy box — illustrated icons (cartoon-v3),
  * same language as the mattress trust strip / reference promise bar.
+ * The lists live in productBands.js (Admin → Products can change them).
  */
-const DEFAULT_PROMISES = [
-  {
-    src: "/shared/trust/cartoon-v3/trusted-v3.webp",
-    scale: 0.92,
-    title: "No Cost EMI",
-    note: "Flexible monthly plans on eligible orders",
-  },
-  {
-    src: "/shared/trust/cartoon-v3/superbrand-v3.webp",
-    scale: 0.92,
-    title: "Quality Checked",
-    note: "Every mattress is inspected before it leaves our factory",
-  },
-  {
-    /* Same rider as delivery-v2, with a bolt on the box instead of "FREE DELIVERY". */
-    src: "/shared/trust/cartoon-v3/delivery-fast-v1.webp",
-    scale: 1,
-    title: "Fast Delivery",
-    note: "Quick, careful doorstep delivery across Bangladesh",
-  },
-  {
-    src: "/shared/trust/cartoon-v3/legacy-60-v2.webp",
-    scale: 1,
-    title: "Trusted Since 1965",
-    note: "Six decades of comfort from the country's first foam maker",
-  },
-];
+const DEFAULT_PROMISES = MATTRESS_PROMISES;
 
-export const FOAM_PROMISES = [
-  {
-    src: "/shared/trust/cartoon-v3/trusted-v3.webp",
-    scale: 0.92,
-    title: "No Cost EMI",
-    note: "Flexible monthly plans on eligible foam orders",
-  },
-  {
-    src: "/shared/trust/cartoon-v3/superbrand-v3.webp",
-    scale: 0.92,
-    title: "Cut to your size",
-    note: "Sheets and blocks cut clean to the inch for makers",
-  },
-  {
-    src: "/shared/trust/cartoon-v3/delivery-fast-v1.webp",
-    scale: 1,
-    title: "Fast Delivery",
-    note: "Quick, careful doorstep delivery across Bangladesh",
-  },
-  {
-    src: "/shared/trust/cartoon-v3/legacy-60-v2.webp",
-    scale: 1,
-    title: "Long durability",
-    note: "Rubber-grade foam built to hold for years of use",
-  },
-];
+export { FOAM_PROMISES };
 
 export default function ProductPromiseStrip({ items, trail } = {}) {
   const reduceMotion = useReducedMotion();

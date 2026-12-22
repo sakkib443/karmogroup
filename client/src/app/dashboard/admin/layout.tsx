@@ -2,6 +2,7 @@
 
 import AdminLayout from '@/components/admin/AdminLayout';
 import AuthGuard from '@/components/shared/AuthGuard';
+import BlockedPageNotice from '@/components/admin/BlockedPageNotice';
 
 export default function AdminRootLayout({
     children,
@@ -13,6 +14,8 @@ export default function AdminRootLayout({
     // server checks the same rules on every request.
     return (
         <AuthGuard requiredRole={['admin', 'manager', 'online_sales', 'agency', 'factory']}>
+            {/* Says "You don't have access to …" when AdminLayout sends a role away from a page. */}
+            <BlockedPageNotice />
             <AdminLayout>{children}</AdminLayout>
         </AuthGuard>
     );

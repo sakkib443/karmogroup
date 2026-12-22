@@ -1,7 +1,10 @@
+"use client";
+
 import Image from "next/image";
 
 import PagePath from "@/components/karmo/chrome/PagePath";
 import css from "./FoamComingSoon.module.css";
+import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
 
 /* One foam slab seen from a corner; `y` is the height of its top face. */
 function Slab({ y, className = "", fill }) {
@@ -26,12 +29,13 @@ function FoamMark() {
 }
 
 /** A foam whose products are not ready yet: its banner, then its name and a moving "Coming Soon". */
-export default function FoamComingSoon({ foam }) {
+export default function FoamComingSoon({ foam: initial }) {
+  const foam = useLiveProduct(initial);
   const [lead, accent] = foam.name;
   return (
     <>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-200 md:aspect-[2.33/1] lg:aspect-auto lg:h-[56svh] lg:min-h-[380px]">
-        <Image src={foam.image} alt={foam.alt} fill priority unoptimized sizes="100vw" className={`object-cover ${foam.position || "object-center"}`} />
+        <Image src={foam.image} alt={foam.alt} fill priority sizes="100vw" className={`object-cover ${foam.position || "object-center"}`} />
       </div>
       <PagePath trail={[["Foam", "/foam"], ["Bed & Automotive", "/foam/bed-automotive"], [foam.name.join(" ")]]} className="pt-5" />
       <section className="shell pb-16 pt-6 text-center lg:pb-20 lg:pt-5">

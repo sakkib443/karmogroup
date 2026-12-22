@@ -52,7 +52,7 @@ function ReelTile({ film, still, onOpen, active, copy = false }) {
       aria-label={film.label ? `Play ${film.title}: ${film.label}` : `Play ${film.title}`}
       aria-hidden={copy || undefined}
       tabIndex={copy ? -1 : undefined}
-      className="group relative h-full min-h-0 w-full overflow-hidden bg-ink text-left"
+      className="group relative h-full min-h-0 w-full overflow-hidden bg-ink text-left [content-visibility:auto]"
     >
       <LazyVideo
         ref={videoRef}

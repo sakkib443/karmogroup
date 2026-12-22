@@ -186,3 +186,32 @@ export const footwearFoams = [
     ],
   },
 ];
+
+/** The words of the footwear bands (Admin → Products → Foam → Footwear page can change them). */
+export const footwearTexts = {
+  rangeHeading: "Our footwear foams",
+  cutawayEyebrow: "Inside the shoe",
+  cutawayLine1: "The right density",
+  cutawayLine2: "in the right place",
+  cutawayBody: "One shoe needs three foams. Karmo load bearing foam comes in the density each part asks for, with support, comfort and a long life.",
+  cutawayShoeAlt: "A grey sports shoe cut in half, showing the foam in its collar, tongue and insole",
+  chartEyebrow: "Density chart",
+  chartHeading: "Every density",
+  chartAccent: "we make",
+  chartNote: "Sold by the metre (39.37″) or the yard (36″). Need another size? We cut to order.",
+  partnersEyebrow: "Partners & clients",
+  partnersHeading: "Trusted by",
+  partnersAccent: "shoe makers",
+};
+
+/** Everything the footwear page shows from this file, as one object ("foam/footwear" in Admin → Products). */
+export const footwearContent = {
+  slug: "footwear",
+  range: footwearRange,
+  cutaway: footwearCutaway,
+  densityRows,
+  densityRanges,
+  densitySizes,
+  partners: footwearPartners,
+  texts: footwearTexts,
+};

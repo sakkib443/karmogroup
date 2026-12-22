@@ -1,179 +1,134 @@
-/* eslint-disable @next/next/no-img-element */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { LuPlus, LuUpload, LuPencil, LuTrash2, LuExternalLink, LuPackage } from 'react-icons/lu';
-import { useGetProductsQuery, useGetProductStatsQuery, useDeleteProductMutation } from '@/redux/api/productApi';
-import { toast } from 'react-hot-toast';
-import BulkUploadModal from './BulkUploadModal';
-import { useGetUnitsQuery, findUnit } from '@/redux/api/unitApi';
-import { useViewRole } from '@/components/admin/viewRole';
-import {
-    PageHeader, Btn, SearchInput, SelectPill, FilterBar, StatTile, Badge, TableCard, TH, TD, TR,
-    EmptyRow, SkeletonRows, Pager, RowMenu, taka, fmtDateTime, type Tone,
-} from '@/components/admin/ui';
+import { LuBedDouble, LuLayers, LuCloud, LuShirt, LuFlaskConical, LuPackage } from 'react-icons/lu';
+import CountCard from '@/components/admin/CountCard';
+import { PageHeader, SearchInput, SelectPill, FilterBar, TableCard, TH, TD, TR, EmptyRow, taka } from '@/components/admin/ui';
+import { ProductsTabs, Thumb, AvailabilityBadge, PriceCell, SiteLink, useOrderStats, OrdersCell, ReadOnlyNote, useProductEdits, EditedBadge } from '@/components/admin/products/parts';
+import { AVAILABILITY, CATEGORIES, allProducts, catName, editHref, plain, type Availability, type CatKey } from '@/components/admin/products/catalogue';
 
-const PAGE_SIZE = 10;
+/** Every row opens the editor of what it shows on the website (a footwear foam: the footwear page; a chemical: its section page). */
 
-
-const STATUS: Record<string, { label: string; tone: Tone }> = {
-    active: { label: 'Active', tone: 'green' },
-    draft: { label: 'Draft', tone: 'gray' },
-    'out-of-stock': { label: 'Out of stock', tone: 'red' },
+const ICON: Record<CatKey, React.ReactNode> = {
+    mattress: <LuBedDouble size={18} />, foam: <LuLayers size={18} />, pillow: <LuCloud size={18} />,
+    hometex: <LuShirt size={18} />, chemicals: <LuFlaskConical size={18} />,
+};
+const TONE: Record<CatKey, string> = {
+    mattress: 'bg-[#d44348]', foam: 'bg-amber-500', pillow: 'bg-violet-500', hometex: 'bg-emerald-500', chemicals: 'bg-sky-500',
 };
 
-/** Debounce the search box so every keystroke doesn't hit the API. */
-function useDebounced<T>(value: T, ms = 300) {
-    const [v, setV] = useState(value);
-    useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t); }, [value, ms]);
-    return v;
-}
-
-export default function ProductsPage() {
+/** Every product the website shows, in one list: counts per category, search and filters. */
+export default function ProductsOverviewPage() {
+    const edits = useProductEdits();
+    const rows = useMemo(() => allProducts(edits.overrides).map(plain), [edits.overrides]);
+    const [cat, setCat] = useState<'all' | CatKey>('all');
+    const [avail, setAvail] = useState<'all' | Availability>('all');
     const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('all');
-    const [page, setPage] = useState(1);
-    const [showBulkUpload, setShowBulkUpload] = useState(false);
-    const q = useDebounced(search);
+    const stats = useOrderStats();
 
-    const { data, isLoading, isFetching } = useGetProductsQuery({
-        // Drafts are listed only here (and only for a signed-in admin) — never on the storefront.
-        includeDrafts: true,
-        searchTerm: q || undefined,
-        status: status !== 'all' ? status : undefined,
-        sort: '-createdAt',
-        page,
-        limit: PAGE_SIZE,
-    });
-    const { data: statsData } = useGetProductStatsQuery(undefined);
-    const [deleteProduct] = useDeleteProductMutation();
-    // Managers add and update products; deleting and bulk upload are for admins.
-    const { role } = useViewRole();
-    const isEditor = role !== 'superadmin' && role !== 'admin';
-    const { data: units } = useGetUnitsQuery({ scope: 'all' });
-    // Products store their unit as a word (e.g. "piece"); show the unit's short name.
-    const unitShort = (u?: string) => findUnit(units, u || 'piece')?.shortName || (u || 'piece').toUpperCase();
+    const q = search.trim().toLowerCase();
+    const shown = rows.filter((r) => (cat === 'all' || r.cat === cat)
+        && (avail === 'all' || r.availability === avail)
+        && (!q || [r.name, r.slug, r.sku, r.group, ...r.facts].join(' ').toLowerCase().includes(q)));
 
-    const products: any[] = data?.data || [];
-    const meta = data?.meta || { total: 0, totalPages: 1 };
-    const stats = statsData?.data || { total: 0, active: 0, draft: 0, outOfStock: 0 };
-
-    const pick = (s: string) => { setStatus(s); setPage(1); };
-
-    const handleDelete = async (p: any) => {
-        if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
-        try {
-            await deleteProduct(p._id).unwrap();
-            toast.success('Product deleted');
-        } catch (err: any) {
-            toast.error(err?.data?.message || 'Failed to delete product');
-        }
-    };
+    const count = (k: CatKey) => rows.filter((r) => r.cat === k);
+    const onSale = rows.filter((r) => r.availability === 'on_sale').length;
+    const orderedValue = shown.reduce((s, r) => s + (stats.of(r)?.value || 0), 0);
+    // Order lines whose product is not on the website any more (renamed, or the sample orders).
+    const known = new Set(rows.map((r) => `${r.division}:${r.slug}`));
+    const unknown = stats.rows.filter((r) => !known.has(`${r.division}:${r.slug}`));
 
     return (
         <div>
             <PageHeader
                 title="Products"
-                subtitle="Manage the catalog - simple products and attribute-based variants."
-                actions={<>
-                    {!isEditor && <Btn icon={<LuUpload size={15} />} onClick={() => setShowBulkUpload(true)}>Bulk upload</Btn>}
-                    <Btn variant="primary" icon={<LuPlus size={16} />} href="/dashboard/admin/products/new">Add product</Btn>
-                </>}
+                subtitle={`${rows.length} products on the website · ${onSale} can be ordered online`}
             />
+            <ProductsTabs />
+            <ReadOnlyNote />
 
-            {showBulkUpload && <BulkUploadModal onClose={() => setShowBulkUpload(false)} />}
-
-            <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatTile label="All products" value={stats.total} active={status === 'all'} onClick={() => pick('all')} />
-                <StatTile label="Active" value={stats.active} hint="Visible in the store" active={status === 'active'} onClick={() => pick('active')} />
-                <StatTile label="Draft" value={stats.draft} hint="Hidden until published" active={status === 'draft'} onClick={() => pick('draft')} />
-                <StatTile label="Out of stock" value={stats.outOfStock} active={status === 'out-of-stock'} onClick={() => pick('out-of-stock')} />
+            <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+                {CATEGORIES.map((c) => {
+                    const list = count(c.key);
+                    const sale = list.filter((r) => r.availability === 'on_sale').length;
+                    return (
+                        <CountCard key={c.key} label={c.name} value={list.length} icon={ICON[c.key]} tone={TONE[c.key]}
+                            hint={c.key === 'chemicals' ? 'On quote' : `${sale} on sale`}
+                            active={cat === c.key} onClick={() => setCat(cat === c.key ? 'all' : c.key)} />
+                    );
+                })}
             </div>
 
             <FilterBar>
-                <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search products…" />
-                <SelectPill
-                    ariaLabel="Status"
-                    value={status}
-                    onChange={pick}
-                    className="sm:w-44"
-                    options={[
-                        { value: 'all', label: 'All statuses' },
-                        { value: 'active', label: 'Active' },
-                        { value: 'draft', label: 'Draft' },
-                        { value: 'out-of-stock', label: 'Out of stock' },
-                    ]}
-                />
+                <SearchInput value={search} onChange={setSearch} placeholder="Search name, SKU, size, colour…" />
+                <SelectPill ariaLabel="Category" value={cat} onChange={(v) => setCat(v as 'all' | CatKey)} className="sm:w-44"
+                    options={[{ value: 'all', label: 'All categories' }, ...CATEGORIES.map((c) => ({ value: c.key, label: c.name }))]} />
+                <SelectPill ariaLabel="Availability" value={avail} onChange={(v) => setAvail(v as 'all' | Availability)} className="sm:w-44"
+                    options={[{ value: 'all', label: 'Any availability' }, ...(Object.keys(AVAILABILITY) as Availability[]).map((k) => ({ value: k, label: AVAILABILITY[k].label }))]} />
+                {cat !== 'all' && (
+                    <Link href={CATEGORIES.find((c) => c.key === cat)!.href} className="text-sm font-medium text-[var(--color-primary)] hover:underline sm:ml-auto">
+                        Open the {catName(cat)} page →
+                    </Link>
+                )}
             </FilterBar>
 
-            <TableCard
-                footer={<Pager page={page} totalPages={meta.totalPages} total={meta.total} pageSize={PAGE_SIZE} count={products.length} onPage={setPage} noun="products" />}
-            >
-                <table className={`w-full ${isFetching && !isLoading ? 'opacity-60' : ''}`}>
+            <TableCard footer={
+                <p className="mt-3 text-sm text-gray-500">
+                    Showing {shown.length} of {rows.length}
+                    {orderedValue > 0 && <> · ordered so far: <span className="font-medium text-gray-800">{taka(orderedValue)}</span></>}
+                    {stats.isError && <span className="ml-2 text-red-600">Order numbers could not be loaded.</span>}
+                    {unknown.length > 0 && (
+                        <span className="mt-1 block text-xs text-gray-400" title={unknown.map((u) => `${u.division}:${u.slug}`).join(', ')}>
+                            {unknown.reduce((n, u) => n + u.quantity, 0).toLocaleString('en-IN')} more pieces on orders are for {unknown.length} products not on the website (old names or sample orders), so they are not counted above.
+                        </span>
+                    )}
+                </p>
+            }>
+                <table className="w-full">
                     <thead>
                         <tr>
-                            <th className={`${TH} w-12`}>#</th>
+                            <th className={`${TH} w-10`}>#</th>
                             <th className={TH}>Product</th>
                             <th className={TH}>Category</th>
-                            <th className={`${TH} text-right`}>Price</th>
-                            <th className={`${TH} text-right`}>Stock</th>
-                            <th className={TH}>Status</th>
-                            <th className={TH}>Created</th>
-                            <th className={`${TH} w-12`} />
+                            <th className={`${TH} text-right`}>Website price</th>
+                            <th className={TH}>Availability</th>
+                            <th className={`${TH} text-right`}>Ordered</th>
+                            <th className={TH} />
                         </tr>
                     </thead>
                     <tbody>
-                        {isLoading ? <SkeletonRows cols={8} /> : products.length === 0 ? (
-                            <EmptyRow colSpan={8}>
+                        {shown.length === 0 ? (
+                            <EmptyRow colSpan={7}>
                                 <LuPackage size={28} className="mx-auto mb-2 text-gray-300" />
-                                {search || status !== 'all' ? 'No products match these filters.' : 'No products yet — add your first one.'}
+                                No product matches these filters.
                             </EmptyRow>
-                        ) : products.map((p, i) => {
-                            const st = STATUS[p.status] || { label: p.status, tone: 'gray' as Tone };
-                            const low = p.stock <= (p.lowStockThreshold ?? 5);
-                            const was = p.originalPrice && p.originalPrice > p.price ? p.originalPrice : 0;
+                        ) : shown.map((r, i) => {
+                            const page = CATEGORIES.find((c) => c.key === r.cat)!.href;
+                            const editor = r.edit;
                             return (
-                                <tr key={p._id} className={TR}>
-                                    <td className={`${TD} text-gray-400`}>{(page - 1) * PAGE_SIZE + i + 1}</td>
+                                <tr key={r.key} className={TR}>
+                                    <td className={`${TD} text-gray-400`}>{i + 1}</td>
                                     <td className={TD}>
                                         <div className="flex min-w-[260px] items-center gap-3">
-                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-                                                {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-full w-full object-cover" /> : <LuPackage className="text-gray-300" />}
-                                            </div>
+                                            <Thumb src={r.image} />
                                             <div className="min-w-0">
-                                                <Link href={`/dashboard/admin/products/new?id=${p._id}`} className="line-clamp-1 font-medium text-gray-900 hover:text-[var(--color-primary)]">{p.name}</Link>
-                                                <p className="mt-0.5 text-xs text-gray-400">
-                                                    {p.sku || 'No SKU'}
-                                                    {p.variants?.length > 0 && <> · {p.variants.length} variant{p.variants.length > 1 ? 's' : ''}</>}
-                                                </p>
+                                                <span className="flex items-center gap-1.5">
+                                                    <Link href={editor ? editHref(editor.category, editor.slug) : `${page}?open=${encodeURIComponent(r.slug)}`} className="line-clamp-1 font-medium text-gray-900 hover:text-[var(--color-primary)]">{r.name}</Link>
+                                                    {editor ? <EditedBadge info={edits.edited(editor.category, editor.slug)} /> : null}
+                                                </span>
+                                                <p className="mt-0.5 line-clamp-1 text-xs text-gray-400">{[r.sku, ...r.facts.slice(0, 2)].filter(Boolean).join(' · ')}</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className={TD}>
-                                        <span className="whitespace-nowrap">{p.category?.name || '—'}</span>
-                                        {p.subCategory?.name && <span className="block text-xs text-gray-400">{p.subCategory.name}</span>}
+                                        <span className="whitespace-nowrap">{catName(r.cat)}</span>
+                                        <span className="block whitespace-nowrap text-xs text-gray-400">{r.group}</span>
                                     </td>
-                                    <td className={`${TD} whitespace-nowrap text-right`}>
-                                        <span className="font-medium text-gray-900">{taka(p.price)}</span>
-                                        {was > 0 && <span className="block text-xs text-gray-400 line-through">{taka(was)}</span>}
-                                    </td>
-                                    <td className={`${TD} whitespace-nowrap text-right`}>
-                                        <span className={p.stock === 0 ? 'font-medium text-red-600' : low ? 'font-medium text-amber-600' : ''}>
-                                            {Number(p.stock || 0).toLocaleString('en-IN')} {unitShort(p.unit)}
-                                        </span>
-                                        {p.stock > 0 && low && <span className="block text-xs text-amber-600">Low</span>}
-                                    </td>
-                                    <td className={TD}><Badge tone={st.tone}>{st.label}</Badge></td>
-                                    <td className={`${TD} whitespace-nowrap text-gray-500`}>{fmtDateTime(p.createdAt)}</td>
-                                    <td className={`${TD} text-right`}>
-                                        <RowMenu items={[
-                                            { label: 'Edit', icon: <LuPencil size={15} />, href: `/dashboard/admin/products/new?id=${p._id}` },
-                                            { label: 'View in store', icon: <LuExternalLink size={15} />, href: `/product/${p.slug}`, hidden: !p.slug || p.status !== 'active' },
-                                            { label: 'Delete', icon: <LuTrash2 size={15} />, onClick: () => handleDelete(p), danger: true, hidden: isEditor },
-                                        ]} />
-                                    </td>
+                                    <td className={TD}><PriceCell row={r} /></td>
+                                    <td className={TD}><AvailabilityBadge value={r.availability} /></td>
+                                    <td className={TD}><OrdersCell stat={stats.of(r)} loading={stats.isLoading} orderable={Boolean(r.division)} /></td>
+                                    <td className={`${TD} text-right`}><SiteLink href={r.href} label="Website" /></td>
                                 </tr>
                             );
                         })}

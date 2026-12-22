@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import { Order } from '../order/order.model';
 import { Product } from '../product/product.model';
 import { ReturnRequest } from '../return/return.model';
+import { SOLD_MATCH, saleExpr } from '../report/sales';
 
 const INDIGO = '#4F46E5';
 
@@ -66,8 +67,9 @@ const getReturnsSummary = async () => {
 const getAdminPlatformSummary = async () => {
     const [revenueData, totalOrders, totalProducts, totalCustomers] = await Promise.all([
         Order.aggregate([
-            { $match: { paymentStatus: 'paid' } },
-            { $group: { _id: null, totalRevenue: { $sum: '$total' } } },
+            // Revenue = sales (report/sales.ts): order totals incl. delivery of sold orders.
+            { $match: SOLD_MATCH },
+            { $group: { _id: null, totalRevenue: { $sum: saleExpr() } } },
         ]),
         Order.countDocuments(),
         Product.countDocuments({ isDeleted: false }),
@@ -91,6 +93,7 @@ const getAdminTopProducts = async (limit = 10) => {
 
 const getAdminSalesByCategory = async () => {
     return Order.aggregate([
+        { $match: SOLD_MATCH },
         { $unwind: '$items' },
         {
             $lookup: {
@@ -115,7 +118,7 @@ const getAdminSalesByCategory = async () => {
                 // Uncategorized / deleted-category sales roll up into one labelled bucket.
                 _id: { $ifNull: ['$categoryInfo._id', 'uncategorized'] },
                 name: { $first: { $ifNull: ['$categoryInfo.name', 'Uncategorized'] } },
-                totalSales: { $sum: '$items.total' },
+                totalSales: { $sum: { $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] } },
                 totalItems: { $sum: '$items.quantity' },
             },
         },

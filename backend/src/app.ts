@@ -24,6 +24,7 @@ import { UploadRoutes } from './app/modules/upload/upload.routes';
 import { JobRoutes } from './app/modules/job/job.routes';
 import { ApplicationRoutes } from './app/modules/application/application.routes';
 import { SiteContentRoutes } from './app/modules/siteContent/siteContent.routes';
+import { ShopSignalRoutes, TrackingRoutes } from './app/modules/tracking/tracking.routes';
 import { OfferRoutes } from './app/modules/offer/offer.routes';
 import { RoleRoutes } from './app/modules/role/role.routes';
 import { InvoiceRoutes } from './app/modules/invoice/invoice.routes';
@@ -39,6 +40,9 @@ import { MediaRoutes } from './app/modules/media/media.routes';
 import { PageContentRoutes } from './app/modules/pageContent/pageContent.routes';
 import { CheckoutRoutes } from './app/modules/checkout/checkout.routes';
 import { CounterRoutes } from './app/modules/counter/counter.routes';
+import { VendorRoutes } from './app/modules/vendor/vendor.routes';
+import { SearchRoutes } from './app/modules/search/search.routes';
+import { AccountsRoutes } from './app/modules/accounts/accounts.routes';
 
 const app: Application = express();
 app.set('trust proxy', config.trust_proxy);
@@ -120,7 +124,12 @@ app.use('/api/courier', CourierRoutes);
 app.use('/api/image-search', ImageSearchRoutes);
 app.use('/api/media', MediaRoutes);            // Site content images & videos (GridFS)
 app.use('/api/page-content', PageContentRoutes); // Site content: each page's editable content
+app.use('/api/search', SearchRoutes);             // The admin panel's quick search
+app.use('/api/vendors', VendorRoutes);           // Marketplaces that sell Karmo products
+app.use('/api/accounts', AccountsRoutes);        // Accounts: profit per sale, vendor ledgers, cashbook (super admin)
 app.use('/api/counters', CounterRoutes);         // Homepage counters (dynamic stats)
+app.use('/api/tracking', TrackingRoutes);        // Server-side tracking keys (super admin)
+app.use('/api/shop-signal', ShopSignalRoutes);   // The shop's browser events, passed on to Meta / TikTok
 
 // ── Error Handlers ────────────────────────────────────────────────
 app.use(notFoundHandler);

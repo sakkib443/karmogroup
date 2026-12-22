@@ -11,6 +11,7 @@ import { useAppDispatch } from "@/redux";
 import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { quoteFoamSetUnit } from "@/components/karmo/product/catalogueQuote";
+import { useTrackViewItem } from "@/lib/useTrackViewItem";
 
 const MAX_QTY = 99;
 
@@ -27,6 +28,8 @@ export default function FoamStaticDetail({ product }) {
   const { total: unit, base: mrp } = quoteFoamSetUnit(product);
   const save = mrp > unit ? Math.round(((mrp - unit) / mrp) * 100) : 0;
   const cartId = `${product.slug}_set`;
+  // ViewContent for Meta, TikTok and GA4.
+  useTrackViewItem({ id: product.slug, name: product.name, price: unit, category: product.division });
 
   const item = () => ({
     id: cartId,
@@ -62,7 +65,6 @@ export default function FoamStaticDetail({ product }) {
               alt={product.imageAlt || product.name}
               fill
               priority
-              unoptimized
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="object-contain object-center"
             />

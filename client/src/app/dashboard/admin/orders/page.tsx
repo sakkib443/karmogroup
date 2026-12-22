@@ -23,6 +23,7 @@ import { useGetZonesQuery } from '@/redux/api/shippingApi';
 import { BD_DIVISIONS, BD_DISTRICTS, getDivision, getDistrict, districtTerms, divisionTerms, zoneTerms } from '@/lib/bdGeo';
 import { thanasOf } from '@/lib/bdThanas';
 import { toast } from 'react-hot-toast';
+import { copyText as copyClipboard } from '@/lib/copyText';
 import ExportMenu from './_components/ExportMenu';
 import { dateRange } from './_components/dateRange';
 import { ORDER_STATUS_CONFIG, ORDER_VIEWS, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
@@ -37,6 +38,9 @@ import { CancelOrderModal, SmsButton, CANCEL_REASONS } from '@/components/admin/
 import { can, nextStatuses } from '@/components/admin/access';
 import { RiskBadge, DemoMark, UnfinishedPayment } from '@/components/admin/orders/orderRisk';
 import PageGuide from '@/components/admin/PageGuide';
+import { useGetVendorsQuery, useLazyGetVendorChallanQuery, useSetOrderAdvanceMutation, ADVANCE_METHODS, type AdvanceMethod } from '@/redux/api/vendorApi';
+import { VendorBadge } from '@/components/admin/vendors/vendorUi';
+import { openVendorChallan } from '@/components/admin/orders/orderPapers';
 import { useViewRole } from '@/components/admin/viewRole';
 
 /* ─── Small corners ──────────────────────────────────────── */
@@ -54,6 +58,7 @@ const CLOSED = ['delivered', 'cancelled', 'returned', 'refunded'];
 /** Status pills: the order desk's steps first, in order, then the closing states. */
 const STATUS_PILLS: PillOption[] = [
     ...ORDER_DESK_STEPS.map((s) => ({ value: s, label: getStatusConfig(s).label, color: statusColor(s), group: 'Order desk' })),
+    { value: 'hold', label: getStatusConfig('hold').label, color: statusColor('hold'), group: 'Paused' },
     ...CLOSED.map((s) => ({ value: s, label: getStatusConfig(s).label, color: statusColor(s), group: 'Closed' })),
 ];
 const ALL_STATUSES = STATUS_PILLS.map((p) => p.value);
@@ -109,14 +114,22 @@ const COLUMNS = [
     { key: 'date', label: 'Date' },
     { key: 'order', label: 'Order No' },
     { key: 'customer', label: 'Customer' },
+    { key: 'vendor', label: 'Vendor' },
     { key: 'payment', label: 'Payment' },
     { key: 'amount', label: 'Amount' },
     { key: 'status', label: 'Status' },
     { key: 'next', label: 'Next step' },
+    { key: 'tracking', label: 'Tracking' },
+    { key: 'statusBy', label: 'Status changed by' },
+    { key: 'editedBy', label: 'Edited by' },
 ] as const;
 type ColKey = (typeof COLUMNS)[number]['key'];
+/** Columns that start switched off. A saved view that never knew a column gets its default. */
+const DEFAULT_HIDDEN: ColKey[] = ['statusBy', 'editedBy'];
 
-const TILES = ['all', ...ORDER_DESK_STEPS, 'delivered', 'cancelled', 'returned'];
+// Every tile is one status's own count from GET /orders/admin/stats — none of them adds statuses up.
+const TILES = ['all', ...ORDER_DESK_STEPS, 'hold', 'delivered', 'cancelled', 'returned'];
+const tileLabel = (key: string) => (key === 'all' ? 'All orders' : key === 'hold' ? 'Hold' : getStatusConfig(key).label);
 
 // Column choice, row height and page size are remembered per browser. The page reads them
 // with useSyncExternalStore (server snapshot = defaults), so there is no load-then-set effect.
@@ -128,15 +141,19 @@ const viewListeners = new Set<() => void>();
 const subscribeView = (cb: () => void) => { viewListeners.add(cb); return () => { viewListeners.delete(cb); }; };
 const readView = () => { try { return localStorage.getItem(VIEW_KEY) ?? memView; } catch { return memView; } };
 const writeView = (v: { hidden: string[]; dense: boolean; pageSize: number }) => {
-    memView = JSON.stringify(v);
+    memView = JSON.stringify({ ...v, known: COLUMNS.map((c) => c.key) });
     try { localStorage.setItem(VIEW_KEY, memView); } catch { /* memory only */ }
     viewListeners.forEach((l) => l());
 };
 function parseView(raw: string) {
     let v: any = {};
     try { v = JSON.parse(raw || '{}') || {}; } catch { /* defaults */ }
+    const known: string[] = Array.isArray(v.known) ? v.known : [];
     return {
-        hidden: new Set<ColKey>(Array.isArray(v.hidden) ? v.hidden : []),
+        hidden: new Set<ColKey>([
+            ...(Array.isArray(v.hidden) ? v.hidden : []),
+            ...DEFAULT_HIDDEN.filter((k) => !known.includes(k)),
+        ]),
         dense: v.dense === true,
         pageSize: PAGE_SIZES.includes(v.pageSize) ? (v.pageSize as number) : 50,
     };
@@ -150,18 +167,47 @@ const customerPhone = (o: any) => o.shippingAddress?.phone || o.user?.phone || '
 const customerPlace = (o: any) => [o.shippingAddress?.area, o.shippingAddress?.city].filter(Boolean).join(', ');
 const consignment = (o: any) =>
     o.consignmentId || (o.packages || []).map((p: any) => p.consignmentId).filter(Boolean).join(', ');
+// Steadfast's public tracking page — the code must be pasted there; there is no verified deep-link
+// format (same rule as the order page, orders/[id]/page.tsx). Pathao opens on the consignment.
+const STEADFAST_TRACKING_URL = 'https://steadfast.com.bd/tracking';
+/** The courier's public tracking page for a booked order, or null before it is booked. */
+const trackingLink = (o: any): { code: string; carrier: string; href: string } | null => {
+    const code = String(o.trackingNumber || o.consignmentId || (o.packages || []).map((p: any) => p.consignmentId).find(Boolean) || '').trim();
+    if (!code) return null;
+    const carrier = String(o.carrier || '');
+    if (/steadfast/i.test(carrier)) return { code, carrier: 'Steadfast', href: STEADFAST_TRACKING_URL };
+    if (/pathao/i.test(carrier)) {
+        const cid = String(o.consignmentId || code).trim();
+        return { code: cid, carrier: 'Pathao', href: `https://merchant.pathao.com/tracking?consignment_id=${encodeURIComponent(cid)}` };
+    }
+    return null;
+};
+/** Timeline lines that are a real order status (backend ORDER_STATUSES); every other line is an edit or note. */
+const REAL_STATUSES = new Set([
+    'pending', 'confirmed', 'factory', 'challan_ready', 'courier_entry', 'shipped',
+    'delivered', 'cancelled', 'returned', 'refunded', 'hold',
+    'processing', 'on_the_way', 'out_for_delivery', 'delivery_attempt',
+]);
+/** Not edits: what the system, the courier or the customer wrote on its own. */
+const NOT_EDITS = new Set(['incomplete', 'sms', 'scan_alert']);
+/** The newest timeline line that matches, by time (lines are pushed in order, so the last wins ties). */
+const lastLine = (o: any, pick: (status: string) => boolean) => {
+    let best: any = null;
+    for (const t of o.timeline || []) {
+        if (!t || !pick(String(t.status || ''))) continue;
+        if (!best || new Date(t.createdAt || 0).getTime() >= new Date(best.createdAt || 0).getTime()) best = t;
+    }
+    return best;
+};
+const statusChange = (o: any) => lastLine(o, (s) => REAL_STATUSES.has(s));
+const lastEdit = (o: any) => lastLine(o, (s) => !!s && !REAL_STATUSES.has(s) && !NOT_EDITS.has(s));
 const pieces = (o: any) => (o.items || []).reduce((n: number, it: any) => n + (Number(it.quantity) || 0), 0);
 /** An order is copied (summary / details) only once the customer has confirmed it. */
 const canCopy = (o: any) => (o.status || 'pending') !== 'pending';
 
-/** What has been paid and what is still owed on an order. */
+/** What has come in and what is still owed on an order — as the server works it out (report/sales.ts receivedOf / dueOf). */
 function money(o: any) {
-    const total = Number(o.total || 0);
-    if (o.paymentStatus === 'paid') return { paid: total, due: 0 };
-    if (o.paymentStatus === 'refunded') return { paid: 0, due: 0, refunded: true };
-    // A cancelled order is owed nothing.
-    if (o.status === 'cancelled') return { paid: 0, due: 0 };
-    return { paid: 0, due: total };
+    return { paid: Number(o.received) || 0, due: Number(o.due) || 0, refunded: o.paymentStatus === 'refunded' };
 }
 
 const fmtDay = (d?: string) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -271,6 +317,8 @@ function OrdersPageInner() {
     const [productFilter, setProductFilter] = useState('all');
     const [divisionFilter, setDivisionFilter] = useState('all');
     const [courierFilter, setCourierFilter] = useState('all');
+    // Vendors: one or several at once, kept as the server reads them — ids (and 'website') joined by commas.
+    const [vendorFilter, setVendorFilter] = useState(() => params.get('vendor') || 'all');
     const [riskFilter, setRiskFilter] = useState(() => RISK_OPTIONS.some((r) => r.value === params.get('risk')) ? params.get('risk')! : 'all');
     const [datePreset, setDatePreset] = useState(() => DATE_PRESETS.some((d) => d.value === params.get('date')) ? params.get('date')! : 'all');
     const [customFrom, setCustomFrom] = useState('');
@@ -343,6 +391,7 @@ function OrdersPageInner() {
         division: divisionFilter !== 'all' ? divisionFilter : undefined,
         courier: courierFilter !== 'all' ? courierFilter : undefined,
         risk: riskFilter !== 'all' ? riskFilter : undefined,
+        vendor: vendorFilter !== 'all' ? vendorFilter : undefined,
         searchTerm: q.trim() || undefined,
         dateFrom: range.from,
         dateTo: range.to,
@@ -353,6 +402,19 @@ function OrdersPageInner() {
         zonePlaces,
     });
     const { data: statsData } = useGetOrderStatsQuery({});
+    // Marketplaces (Othoba, CartUp…) for the filter and the badges; deleted ones stay on old orders by name.
+    const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
+    const vendorColor = (o: any) => vendors.find((v) => v._id === o.vendor)?.color;
+    const VENDOR_OPTIONS = [{ value: 'all', label: 'All sources' }, { value: 'website', label: 'Karmo website' }, ...vendors.map((v) => ({ value: v._id, label: v.isDeleted ? `${v.name} (deleted)` : v.name }))];
+    const vendorPicks = vendorFilter === 'all' ? [] : vendorFilter.split(',').filter(Boolean);
+    const vendorLabel = vendorPicks.map((v) => VENDOR_OPTIONS.find((o) => o.value === v)?.label || 'selected').join(', ');
+    const toggleVendor = (v: string) => {
+        const next = vendorPicks.includes(v) ? vendorPicks.filter((x) => x !== v) : [...vendorPicks, v];
+        setVendorFilter(next.length ? next.join(',') : 'all');
+        resetPage();
+    };
+    const [loadChallan] = useLazyGetVendorChallanQuery();
+    const [setAdvance] = useSetOrderAdvanceMutation();
     const { data: productsData } = useGetProductsQuery({ limit: 200, sort: 'name', fields: 'name' });
     const [updateStatus] = useUpdateOrderStatusMutation();
     const [updatePayment] = useUpdatePaymentStatusMutation();
@@ -382,6 +444,7 @@ function OrdersPageInner() {
         division: divisionFilter !== 'all' ? divisionFilter : undefined,
         courier: courierFilter !== 'all' ? courierFilter : undefined,
         risk: riskFilter !== 'all' ? riskFilter : undefined,
+        vendor: vendorFilter !== 'all' ? vendorFilter : undefined,
         searchTerm: q.trim() || undefined,
         minTotal: minQ || undefined,
         maxTotal: maxQ || undefined,
@@ -397,6 +460,7 @@ function OrdersPageInner() {
         divisionFilter !== 'all' && `Division: ${DIVISION_OPTIONS.find((o) => o.value === divisionFilter)?.label || divisionFilter}`,
         courierFilter !== 'all' && `Courier: ${COURIER_OPTIONS.find((o) => o.value === courierFilter)?.label || courierFilter}`,
         riskFilter !== 'all' && `Fake-order check: ${RISK_OPTIONS.find((o) => o.value === riskFilter)?.label || riskFilter}`,
+        vendorFilter !== 'all' && `Vendor: ${vendorLabel}`,
         q.trim() && `Search: ${q.trim()}`,
         (minQ || maxQ) && `Total: ${minQ || 0}–${maxQ || '∞'}`,
         (geoDivision !== 'all' || geoDistrict !== 'all' || zoneFilter !== 'all') && ['Location', geoDistrict !== 'all' ? getDistrict(geoDistrict)?.name : getDivision(geoDivision)?.name, thana !== 'all' && thana].filter(Boolean).join(': '),
@@ -462,9 +526,18 @@ function OrdersPageInner() {
         }
     };
 
+    /** A refund needs a reason (the server refuses one without). null = the person backed out. */
+    const refundReason = (to: string): string | null | undefined => {
+        if (to !== 'refunded') return undefined;
+        const r = window.prompt('Why is the money given back? (a refunded order no longer counts as a sale)')?.trim();
+        if (!r || r.length < 3) { if (r !== undefined) toast.error('Write the reason (at least 3 letters)'); return null; }
+        return r;
+    };
     const setPayment = async (o: any, to: string) => {
+        const note = refundReason(to);
+        if (note === null) return;
         try {
-            await updatePayment({ id: o._id, paymentStatus: to }).unwrap();
+            await updatePayment({ id: o._id, paymentStatus: to, note }).unwrap();
             toast.success(`${o.orderId} marked ${PAYMENT[to]?.label || to}`);
         } catch (err) {
             toast.error(apiError(err, 'Failed to update payment'));
@@ -476,7 +549,7 @@ function OrdersPageInner() {
     const copyText = async (o: any, kind: 'summary' | 'details') => {
         if (!canCopy(o)) { toast.error('Confirm the order first — then it can be copied'); return; }
         try {
-            await navigator.clipboard.writeText(kind === 'summary' ? orderSummaryText(o) : orderDocumentText(o));
+            if (!(await copyClipboard(kind === 'summary' ? orderSummaryText(o) : orderDocumentText(o)))) throw new Error('blocked');
             setCopiedId(o._id);
             toast.success(`${o.orderId} ${kind} copied`);
             setTimeout(() => setCopiedId((id) => (id === o._id ? null : id)), 2000);
@@ -581,8 +654,11 @@ function OrdersPageInner() {
         setBulkCancel(false);
         runBulk('cancelled', (id) => updateStatus({ id, status: 'cancelled', note: bulkReason }).unwrap());
     };
-    const bulkPayment = (to: string) =>
-        runBulk(`marked ${PAYMENT[to]?.label || to}`, (id) => updatePayment({ id, paymentStatus: to }).unwrap());
+    const bulkPayment = (to: string) => {
+        const note = refundReason(to);
+        if (note === null) return;
+        runBulk(`marked ${PAYMENT[to]?.label || to}`, (id) => updatePayment({ id, paymentStatus: to, note }).unwrap());
+    };
 
     const bulkCopy = async (kind: 'summary' | 'details') => {
         const ready = selectedOrders.filter(canCopy);
@@ -590,7 +666,7 @@ function OrdersPageInner() {
         if (!ready.length) { toast.error('Confirm these orders first — pending orders cannot be copied'); return; }
         try {
             const text = ready.map(kind === 'summary' ? orderSummaryText : orderDocumentText).join('\n\n────────────\n\n');
-            await navigator.clipboard.writeText(text);
+            if (!(await copyClipboard(text))) throw new Error('blocked');
             toast.success(`${ready.length} ${kind === 'summary' ? 'summaries' : 'orders'} copied${skipped ? ` · ${skipped} pending skipped` : ''}`);
         } catch {
             toast.error('Could not copy — your browser blocked the clipboard');
@@ -631,6 +707,7 @@ function OrdersPageInner() {
         zoneFilter !== 'all' && { key: 'zone', text: `Zone: ${zones.find((z) => z._id === zoneFilter)?.name || '…'}`, clear: () => setZoneFilter('all') },
         divisionFilter !== 'all' && { key: 'division', text: `Product division: ${divisionLabel(divisionFilter)}`, clear: () => setDivisionFilter('all') },
         courierFilter !== 'all' && { key: 'courier', text: `Courier: ${label(COURIER_OPTIONS, courierFilter)}`, clear: () => setCourierFilter('all') },
+        vendorFilter !== 'all' && { key: 'vendor', text: `Vendor: ${vendorLabel}`, clear: () => setVendorFilter('all') },
         riskFilter !== 'all' && { key: 'risk', text: `Fake-order check: ${label(RISK_OPTIONS, riskFilter)}`, clear: () => setRiskFilter('all') },
         (minTotal || maxTotal) && { key: 'amount', text: `Amount: ${minTotal ? taka(Number(minTotal)) : '৳0'} – ${maxTotal ? taka(Number(maxTotal)) : 'any'}`, clear: () => { setMinTotal(''); setMaxTotal(''); } },
         search.trim() && { key: 'search', text: `“${search.trim()}”`, clear: () => setSearch('') },
@@ -640,7 +717,7 @@ function OrdersPageInner() {
 
     const clearAll = () => {
         setStatusFilter('all'); setPaymentFilter('all'); setMethodFilter('all'); setProductFilter('all');
-        setDivisionFilter('all'); setCourierFilter('all'); setRiskFilter('all'); setDatePreset('all'); setCustomFrom(''); setCustomTo('');
+        setDivisionFilter('all'); setCourierFilter('all'); setRiskFilter('all'); setVendorFilter('all'); setDatePreset('all'); setCustomFrom(''); setCustomTo('');
         setMinTotal(''); setMaxTotal(''); setSearch('');
         setGeoDivision('all'); setGeoDistrict('all'); setThana('all'); setZoneFilter('all');
         resetPage();
@@ -782,12 +859,40 @@ function OrdersPageInner() {
         }
     };
 
+    /** The vendor challan of a marketplace order: commission and what the vendor pays Karmo. */
+    const vendorChallan = async (o: any) => {
+        try { openVendorChallan(await loadChallan(o._id).unwrap()); }
+        catch (err) { toast.error(apiError(err, 'Could not open the vendor challan')); }
+    };
+    /** Money taken before delivery; the courier then collects only the rest. */
+    const askAdvance = async (o: any) => {
+        const raw = window.prompt(`Advance received for ${o.orderId} (৳) — total ${taka(o.total)}. Enter 0 to clear.`, String(o.advancePaid || ''));
+        if (raw === null) return;
+        const amount = Number(raw.replace(/[৳,\s]/g, ''));
+        if (!(amount >= 0)) { toast.error('Enter the amount in taka'); return; }
+        // How it came in, for the Accounts cash book.
+        let method: AdvanceMethod | undefined;
+        if (amount > 0) {
+            const names = ADVANCE_METHODS.map((m) => m.value).join(' / ');
+            const said = window.prompt(`How did the advance come in? ${names}`, o.advanceMethod || 'bkash');
+            if (said === null) return;
+            const w = said.trim().toLowerCase().replace(/^card$|^online$|^ssl$/, 'sslcommerz');
+            const hit = ADVANCE_METHODS.find((m) => m.value === w || m.label.toLowerCase() === w);
+            if (!hit) { toast.error(`Type one of: ${names}`); return; }
+            method = hit.value;
+        }
+        try { const r: any = await setAdvance({ id: o._id, amount, method }).unwrap(); toast.success(amount ? `Advance ${taka(amount)} saved · due ${taka(Number(r?.data?.due) || 0)}` : 'Advance cleared'); }
+        catch (err) { toast.error(apiError(err, 'Could not save the advance')); }
+    };
+
     const rowMenu = (o: any) => (
         <RowMenu buttonClassName={SQ} items={[
             { label: 'Open full page', icon: <LuExternalLink size={15} />, href: `/dashboard/admin/orders/${o._id}` },
             { label: 'Add note', icon: <LuStickyNote size={15} />, hidden: !can(role, 'note'), onClick: () => { setNoteFor(o); setNoteText(''); } },
             { label: 'Memo & challans (view)', icon: <LuFileText size={15} />, hidden: !can(role, 'viewPapers') || o.status === 'pending', onClick: () => papers(o, { kind: 'all' }) },
             { label: 'Print invoice', icon: <LuReceiptText size={15} />, hidden: !seeMoney, onClick: () => setPrintJob({ kind: 'invoices', ids: [o._id] }) },
+            { label: 'Vendor challan', icon: <LuFileText size={15} />, hidden: !o.vendor || !can(role, 'vendor'), onClick: () => vendorChallan(o) },
+            { label: Number(o.advancePaid) > 0 ? 'Change advance' : 'Add advance', icon: <LuWallet size={15} />, hidden: !can(role, 'payment') || ['paid', 'refunded'].includes(o.paymentStatus) || o.status === 'cancelled', onClick: () => askAdvance(o) },
             { label: 'Cancel order', icon: <LuBan size={15} />, danger: true, hidden: !mayMove(o, 'cancelled'), onClick: () => move(o, 'cancelled') },
         ]} />
     );
@@ -840,6 +945,32 @@ function OrdersPageInner() {
         );
     };
 
+    /** The courier's tracking page, in a new tab; a dash until the parcel is booked. */
+    const trackingCell = (o: any) => {
+        const t = trackingLink(o);
+        if (!t) return <span className="text-xs text-gray-300">—</span>;
+        return (
+            <a href={t.href} target="_blank" rel="noopener noreferrer"
+                title={t.carrier === 'Steadfast' ? `Opens Steadfast's tracking page — paste ${t.code} there` : `Track ${t.code} on Pathao`}
+                className="inline-flex flex-col text-xs leading-tight text-gray-700 hover:text-[var(--color-primary)]">
+                <span className="inline-flex items-center gap-1 font-medium">{t.carrier} <LuExternalLink size={11} className="text-gray-400" /></span>
+                <span className="mt-0.5 font-mono text-gray-500">{t.code}</span>
+            </a>
+        );
+    };
+    /** Who wrote a timeline line, and when; for a status change also which status. */
+    const byCell = (t: any, withStatus: boolean) => {
+        if (!t) return <span className="text-xs text-gray-300">—</span>;
+        return (
+            <div className="text-xs leading-tight" title={t.note || undefined}>
+                <p className="max-w-[160px] truncate font-medium text-gray-700">{t.by?.name || 'System'}</p>
+                <p className="mt-0.5 whitespace-nowrap text-gray-400">
+                    {withStatus && <>{getStatusConfig(t.status).label} · </>}{fmtDay(t.createdAt)}, {fmtTime(t.createdAt)}
+                </p>
+            </div>
+        );
+    };
+
     // Only the moves this role may make are offered; with none, the pill is just a label.
     const statusPill = (o: any) => {
         const current = o.status || 'pending';
@@ -872,7 +1003,7 @@ function OrdersPageInner() {
             />
 
             {/* Status tiles — one per step; colour only in the small dot */}
-            <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-5 2xl:grid-cols-10">
+            <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-6 2xl:grid-cols-11">
                 {TILES.map((key) => {
                     const active = statusFilter === key;
                     const value = key === 'all' ? stats.total : stats[key];
@@ -888,7 +1019,7 @@ function OrdersPageInner() {
                         >
                             <p className="flex items-center gap-1.5 truncate text-xs font-medium text-gray-500">
                                 {key !== 'all' && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: statusColor(key) }} />}
-                                {key === 'all' ? 'All orders' : getStatusConfig(key).label}
+                                {tileLabel(key)}
                             </p>
                             <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-gray-900">{Number(value || 0).toLocaleString('en-IN')}</p>
                         </button>
@@ -926,6 +1057,30 @@ function OrdersPageInner() {
                     <Select ariaLabel="Payment status" className="lg:w-40" value={paymentFilter} onChange={withReset(setPaymentFilter)}
                         options={[{ value: 'all', label: 'All payments' }, ...PAYMENT_OPTIONS]} />
                 )}
+                <Dropdown
+                    ariaLabel="Vendor"
+                    width={240}
+                    buttonClassName="inline-flex h-9 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-gray-100 px-4 text-sm text-gray-800 transition lg:w-44"
+                    button={<>
+                        <span className="truncate">{vendorPicks.length === 0 ? 'All sources' : vendorPicks.length === 1 ? vendorLabel : `${vendorPicks.length} vendors`}</span>
+                        <LuChevronsUpDown size={14} className="shrink-0 text-gray-500" />
+                    </>}
+                >
+                    {() => <>
+                        <MenuLabel>Vendors</MenuLabel>
+                        {VENDOR_OPTIONS.filter((o) => o.value !== 'all').map((o) => (
+                            <label key={o.value} className="flex cursor-pointer items-center gap-2.5 rounded px-2.5 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                                <input type="checkbox" checked={vendorPicks.includes(o.value)} onChange={() => toggleVendor(o.value)}
+                                    className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
+                                <span className="truncate">{o.label}</span>
+                            </label>
+                        ))}
+                        {vendorPicks.length > 0 && <>
+                            <MenuDivider />
+                            <MenuItem onClick={() => { setVendorFilter('all'); resetPage(); }}>All sources</MenuItem>
+                        </>}
+                    </>}
+                </Dropdown>
                 <Select ariaLabel="Sort" className="lg:w-52" value={sort} onChange={withReset(setSort)}
                     options={seeMoney ? SORTS : SORTS.filter((s) => !s.value.endsWith('total'))} />
 
@@ -967,7 +1122,7 @@ function OrdersPageInner() {
                                 ))}
                             </div>
                             <MenuDivider />
-                            <MenuItem onClick={() => saveView({ hidden: [], dense: false })}>Reset view</MenuItem>
+                            <MenuItem onClick={() => saveView({ hidden: [...DEFAULT_HIDDEN], dense: false })}>Reset view</MenuItem>
                         </>}
                     </Dropdown>
                 </div>
@@ -1150,10 +1305,14 @@ function OrdersPageInner() {
                             {show('date') && sortTh('Date', 'createdAt', { firstDesc: true })}
                             {show('order') && sortTh('Order No', 'orderId', { firstDesc: true })}
                             {show('customer') && sortTh('Customer', 'shippingAddress.fullName')}
+                            {show('vendor') && <th className={th}>Vendor</th>}
                             {show('payment') && <th className={th}>Payment</th>}
                             {show('amount') && sortTh('Amount', 'total', { right: true, firstDesc: true })}
                             {show('status') && <th className={th}>Status</th>}
                             {show('next') && <th className={th}>Next step</th>}
+                            {show('tracking') && <th className={th}>Tracking</th>}
+                            {show('statusBy') && <th className={th}>Status changed by</th>}
+                            {show('editedBy') && <th className={th}>Edited by</th>}
                             <th className={`${th} w-28`} />
                         </tr>
                     </thead>
@@ -1210,6 +1369,12 @@ function OrdersPageInner() {
                                             {!dense && customerPlace(o) && <p className="max-w-[200px] truncate text-xs text-gray-400">{customerPlace(o)}</p>}
                                         </td>
                                     )}
+                                    {show('vendor') && (
+                                        <td className={td}>
+                                            <VendorBadge name={o.vendorName} color={vendorColor(o)} />
+                                            {o.vendorOrderId && <p className="mt-1 font-mono text-xs text-gray-500" title="Vendor order ID">{o.vendorOrderId}</p>}
+                                        </td>
+                                    )}
                                     {show('payment') && (
                                         <td className={td}>
                                             <span className="inline-flex items-center gap-1.5">{paymentPill(o)}<DemoMark order={o} /></span>
@@ -1225,10 +1390,16 @@ function OrdersPageInner() {
                                                     : m.due > 0 ? <span className="text-amber-600">Due {taka(m.due)}</span>
                                                         : <span className="text-gray-400">Settled</span>}
                                             </p>
+                                            {o.paymentStatus !== 'paid' && Number(o.advancePaid) > 0 && (
+                                                <p className="mt-0.5 text-xs font-medium text-emerald-700">Adv. {taka(o.advancePaid)}</p>
+                                            )}
                                         </td>
                                     )}
                                     {show('status') && <td className={td}>{statusPill(o)}</td>}
                                     {show('next') && <td className={td}>{nextStep(o)}</td>}
+                                    {show('tracking') && <td className={td}>{trackingCell(o)}</td>}
+                                    {show('statusBy') && <td className={td}>{byCell(statusChange(o), true)}</td>}
+                                    {show('editedBy') && <td className={td}>{byCell(lastEdit(o), false)}</td>}
                                     <td className={cx(td, 'whitespace-nowrap pr-3 text-right')}>
                                         <Link href={`/dashboard/admin/orders/${o._id}`} aria-label="View order" title="View order" className={ICON_BTN}>
                                             <LuEye size={16} />
@@ -1294,6 +1465,7 @@ function OrdersPageInner() {
                                 </div>
                                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
                                     {statusPill(o)}
+                                    {o.vendorName && <VendorBadge name={`${o.vendorName}${o.vendorOrderId ? ` · ${o.vendorOrderId}` : ''}`} color={vendorColor(o)} />}
                                     {seeMoney && paymentPill(o)}
                                     {seeMoney && <DemoMark order={o} />}
                                     {seeMoney && <span className="text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : ''}</span>}

@@ -1,8 +1,9 @@
 import ContactPage from "@/components/karmo/contact/ContactPage";
-import { contactFaqs } from "@/components/karmo/contact/contactData";
+import { contactDefaults, contactFaqs } from "@/components/karmo/contact/contactData";
 import { pageMetadata } from "@/config/site";
 import JsonLd from "@/components/seo/JsonLd";
-import { breadcrumbSchema, faqSchema, organizationSchema } from "@/lib/schema";
+import { breadcrumbSchema, faqSchema, headOfficeSchema, organizationSchema } from "@/lib/schema";
+import { getSiteContent } from "@/lib/siteContent.server";
 
 export const metadata = pageMetadata({
   title: "Contact Karmo Group | Call, WhatsApp or Visit Us",
@@ -13,22 +14,19 @@ export const metadata = pageMetadata({
   imageAlt: "Warm living room with a cream sofa, wood shelves and round coffee table",
 });
 
-/* The head office as the page shows it (contactDefaults.office). */
-const organization = {
-  ...organizationSchema(),
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "Ibrahim Chamber, 4th Floor, 95 Motijheel",
-    addressLocality: "Dhaka",
-    postalCode: "1000",
-    addressCountry: "BD",
-  },
-};
+/* The head office schema reads the same contact details the page shows (Admin → Site content → Contact, else contactData defaults). */
 
-export default function Page() {
+export default async function Page() {
+  const c = (await getSiteContent())?.contact || {};
+  const office = {
+    address: c.corporateOffice || c.address || contactDefaults.office,
+    phone: c.phones?.[0] || c.phone || contactDefaults.phones[0],
+    email: c.email || c.emails?.[0] || contactDefaults.email,
+    hours: Array.isArray(c.hours) && c.hours.length ? c.hours : contactDefaults.hours,
+  };
   return (
     <>
-      <JsonLd data={[organization, breadcrumbSchema([["Contact Us", "/contact"]]), faqSchema(contactFaqs.items)]} />
+      <JsonLd data={[organizationSchema(), headOfficeSchema(office), breadcrumbSchema([["Contact Us", "/contact"]]), faqSchema(contactFaqs.items)]} />
       <ContactPage />
     </>
   );

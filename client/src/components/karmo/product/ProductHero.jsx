@@ -21,8 +21,9 @@ import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getPricingRule } from "@/components/karmo/product/mattressPricing";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
-import { OFFER_PCT, quoteMattressUnit } from "@/components/karmo/product/catalogueQuote";
+import { offerPctOf, quoteMattressUnit } from "@/components/karmo/product/catalogueQuote";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import { useTrackViewItem } from "@/lib/useTrackViewItem";
 
 const DEFAULT_BUYBOX_ICONS = [
   {
@@ -83,7 +84,7 @@ function ThumbButton({ src, active, onClick, label, alt = "", className = "" }) 
         active ? "border-brand" : "border-ink/10 hover:border-ink/30"
       } ${className}`}
     >
-      <Image src={src} alt={alt} fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
+      <Image src={src} alt={alt} fill sizes="120px" className="object-contain bg-[#f3f1ec]" />
     </button>
   );
 }
@@ -139,7 +140,7 @@ function ThumbStrip({ items, mainSrc, onPick, labelFor, altFor = () => "", filmL
                 mainSrc === film.src ? "border-brand" : "border-ink/10 hover:border-ink/30"
               }`}
             >
-              <Image src={film.poster} alt="" fill unoptimized sizes="120px" className="object-cover" />
+              <Image src={film.poster} alt="" fill sizes="120px" className="object-cover" />
               <span className="absolute inset-0 flex items-center justify-center bg-black/25">
                 <span className="flex h-7 w-7 items-center justify-center bg-white/95 text-brand">
                   <FiPlay className="ml-0.5 text-[14px]" aria-hidden />
@@ -203,8 +204,8 @@ export default function ProductHero({ product }) {
   const defaultSize = sizes.find((s) => s.id === "queen") || sizes[0];
   const isFoam = product.pricingFamily === "foam";
   const pricingRule = isFoam
-    ? getFoamPricingRule(product.slug)
-    : getPricingRule(product.slug);
+    ? getFoamPricingRule(product.slug, product.pricing)
+    : getPricingRule(product.slug, product.pricing);
   /* No sales-calculator rule (e.g. Foam Sit / Back): sold by the piece at the
      catalogue price, so there is no size to choose. */
   const fixedPrice = !pricingRule;
@@ -281,8 +282,8 @@ export default function ProductHero({ product }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.slug]);
 
-  /* Fixed sales discount — not a user control. */
-  const discountPct = OFFER_PCT;
+  /* Fixed sales discount — not a user control (an admin price edit sets its own). */
+  const discountPct = offerPctOf(product);
 
   /* The same quote the order server checks the checkout against (catalogueQuote). */
   const quote = useMemo(
@@ -291,6 +292,8 @@ export default function ProductHero({ product }) {
   );
 
   const unitPrice = quote.total || 0;
+  // ViewContent for Meta, TikTok and GA4, at the price shown when the page opened.
+  useTrackViewItem({ id: product.slug, name: product.name, price: unitPrice, category: product.division });
   const mrpUnit = quote.base || unitPrice;
   const lineTotal = unitPrice * qty;
   const lineMrp = mrpUnit * qty;
@@ -442,7 +445,6 @@ export default function ProductHero({ product }) {
                             src={mainSrc}
                             alt={altOf(mainSrc)}
                             fill
-                            unoptimized
                             priority
                             quality={90}
                             sizes="(min-width: 1024px) 48vw, 100vw"

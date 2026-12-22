@@ -21,6 +21,7 @@ import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
 import { FOAM_PIECES, COMBO_LABEL, FOAM_SET_PARTS, foamSetDims, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
 import FoamCustomOrder from "@/components/karmo/product/foam/FoamCustomOrder";
+import { useTrackViewItem } from "@/lib/useTrackViewItem";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -78,7 +79,7 @@ function ThumbButton({ src, active, onClick, label, alt = "", className = "" }) 
       aria-pressed={active}
       className={`relative block overflow-hidden border transition-colors ${active ? "border-brand" : "border-ink/10 hover:border-ink/30"} ${className}`}
     >
-      <Image src={src} alt={alt} fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
+      <Image src={src} alt={alt} fill sizes="120px" className="object-contain bg-[#f3f1ec]" />
     </button>
   );
 }
@@ -88,7 +89,7 @@ export default function FoamHero({ product }) {
   const router = useRouter();
   const reduce = useReducedMotion();
 
-  const rule = getFoamPricingRule(product.slug);
+  const rule = getFoamPricingRule(product.slug, product.pricing);
   const fixedPrice = !rule;
   const realGallery = product.realGallery?.length ? product.realGallery : product.gallery || [];
   const cover = product.cover || realGallery[0];
@@ -147,6 +148,8 @@ export default function FoamHero({ product }) {
   const piecesTotal = PIECE_IDS.reduce((sum, id) => sum + pieceQuotes[id].total * pieces[id], 0);
 
   const unitPrice = quote.total || 0;
+  // ViewContent for Meta, TikTok and GA4, at the price shown when the page opened.
+  useTrackViewItem({ id: product.slug, name: product.name, price: unitPrice, category: product.division });
   const mrpUnit = quote.base || unitPrice;
   const lineTotal = single ? piecesTotal : unitPrice * qty;
   const lineMrp = single ? piecesTotal : mrpUnit * qty;
@@ -261,7 +264,7 @@ export default function FoamHero({ product }) {
                           className="absolute inset-0"
                         >
                           {mainSrc ? (
-                            <Image src={mainSrc} alt={altOf(mainSrc)} fill unoptimized priority quality={90} sizes="(min-width: 1024px) 48vw, 100vw" className="object-contain object-center" />
+                            <Image src={mainSrc} alt={altOf(mainSrc)} fill priority quality={90} sizes="(min-width: 1024px) 48vw, 100vw" className="object-contain object-center" />
                           ) : null}
                         </motion.div>
                       </AnimatePresence>

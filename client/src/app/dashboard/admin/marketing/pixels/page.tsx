@@ -1,15 +1,17 @@
 "use client";
 
-import { PageHeader } from '@/components/admin/ui';
+import { Btn, PageHeader } from '@/components/admin/ui';
 import MarketingForm, { HowTo, Note, metaContent, upper } from '@/components/admin/marketing/MarketingForm';
 import { MARKETING_PATTERNS } from '@/lib/marketing';
+import ServerKeyCard from '@/components/admin/marketing/ServerKeyCard';
 
 export default function PixelsPage() {
     return (
         <div>
             <PageHeader
-                title="Pixels"
+                title="Facebook & TikTok"
                 subtitle="Meta (Facebook & Instagram) and TikTok ad tracking — which ads lead to sales."
+                actions={<div className="flex gap-2"><Btn href="/dashboard/admin/marketing/tracking/guide">Setup guide</Btn><Btn href="/dashboard/admin/marketing/tracking">Tracking report</Btn></div>}
             />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-6 lg:col-span-2">
@@ -31,6 +33,13 @@ export default function PixelsPage() {
                             },
                         ]}
                     />
+                    <ServerKeyCard
+                        platform="meta"
+                        title="Meta Conversions API (server-side)"
+                        description="Our own server tells Meta about orders too, so a sale still counts when an ad blocker or the iPhone stops the Pixel. Needs the Pixel ID above."
+                        keyLabel="Access token"
+                        keyHint="Events Manager → your dataset → Settings → Conversions API → Generate access token"
+                    />
                     <MarketingForm
                         group="marketing"
                         title="TikTok Pixel"
@@ -39,6 +48,13 @@ export default function PixelsPage() {
                             key: 'tiktokPixelId', label: 'Pixel ID', placeholder: 'C1234567890ABCDEFGHI', mono: true,
                             pattern: MARKETING_PATTERNS.tiktokPixelId, message: 'A TikTok Pixel ID is capital letters and digits', normalize: upper,
                         }]}
+                    />
+                    <ServerKeyCard
+                        platform="tiktok"
+                        title="TikTok Events API (server-side)"
+                        description="The same for TikTok: orders are also sent from our server. Needs the TikTok Pixel ID above."
+                        keyLabel="Access token"
+                        keyHint="TikTok Events → your pixel → Settings → Events API → Generate access token"
                     />
                 </div>
                 <div className="space-y-6">

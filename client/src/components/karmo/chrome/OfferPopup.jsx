@@ -49,10 +49,16 @@ export default function OfferPopup() {
     const onKey = (e) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
+    const prevPad = document.body.style.paddingRight;
+    /* Locking the scroll takes the scrollbar away: its width goes on as padding, so the page behind
+       does not jump sideways (and its hero picture does not grow, which Google read as a new main picture). */
+    const bar = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = "hidden";
+    if (bar > 0) document.body.style.paddingRight = `${bar}px`;
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      document.body.style.paddingRight = prevPad;
     };
   }, [open]);
 
@@ -92,7 +98,7 @@ export default function OfferPopup() {
             </button>
 
             <div className="relative aspect-[4/3] w-full md:aspect-auto md:min-h-[480px]">
-              <Image src={O.image} alt={O.imageAlt} fill sizes="(min-width: 768px) 480px, 100vw" className="object-cover" priority />
+              <Image src={O.image} alt={O.imageAlt} fill sizes="(min-width: 768px) 480px, 100vw" className="object-cover" loading="eager" fetchPriority="low" />
               <span className="absolute left-4 top-4 bg-brand px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-white">
                 {O.eyebrow}
               </span>

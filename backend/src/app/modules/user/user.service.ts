@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { User } from './user.model';
 import { Product } from '../product/product.model';
 import { Order } from '../order/order.model';
+import { placedExpr, dhakaMonth } from '../report/sales';
 import AppError from '../../utils/AppError';
 import QueryBuilder from '../../utils/QueryBuilder';
 import { STAFF_ROLES, ROLE_LABEL, canAssignRole, canManageUser, type Role } from '../../constants/roles';
@@ -60,14 +61,15 @@ const UserService = {
         const found = await userQuery.modelQuery;
         const meta = await userQuery.countTotal();
 
-        // Orders placed (not cancelled) and money from delivered orders, for this page of people.
+        // Orders that stand (not cancelled, returned, refunded or on hold — report/sales.ts) and
+        // money from delivered orders, for this page of people.
         const ids = found.map((u: any) => u._id);
         const totals = ids.length ? await Order.aggregate([
             { $match: { user: { $in: ids } } },
             {
                 $group: {
                     _id: '$user',
-                    orderCount: { $sum: { $cond: [{ $ne: ['$status', 'cancelled'] }, 1, 0] } },
+                    orderCount: { $sum: { $cond: [placedExpr(), 1, 0] } },
                     spent: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, '$total', 0] } },
                 },
             },
@@ -118,7 +120,8 @@ const UserService = {
             {
                 $addFields: {
                     orders: { $size: '$o' },
-                    placed: { $size: { $filter: { input: '$o', cond: { $ne: ['$$this.status', 'cancelled'] } } } },
+                    // Orders that stand: not cancelled, returned, refunded or on hold (report/sales.ts).
+                    placed: { $size: { $filter: { input: '$o', cond: placedExpr('$$this.status') } } },
                     delivered: { $size: { $filter: { input: '$o', cond: { $eq: ['$$this.status', 'delivered'] } } } },
                     cancelled: { $size: { $filter: { input: '$o', cond: { $eq: ['$$this.status', 'cancelled'] } } } },
                     spent: { $sum: { $map: { input: { $filter: { input: '$o', cond: { $eq: ['$$this.status', 'delivered'] } } }, in: '$$this.total' } } },
@@ -130,7 +133,7 @@ const UserService = {
             { $addFields: { joinedByOrder: { $and: [{ $ne: ['$firstOrderAt', null] }, { $lte: [{ $subtract: ['$firstOrderAt', '$createdAt'] }, 600000] }] } } },
             { $project: { o: 0, password: 0, passwordResetToken: 0, passwordResetExpires: 0, emailVerificationToken: 0 } },
         ];
-        const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+        const monthStart = dhakaMonth();
         const [r] = await User.aggregate([
             ...withOrders,
             {
@@ -157,7 +160,7 @@ const UserService = {
 
     // Admin stats
     async getAdminStats() {
-        const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        const monthStart = dhakaMonth();
         const [total, active, blocked, admins, byRole, staffBlocked, cTotal, cActive, cBlocked, cNew, newUsersThisMonth] = await Promise.all([
             User.countDocuments(NOT_DELETED),
             User.countDocuments({ status: 'active', ...NOT_DELETED }),

@@ -60,10 +60,19 @@ export interface ManualOrderInput {
     paymentMethod: 'cod' | 'bkash' | 'nagad' | 'rocket';
     paymentDetails?: { senderNumber?: string; transactionId?: string };
     paymentStatus?: 'pending' | 'paid';
-    status: 'pending' | 'confirmed';
+    /** Part paid before delivery (admins only). */
+    advancePaid?: number;
+    advanceMethod?: 'cash' | 'bkash' | 'nagad' | 'rocket' | 'bank' | 'sslcommerz';
+    /** Sold through a marketplace; '' or missing = Karmo's own website. */
+    vendor?: string;
+    vendorOrderId?: string;
+    status: 'pending' | 'confirmed' | 'hold';
     deliveryArea?: 'inside_dhaka' | 'outside_dhaka';
     shipping: { mode: 'auto' | 'free' | 'custom'; amount?: number };
+    /** Typed by hand — admins and managers only (the server refuses it from others). */
     discount?: number;
+    /** The customer's coupon, checked by the server like on the website. */
+    couponCode?: string;
     note?: string;
     adminNote?: string;
 }

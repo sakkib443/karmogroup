@@ -1,7 +1,9 @@
-import DivisionPage from "@/components/karmo/division/DivisionPage";
+import ChemicalsDivision from "@/components/karmo/division/ChemicalsDivision";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import chemicals from "@/data/divisions/chemicals";
+import { editedPage } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
 
 const DESCRIPTION =
@@ -26,10 +28,12 @@ const SECTIONS = [
 
 /**
  * `/chemicals` — the Chemicals (Adhesives) division catalogue.
- * Renders the shared `DivisionPage` template with the chemicals data.
+ * Renders the shared `DivisionPage` template with the chemicals data; the product cards come
+ * with what staff changed in Admin → Products → Chemicals ("chemicals/offers").
  * Lives in (karmo-2) so it shares HeaderTwo + Footer with the homepage.
  */
-export default function ChemicalsRoute() {
+export default async function ChemicalsRoute() {
+  const offers = editedPage({ slug: "offers", ...chemicals.products }, await getProductOverrides(), "chemicals");
   return (
     <>
       <JsonLd
@@ -38,7 +42,7 @@ export default function ChemicalsRoute() {
           collectionSchema({ name: "Karmo Chemicals", description: DESCRIPTION, path: "/chemicals", items: SECTIONS }),
         ]}
       />
-      <DivisionPage data={chemicals} />
+      <ChemicalsDivision data={chemicals} offers={offers} />
     </>
   );
 }

@@ -45,8 +45,14 @@ export type PrintOrder = {
     discount: number;
     shippingCost: number;
     total: number;
+    /** Money in and still due for the order — computed on the server (report/sales.ts), never here. */
     paid: number;
+    received: number;
+    advance: number;
+    collected: number;
     due: number;
+    /** Cash the rider collects: the amount booked with the courier, else total − advance (0 once paid). */
+    cashToCollect: number;
     refunded: boolean;
     note: string;
     consignmentId: string;
@@ -281,7 +287,7 @@ function labelHtml(o: PrintOrder, store: PrintStore): string {
     const fromLines = [store.address, store.phones.join(', ')].filter(Boolean);
 
     let cash: string;
-    if (o.due > 0) cash = `<div class="cash"><div class="k">Cash to collect</div><div class="amt">${esc(taka(o.due))}</div></div>`;
+    if (o.cashToCollect > 0) cash = `<div class="cash"><div class="k">Cash to collect</div><div class="amt">${esc(taka(o.cashToCollect))}</div></div>`;
     else if (o.paymentStatus === 'paid') cash = `<div class="cash paid"><div class="amt">PAID</div></div>`;
     else cash = `<div class="cash"><div class="k">Cash to collect</div><div class="amt">${esc(taka(0))}</div></div>`;
 
@@ -496,7 +502,9 @@ ${store.logoUrl ? `<img class="watermark" src="${esc(store.logoUrl)}" alt="">` :
                 <tr><td>Discount</td><td>${o.discount > 0 ? `− ${esc(taka(o.discount))}` : esc(taka(0))}</td></tr>
                 <tr><td>Delivery charge</td><td>${esc(taka(o.shippingCost))}</td></tr>
                 <tr class="grand"><td>Total</td><td>${esc(taka(o.total))}</td></tr>
-                <tr><td>Paid</td><td>${esc(taka(o.paid))}</td></tr>
+                ${o.advance > 0 ? `<tr><td>Advance paid</td><td>${esc(taka(o.advance))}</td></tr>` : ''}
+                ${o.collected > 0 ? `<tr><td>Collected by courier</td><td>${esc(taka(o.collected))}</td></tr>` : ''}
+                <tr><td>${o.paymentStatus === 'paid' ? 'Paid' : 'Received'}</td><td>${esc(taka(o.received))}</td></tr>
                 <tr class="due"><td>Due</td><td>${esc(taka(o.due))}</td></tr>
             </table>
         </div>

@@ -6,12 +6,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { IconType } from 'react-icons';
 import {
-    LuLayoutDashboard, LuPackage, LuPackageCheck,
-    LuUsers, LuUserCheck, LuShoppingCart, LuShoppingBasket, LuScale, LuChartColumn, LuStar, LuTicketPercent, LuUndo2, LuShieldAlert,
-    LuStore, LuTruck, LuWallet, LuCreditCard, LuLayoutTemplate, LuUser, LuUserCog,
+    LuLayoutDashboard, LuPackage, LuPackageCheck, LuPackagePlus, LuBedDouble, LuLayers, LuCloud, LuShirt, LuFlaskConical,
+    LuUsers, LuHistory, LuShieldCheck, LuShoppingCart, LuShoppingBasket, LuScale, LuChartColumn, LuStar, LuTicketPercent, LuUndo2, LuShieldAlert,
+    LuStore, LuTruck, LuWallet, LuCreditCard, LuLandmark, LuLayoutTemplate, LuUser, LuUserCog,
     LuMessageSquare, LuBriefcase, LuFileText,
     LuScanBarcode, LuMessageSquareText, LuHouse, LuPalette, LuFiles, LuSlidersHorizontal, LuGlobe,
     LuPanelLeft, LuChevronRight, LuChevronDown, LuLogOut, LuX, LuEye, LuArrowLeft, LuGauge, LuBookOpen,
+    LuTarget, LuActivity, LuRadar, LuChartLine, LuBookOpenCheck,
 } from 'react-icons/lu';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { SiteMark } from '@/components/shared/SiteLogo';
@@ -22,13 +23,15 @@ import { useLogoutMutation } from '@/redux/api/authApi';
 import { baseApi } from '@/redux/api/baseApi';
 import { ADMIN_ROOT, ROLE_LABEL, canOpen, homeFor, panelPath, toAdminPath } from './access';
 import AccountMenu from './AccountMenu';
+import QuickSearch from './QuickSearch';
 import { setViewAs, useViewRole } from './viewRole';
 
 interface AdminLayoutProps { children: React.ReactNode; }
 
 // Who sees an item follows the page rules in ./access (canOpen), so the menu and the
 // pages never disagree. Sections with nothing visible to the role are dropped.
-type MenuItem = { name: string; href: string; icon: IconType };
+/** `todo`: not reworked yet — its icon shows red until the page is done (owner's list, 22 Dec 2026). */
+type MenuItem = { name: string; href: string; icon: IconType; todo?: boolean };
 
 // Ordered by how often Karmo actually needs them: the day's work first
 // (orders, catalogue), then people, hiring, reports, money, and settings last.
@@ -37,9 +40,10 @@ type MenuItem = { name: string; href: string; icon: IconType };
 // categories (the divisions are fixed), attributes and units (set while
 // uploading a product), offers & flash sales (hidden until redesigned), stock,
 // warehouses, transfers, suppliers, purchases, expenses, investors, the whole
-// digital-marketing group, system health and the API scanner.
+// rest of the digital-marketing group (Tag Manager, Search Console, SEO), system health
+// and the API scanner. Its ad-tracking pages are listed under "Ad tracking".
 /**
- * Sections as plain headings. Courier and Site content (`dropdown`) are one menu row each that
+ * Sections as plain headings. Courier, Accounts, Site content and Ad tracking (`dropdown`) are one menu row each that
  * folds open, by itself when one of its pages is open.
  */
 const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdown?: boolean }[] = [
@@ -61,8 +65,10 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             { name: 'Incomplete orders', href: '/dashboard/admin/incomplete-orders', icon: LuShoppingBasket },
             // Factory members scan products out here and issue each challan once.
             { name: 'Factory scan', href: '/dashboard/admin/factory', icon: LuScanBarcode },
-            { name: 'SMS log', href: '/dashboard/admin/sms', icon: LuMessageSquareText },
+            // Marketplaces that sell Karmo products, their prices date by date and commission.
+            { name: 'Vendors', href: '/dashboard/admin/vendors', icon: LuStore },
             { name: 'Fraud check', href: '/dashboard/admin/fraud-check', icon: LuShieldAlert },
+            { name: 'SMS log', href: '/dashboard/admin/sms', icon: LuMessageSquareText },
         ],
     },
     {
@@ -79,10 +85,24 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
         ],
     },
     {
+        // What the website sells, one page per category (app/dashboard/admin/products).
+        label: 'Products',
+        icon: LuPackage,
+        dropdown: true,
+        items: [
+            { name: 'All products', href: '/dashboard/admin/products', icon: LuPackage },
+            { name: 'Mattress', href: '/dashboard/admin/products/mattress', icon: LuBedDouble },
+            { name: 'Foam', href: '/dashboard/admin/products/foam', icon: LuLayers },
+            { name: 'Pillow', href: '/dashboard/admin/products/pillow', icon: LuCloud },
+            { name: 'HomeTex', href: '/dashboard/admin/products/hometex', icon: LuShirt },
+            { name: 'Chemicals', href: '/dashboard/admin/products/chemicals', icon: LuFlaskConical },
+            { name: 'Uploaded products', href: '/dashboard/admin/products/uploaded', icon: LuPackagePlus },
+            { name: 'Product approval', href: '/dashboard/admin/products/moderation', icon: LuPackageCheck },
+        ],
+    },
+    {
         label: 'Catalog',
         items: [
-            { name: 'Products', href: '/dashboard/admin/products', icon: LuPackage },
-            { name: 'Product approval', href: '/dashboard/admin/products/moderation', icon: LuPackageCheck },
             { name: 'Reviews', href: '/dashboard/admin/reviews', icon: LuStar },
             { name: 'Coupons', href: '/dashboard/admin/coupons', icon: LuTicketPercent },
         ],
@@ -95,17 +115,32 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
         ],
     },
     {
-        label: 'Career',
+        // The accounts officer's own section: money from MRP to profit, vendor balances, the cash
+        // book and its settings (super admin only); Payments received also for managers.
+        label: 'Accounts',
+        icon: LuLandmark,
+        dropdown: true,
         items: [
-            { name: 'Job posts', href: '/dashboard/admin/jobs', icon: LuBriefcase },
-            { name: 'Applications', href: '/dashboard/admin/jobs/applications', icon: LuFileText },
+            { name: 'Overview', href: '/dashboard/admin/accounts', icon: LuLayoutDashboard },
+            { name: 'Full account', href: '/dashboard/admin/accounts/balance', icon: LuBookOpenCheck },
+            { name: 'Sales', href: '/dashboard/admin/accounts/sales', icon: LuChartColumn },
+            { name: 'Vendor accounts', href: '/dashboard/admin/accounts/vendors', icon: LuStore },
+            { name: 'Cash & bank', href: '/dashboard/admin/accounts/cash', icon: LuLandmark },
+            { name: 'Payments received', href: '/dashboard/admin/payments', icon: LuCreditCard },
+            { name: 'Accounts settings', href: '/dashboard/admin/accounts/settings', icon: LuSlidersHorizontal },
         ],
     },
     {
-        label: 'Reports',
+        // Everyone who works in the dashboard: who they are, what they did, how much
+        // (app/dashboard/admin/staff). Roles is super admin only.
+        label: 'Staff',
+        icon: LuUserCog,
+        dropdown: true,
         items: [
-            { name: 'Staff activity', href: '/dashboard/admin/staff-activity', icon: LuUserCheck },
-            { name: 'Payments', href: '/dashboard/admin/payments', icon: LuCreditCard },
+            { name: 'Staff list', href: '/dashboard/admin/staff', icon: LuUsers },
+            { name: 'Performance', href: '/dashboard/admin/staff/performance', icon: LuChartColumn },
+            { name: 'Activity log', href: '/dashboard/admin/staff/activity', icon: LuHistory },
+            { name: 'Roles', href: '/dashboard/admin/staff/roles', icon: LuShieldCheck },
         ],
     },
     {
@@ -123,20 +158,30 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
         ],
     },
     {
-        label: 'Counters',
+        // Facebook, TikTok and Google: the IDs and server keys, the report and the guide.
+        // Super admin only (/marketing in access.ts).
+        label: 'Ad tracking',
+        icon: LuTarget,
+        dropdown: true,
         items: [
-            { name: 'Counters', href: '/dashboard/admin/counters', icon: LuGauge },
+            { name: 'Tracking report', href: '/dashboard/admin/marketing/tracking', icon: LuActivity },
+            { name: 'Setup guide', href: '/dashboard/admin/marketing/tracking/guide', icon: LuBookOpen },
+            { name: 'Facebook & TikTok', href: '/dashboard/admin/marketing/pixels', icon: LuRadar },
+            { name: 'Google Analytics', href: '/dashboard/admin/marketing/analytics', icon: LuChartLine },
         ],
     },
-    // Finance (Accounts overview) is hidden for now — the page stays in the code. Payments
-    // moved into Reports.
+    {
+        label: 'Career',
+        items: [
+            { name: 'Job posts', href: '/dashboard/admin/jobs', icon: LuBriefcase },
+            { name: 'Applications', href: '/dashboard/admin/jobs/applications', icon: LuFileText },
+        ],
+    },
     {
         label: 'Settings',
         items: [
             // Delivery charges and the checkout's bKash / Nagad numbers.
             { name: 'Delivery & payment', href: '/dashboard/admin/delivery-payment', icon: LuTruck },
-            // Everyone who works in the dashboard, and what each role may do.
-            { name: 'Staff', href: '/dashboard/admin/staff', icon: LuUserCog },
             { name: 'My profile', href: '/dashboard/admin/profile', icon: LuUser },
             // The client's handbook: every menu item and how to use it (manual.ts).
             { name: 'Documentation', href: '/dashboard/admin/guide', icon: LuBookOpen },
@@ -147,7 +192,7 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
 const allMenuItems = menuSections.flatMap((s) => s.items);
 const ROOT = ADMIN_ROOT;
 /** Pages in the dashboard home's look: squarer corners, thin edges, a soft shadow (`.soft-admin` in globals.css). */
-const SOFT = ['analytics', 'compare', 'incomplete-orders', 'sms', 'fraud-check', 'courier', 'courier-payouts', 'returns'];
+const SOFT = ['analytics', 'compare', 'incomplete-orders', 'sms', 'fraud-check', 'courier', 'courier-payouts', 'returns', 'accounts', 'marketing'];
 /** A menu page's own icon, for the Documentation page. */
 export const menuIcon = (href: string) => allMenuItems.find((i) => i.href === href)?.icon;
 
@@ -238,7 +283,7 @@ function Sidebar({ pathname, role, onClose, onLogout }: {
                             return (
                                 <Link key={item.name} href={item.href}
                                     className={`group flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${on ? 'bg-gray-200/60 font-medium text-gray-900' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'}`}>
-                                    <Icon size={17} className={on ? 'text-[var(--color-primary)]' : 'text-gray-500 group-hover:text-gray-700'} />
+                                    <Icon size={17} className={item.todo ? 'text-red-500' : on ? 'text-[var(--color-primary)]' : 'text-gray-500 group-hover:text-gray-700'} />
                                     <span className="min-w-0 flex-1 truncate">{item.name}</span>
                                 </Link>
                             );
@@ -352,7 +397,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                             <LuPanelLeft size={17} />
                         </button>
                         <span className="h-5 w-px shrink-0 bg-gray-200" />
-                        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+                        <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm md:flex">
                             {crumbs.map((c, i) => (
                                 <React.Fragment key={i}>
                                     {i > 0 && <LuChevronRight size={14} className="shrink-0 text-gray-400" />}
@@ -364,6 +409,11 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                                 </React.Fragment>
                             ))}
                         </nav>
+                    </div>
+
+                    {/* Always here: find any menu page, order, customer, staff member or vendor */}
+                    <div className="flex min-w-0 flex-1 justify-center">
+                        <QuickSearch menu={allMenuItems.filter((i, n, all) => showItem(role, i) && all.findIndex((x) => x.href === i.href) === n)} role={role} />
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">

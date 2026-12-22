@@ -88,12 +88,29 @@ export const FOAM_PRICING_RULES = {
   },
 };
 
-export function getFoamPricingRule(slug) {
-  return FOAM_PRICING_RULES[slug] || null;
+const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? undefined : Number(v));
+
+/**
+ * A grade's rule with an admin edit laid over it (Admin → Products → edit → Price):
+ * { cftRate, heightMin, heightMax }. No edit → the code's own rule, untouched.
+ */
+export function withFoamRuleOverride(rule, over) {
+  if (!rule || !over || typeof over !== "object" || !Object.keys(over).length) return rule;
+  const next = { ...rule };
+  if (num(over.cftRate) > 0) next.cftRate = num(over.cftRate);
+  if (num(over.heightMin) > 0) next.heightMin = num(over.heightMin);
+  if (num(over.heightMax) > 0) next.heightMax = num(over.heightMax);
+  if (next.heightMax < next.heightMin) next.heightMax = next.heightMin;
+  next.notes = [`Height ${next.heightMin}–${next.heightMax} inch. ৳${next.cftRate} / CFT. The price follows the size you enter.`];
+  return next;
 }
 
-export function defaultFoamHeightFor(slug) {
-  const rule = getFoamPricingRule(slug);
+/** The calculator rule for a grade; `over` = the product's saved price edit (product.pricing). */
+export function getFoamPricingRule(slug, over) {
+  return withFoamRuleOverride(FOAM_PRICING_RULES[slug] || null, over);
+}
+
+export function defaultFoamHeightFor(slug, rule = getFoamPricingRule(slug)) {
   if (!rule) return 4;
   return rule.heightMin ?? 4;
 }
@@ -112,9 +129,9 @@ export function foamSizePresetsFor(slug) {
 
 export function quoteFoamPrice(
   slug,
-  { length, width, height, discountPct = 0 } = {}
+  { length, width, height, discountPct = 0 } = {},
+  rule = getFoamPricingRule(slug)
 ) {
-  const rule = getFoamPricingRule(slug);
   let l = Math.max(0, Number(length) || 0);
   let w = Math.max(0, Number(width) || 0);
   let h = Math.max(0, Number(height) || 0);
@@ -168,25 +185,27 @@ export function quoteFoamListPrice(
     refLength = 48,
     refWidth = 72,
     refHeight,
-  } = {}
+    /* The discount at which the catalogue offer price shows as it is. */
+    offerPct = 15,
+  } = {},
+  rule = getFoamPricingRule(slug)
 ) {
-  const rule = getFoamPricingRule(slug);
-  const hRef = refHeight || defaultFoamHeightFor(slug);
+  const hRef = refHeight || defaultFoamHeightFor(slug, rule);
   const bare = quoteFoamPrice(slug, {
     length,
     width,
     height,
     discountPct: 0,
-  });
+  }, rule);
   const refBare = quoteFoamPrice(slug, {
     length: refLength,
     width: refWidth,
     height: hRef,
     discountPct: 0,
-  });
+  }, rule);
 
   if (!bare.ok || !refBare.ok || !refBare.base || !listMrp) {
-    return quoteFoamPrice(slug, { length, width, height, discountPct });
+    return quoteFoamPrice(slug, { length, width, height, discountPct }, rule);
   }
 
   const scale = bare.base / refBare.base;
@@ -194,7 +213,7 @@ export function quoteFoamListPrice(
   const catalogOffer = listOffer ? Math.round(Number(listOffer) * scale) : null;
   const pct = Math.max(0, Number(discountPct) || 0);
   let total = Math.round(base * (1 - pct / 100));
-  if (catalogOffer != null && pct === 15) total = catalogOffer;
+  if (catalogOffer != null && pct === offerPct) total = catalogOffer;
 
   return {
     ok: true,

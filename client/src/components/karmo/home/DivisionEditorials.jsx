@@ -46,7 +46,6 @@ function Shot({ shot, slot }) {
             alt={image.alt || ""}
             fill
             quality={85}
-            unoptimized
             sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 42vw"
             className="object-cover"
             style={imageStyle(image)}

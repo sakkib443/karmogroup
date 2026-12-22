@@ -17,6 +17,8 @@ import {
     FiLayers,
     FiPackage,
     FiTruck,
+    FiToggleLeft,
+    FiToggleRight,
 } from 'react-icons/fi';
 import {
     useGetCouponsQuery,
@@ -26,11 +28,16 @@ import {
 } from '@/redux/api/couponApi';
 import { useGetProductsQuery } from '@/redux/api/productApi';
 import { useGetCategoriesQuery } from '@/redux/api/categoryApi';
+import { catalogueChoices, COUPON_DIVISIONS } from '@/lib/catalogueChoices';
 import toast from 'react-hot-toast';
 
+// Coupon days are Dhaka days: the server keeps the start at 00:00 and the last day until
+// 23:59:59 in Dhaka, so the form shows and sends the Dhaka calendar day ("2026-12-31").
 const formatDate = (date: string | Date) => {
     if (!date) return '';
-    return new Date(date).toISOString().split('T')[0];
+    const d = new Date(date);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 };
 
 const displayDate = (date: string | Date) => {
@@ -38,9 +45,34 @@ const displayDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
-        year: 'numeric'
+        year: 'numeric',
+        timeZone: 'Asia/Dhaka',
     });
 };
+
+/** Not past the end (23:59:59 Dhaka) of the coupon's last day — the server's own rule. */
+const runsToday = (expiresAt: string | Date) => {
+    const day = formatDate(expiresAt);
+    return Boolean(day) && Date.now() <= new Date(`${day}T23:59:59.999+06:00`).getTime();
+};
+
+/** Started: from 00:00 Dhaka of the start day (no start day = from when it was made). */
+const hasStarted = (startDate?: string | Date | null) => {
+    const day = startDate ? formatDate(startDate) : '';
+    return !day || Date.now() >= new Date(`${day}T00:00:00.000+06:00`).getTime();
+};
+
+/** What the shop sees for a coupon today, by the same rules the checkout uses. */
+const statusOf = (c: any): { label: string; cls: string } => {
+    if (!c.isActive) return { label: 'Disabled', cls: 'bg-gray-100 text-gray-600' };
+    if (!runsToday(c.expiresAt)) return { label: 'Expired', cls: 'bg-red-50 text-red-700' };
+    if (!hasStarted(c.startDate)) return { label: 'Scheduled', cls: 'bg-blue-50 text-blue-700' };
+    if (c.usageLimit && (c.usedCount || 0) >= c.usageLimit) return { label: 'Used up', cls: 'bg-amber-50 text-amber-700' };
+    return { label: 'Active', cls: 'bg-green-50 text-green-700' };
+};
+
+/** Letters, digits, - and _ in capitals: what the customer types at checkout. */
+const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
 
 // Multi-select like component for products/categories
 const SelectionBox = ({
@@ -107,16 +139,17 @@ const CouponModal = ({
     isOpen,
     onClose,
     onSubmit,
-    editingCoupon
+    editingCoupon,
+    saving = false,
 }: {
     isOpen: boolean;
     onClose: () => void;
     onSubmit: (data: any) => void;
     editingCoupon?: any;
+    saving?: boolean;
 }) => {
     const [formData, setFormData] = useState({
         code: '',
-        name: '',
         description: '',
         discountType: 'percentage',
         discountValue: '',
@@ -125,10 +158,12 @@ const CouponModal = ({
         startDate: formatDate(new Date()),
         endDate: formatDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
         usageLimit: '',
-        usagePerUser: '1',
+        usagePerUser: '',
         applicableTo: 'all',
         specificProducts: [] as string[],
         specificCategories: [] as string[],
+        specificSlugs: [] as string[],
+        specificDivisions: [] as string[],
         isActive: true,
     });
 
@@ -139,25 +174,26 @@ const CouponModal = ({
         if (editingCoupon) {
             setFormData({
                 code: editingCoupon.code || '',
-                name: editingCoupon.name || '',
                 description: editingCoupon.description || '',
                 discountType: editingCoupon.discountType || 'percentage',
                 discountValue: editingCoupon.discountValue !== undefined && editingCoupon.discountValue !== null ? String(editingCoupon.discountValue) : '',
                 maxDiscount: editingCoupon.maxDiscount ? String(editingCoupon.maxDiscount) : '',
                 minPurchase: (editingCoupon.minOrderAmount ?? editingCoupon.minPurchase) ? String(editingCoupon.minOrderAmount ?? editingCoupon.minPurchase) : '',
-                startDate: editingCoupon.startDate ? formatDate(editingCoupon.startDate) : formatDate(new Date()),
+                // No start day stays no start day (usable from when it was made).
+                startDate: editingCoupon.startDate ? formatDate(editingCoupon.startDate) : '',
                 endDate: editingCoupon.expiresAt ? formatDate(editingCoupon.expiresAt) : (editingCoupon.endDate ? formatDate(editingCoupon.endDate) : formatDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))),
                 usageLimit: editingCoupon.usageLimit ? String(editingCoupon.usageLimit) : '',
-                usagePerUser: editingCoupon.usagePerUser ? String(editingCoupon.usagePerUser) : '1',
+                usagePerUser: editingCoupon.perUserLimit ? String(editingCoupon.perUserLimit) : '',
                 applicableTo: editingCoupon.applicableTo || 'all',
                 specificProducts: editingCoupon.specificProducts || [],
                 specificCategories: editingCoupon.specificCategories || [],
+                specificSlugs: editingCoupon.specificSlugs || [],
+                specificDivisions: editingCoupon.specificDivisions || [],
                 isActive: editingCoupon.isActive ?? true,
             });
         } else {
             setFormData({
                 code: '',
-                name: '',
                 description: '',
                 discountType: 'percentage',
                 discountValue: '',
@@ -166,16 +202,21 @@ const CouponModal = ({
                 startDate: formatDate(new Date()),
                 endDate: formatDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
                 usageLimit: '',
-                usagePerUser: '1',
+                usagePerUser: '',
                 applicableTo: 'all',
                 specificProducts: [],
                 specificCategories: [],
+                specificSlugs: [],
+                specificDivisions: [],
                 isActive: true,
             });
         }
     }, [editingCoupon, isOpen]);
 
     if (!isOpen) return null;
+
+    // Orders remember their coupon by its code: once used, the code stays.
+    const codeLocked = Boolean(editingCoupon && (editingCoupon.usedCount || 0) > 0);
 
     const numericFields = ['discountValue', 'minPurchase', 'maxDiscount', 'usageLimit', 'usagePerUser'];
 
@@ -192,19 +233,21 @@ const CouponModal = ({
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const { name, value, type } = e.target;
         let finalValue = value;
+        if (name === 'code') finalValue = cleanCode(value);
         if (numericFields.includes(name)) {
             finalValue = value.replace(/[^0-9]/g, '');
             if (name === 'discountValue' && formData.discountType === 'percentage' && Number(finalValue) > 100) {
                 finalValue = '100';
             }
         }
-        setFormData(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : finalValue
-        }));
+        setFormData(prev => {
+            const next: any = { ...prev, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : finalValue };
+            if (name === 'discountType' && finalValue === 'percentage' && Number(next.discountValue) > 100) next.discountValue = '100';
+            return next;
+        });
     };
 
-    const toggleItem = (listName: 'specificProducts' | 'specificCategories', id: string) => {
+    const toggleItem = (listName: 'specificProducts' | 'specificCategories' | 'specificSlugs' | 'specificDivisions', id: string) => {
         setFormData(prev => ({
             ...prev,
             [listName]: prev[listName].includes(id)
@@ -221,29 +264,22 @@ const CouponModal = ({
                     <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors"><FiX size={20} /></button>
                 </div>
                 <div className="p-6 overflow-y-auto space-y-5 custom-scrollbar">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="col-span-1">
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Coupon Code</label>
-                            <input
-                                name="code"
-                                type="text"
-                                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md focus:ring-2 focus:ring-[var(--color-primary)] outline-none font-bold uppercase"
-                                placeholder="MEGA2024"
-                                value={formData.code}
-                                onChange={handleChange}
-                            />
-                        </div>
-                        <div className="col-span-1">
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Display Name</label>
-                            <input
-                                name="name"
-                                type="text"
-                                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md focus:ring-2 focus:ring-[var(--color-primary)] outline-none font-medium"
-                                placeholder="Summer Sale"
-                                value={formData.name}
-                                onChange={handleChange}
-                            />
-                        </div>
+                    <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Coupon Code</label>
+                        <input
+                            name="code"
+                            type="text"
+                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md focus:ring-2 focus:ring-[var(--color-primary)] outline-none font-bold uppercase disabled:bg-gray-100 disabled:text-gray-500"
+                            placeholder="MEGA2024"
+                            value={formData.code}
+                            onChange={handleChange}
+                            disabled={codeLocked}
+                        />
+                        <p className="text-[10px] text-gray-400 mt-1">
+                            {codeLocked
+                                ? 'This coupon is already on orders, so its code cannot change.'
+                                : 'Letters, digits, - and _ only. Each code must be new.'}
+                        </p>
                     </div>
 
                     <div>
@@ -283,24 +319,47 @@ const CouponModal = ({
                             </div>
                         </div>
 
+                        {/* Karmo's own website products (mattress, foam, pillows…) and the shop's other products are listed apart. */}
                         {formData.applicableTo === 'specific_products' && (
-                            <SelectionBox
-                                label="Products"
-                                items={productsData?.data || []}
-                                selectedIds={formData.specificProducts}
-                                onToggle={(id) => toggleItem('specificProducts', id)}
-                                isLoading={isLoadingProducts}
-                            />
+                            <div className="space-y-3">
+                                <SelectionBox
+                                    label="Website products"
+                                    items={catalogueChoices()}
+                                    selectedIds={formData.specificSlugs}
+                                    onToggle={(id) => toggleItem('specificSlugs', id)}
+                                    isLoading={false}
+                                />
+                                {(productsData?.data || []).length > 0 && (
+                                    <SelectionBox
+                                        label="Other products"
+                                        items={productsData?.data || []}
+                                        selectedIds={formData.specificProducts}
+                                        onToggle={(id) => toggleItem('specificProducts', id)}
+                                        isLoading={isLoadingProducts}
+                                    />
+                                )}
+                            </div>
                         )}
 
                         {formData.applicableTo === 'specific_categories' && (
-                            <SelectionBox
-                                label="Categories"
-                                items={categoriesData?.data || []}
-                                selectedIds={formData.specificCategories}
-                                onToggle={(id) => toggleItem('specificCategories', id)}
-                                isLoading={isLoadingCategories}
-                            />
+                            <div className="space-y-3">
+                                <SelectionBox
+                                    label="Divisions"
+                                    items={COUPON_DIVISIONS}
+                                    selectedIds={formData.specificDivisions}
+                                    onToggle={(id) => toggleItem('specificDivisions', id)}
+                                    isLoading={false}
+                                />
+                                {(categoriesData?.data || []).length > 0 && (
+                                    <SelectionBox
+                                        label="Other categories"
+                                        items={categoriesData?.data || []}
+                                        selectedIds={formData.specificCategories}
+                                        onToggle={(id) => toggleItem('specificCategories', id)}
+                                        isLoading={isLoadingCategories}
+                                    />
+                                )}
+                            </div>
                         )}
                     </div>
 
@@ -366,7 +425,7 @@ const CouponModal = ({
 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Start Date</label>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Start Date (optional)</label>
                             <input
                                 name="startDate"
                                 type="date"
@@ -374,16 +433,19 @@ const CouponModal = ({
                                 value={formData.startDate}
                                 onChange={handleChange}
                             />
+                            <p className="text-[10px] text-gray-400 mt-1">From 00:00 of this day. Empty = from now.</p>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">End Date</label>
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Last Day</label>
                             <input
                                 name="endDate"
                                 type="date"
                                 className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md focus:ring-2 focus:ring-[var(--color-primary)] outline-none font-medium"
                                 value={formData.endDate}
+                                min={formData.startDate || undefined}
                                 onChange={handleChange}
                             />
+                            <p className="text-[10px] text-gray-400 mt-1">Works until 23:59 of this day.</p>
                         </div>
                     </div>
 
@@ -407,7 +469,7 @@ const CouponModal = ({
                                 name="usagePerUser"
                                 type="text"
                                 inputMode="numeric"
-                                placeholder="e.g. 1"
+                                placeholder="Leave empty for unlimited"
                                 className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md focus:ring-2 focus:ring-[var(--color-primary)] outline-none font-medium"
                                 value={formData.usagePerUser}
                                 onChange={handleChange}
@@ -432,9 +494,10 @@ const CouponModal = ({
                     <button onClick={onClose} className="px-4 py-2 text-sm font-bold text-gray-500 hover:text-gray-700 transition-colors">Cancel</button>
                     <button
                         onClick={() => onSubmit(formData)}
-                        className="px-6 py-2 bg-[var(--color-primary)] text-white rounded-md text-sm font-bold shadow-md hover:bg-[var(--color-primary-dark)] transition-all"
+                        disabled={saving}
+                        className="px-6 py-2 bg-[var(--color-primary)] text-white rounded-md text-sm font-bold shadow-md hover:bg-[var(--color-primary-dark)] transition-all disabled:opacity-60"
                     >
-                        {editingCoupon ? 'Update Coupon' : 'Create Coupon'}
+                        {saving ? 'Saving…' : editingCoupon ? 'Update Coupon' : 'Create Coupon'}
                     </button>
                 </div>
             </div>
@@ -447,9 +510,9 @@ export default function CouponsPage() {
     const [editingCoupon, setEditingCoupon] = useState<any>(null);
     const [search, setSearch] = useState('');
 
-    const { data: couponsData, isLoading, refetch } = useGetCouponsQuery(undefined);
-    const [createCoupon] = useCreateCouponMutation();
-    const [updateCoupon] = useUpdateCouponMutation();
+    const { data: couponsData, isLoading, isFetching, isError, refetch } = useGetCouponsQuery(undefined);
+    const [createCoupon, { isLoading: isCreating }] = useCreateCouponMutation();
+    const [updateCoupon, { isLoading: isUpdating }] = useUpdateCouponMutation();
     const [deleteCoupon] = useDeleteCouponMutation();
 
     const handleCreate = () => {
@@ -462,21 +525,34 @@ export default function CouponsPage() {
         setIsModalOpen(true);
     };
 
-    const handleDelete = async (id: string) => {
-        if (!window.confirm('Delete this coupon?')) return;
+    const handleDelete = async (coupon: any) => {
+        const used = coupon.usedCount || 0;
+        const msg = used > 0
+            ? `Delete coupon ${coupon.code}? It is on ${used} order(s); those orders keep their discount. To only stop it, untick "Active" instead.`
+            : `Delete coupon ${coupon.code}?`;
+        if (!window.confirm(msg)) return;
         try {
-            await deleteCoupon(id).unwrap();
+            await deleteCoupon(coupon._id).unwrap();
             toast.success('Coupon deleted');
         } catch (err: any) {
             toast.error(err.data?.message || 'Delete failed');
         }
     };
 
+    const toggleActive = async (coupon: any) => {
+        try {
+            await updateCoupon({ id: coupon._id, isActive: !coupon.isActive }).unwrap();
+            toast.success(coupon.isActive ? `${coupon.code} turned off` : `${coupon.code} turned on`);
+        } catch (err: any) {
+            toast.error(err.data?.message || 'Could not change the coupon');
+        }
+    };
+
     const handleSubmit = async (data: any) => {
         // Map the form to the coupon model's actual fields.
         const payload: any = {
-            code: data.code,
-            description: data.description || data.name || '',
+            code: cleanCode(data.code || ''),
+            description: (data.description || '').trim(),
             discountType: data.discountType,
             discountValue: data.discountType === 'free_shipping' ? 0 : Number(data.discountValue) || 0,
             maxDiscount: data.discountType === 'percentage' ? (Number(data.maxDiscount) || null) : null,
@@ -487,10 +563,32 @@ export default function CouponsPage() {
             applicableTo: data.applicableTo || 'all',
             specificProducts: data.applicableTo === 'specific_products' ? (data.specificProducts || []) : [],
             specificCategories: data.applicableTo === 'specific_categories' ? (data.specificCategories || []) : [],
-            usagePerUser: Number(data.usagePerUser) || 1,
+            specificSlugs: data.applicableTo === 'specific_products' ? (data.specificSlugs || []) : [],
+            specificDivisions: data.applicableTo === 'specific_categories' ? (data.specificDivisions || []) : [],
+            // Empty = no limit (null clears a limit set before).
+            usageLimit: Number(data.usageLimit) || null,
+            perUserLimit: Number(data.usagePerUser) || null,
             startDate: data.startDate || null,
         };
-        if (data.usageLimit) payload.usageLimit = Number(data.usageLimit);
+        if (!payload.code) { toast.error('Enter a coupon code'); return; }
+        if (payload.discountType === 'percentage' && (payload.discountValue < 1 || payload.discountValue > 100)) {
+            toast.error('A percentage coupon needs a value from 1 to 100'); return;
+        }
+        if (payload.discountType === 'fixed' && payload.discountValue <= 0) {
+            toast.error('A fixed coupon needs an amount above 0'); return;
+        }
+        if (!payload.expiresAt) { toast.error('Pick the last day of the coupon'); return; }
+        if (payload.startDate && payload.startDate > payload.expiresAt) {
+            toast.error('The last day cannot be before the start date'); return;
+        }
+        if (payload.applicableTo === 'specific_products' && !payload.specificSlugs.length && !payload.specificProducts.length) {
+            toast.error('Pick at least one product for this coupon');
+            return;
+        }
+        if (payload.applicableTo === 'specific_categories' && !payload.specificDivisions.length && !payload.specificCategories.length) {
+            toast.error('Pick at least one division for this coupon');
+            return;
+        }
         try {
             if (editingCoupon) {
                 await updateCoupon({ id: editingCoupon._id, ...payload }).unwrap();
@@ -508,7 +606,7 @@ export default function CouponsPage() {
     const coupons = couponsData?.data || [];
     const filteredCoupons = coupons.filter((c: any) =>
         (c.code || '').toLowerCase().includes(search.toLowerCase()) ||
-        (c.description || c.name || '').toLowerCase().includes(search.toLowerCase())
+        (c.description || '').toLowerCase().includes(search.toLowerCase())
     );
 
     return (
@@ -523,7 +621,7 @@ export default function CouponsPage() {
                         onClick={() => refetch()}
                         className="px-4 py-2.5 bg-white border border-gray-200 rounded-md text-sm font-medium hover:bg-gray-50 flex items-center gap-2 transition-all shadow-sm"
                     >
-                        <FiRefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                        <FiRefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
                         Refresh
                     </button>
                     <button
@@ -570,9 +668,15 @@ export default function CouponsPage() {
                                         <td colSpan={5} className="px-6 py-4"><div className="h-12 bg-gray-100 rounded w-full"></div></td>
                                     </tr>
                                 ))
+                            ) : isError && !couponsData ? (
+                                <tr>
+                                    <td colSpan={5} className="px-6 py-12 text-center text-sm text-red-600">
+                                        Could not load the coupons. <button type="button" onClick={() => refetch()} className="font-medium text-[var(--color-primary)] underline">Try again</button>
+                                    </td>
+                                </tr>
                             ) : filteredCoupons.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">No coupons found.</td>
+                                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">{search ? 'No coupon matches this search.' : 'No coupons yet.'}</td>
                                 </tr>
                             ) : (
                                 filteredCoupons.map((coupon: any) => (
@@ -584,7 +688,7 @@ export default function CouponsPage() {
                                                 </div>
                                                 <div>
                                                     <p className="text-sm font-bold text-gray-800 uppercase tracking-wide">{coupon.code}</p>
-                                                    <p className="text-xs text-gray-500">{coupon.description || coupon.name}</p>
+                                                    <p className="text-xs text-gray-500">{coupon.description}</p>
                                                 </div>
                                             </div>
                                         </td>
@@ -596,17 +700,18 @@ export default function CouponsPage() {
                                                         : <>৳{coupon.discountValue}</>}
                                                 </span>
                                                 <span className="text-[10px] text-gray-400 mt-0.5">Min. Order: ৳{coupon.minOrderAmount ?? coupon.minPurchase ?? 0}</span>
+                                                <span className="text-[10px] text-gray-400">Used {coupon.usedCount || 0}{coupon.usageLimit ? ` of ${coupon.usageLimit}` : ''}{coupon.perUserLimit ? ` · ${coupon.perUserLimit} per customer` : ''}</span>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="flex flex-col gap-1">
                                                 {coupon.applicableTo === 'specific_products' ? (
                                                     <span className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1.5">
-                                                        <FiTag className="text-purple-500" size={12} /> {coupon.specificProducts?.length || 0} Product{(coupon.specificProducts?.length || 0) !== 1 ? 's' : ''}
+                                                        <FiTag className="text-purple-500" size={12} /> {(coupon.specificProducts?.length || 0) + (coupon.specificSlugs?.length || 0)} Product{((coupon.specificProducts?.length || 0) + (coupon.specificSlugs?.length || 0)) !== 1 ? 's' : ''}
                                                     </span>
                                                 ) : coupon.applicableTo === 'specific_categories' ? (
                                                     <span className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1.5">
-                                                        <FiLayers className="text-amber-500" size={12} /> {coupon.specificCategories?.length || 0} {(coupon.specificCategories?.length || 0) !== 1 ? 'Categories' : 'Category'}
+                                                        <FiLayers className="text-amber-500" size={12} /> {[...(coupon.specificDivisions || []).map((d: string) => COUPON_DIVISIONS.find((x) => x._id === d)?.name || d), ...((coupon.specificCategories?.length || 0) ? [`${coupon.specificCategories.length} other`] : [])].join(', ') || '0 Categories'}
                                                     </span>
                                                 ) : (
                                                     <span className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1.5">
@@ -617,25 +722,34 @@ export default function CouponsPage() {
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="flex flex-col text-xs text-gray-600 gap-1">
-                                                <p className="flex items-center gap-1.5 font-medium leading-none"><FiCalendar size={12} className="text-gray-400" /> {displayDate(coupon.expiresAt)}</p>
-                                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase w-fit mt-1 ${coupon.isActive && new Date(coupon.expiresAt) > new Date()
-                                                        ? 'bg-green-50 text-green-700'
-                                                        : 'bg-red-50 text-red-700'
-                                                    }`}>
-                                                    {coupon.isActive && new Date(coupon.expiresAt) > new Date() ? 'Active' : 'Expired'}
+                                                {coupon.startDate && (
+                                                    <p className="text-[10px] text-gray-400 leading-none">From {displayDate(coupon.startDate)}</p>
+                                                )}
+                                                <p className="flex items-center gap-1.5 font-medium leading-none"><FiCalendar size={12} className="text-gray-400" /> Until {displayDate(coupon.expiresAt)}</p>
+                                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase w-fit mt-1 ${statusOf(coupon).cls}`}>
+                                                    {statusOf(coupon).label}
                                                 </span>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
+                                                    onClick={() => toggleActive(coupon)}
+                                                    title={coupon.isActive ? 'Turn off' : 'Turn on'}
+                                                    className={`p-2 rounded-md border border-gray-100 bg-gray-50 transition-colors ${coupon.isActive ? 'text-green-600 hover:text-gray-500' : 'text-gray-400 hover:text-green-600'}`}
+                                                >
+                                                    {coupon.isActive ? <FiToggleRight size={16} /> : <FiToggleLeft size={16} />}
+                                                </button>
+                                                <button
                                                     onClick={() => handleEdit(coupon)}
+                                                    title="Edit"
                                                     className="p-2 text-gray-400 hover:text-blue-500 bg-gray-50 rounded-md border border-gray-100 transition-colors"
                                                 >
                                                     <FiEdit2 size={16} />
                                                 </button>
                                                 <button
-                                                    onClick={() => handleDelete(coupon._id)}
+                                                    onClick={() => handleDelete(coupon)}
+                                                    title="Delete"
                                                     className="p-2 text-gray-400 hover:text-red-500 bg-gray-50 rounded-md border border-gray-100 transition-colors"
                                                 >
                                                     <FiTrash2 size={16} />
@@ -655,6 +769,7 @@ export default function CouponsPage() {
                 onClose={() => setIsModalOpen(false)}
                 onSubmit={handleSubmit}
                 editingCoupon={editingCoupon}
+                saving={isCreating || isUpdating}
             />
 
             <style jsx global>{`

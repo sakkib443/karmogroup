@@ -5,13 +5,28 @@ import {
   getPillowProductDetail,
   getPillowProductSlugs,
 } from "@/components/karmo/product/pillow/pillowDetailData";
+import { editedPage, overrideFor, withPillowSizePrices } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { seoProductForPage } from "@/data/seo/products";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
+import { getShippingFacts } from "@/lib/shippingFacts.server";
+import { relatedPillows } from "@/components/karmo/product/relatedProducts";
 
 /* The three sizes in the client's SEO list use its wording; every other size has its own. */
-const seoOf = (product) => seoProductForPage(`/hometex/pillow/${product.slug}`) || product.seo;
+const seoOf = (product) => ({ ...(seoProductForPage(`/hometex/pillow/${product.slug}`) || product.seo), ...product.seoEdit });
+
+/** The pillow with what staff changed in Admin → Products; its size chips carry their own edited prices. */
+async function pillowFor(slug) {
+  const base = getPillowProductDetail(slug);
+  if (!base) return null;
+  const overrides = await getProductOverrides();
+  const edit = overrideFor(overrides, "pillow", base.slug);
+  const product = withPillowSizePrices(editedPage(base, overrides, "pillow"), overrides);
+  if (product === base) return base;
+  return { ...product, seoEdit: edit?.seo };
+}
 
 export function generateStaticParams() {
   return getPillowProductSlugs().map((slug) => ({ slug }));
@@ -19,7 +34,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getPillowProductDetail(slug);
+  const product = await pillowFor(slug);
   if (!product) return { title: "Pillow — Karmo Group" };
   const { title, description } = seoOf(product);
   return pageMetadata({ title, description, path: `/hometex/pillow/${product.slug}`, image: product.image, imageAlt: product.alt });
@@ -27,7 +42,7 @@ export async function generateMetadata({ params }) {
 
 export default async function PillowProductPage({ params }) {
   const { slug } = await params;
-  const product = getPillowProductDetail(slug);
+  const product = await pillowFor(slug);
   if (!product) notFound();
   const path = `/hometex/pillow/${product.slug}`;
   return (
@@ -35,10 +50,10 @@ export default async function PillowProductPage({ params }) {
       <JsonLd
         data={[
           breadcrumbSchema([["HomeTex", "/hometex"], ["Pillow", "/hometex/pillow"], [product.name, path]]),
-          productSchema({ name: `Karmo ${product.name}`, description: product.summary, images: product.gallery, sku: product.slug, path, price: product.price, category: product.kind === "cushion" ? "Cushion" : "Pillow" }),
+          productSchema({ name: `Karmo ${product.name}`, description: product.summary, images: product.gallery, sku: product.slug, path, price: product.price, category: product.kind === "cushion" ? "Cushion" : "Pillow", shipping: await getShippingFacts() }),
         ]}
       />
-      <PillowProductDetailPage product={product} />
+      <PillowProductDetailPage product={product} related={relatedPillows(product)} />
     </>
   );
 }

@@ -5,7 +5,7 @@ import {
     FiX, FiTruck, FiMapPin, FiPhone, FiUser, FiPackage,
     FiDollarSign, FiAlertTriangle, FiFileText,
 } from 'react-icons/fi';
-import type { ICourierPackage, Carrier } from '@/redux/api/courierApi';
+import { useGetCourierPreviewQuery, type ICourierPackage, type Carrier } from '@/redux/api/courierApi';
 
 interface Props {
     pkg: ICourierPackage | null;
@@ -40,9 +40,17 @@ export default function BookCourierModal({ pkg, isBooking, available, prefer, on
     // Until someone picks, a connected courier (Pathao first).
     const [picked, setCarrier] = useState<Carrier | null>(null);
     const carrier: Carrier = picked ?? prefer ?? (available.pathao || !available.steadfast ? 'pathao' : 'steadfast');
+    // What the server will actually send (COD, weight, Pathao area) and what to check first.
+    const { data: previewData, isFetching: checking, isError: previewFailed } = useGetCourierPreviewQuery(
+        { orderId: pkg?.orderId || '', packageId: pkg?.packageId || '', carrier },
+        { skip: !pkg },
+    );
     if (!pkg) return null;
+    const preview = previewData?.data;
     const name = carrier === 'pathao' ? 'Pathao' : 'Steadfast';
-    const isCod = pkg.codAmount > 0;
+    const cod = preview ? preview.cod : pkg.codAmount;
+    const isCod = cod > 0;
+    const blocked = preview?.blocked || '';
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -132,6 +140,15 @@ export default function BookCourierModal({ pkg, isBooking, available, prefer, on
                                 {pkg.itemCount} item{pkg.itemCount > 1 ? 's' : ''}
                             </span>
                         </div>
+                        {preview && (
+                            <div className="space-y-1 border-t border-gray-100 pt-2 text-xs text-gray-600">
+                                <p><span className="text-gray-400">Sent as:</span> {preview.itemQuantity} pc · {preview.description || '—'}</p>
+                                {preview.weightKg !== null && <p><span className="text-gray-400">Weight:</span> {preview.weightKg} kg</p>}
+                                {carrier === 'pathao' && (
+                                    <p><span className="text-gray-400">Pathao area:</span> {preview.city || 'not matched'}{preview.zone ? ` › ${preview.zone}` : ''}</p>
+                                )}
+                            </div>
+                        )}
                         {pkg.note ? (
                             <div className="flex items-start gap-2 text-xs text-gray-500 pt-1 border-t border-gray-100">
                                 <FiFileText size={13} className="shrink-0 mt-0.5" />
@@ -152,9 +169,29 @@ export default function BookCourierModal({ pkg, isBooking, available, prefer, on
                             </span>
                         </div>
                         <span className={`text-lg font-extrabold ${isCod ? 'text-emerald-700' : 'text-gray-400'}`}>
-                            ৳{(isCod ? pkg.codAmount : 0).toLocaleString()}
+                            ৳{(isCod ? cod : 0).toLocaleString()}
                         </span>
                     </div>
+
+                    {/* Cannot be sent now (e.g. bKash not verified) */}
+                    {blocked && (
+                        <div className="flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+                            <FiAlertTriangle size={15} className="shrink-0 mt-0.5" />
+                            <span>{blocked}</span>
+                        </div>
+                    )}
+
+                    {/* Check these in the courier panel after sending */}
+                    {!!preview?.warnings.length && (
+                        <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 space-y-1">
+                            {preview.warnings.map((w, i) => (
+                                <p key={i} className="flex items-start gap-2"><FiAlertTriangle size={13} className="shrink-0 mt-0.5" />{w}</p>
+                            ))}
+                        </div>
+                    )}
+                    {previewFailed && (
+                        <p className="text-xs text-gray-500">Could not load the parcel check — the server checks again when you send.</p>
+                    )}
 
                     {/* Irreversibility notice */}
                     <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2.5">
@@ -176,8 +213,8 @@ export default function BookCourierModal({ pkg, isBooking, available, prefer, on
                     </button>
                     <button
                         onClick={() => onConfirm(pkg, carrier)}
-                        disabled={isBooking || !available[carrier]}
-                        title={available[carrier] ? undefined : `${name} is not connected on the server yet`}
+                        disabled={isBooking || !available[carrier] || !!blocked || checking}
+                        title={blocked || (available[carrier] ? undefined : `${name} is not connected on the server yet`)}
                         className="px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-[#4F46E5] hover:bg-[#4338CA] flex items-center gap-2 disabled:opacity-60"
                     >
                         <FiTruck size={16} className={isBooking ? 'animate-pulse' : ''} />

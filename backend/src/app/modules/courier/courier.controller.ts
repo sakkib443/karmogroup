@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response } from 'express';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
@@ -45,6 +46,12 @@ const CourierController = {
         sendResponse(res, { statusCode: 200, success: true, message: `Sent with ${order.carrier}`, data: order });
     }),
 
+    // GET /api/courier/orders/:orderId/packages/:packageId/preview?carrier=  — what would be sent, and any warning
+    preview: catchAsync(async (req: Request, res: Response) => {
+        const data = await CourierService.preview(req.params.orderId, carrierOf(req.query.carrier));
+        sendResponse(res, { statusCode: 200, success: true, message: 'Parcel preview', data });
+    }),
+
     // POST /api/courier/bulk-book   body: { items, carrier }
     bulkBook: catchAsync(async (req: Request, res: Response) => {
         const result = await CourierService.bulkBook(idsOf(req.body), carrierOf(req.body?.carrier), viewerOf(req));
@@ -78,11 +85,16 @@ const CourierController = {
     // POST /api/courier/webhook  (public — Steadfast calls this; guarded by shared secret)
     webhook: catchAsync(async (req: Request, res: Response) => {
         const secret = config.steadfast.webhook_secret;
-        if (secret) {
-            const provided = (req.query.secret as string) || (req.headers['x-webhook-secret'] as string) || '';
-            if (provided !== secret) {
-                return sendResponse(res, { statusCode: 401, success: false, message: 'Invalid webhook secret', data: null });
-            }
+        // No secret set on the server = anyone could mark parcels delivered, so nothing is accepted.
+        if (!secret) {
+            return sendResponse(res, { statusCode: 503, success: false, message: 'Webhook is not set up: STEADFAST_WEBHOOK_SECRET is empty', data: null });
+        }
+        const auth = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        const provided = String((req.query.secret as string) || (req.headers['x-webhook-secret'] as string) || auth || '');
+        const a = Buffer.from(provided);
+        const b = Buffer.from(secret);
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+            return sendResponse(res, { statusCode: 401, success: false, message: 'Invalid webhook secret', data: null });
         }
         const result = await CourierService.applyWebhook(req.body || {});
         sendResponse(res, { statusCode: 200, success: true, message: 'Webhook processed', data: result });

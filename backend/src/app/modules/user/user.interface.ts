@@ -27,6 +27,8 @@ export interface IUser extends Document {
     status: 'active' | 'blocked' | 'pending';
     isEmailVerified: boolean;
     isDeleted: boolean;
+    /** Staff: when they last signed in with their password (auth.service login). */
+    lastLoginAt?: Date;
 
     // Addresses
     shippingAddresses: IShippingAddress[];

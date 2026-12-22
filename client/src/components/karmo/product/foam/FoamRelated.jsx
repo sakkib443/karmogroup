@@ -36,7 +36,7 @@ export default function FoamRelated({ current }) {
               <Link href={`/foam/${p.slug}`} className="group block">
                 <span className="relative block aspect-square overflow-hidden bg-[#f3f1ec]">
                   {p.cover ? (
-                    <Image src={p.cover} alt={p.imageAlt || p.name} fill unoptimized sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                    <Image src={p.cover} alt={p.imageAlt || p.name} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
                   ) : null}
                   {p.mrp > p.price ? (
                     <span className="absolute left-0 top-0 bg-brand px-2 py-1 text-[10px] font-bold text-white">−{Math.round(((p.mrp - p.price) / p.mrp) * 100)}%</span>

@@ -2,10 +2,14 @@ import express from 'express';
 import ProductController from './product.controller';
 import { authMiddleware, authorizeRoles } from '../../middlewares/auth';
 import validateRequest from '../../middlewares/validateRequest';
-import { createProductValidation, updateProductValidation, bulkStatusValidation, bulkDeleteValidation, bulkUploadValidation } from './product.validation';
+import { createProductValidation, updateProductValidation, bulkStatusValidation, bulkDeleteValidation, bulkUploadValidation, rejectProductValidation } from './product.validation';
 import { R } from '../../constants/roles';
+import { ProductContentRoutes } from './productContent';
 
 const router = express.Router();
+
+// Product edits from Admin → Products (laid over the website's catalogue). Before '/:id'.
+router.use('/content', ProductContentRoutes);
 
 // ── Public routes ───────────────────────────────────────────────
 router.get('/', ProductController.getAll);
@@ -19,6 +23,12 @@ router.get('/:id/related/:categoryId', ProductController.getRelated);
 router.get('/:id', ProductController.getById);
 
 // ── Admin routes ────────────────────────────────────────────────
+// Two- and three-part addresses, so '/:id' above never catches them.
+router.get('/admin/list', authMiddleware, authorizeRoles(...R.ops), ProductController.getAdminList);
+router.get('/admin/catalogue-orders', authMiddleware, authorizeRoles(...R.ops), ProductController.getCatalogueOrders);
+router.get('/admin/pending', authMiddleware, authorizeRoles(...R.admin), ProductController.getApprovalQueue);
+router.patch('/admin/:id/approve', authMiddleware, authorizeRoles(...R.admin), ProductController.approve);
+router.patch('/admin/:id/reject', authMiddleware, authorizeRoles(...R.admin), validateRequest(rejectProductValidation), ProductController.reject);
 router.get('/admin/stats', authMiddleware, authorizeRoles(...R.ops), ProductController.getStats);
 router.get('/admin/low-stock', authMiddleware, authorizeRoles(...R.ops), ProductController.getLowStock);
 router.post('/admin/bulk-upload', authMiddleware, authorizeRoles('admin'), validateRequest(bulkUploadValidation), ProductController.bulkUpload);

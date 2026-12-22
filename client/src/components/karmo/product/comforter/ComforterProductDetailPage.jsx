@@ -7,6 +7,8 @@ import { comforterDescription } from "@/components/karmo/product/productDescript
 import { VIEW_PRINTS } from "@/components/karmo/product/comforter/comforterDetailData";
 import ProductPromiseStrip from "@/components/karmo/product/ProductPromiseStrip";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
+import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
+import { bandOf } from "@/components/karmo/product/productBands";
 
 /**
  * Comforter detail. Under the icon strip it follows the Foam detail page (client, 14 Dec 2026):
@@ -18,12 +20,6 @@ const H = "/pages/hometex";
 const C = `${H}/comforter`;
 const VIEWS = "/products/hometex/comforter/views";
 
-const PROMISES = [
-  { src: "/shared/trust/cartoon-v3/superbrand-v3.webp", scale: 0.92, title: "Quality checked", note: "Every comforter is checked before it leaves" },
-  { src: "/shared/trust/cartoon-v3/delivery-fast-v1.webp", scale: 1, title: "Fast delivery", note: "Careful doorstep delivery across Bangladesh" },
-  { src: "/shared/trust/cartoon-v3/natural-v2.webp", scale: 0.92, title: "Microfiber fill", note: "Soft, light warmth for every season" },
-  { src: "/shared/trust/cartoon-v3/legacy-60-v2.webp", scale: 1, title: "Trusted since 1965", note: "Six decades of comfort from Karmo" },
-];
 
 /* Wide picture of the print itself. `right` puts the title on the right, where that photo is empty. */
 const WIDE = {
@@ -59,8 +55,8 @@ function photosOf(product, id) {
   ];
 }
 
-export default function ComforterProductDetailPage({ product }) {
-  if (!product) return null;
+/** The page's design for one print (photos, wide banner, picture pair) — Admin → Products shows these as the defaults. */
+export function comforterDesignOf(product) {
   const id = printId(product);
   const wide = WIDE[id];
   const banner = wide ? { position: "object-center", alt: `${product.print} comforter by Karmo across a bed, seen wide`, ...wide } : ROOM;
@@ -73,6 +69,15 @@ export default function ComforterProductDetailPage({ product }) {
         { src: `${C}/rolls/${id}.webp`, alt: `${product.print} quilted microfiber comforter in a roll, showing ${product.look}`, contain: true },
         { src: `${C}/hero/teal-rose-comforter-bedroom.webp`, alt: "Teal Karmo comforter with pink roses on a bed in a bright bedroom" },
       ];
+  return { photos: photosOf(product, id), banner, pair };
+}
+
+export default function ComforterProductDetailPage({ product: initial, related }) {
+  const product = useLiveProduct(initial);
+  if (!product) return null;
+  const design = comforterDesignOf(product);
+  /* Admin → Products edits: the banner merges over the design's, the photos and pair replace it. */
+  const banner = product.banner ? { ...design.banner, ...product.banner } : design.banner;
   const cart = {
     id: product.slug,
     productId: product.slug,
@@ -85,11 +90,11 @@ export default function ComforterProductDetailPage({ product }) {
   };
   return (
     <>
-      <ComforterHero key={product.slug} product={product} photos={photosOf(product, id)} cart={cart} />
-      <ProductDescription description={comforterDescription(product)} />
-      <ProductPromiseStrip items={PROMISES} />
-      <ComforterStory print={product.print} banner={banner} pair={pair} />
-      <OrderAndContact />
+      <ComforterHero key={product.slug} product={product} photos={product.photos?.length ? product.photos : design.photos} cart={cart} />
+      <ProductDescription description={{ ...(product.descriptionPanel || comforterDescription(product)), related }} />
+      <ProductPromiseStrip items={bandOf(product, "comforter", "promise").items} />
+      <ComforterStory print={product.print} banner={banner} pair={product.pair?.length ? product.pair : design.pair} />
+      <OrderAndContact band={bandOf(product, "comforter", "orderContact")} />
     </>
   );
 }

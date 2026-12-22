@@ -1,10 +1,14 @@
 import DivisionPage from "@/components/karmo/division/DivisionPage";
 import { comforterCatalogue } from "@/components/karmo/product/comforter/comforterDetailData";
+import { cardsWithOverrides } from "@/components/karmo/product/productOverrides";
+import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import hometex from "@/data/divisions/hometex";
 import { seoProductForPage } from "@/data/seo/products";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import PageGuide from "@/components/karmo/seo/PageGuide";
+import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const PATH = "/hometex/comforter";
 const HERO = "/pages/hometex/comforter/hero/karmo-microfiber-comforter-set.webp";
@@ -112,7 +116,12 @@ const page = {
   },
 };
 
-export default function ComforterRoute() {
+export default async function ComforterRoute() {
+  /* The cards show what staff changed in Admin → Products (print name, picture, price). */
+  const overrides = await getProductOverrides();
+  const data = Object.keys(overrides).length
+    ? { ...page, products: { ...page.products, items: cardsWithOverrides(page.products.items, overrides, "comforter", { nameKey: "print" }) } }
+    : page;
   return (
     <>
       <JsonLd
@@ -126,7 +135,8 @@ export default function ComforterRoute() {
           }),
         ]}
       />
-      <DivisionPage data={page} />
+      <DivisionPage data={data} />
+      <PageGuide guide={PAGE_GUIDES["/hometex/comforter"]} />
     </>
   );
 }

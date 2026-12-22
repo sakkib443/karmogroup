@@ -33,6 +33,22 @@ const OrderController = {
         sendResponse(res, { statusCode: 201, success: true, message: `Order ${order?.orderId || ''} created`, data: order });
     }),
 
+    // PATCH /api/orders/admin/:id/vendor — { vendor, vendorOrderId, vendorCollects? (true | false | null) }
+    setVendor: catchAsync(async (req: Request, res: Response) => {
+        const order = await OrderService.setVendor(req.params.id, req.body || {}, viewerOf(req));
+        sendResponse(res, { statusCode: 200, success: true, message: 'Vendor saved', data: order });
+    }),
+    // PATCH /api/orders/admin/:id/advance — { amount, method? }
+    setAdvance: catchAsync(async (req: Request, res: Response) => {
+        const order = await OrderService.setAdvance(req.params.id, req.body?.amount, viewerOf(req), req.body?.method);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Advance saved', data: order });
+    }),
+    // GET /api/orders/admin/:id/vendor-challan
+    vendorChallan: catchAsync(async (req: Request, res: Response) => {
+        const data = await OrderService.getVendorChallan(req.params.id, viewerOf(req));
+        sendResponse(res, { statusCode: 200, success: true, message: 'Vendor challan', data });
+    }),
+
     getAll: catchAsync(async (req: Request, res: Response) => {
         const { orders, meta } = await OrderService.getAllOrders(req.query as Record<string, unknown>, viewerOf(req));
         sendResponse(res, { statusCode: 200, success: true, message: 'Orders fetched', data: orders, meta });
@@ -103,7 +119,7 @@ const OrderController = {
     }),
 
     updatePaymentStatus: catchAsync(async (req: Request, res: Response) => {
-        const order = await OrderService.updatePaymentStatus(req.params.id, req.body.paymentStatus, viewerOf(req));
+        const order = await OrderService.updatePaymentStatus(req.params.id, req.body.paymentStatus, viewerOf(req), req.body.note ?? req.body.reason);
         sendResponse(res, { statusCode: 200, success: true, message: 'Payment status updated', data: order });
     }),
 

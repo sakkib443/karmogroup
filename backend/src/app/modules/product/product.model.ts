@@ -111,6 +111,26 @@ const productSchema = new Schema(
         },
         isDeleted: { type: Boolean, default: false },
 
+        // ── Approval ──────────────────────────────────────────────
+        // An admin's product goes live at once. A manager's waits here until an admin
+        // approves it (Product approval page); a rejected one stays off the shop with its reason.
+        // Older products have no value, which counts as approved.
+        approvalStatus: {
+            type: String,
+            enum: { values: ['approved', 'pending', 'rejected'], message: '{VALUE} is not valid' },
+            default: 'approved',
+        },
+        rejectionReason: { type: String, default: '' },
+        submittedBy: {
+            type: new Schema({ id: { type: Schema.Types.ObjectId, ref: 'User' }, name: String, role: String }, { _id: false }),
+            default: undefined,
+        },
+        reviewedBy: {
+            type: new Schema({ id: { type: Schema.Types.ObjectId, ref: 'User' }, name: String, role: String }, { _id: false }),
+            default: undefined,
+        },
+        reviewedAt: { type: Date },
+
         // ── Merchandising flags ───────────────────────────────────
         isFeatured:   { type: Boolean, default: false },
         isNewProduct: { type: Boolean, default: true },

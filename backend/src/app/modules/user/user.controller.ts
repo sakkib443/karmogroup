@@ -3,13 +3,32 @@ import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import AppError from '../../utils/AppError';
 import UserService, { type Actor } from './user.service';
+import { User } from './user.model';
+import { ActivityLogService } from '../activityLog/activityLog.service';
+import { isStaffRole, ROLE_LABEL, type Role } from '../../constants/roles';
 
 const actorOf = (req: Request): Actor => ({ userId: req.user!.userId, role: req.user!.role });
+
+/* Staff › Activity log (group "staff"): adding, changing, blocking and deleting staff
+   accounts. Customers' accounts are not logged here. Never throws. */
+type Who = { _id?: unknown; firstName?: string; lastName?: string; email?: string; role?: string } | null | undefined;
+const whoOf = (u: Who) => [[u?.firstName, u?.lastName].filter((x) => x && x !== '.').join(' ').trim() || u?.email, ROLE_LABEL[u?.role as Role] || u?.role].filter(Boolean).join(' · ');
+const logStaff = (req: Request, action: string, u: Who, extra?: { fields?: string[]; from?: string }) => {
+    const changed = extra?.fields?.length ? `changed ${extra.fields.join(', ')}` : '';
+    const roleMove = extra?.from && extra.from !== u?.role ? `was ${ROLE_LABEL[extra.from as Role] || extra.from}` : '';
+    return ActivityLogService.logActivity({
+        actor: req.user?.userId, actorName: req.user?.name || req.user?.email, action,
+        target: `User:${String(u?._id || '')}`,
+        meta: { targetEmail: u?.email, targetRole: u?.role, fields: extra?.fields, summary: [whoOf(u), roleMove, changed].filter(Boolean).join(' · ') },
+    });
+};
+const before = (id: string) => User.findById(id).select('firstName lastName email phone role status divisions avatar permissions').lean().catch(() => null) as Promise<Who & { status?: string }>;
 
 const UserController = {
     // POST /api/users/admin — add any account (admin / super admin)
     adminCreateUser: catchAsync(async (req: Request, res: Response) => {
         const user = await UserService.adminCreateUser(actorOf(req), req.body);
+        if (user && isStaffRole(user.role)) logStaff(req, 'staff_add', user);
         sendResponse(res, { statusCode: 201, success: true, message: 'Account created', data: user });
     }),
 
@@ -63,7 +82,17 @@ const UserController = {
 
     // PATCH /api/users/admin/:id (admin)
     adminUpdateUser: catchAsync(async (req: Request, res: Response) => {
+        const was = await before(req.params.id);
         const user = await UserService.adminUpdateUser(actorOf(req), req.params.id, req.body);
+        if (user && (isStaffRole(user.role) || isStaffRole(was?.role))) {
+            // Only what really changed (the form sends every field back).
+            const body = (req.body || {}) as Record<string, unknown>;
+            const old = (was || {}) as Record<string, unknown>;
+            const fields = Object.keys(body).filter((k) => !['_id', 'id', 'confirmPassword'].includes(k))
+                .filter((k) => (k === 'password' ? !!body[k] : JSON.stringify(body[k] ?? '') !== JSON.stringify(old[k] ?? '')));
+            const onlyPassword = fields.length === 1 && fields[0] === 'password';
+            logStaff(req, onlyPassword ? 'staff_password' : 'staff_edit', user, { fields, from: was?.role });
+        }
         sendResponse(res, { statusCode: 200, success: true, message: 'User updated successfully', data: user });
     }),
 
@@ -129,12 +158,15 @@ const UserController = {
     // PATCH /api/users/admin/:id/status (admin)
     updateUserStatus: catchAsync(async (req: Request, res: Response) => {
         const user = await UserService.updateUserStatus(actorOf(req), req.params.id, req.body.status);
+        if (user && isStaffRole(user.role)) logStaff(req, req.body.status === 'blocked' ? 'staff_block' : 'staff_unblock', user);
         sendResponse(res, { statusCode: 200, success: true, message: 'User status updated', data: user });
     }),
 
     // DELETE /api/users/admin/:id (admin)
     deleteUser: catchAsync(async (req: Request, res: Response) => {
+        const was = await before(req.params.id);
         await UserService.deleteUser(actorOf(req), req.params.id);
+        if (was && isStaffRole(was.role)) logStaff(req, 'staff_delete', was);
         sendResponse(res, { statusCode: 200, success: true, message: 'User deleted successfully' });
     }),
 };

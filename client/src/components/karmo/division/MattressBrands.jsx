@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import useNear from "@/components/karmo/useNear";
+
 /**
  * Bedroom photo is the full-bleed background, including behind the logos.
  * Marks sit in the vertical centre of the left column, on a light wash.
@@ -32,6 +34,8 @@ export default function MattressBrands({
   titleLine2,
   body,
 }) {
+  /* The band sits a screen or two down: its photo and logos load as it comes near, not with the hero. */
+  const [bandRef, near] = useNear();
   if (!items.length && !background) return null;
 
   if (shaded && background) {
@@ -40,6 +44,7 @@ export default function MattressBrands({
        then the logos in two columns. No button. */
     return (
       <section
+        ref={bandRef}
         id="our-mattress-brands"
         aria-label={heading || "Our mattress brands"}
         className="mattress-brands-band relative mb-1.5 overflow-hidden bg-[#0B1A33] lg:[container-type:size]"
@@ -49,7 +54,7 @@ export default function MattressBrands({
       >
         {/* Zoomed out (backgroundZoom < 1): a soft blurred copy fills the edges, so
             the smaller photo never leaves a gap. */}
-        {backgroundZoom && backgroundZoom < 1 ? (
+        {near && backgroundZoom && backgroundZoom < 1 ? (
           <Image
             src={background}
             alt=""
@@ -59,7 +64,7 @@ export default function MattressBrands({
             className="scale-110 object-cover blur-2xl"
           />
         ) : null}
-        <Image
+        {near ? <Image
           src={background}
           alt={imageAlt || heading || "Our mattress brands"}
           fill
@@ -74,7 +79,7 @@ export default function MattressBrands({
               maskImage: "radial-gradient(ellipse 75% 75% at 50% 50%, #000 70%, transparent 100%)",
             } : {}),
           } : undefined}
-        />
+        /> : null}
         <span aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-black/5" />
 
         <div className="relative grid min-h-[min(72svh,620px)] lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.55fr)]">
@@ -121,13 +126,13 @@ export default function MattressBrands({
                             : "h-[43px] sm:h-[47px] lg:h-[7.5cqh]"
                         }`}
                       >
-                        <Image
+                        {near ? <Image
                           src={item.src}
                           alt={item.alt}
                           fill
                           sizes="(min-width: 1024px) 220px, 45vw"
                           className="object-contain transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
-                        />
+                        /> : null}
                       </span>
                     </Link>
                   </li>

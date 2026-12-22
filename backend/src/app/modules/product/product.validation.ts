@@ -161,3 +161,9 @@ export const bulkDeleteValidation = z.object({
         ids: z.array(z.string()).min(1),
     }),
 });
+
+export const rejectProductValidation = z.object({
+    body: z.object({
+        reason: z.string().trim().min(1, 'Write why the product is rejected.').max(500),
+    }),
+});

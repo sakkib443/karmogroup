@@ -10,7 +10,9 @@ export interface ISalesReport {
         orders: number; sold: number; soldValue: number; average: number;
         delivered: number; deliveredValue: number; cancelled: number; cancelledValue: number;
         returned: number; returnedValue: number; discount: number; shipping: number;
-        pending: number; pendingValue: number; earned: number; pieces: number;
+        pending: number; pendingValue: number; hold: number; holdValue: number;
+        /** Money in for the sales (paid in full, or the advance so far); due = soldValue − earned. */
+        earned: number; due: number; pieces: number;
     };
     /** The same length of time just before, same filters. */
     previous: { from: string; to: string; orders: number; sold: number; soldValue: number; average: number; delivered: number; deliveredValue: number; cancelled: number; returned: number };
@@ -69,15 +71,39 @@ export interface IStaffLogRow {
 
 export interface IPaymentsReport {
     from: string; to: string;
-    summary: { received: number; orders: number; cod: number; online: number; refunded: { n: number; value: number }; due: { n: number; value: number } };
+    summary: {
+        received: number; orders: number; cod: number; online: number; advance: number; refunded: { n: number; value: number };
+        /** Received, split; the three add up to `received`. `sold` = Analytics' Received (same orders, same rule). */
+        parts: { sold: { n: number; value: number }; unrefunded: { n: number; value: number }; unconfirmed: { n: number; value: number } };
+        /** Still to be paid, any date: sold orders (= Analytics' Still to collect, all time) + not confirmed yet. */
+        due: { n: number; value: number; sold: { n: number; value: number }; unconfirmed: { n: number; value: number } };
+    };
+    /** Returned / cancelled orders that still keep money: the refund is not recorded. */
+    unrefunded: { _id: string; orderId: string; status: string; paymentStatus: string; customer: string; phone: string; value: number; last: string }[];
     methods: { method: string; orders: number; value: number }[];
     customers: { phone: string; name: string; orders: number; value: number; last: string }[];
-    rows: { _id: string; orderId: string; total: number; paymentMethod: string; paymentStatus: string; status: string; demoPayment?: boolean; paidAt: string; transactionId?: string; customer: string; phone: string }[];
+    rows: { _id: string; orderId: string; /** This payment's amount. */ total: number; orderTotal: number; kind: 'advance' | 'paid' | 'collected' | 'refunded'; paymentMethod: string; paymentStatus: string; status: string; demoPayment?: boolean; paidAt: string; transactionId?: string; customer: string; phone: string }[];
     meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+/** The dashboard home page (GET /reports/overview): today, and the last 7 / 30 days — the period is the Sales report for those days. */
+export interface IOverview {
+    days: number;
+    today: { placed: number; placedValue: number; cancelled: number; pending: number; hold: number; inProcess: number; onTheWay: number; delivered: number; deliveredValue: number };
+    daily: { date: string; orders: number; revenue: number }[];
+    period: {
+        from: string; to: string; orders: number; soldOrders: number; pending: number; pendingValue: number; hold: number; holdValue: number;
+        cancelled: number; returned: number; pieces: number; sold: number; earned: number; toCollect: number; delivery: number; discount: number;
+        average: number; collectedPct: number;
+    };
 }
 
 export const reportApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
+        getOverview: builder.query<{ data: IOverview }, 7 | 30>({
+            query: (days) => ({ url: '/reports/overview', params: { days } }),
+            providesTags: ['Analytics', 'Orders'],
+        }),
         getPayments: builder.query<{ data: IPaymentsReport }, Range & { method?: string; search?: string; page?: number }>({
             query: (params) => ({ url: '/reports/payments', params }),
             providesTags: ['Analytics', 'Orders'],
@@ -111,4 +137,4 @@ export const reportApi = baseApi.injectEndpoints({
     }),
 });
 
-export const { useGetSalesQuery, useGetBreakdownQuery, useLazyGetReportOrdersQuery, useGetPaymentsQuery, useGetStaffReportQuery, useGetStaffLogQuery, useGetMineQuery } = reportApi;
+export const { useGetOverviewQuery, useGetSalesQuery, useGetBreakdownQuery, useLazyGetReportOrdersQuery, useGetPaymentsQuery, useGetStaffReportQuery, useGetStaffLogQuery, useGetMineQuery } = reportApi;

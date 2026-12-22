@@ -88,6 +88,20 @@ const siteContentSchema = new Schema({
         keywords: { type: String, default: 'karmo group, karmogroup, ecommerce, online shopping' },
     },
 
+    // ── Digital marketing: tracking IDs and verification codes ──
+    // Public on purpose: the storefront writes them into its page. Shapes are checked in
+    // siteContent.marketing.ts, and only the super admin saves them (PUT /marketing).
+    // The secret tokens for server-side tracking are NOT here: see modules/tracking.
+    marketing: {
+        gtmId: { type: String, default: '' },
+        ga4Id: { type: String, default: '' },
+        metaPixelId: { type: String, default: '' },
+        tiktokPixelId: { type: String, default: '' },
+        googleVerification: { type: String, default: '' },
+        bingVerification: { type: String, default: '' },
+        metaDomainVerification: { type: String, default: '' },
+    },
+
     // ── Announcement Bar ──
     announcement: {
         message: { type: String, default: '' },

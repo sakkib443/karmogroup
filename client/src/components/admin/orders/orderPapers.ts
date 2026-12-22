@@ -58,6 +58,13 @@ const addressOf = (a: any) => [a?.address, a?.area, a?.city].filter(Boolean).joi
 const lineSpec = (it: any) => [it?.size, it?.color].filter(Boolean).join(' · ');
 const describe = (it: any) => `${it?.name || ''}${lineSpec(it) ? ` (${lineSpec(it)})` : ''}`;
 const isPaid = (o: any) => o?.paymentStatus === 'paid';
+/** Money in and still due — worked out on the server (report/sales.ts receivedOf / dueOf), only shown here. */
+const advanceOf = (o: any) => Number(o?.received) || 0;
+const dueOf = (o: any) => Number(o?.due) || 0;
+/** Paid · or Advance ৳500 · Due ৳1,700 · or Due ৳2,200. */
+const payText = (o: any) => (isPaid(o) ? `Paid ${taka(o?.total)}`
+    : o?.paymentStatus === 'refunded' ? 'Refunded'
+        : advanceOf(o) > 0 ? `Advance ${taka(advanceOf(o))} · Due ${taka(dueOf(o))}` : `Unpaid · Due ${taka(dueOf(o))}`);
 
 /** "81 × 69 × 4 inch" (or with x) → [81, 69, 4]. */
 const DIMS = /^(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)\s*(?:inch|in|")?$/i;
@@ -124,6 +131,7 @@ export function orderSummaryText(o: any): string {
     return [
         `Karmo Group — Order ${o?.orderId || ''}`,
         `Date: ${fmtDate(o?.createdAt)}`,
+        ...(o?.vendorName ? [`Vendor: ${o.vendorName}${o.vendorOrderId ? ` · ${o.vendorOrderId}` : ''}`] : []),
         '',
         `Customer: ${a.fullName || ''}`,
         `Phone: ${a.phone || ''}`,
@@ -137,7 +145,7 @@ export function orderSummaryText(o: any): string {
             `Delivery: ${taka(o?.shippingCost)}`,
             ...(Number(o?.discount) > 0 ? [`Discount: -${taka(o.discount)}`] : []),
             `Total: ${taka(o?.total)}`,
-            `Payment: ${paymentMethodLabel(o?.paymentMethod || '')} · ${isPaid(o) ? 'Paid' : `Due ${taka(o?.total)}`}`,
+            `Payment: ${paymentMethodLabel(o?.paymentMethod || '')} · ${payText(o)}`,
         ] : []),
         ...(o?.note ? [`Note: ${o.note}`] : []),
     ].join('\n');
@@ -151,7 +159,6 @@ export function orderSummaryText(o: any): string {
  */
 export function orderDocumentText(o: any): string {
     const a = o?.shippingAddress || {};
-    const paid = isPaid(o);
     const money = o?.total !== undefined;
     const lines = (o?.items || []).map((it: any, i: number) => {
         const spec = lineSpec(it);
@@ -166,7 +173,8 @@ export function orderDocumentText(o: any): string {
         `Karmo Group — Order ${o?.orderId || ''}`,
         `Placed: ${fmtDate(o?.createdAt)}`,
         `Status: ${getStatusConfig(o?.status || 'pending').label}`,
-        ...(money ? [`Payment: ${paymentMethodLabel(o?.paymentMethod || '')} · ${paid ? `Paid ${taka(o?.total)}` : `Unpaid · Due ${taka(o?.total)}`}`] : []),
+        ...(money ? [`Payment: ${paymentMethodLabel(o?.paymentMethod || '')} · ${payText(o)}`] : []),
+        ...(o?.vendorName ? [`Vendor: ${o.vendorName}${o.vendorOrderId ? ` · Order ID ${o.vendorOrderId}` : ''}`] : []),
         ...(courier ? [`Courier: ${courier}`] : []),
         '',
         'Customer',
@@ -264,8 +272,8 @@ function memoPage(o: any, origin: string, mode: PaperMode, note = '') {
     </tr>`).join('');
     const itemsTotal = Number(o?.subtotal) || items.reduce((n, it) => n + (Number(it.total) || 0), 0);
     const total = Number(o?.total) || 0;
-    const advanced = isPaid(o) ? total : 0;
-    const due = total - advanced;
+    const advanced = advanceOf(o);
+    const due = dueOf(o);
     const issued = o?.memo?.issuedAt ? `Issued ${fmtDate(o.memo.issuedAt)}${o.memo.issuedBy?.name ? ` by ${esc(o.memo.issuedBy.name)}` : ''}` : '';
     return `<section class="memo">
         ${stamp(mode, note)}
@@ -515,4 +523,123 @@ export function openOrdersPapers(orders: any[], paper: 'all' | 'memo' | 'challan
     }
     const body = orders.map((o) => memoPage(o, origin, 'view') + orderDivisions(o).map((d) => challanSheet(o, d, jobFor(o, d) || { division: d }, origin, 'view')).join('')).join('');
     printWindow(`Papers - ${orders.length} orders (View copy)`, MEMO_CSS + CHALLAN_CSS.replace('@page { size: A4 landscape; margin: 6mm; }', ''), body);
+}
+
+/* ─── Vendor challan ─────────────────────────────────────── */
+
+const VENDOR_CSS = `
+@page { size: A4; margin: 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Times New Roman", Georgia, serif; color: #111; font-size: 13px; }
+.brand { text-align: center; }
+.brand img { height: 46px; }
+.brand p { margin: 2px 0; }
+h1 { text-align: center; font-size: 17px; letter-spacing: 1px; margin: 10px 0 12px; text-decoration: underline; }
+.top { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #111; }
+.top > div { padding: 8px 10px; line-height: 1.6; }
+.top > div + div { border-left: 1px solid #111; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { border: 1px solid #111; padding: 6px 7px; }
+th { background: #f3f3f3; font-size: 12px; }
+td.r, th.r { text-align: right; }
+td.c { text-align: center; }
+tr.sum td { font-weight: bold; }
+.pay { margin-top: 12px; text-align: center; font-weight: bold; }
+.pay span { color: #b91c1c; }
+.foot { margin-top: 30px; display: flex; justify-content: space-between; }
+.foot div { border-top: 1px solid #111; padding-top: 4px; width: 38%; text-align: center; }
+.flag { color: #b91c1c; font-size: 11px; display: block; margin-top: 2px; }
+.cust { width: 55%; margin-left: auto; }
+.notes { margin-top: 10px; border: 1px solid #b91c1c; padding: 6px 10px; color: #b91c1c; font-size: 12px; }
+.notes ul { margin: 4px 0 0 16px; padding: 0; }
+`;
+
+/**
+ * The vendor challan. Money, as saved on the order when it was placed (vendor.service.ts):
+ * each line at the vendor's price from the price row of the order's day, the vendor's
+ * commission on that price, and what the vendor pays Karmo (sale − commission). When the
+ * order's own price differs from the vendor's price, both are printed and the line is
+ * flagged; a line with no price row for that day is flagged too. Under it, the customer
+ * side of Karmo's order: order discount, delivery, total, advance received and due — these
+ * are Karmo's and do not change the vendor's payable.
+ */
+export function openVendorChallan(c: any) {
+    const a = c?.customer || {};
+    const r = (v: unknown) => Math.round(Number(v) || 0);
+    const rows = (c?.lines || []).map((l: any, i: number) => {
+        const sale = l.salePrice ?? l.unitPrice;
+        const differs = l.linePrice != null && r(l.linePrice) !== r(sale);
+        return `<tr>
+        <td class="c">${i + 1}</td>
+        <td>${esc(l.name)}${l.size ? ` (${esc(l.size)})` : ''}${(l.notes || []).map((n: string) => `<span class="flag">⚠ ${esc(n)}</span>`).join('')}</td>
+        <td class="c">${esc(l.sku || '—')}</td>
+        <td class="c">${esc(l.quantity)}</td>
+        <td class="r">${r(l.mrp)}</td>
+        <td class="r">${r(sale)}${differs ? `<span class="flag">Order price ${r(l.linePrice)}</span>` : ''}</td>
+        <td class="r">${r(l.discount ?? Math.max(0, r(l.mrp) - r(sale)))}</td>
+        <td class="r">${r(l.saleTotal ?? l.total)}</td>
+        <td class="r">${r(l.commission)}<br/><small>${esc(l.commissionRule)}</small></td>
+        <td class="r">${r(l.payable ?? l.karmoGets)}</td>
+    </tr>`;
+    }).join('');
+    const t = c?.totals || {};
+    const cs = c?.customerSide;
+    const paid = c?.paymentStatus === 'paid';
+    const refunded = c?.paymentStatus === 'refunded';
+    const origin = window.location.origin;
+    const notes: string[] = c?.notes || [];
+    const custTable = cs ? `
+        <table class="cust">
+            <thead><tr><th colspan="2">Customer payment on Karmo order ${esc(c?.orderId)}</th></tr></thead>
+            <tbody>
+                <tr><td>Products (at the order's prices)</td><td class="r">${r(cs.itemsTotal)}</td></tr>
+                <tr><td>Order discount</td><td class="r">${cs.discount ? `-${r(cs.discount)}` : '0'}</td></tr>
+                <tr><td>Delivery charge</td><td class="r">${r(cs.shipping)}</td></tr>
+                <tr class="sum"><td>Order total</td><td class="r">${r(cs.orderTotal)}</td></tr>
+                <tr><td>${paid ? 'Paid in full' : refunded ? 'Received (refunded — nothing kept)' : 'Received so far (advance + cash the courier collected)'}</td><td class="r">${r(cs.received)}</td></tr>
+                <tr class="sum"><td>Due at delivery</td><td class="r">${r(cs.due)}</td></tr>
+            </tbody>
+        </table>` : '';
+    const body = `
+        <div class="brand">
+            <img src="${origin}/brand/logo-group.png" alt="Karmo Group" />
+            <p>${esc(BUSINESS.address)}</p>
+            <p>Contact: ${esc(BUSINESS.phone)}</p>
+        </div>
+        <h1>VENDOR CHALLAN</h1>
+        <div class="top">
+            <div>
+                <div><b>Vendor:</b> ${esc(c?.vendor?.name)}</div>
+                ${c?.vendor?.contactPerson || c?.vendor?.phone ? `<div><b>Contact:</b> ${esc([c.vendor.contactPerson, c.vendor.phone].filter(Boolean).join(', '))}</div>` : ''}
+                <div><b>Customer:</b> ${esc(a.fullName)}</div>
+                <div><b>Address:</b> ${esc(addressOf(a))}</div>
+                <div><b>Phone:</b> ${esc(a.phone)}</div>
+            </div>
+            <div>
+                <div><b>Karmo Order Number:</b> ${esc(c?.orderId)}</div>
+                <div><b>Vendor Order Number:</b> ${esc(c?.vendorOrderId || '—')}</div>
+                <div><b>Date:</b> ${shortDate(c?.orderDate)}</div>
+                ${c?.priceDate ? `<div><b>Prices of:</b> ${esc(c.priceDate)}${c?.figures === 'saved' ? ' (saved on the order)' : ' (today’s price list)'}</div>` : ''}
+            </div>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:4%">SL</th><th>Description of Goods</th><th style="width:8%">SKU</th><th style="width:5%">Qty</th>
+                <th class="r" style="width:8%">MRP</th><th class="r" style="width:9%">Vendor Price</th><th class="r" style="width:8%">Discount</th><th class="r" style="width:9%">Amount</th>
+                <th class="r" style="width:11%">Commission</th><th class="r" style="width:11%">Vendor Pays</th>
+            </tr></thead>
+            <tbody>
+                ${rows}
+                <tr class="sum"><td colspan="7" class="r">Total Sale (vendor price)</td><td class="r">${r(t.sales)}</td><td></td><td></td></tr>
+                <tr class="sum"><td colspan="7" class="r">Vendor Commission</td><td class="r">-${r(t.commission)}</td><td></td><td></td></tr>
+                <tr class="sum"><td colspan="7" class="r">Vendor Pays Karmo</td><td class="r">${r(t.payable)}</td><td></td><td></td></tr>
+            </tbody>
+        </table>
+        <p style="margin-top:6px">In words: ${esc(inWords(r(t.payable)))} Taka Only</p>
+        ${custTable}
+        ${notes.length ? `<div class="notes"><b>Check before settling:</b><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+        <div class="pay">Payment Method: ${esc(paymentMethodLabel(c?.paymentMethod || 'cod'))} · <span>${paid ? 'Paid' : refunded ? 'Refunded' : c?.advancePaid ? `Received ${r(c.advancePaid)} · Due ${r(cs?.due ?? 0)}` : 'Unpaid'}</span></div>
+        <div class="foot"><div>Prepared by (Karmo)</div><div>Received by (${esc(c?.vendor?.name || 'Vendor')})</div></div>
+    `;
+    printWindow(`${c?.orderId || 'Order'} Vendor Challan`, VENDOR_CSS, body);
 }

@@ -25,6 +25,7 @@ import {
     FaLinkedinIn, FaPinterestP, FaEnvelope, FaInstagram
 } from 'react-icons/fa';
 import { FaXTwitter, FaTiktok } from 'react-icons/fa6';
+import { useTrackViewItem } from '@/lib/useTrackViewItem';
 
 export default function ProductDetailsPage() {
     const { slug } = useParams();
@@ -99,6 +100,9 @@ export default function ProductDetailsPage() {
     const shipsFrom: string = siteContentRes?.data?.contact?.address || '';
 
     const { data: reviewsData } = useGetProductReviewsQuery({ productId: product?._id }, { skip: !product?._id });
+    // ViewContent for Meta, TikTok and GA4, once the product has loaded.
+    // The price the customer pays with no option picked yet, as discountedPrice below works it out.
+    useTrackViewItem(product ? { id: product._id, name: product.name, price: Number(getDisplayPrice(product).currentPrice) || 0, category: product.category?.name || 'General' } : null);
     const reviews = reviewsData?.data || [];
     const [createReviewMutation] = useCreateReviewMutation();
 
@@ -173,7 +177,7 @@ export default function ProductDetailsPage() {
                     <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>😕</div>
                     <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#111', marginBottom: '0.5rem' }}>Product Not Found</h2>
                     <p style={{ color: '#6b7280', marginBottom: '1.5rem', fontSize: '14px' }}>This product may have been removed or is no longer available.</p>
-                    <Link href="/products" style={{ padding: '0.625rem 1.5rem', background: 'var(--color-primary)', color: '#fff', borderRadius: '6px', fontWeight: 600, textDecoration: 'none', fontSize: '14px' }}>Browse Products</Link>
+                    <Link href="/" style={{ padding: '0.625rem 1.5rem', background: 'var(--color-primary)', color: '#fff', borderRadius: '6px', fontWeight: 600, textDecoration: 'none', fontSize: '14px' }}>Go to Homepage</Link>
                 </div>
             </div>
         );
@@ -377,7 +381,7 @@ export default function ProductDetailsPage() {
                         <Link href="/" style={{ color: '#9ca3af', textDecoration: 'none', flexShrink: 0 }}>Home</Link>
                         {product.category?.name && (<>
                             <LuChevronRight size={12} style={{ flexShrink: 0, color: '#cbd5e1' }} />
-                            <Link href={`/products?category=${product.category._id}`} style={{ color: '#9ca3af', textDecoration: 'none', flexShrink: 0 }}>{product.category.name}</Link>
+                            <Link href={`/category/${product.category.slug || product.category._id}`} style={{ color: '#9ca3af', textDecoration: 'none', flexShrink: 0 }}>{product.category.name}</Link>
                         </>)}
                         <LuChevronRight size={12} style={{ flexShrink: 0, color: '#cbd5e1' }} />
                         <span style={{ color: '#555', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{product.name?.slice(0, 45)}{product.name?.length > 45 ? '...' : ''}</span>
@@ -478,7 +482,7 @@ export default function ProductDetailsPage() {
 
                             {/* Brand line */}
                             <div style={{ fontSize: '13px', color: '#666', marginBottom: '12px' }}>
-                                Brand: <Link href={product.brand ? `/products?search=${encodeURIComponent(product.brand)}` : '/products'} style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'none' }}>{product.brand || 'No Brand'}</Link>
+                                Brand: <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>{product.brand || 'No Brand'}</span>
                             </div>
 
                             {/* PRICE block */}
@@ -852,7 +856,7 @@ export default function ProductDetailsPage() {
                                     {product?.category?.name && <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px', paddingLeft: '11px' }}>More from <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>{product.category.name}</span></p>}
                                 </div>
                                 {product?.category?._id && (
-                                    <Link href={`/products?category=${product.category._id}`} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', fontWeight: 600, color: 'var(--color-primary)', background: 'rgba(var(--color-primary-rgb),0.08)', padding: '5px 12px', borderRadius: '9999px', textDecoration: 'none' }}>
+                                    <Link href={`/category/${product.category.slug || product.category._id}`} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', fontWeight: 600, color: 'var(--color-primary)', background: 'rgba(var(--color-primary-rgb),0.08)', padding: '5px 12px', borderRadius: '9999px', textDecoration: 'none' }}>
                                         View All <LuChevronRight size={14} />
                                     </Link>
                                 )}
