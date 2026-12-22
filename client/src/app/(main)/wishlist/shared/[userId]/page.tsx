@@ -76,7 +76,7 @@ export default function SharedWishlistPage() {
                     <h3 className="text-lg font-bold text-slate-700 mb-1">Wishlist not found</h3>
                     <p className="text-sm text-slate-400 mb-5">This shared wishlist link may be invalid or no longer available.</p>
                     <Link
-                        href="/products"
+                        href="/"
                         className="inline-block px-6 py-2.5 rounded-lg text-white font-semibold text-sm transition-all hover:-translate-y-0.5"
                         style={{ background: 'linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%)' }}
                     >
@@ -89,7 +89,7 @@ export default function SharedWishlistPage() {
                     <h3 className="text-lg font-bold text-slate-700 mb-1">This wishlist is empty</h3>
                     <p className="text-sm text-slate-400 mb-5">There are no saved items to show right now.</p>
                     <Link
-                        href="/products"
+                        href="/"
                         className="inline-block px-6 py-2.5 rounded-lg text-white font-semibold text-sm transition-all hover:-translate-y-0.5"
                         style={{ background: 'linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%)' }}
                     >

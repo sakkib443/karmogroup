@@ -76,6 +76,8 @@ function StoryTile({ item, index }) {
         </h3>
         {big ? <p className="body-copy mt-2 max-w-lg text-[14px] leading-[1.6] text-white/75">{item.excerpt}</p> : null}
       </div>
+      {/* The story's product page, so each story leads to what it is about. */}
+      {item.href ? <Link href={item.href} className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white" aria-label={`${item.title}: ${item.linkLabel || "see the products"}`} /> : null}
     </motion.li>
   );
 }

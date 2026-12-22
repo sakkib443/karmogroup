@@ -11,6 +11,7 @@ import { mattressTitleOverlay } from "@/components/karmo/chrome/mattressHeroVeil
 import { overlayStyle } from "@/cms/core";
 import { ProductCycler } from "@/components/karmo/division/DivisionVideoHero";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
 const EASE = [0.33, 1, 0.68, 1];
 const AUTOPLAY_MS = 5600;
@@ -45,6 +46,7 @@ const offerSans = localFont({
   ],
   variable: "--font-offer-sans",
   display: "swap",
+  preload: false, /* only an offer slide uses it: fetched when one is there */
   adjustFontFallback: "Arial",
 });
 const offerSerif = localFont({
@@ -54,6 +56,7 @@ const offerSerif = localFont({
   ],
   variable: "--font-offer-serif",
   display: "swap",
+  preload: false,
   adjustFontFallback: "Times New Roman",
 });
 const SANS = "[font-family:var(--font-offer-sans),sans-serif]!";
@@ -402,6 +405,7 @@ function SlideVideo({ video, on }) {
       ref={ref}
       src={video.src}
       poster={video.poster}
+      eagerPoster
       muted
       playsInline
       loop={Boolean(video.loop)}
@@ -435,9 +439,21 @@ export default function OverlayHeroSlider({
    */
   veilPercent,
 }) {
+  const heroTag = useHeroTag();
   const reduce = useReducedMotion();
   const [active, setActive] = useState(0);
   const firstAdvanceDone = useRef(false);
+  /* Slides whose pictures are on the page: the one showing, the ones already seen, and — a moment
+     later — the next one, so it is ready for its turn. All of them at once was 4 MB on a phone. */
+  const [loaded, setLoaded] = useState(() => new Set([0]));
+
+  useEffect(() => {
+    const add = (i) => setLoaded((was) => (was.has(i) ? was : new Set(was).add(i)));
+    add(active);
+    if (slides.length < 2) return undefined;
+    const t = setTimeout(() => add((active + 1) % slides.length), 2000);
+    return () => clearTimeout(t);
+  }, [active, slides.length]);
 
   const go = useCallback(
     (i) => setActive(((i % slides.length) + slides.length) % slides.length),
@@ -483,6 +499,7 @@ export default function OverlayHeroSlider({
       <div className={frameClass}>
         {slides.map((s, i) => {
           const on = i === active;
+          const load = on || loaded.has(i);
           const titleCard = Boolean(s.titleCard);
           const right = s.align === "right";
           const center = s.align === "center";
@@ -495,7 +512,7 @@ export default function OverlayHeroSlider({
           const primary = titleCard
             ? null
             : (s.cta?.find((c) => c.primary) ?? s.cta?.[0]);
-          const Heading = on ? (asHero ? "h1" : "h2") : "p";
+          const Heading = on ? (asHero ? heroTag : "h2") : "p";
           const hasAccent = !titleCard && Boolean(s.headingAccent);
 
           return (
@@ -509,7 +526,7 @@ export default function OverlayHeroSlider({
                 transition={fadeMs}
                 className="absolute inset-0 will-change-transform"
               >
-                {s.video ? (
+                {!load ? null : s.video ? (
                   <SlideVideo video={s.video} on={on} />
                 ) : (
                 <>
@@ -530,7 +547,7 @@ export default function OverlayHeroSlider({
                   src={s.image.src}
                   alt={on ? s.image.alt : ""}
                   fill
-                  sizes="100vw"
+                  sizes={size === "viewport" ? "(min-width: 768px) max(100vw, 210vh), 110vw" : "100vw"} /* a screen-tall frame crops the sides: the picture is drawn wider than the screen */
                   quality={90}
                   priority={i === 0}
                   loading={i === 0 ? undefined : "lazy"}
@@ -558,7 +575,7 @@ export default function OverlayHeroSlider({
                 />
                 </>
                 )}
-                {s.image?.overlay ? (
+                {load && s.image?.overlay ? (
                   <Image
                     src={s.image.overlay}
                     alt=""
@@ -591,7 +608,7 @@ export default function OverlayHeroSlider({
               ) : null}
               {/* Optional foam pictures taking turns on the slide's floor, glossy mirror under each
                   (same as the Foam Furniture hero). */}
-              {s.products?.length ? (
+              {load && s.products?.length ? (
                 <motion.div
                   aria-hidden
                   initial={false}
@@ -720,7 +737,7 @@ export default function OverlayHeroSlider({
               {s.offerBand ? <OfferBand on={on} reduce={reduce} side={s.offerSide} ribbon={s.offerRibbon} /> : null}
               {/* A cut-out product that glides in from the left and settles on the slide, above the
                   shade so it stays bright (footwear shoe on the Karmo foam, client, 5 Dec 2026). */}
-              {s.flyIn ? <HeroFlyIn f={s.flyIn} on={on} reduce={reduce} priority={i === 0} /> : null}
+              {load && s.flyIn ? <HeroFlyIn f={s.flyIn} on={on} reduce={reduce} priority={i === 0} /> : null}
               {/* Full-bleed stage — do NOT put `.shell` on `absolute inset-0`
                   (max-width + left:0 pins copy left on wide monitors and makes
                   the hero feel “small” on live). Shell only wraps the copy. */}

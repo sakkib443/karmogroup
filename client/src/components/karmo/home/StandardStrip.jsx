@@ -41,7 +41,6 @@ function IconGrid({ items }) {
                 aria-hidden="true"
                 width={imgPx}
                 height={imgPx}
-                unoptimized
                 className={`object-contain ${box}`}
                 style={imageStyle(icon)}
               />

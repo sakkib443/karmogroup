@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import "./brand-fonts.css";
 import "./globals.css";
 import { ReduxProvider } from "@/redux";
-import FloatingContact from "@/components/shared/FloatingContact";
+import { FloatingContactAfterLoad } from "@/components/shared/AfterLoad";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
-import { brandCssVariables, brandFontsHref } from "@/config/brand";
+import { brandCssVariables } from "@/config/brand";
 import { rootMetadata } from "@/config/site";
 
 export const metadata: Metadata = rootMetadata;
@@ -22,12 +23,8 @@ export default function RootLayout({
             src/config/brand.ts and inlined server-side, so every
             var(--color-primary) resolves on the first paint (no colour flash). */}
         <style id="brand-palette" dangerouslySetInnerHTML={{ __html: brandCssVariables() }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Built from BRAND_FONT / BRAND_FONT_BANGLA in src/config/brand.ts, so
-            changing the typeface there also changes what gets downloaded — no
-            stale font request left behind. */}
-        <link href={brandFontsHref()} rel="stylesheet" />
+        {/* The brand typefaces are served from our own site: brand-fonts.css, made from
+            src/config/brand.ts by scripts/fetch-brand-fonts.mjs. */}
         {/* Explicit favicon links so production never falls back to a missing
             / missing-from-git icon. metadata.icons also points here; the query
             string busts CDN / browser caches after each deploy. */}
@@ -48,7 +45,7 @@ export default function RootLayout({
               containerStyle={{ top: 128, zIndex: 10050 }}
             />
             {children}
-            <FloatingContact />
+            <FloatingContactAfterLoad />
           </ThemeProvider>
         </ReduxProvider>
       </body>

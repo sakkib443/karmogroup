@@ -42,11 +42,11 @@ const CategoryPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <h1 className="text-xl font-bold text-gray-800 mb-1">Category not found</h1>
                 <p className="text-sm text-gray-400 mb-6">We couldn&apos;t find a category for &quot;{slug}&quot;.</p>
                 <Link
-                    href="/products"
+                    href="/"
                     className="px-6 py-2.5 rounded-md text-sm font-semibold text-white transition-opacity hover:opacity-90"
                     style={{ background: 'var(--color-primary)' }}
                 >
-                    Browse all products
+                    Go to homepage
                 </Link>
             </div>
         );
@@ -58,8 +58,6 @@ const CategoryPage: React.FC<{ slug: string }> = ({ slug }) => {
                 {/* Breadcrumb */}
                 <div className="flex items-center gap-1.5 text-[12px] text-gray-400 mb-1.5">
                     <Link href="/" className="hover:text-[var(--color-primary)] transition-colors">Home</Link>
-                    <FiChevronRight size={11} />
-                    <Link href="/products" className="hover:text-[var(--color-primary)] transition-colors">Products</Link>
                     <FiChevronRight size={11} />
                     <span style={{ color: 'var(--color-primary)' }} className="font-medium">{category.name}</span>
                 </div>

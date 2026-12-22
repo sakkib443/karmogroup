@@ -36,7 +36,7 @@ const divisions = [
 
 const company = [
   { name: "About Karmo", href: "/about" },
-  { name: "License & certificates", href: "/about/awards" },
+  { name: "License & certificates", href: "/about#achievements" },
   { name: "Career", href: "/career" },
   { name: "Privacy policy", href: "/privacy" },
   { name: "Return policy", href: "/refund" },
@@ -45,16 +45,17 @@ const company = [
 
 const needHelp = [
   { name: "Contact us", href: "/contact" },
-  { name: "FAQ", href: "/contact/faqs" },
-  { name: "Showroom locator", href: "/find-store" },
+  { name: "FAQ", href: "/contact#faqs" },
+  { name: "Showroom locator", href: "/contact#address" },
   { name: "Delivery tracker", href: "/track" },
-  { name: "Bulk order", href: "/contact/bulk-order" },
+  { name: "Bulk order", href: "/bulk-order" },
 ];
 
 const moreInfo = [
   { name: "Company profile", href: "/about" },
-  { name: "Be our franchisee", href: "/dealership" },
-  { name: "Catalogues", href: "/contact/catalogues" },
+  { name: "Be our franchisee", href: "/contact#message" },
+  { name: "Catalogues", href: "/portfolio" },
+  { name: "Price list", href: "/price-list" },
   { name: "Foam", href: "/foam" },
   { name: "Mattress", href: "/mattress" },
   { name: "HomeTex", href: "/hometex" },

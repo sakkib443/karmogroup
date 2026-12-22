@@ -299,7 +299,8 @@ export const nav = [
         enabled: true,
         items: [
           { name: "Catalogues", href: "/contact#bulk" },
-          { name: "Bulk Order", href: "/contact#bulk" },
+          { name: "Bulk Order", href: "/bulk-order" },
+          { name: "Price List", href: "/price-list" },
           { name: "Address / Map", href: "/contact#address" },
           { name: "FAQs", href: "/contact#faqs" },
         ],

@@ -10,7 +10,6 @@ import {
     FiArrowLeft,
     FiShoppingBag,
     FiHelpCircle,
-    FiZap,
     FiCompass,
     FiLayout,
 } from 'react-icons/fi';
@@ -114,13 +113,6 @@ export default function NotFound() {
                             <FiHome size={16} />
                             Go to Homepage
                         </Link>
-                        <Link
-                            href="/products"
-                            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 font-bold text-sm transition-all transform hover:-translate-y-0.5 active:translate-y-0"
-                        >
-                            <FiShoppingBag size={16} />
-                            Browse Products
-                        </Link>
                     </div>
 
                     {/* Quick Helpful Destinations */}
@@ -130,18 +122,25 @@ export default function NotFound() {
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                             <Link
-                                href="/products"
+                                href="/foam"
                                 className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900/60 hover:bg-slate-900 border border-slate-800/80 hover:border-[var(--color-primary)]/40 text-slate-300 hover:text-[var(--color-secondary)] transition-all group"
                             >
                                 <FiShoppingBag size={18} className="mb-1.5 text-slate-400 group-hover:text-[var(--color-secondary)] transition-colors" />
-                                <span className="text-xs font-semibold">Catalog</span>
+                                <span className="text-xs font-semibold">Foam</span>
                             </Link>
                             <Link
-                                href="/products?isOnSale=true"
+                                href="/mattress"
                                 className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900/60 hover:bg-slate-900 border border-slate-800/80 hover:border-[var(--color-primary)]/40 text-slate-300 hover:text-[var(--color-secondary)] transition-all group"
                             >
-                                <FiZap size={18} className="mb-1.5 text-slate-400 group-hover:text-[var(--color-secondary)] transition-colors" />
-                                <span className="text-xs font-semibold">Flash Deals</span>
+                                <FiShoppingBag size={18} className="mb-1.5 text-slate-400 group-hover:text-[var(--color-secondary)] transition-colors" />
+                                <span className="text-xs font-semibold">Mattress</span>
+                            </Link>
+                            <Link
+                                href="/hometex"
+                                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900/60 hover:bg-slate-900 border border-slate-800/80 hover:border-[var(--color-primary)]/40 text-slate-300 hover:text-[var(--color-secondary)] transition-all group"
+                            >
+                                <FiShoppingBag size={18} className="mb-1.5 text-slate-400 group-hover:text-[var(--color-secondary)] transition-colors" />
+                                <span className="text-xs font-semibold">HomeTex</span>
                             </Link>
 
                             <Link

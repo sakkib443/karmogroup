@@ -27,7 +27,6 @@ export default function QuadMosaic({ items = [], badge }) {
               src={it.src}
               alt={it.alt || ""}
               fill
-              unoptimized
               sizes="50vw"
               className="object-cover"
             />
@@ -43,22 +42,21 @@ export default function QuadMosaic({ items = [], badge }) {
               src={badge.arrows}
               alt=""
               fill
-              unoptimized
-              sizes="35vw"
+              sizes="40vw"
               className="object-contain"
               style={{ animation: "qm-spin 16s linear infinite" }}
             />
           </div>
           {/* the badge itself */}
           <div className="absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2" style={{ width: badge.width || "28%" }}>
-            <Image src={badge.src} alt="" fill unoptimized sizes="28vw" className="object-contain" />
+            <Image src={badge.src} alt="" fill sizes="28vw" className="object-contain" />
           </div>
           {badge.tagline ? (
             <div
               className="absolute left-1/2 -translate-x-1/2"
               style={{ top: badge.taglineTop || "66.8%", width: badge.taglineWidth || "29%", aspectRatio: badge.taglineRatio || "696 / 70" }}
             >
-              <Image src={badge.tagline} alt="" fill unoptimized sizes="29vw" className="object-contain" />
+              <Image src={badge.tagline} alt="" fill sizes="29vw" className="object-contain" />
             </div>
           ) : null}
         </div>

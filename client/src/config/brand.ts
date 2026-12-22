@@ -14,7 +14,8 @@
  * JavaScript disabled.
  *
  * To reuse this codebase for another shop: edit `BRAND_PRIMARY` and
- * `BRAND_FONT`. That is the whole job.
+ * `BRAND_FONT`, then run `node scripts/fetch-brand-fonts.mjs` to bring
+ * the new font files in. That is the whole job.
  */
 
 /* ─────────────── COLOUR ─────────────── */
@@ -44,8 +45,8 @@ export const BRAND_FONT_HEADING = 'Plus Jakarta Sans';
  */
 export const BRAND_FONT_BANGLA = 'Hind Siliguri';
 
-/** Weights requested from Google Fonts for each family. */
-const FONT_WEIGHTS = '300;400;500;600;700';
+/** Weights brought in for each family by scripts/fetch-brand-fonts.mjs. */
+export const FONT_WEIGHTS = '300;400;500;600;700';
 
 /** Quoted CSS font stack, always ending in the Bengali face + a generic. */
 const stack = (family: string) =>
@@ -56,19 +57,6 @@ export const fonts = {
     heading: stack(BRAND_FONT_HEADING),
     bangla: `'${BRAND_FONT_BANGLA}', sans-serif`,
 } as const;
-
-/**
- * The Google Fonts stylesheet URL, built from the constants above so a
- * font swap never leaves a stale <link> behind. Duplicate families are
- * requested once.
- */
-export function brandFontsHref(): string {
-    const families = [...new Set([BRAND_FONT, BRAND_FONT_HEADING, BRAND_FONT_BANGLA])];
-    const query = families
-        .map((f) => `family=${f.trim().replace(/\s+/g, '+')}:wght@${FONT_WEIGHTS}`)
-        .join('&');
-    return `https://fonts.googleapis.com/css2?${query}&display=swap`;
-}
 
 /* ─── Colour maths — every shade below is derived from BRAND_PRIMARY ─── */
 

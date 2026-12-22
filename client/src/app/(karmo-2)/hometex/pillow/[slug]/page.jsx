@@ -11,6 +11,8 @@ import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { seoProductForPage } from "@/data/seo/products";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
+import { getShippingFacts } from "@/lib/shippingFacts.server";
+import { relatedPillows } from "@/components/karmo/product/relatedProducts";
 
 /* The three sizes in the client's SEO list use its wording; every other size has its own. */
 const seoOf = (product) => ({ ...(seoProductForPage(`/hometex/pillow/${product.slug}`) || product.seo), ...product.seoEdit });
@@ -52,10 +54,10 @@ export default async function PillowProductPage({ params }) {
       <JsonLd
         data={[
           breadcrumbSchema([["HomeTex", "/hometex"], ["Pillow", "/hometex/pillow"], [product.name, path]]),
-          productSchema({ name: `Karmo ${product.name}`, description: product.summary, images: product.gallery, sku: product.slug, path, price: product.price, category: product.kind === "cushion" ? "Cushion" : "Pillow" }),
+          productSchema({ name: `Karmo ${product.name}`, description: product.summary, images: product.gallery, sku: product.slug, path, price: product.price, category: product.kind === "cushion" ? "Cushion" : "Pillow", shipping: await getShippingFacts() }),
         ]}
       />
-      <PillowProductDetailPage product={product} />
+      <PillowProductDetailPage product={product} related={relatedPillows(product)} />
     </>
   );
 }

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Logo from "@/components/karmo/Logo";
 import { useGlobal } from "@/cms/CmsProvider";
 import { brand } from "@/cms/pages/global";
@@ -33,8 +33,27 @@ const LOGO_EASE = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
  * Mega menus and drawer live here.
  */
 
+/**
+ * The closed menus hold about 80 small pictures. Their links are in the page from the start (Google reads
+ * them); the pictures come as soon as the visitor moves the mouse or touches a key, or at once when a menu is opened.
+ */
+const MenuPicturesReady = createContext(true);
+
+function useVisitorIsHere(ms) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const go = () => setReady(true);
+    const t = setTimeout(go, ms);
+    const signs = ["pointermove", "pointerdown", "keydown"];
+    signs.forEach((s) => window.addEventListener(s, go, { once: true, passive: true }));
+    return () => { clearTimeout(t); signs.forEach((s) => window.removeEventListener(s, go)); };
+  }, [ms]);
+  return ready;
+}
+
 /** Menu row icon — cartoon PNG path or react-icon component. */
 function MenuGlyph({ icon, alt = "", size = "md" }) {
+  const showPicture = useContext(MenuPicturesReady);
   if (!icon) return null;
   if (typeof icon === "string") {
     /* `panelParent` / `panelItem` are the hover mega-menu's own sizes — a step
@@ -94,6 +113,7 @@ function MenuGlyph({ icon, alt = "", size = "md" }) {
               : size === "sm"
                 ? 28
                 : 36;
+    if (!showPicture) return <span aria-hidden className={`${box} shrink-0`} />;
     return (
       // Menu icons carry `?v=` cache-busting query strings, which next/Image
       // rejects for local images (needs images.localPatterns). Keep a raw <img>.
@@ -160,6 +180,7 @@ function Tool({ icon: Icon, label, href, count, onClick }) {
 
 function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
   const pathname = usePathname() || "";
+  const picturesReady = useVisitorIsHere(8000) || Boolean(panel);
 
   return (
     <nav className="flex h-full min-w-0" aria-label="Divisions" data-mega-menu onMouseLeave={leaveMenuZone}>
@@ -246,6 +267,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
               )}
 
               {!isDisabled && entry.columns ? (
+              <MenuPicturesReady.Provider value={picturesReady || isOpen}>
               <div
                 data-mega-menu
                 data-mega-panel={entry.name}
@@ -281,7 +303,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                   aria-hidden
                   className="pointer-events-none absolute inset-0 z-0 bg-[#fffefb]"
                 />
-                <Image
+                {picturesReady || isOpen ? <Image
                   src={entry.textureSrc || MEGA_TEXTURE}
                   alt=""
                   aria-hidden
@@ -289,7 +311,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                   sizes="(min-width: 1024px) 60vw, 100vw"
                   className="pointer-events-none z-0 origin-center scale-[1.3] object-cover object-center"
                   style={{ opacity: entry.textureOpacity ?? 0.09 }} /* zoomed so the photo's cream piping at the top and bottom edge is cut off — it read as a white strip (client, 1 Dec 2026) */
-                />
+                /> : null}
                 <div
                   className={`relative z-[1] grid w-full min-w-0 divide-x divide-ink/6 px-5 py-5 ${
                     entry.columns.length >= 5
@@ -418,6 +440,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
                     ))}
                   </div>
                 </div>
+              </MenuPicturesReady.Provider>
               ) : null}
             </li>
           );
@@ -433,7 +456,7 @@ function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
 function HeaderCtaButton({ compact = false }) {
   return (
     <Link
-      href="/find-store"
+      href="/contact#address"
       className="group flex h-[46px] shrink-0 items-center gap-3 rounded-[4px] bg-shade-soft pl-1.5 pr-4 text-white xl:max-[1365px]:pr-1.5 transition-colors duration-300 hover:bg-shade"
     >
       <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[3px] bg-brand text-white shadow-[0_4px_12px_-4px_rgba(212,67,72,0.6)] transition-all duration-300 group-hover:-translate-y-px group-hover:shadow-[0_6px_16px_-4px_rgba(212,67,72,0.75)]">
@@ -881,7 +904,7 @@ export default function Navbar({ scrolled = false }) {
               </Link>
 
               <Link
-                href="/find-store"
+                href="/contact#address"
                 onClick={() => setOpen(false)}
                 className="mt-2 flex items-center gap-3 rounded-[4px] bg-shade-soft py-2.5 pl-2 pr-4 text-white md:hidden"
               >

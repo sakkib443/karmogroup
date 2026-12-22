@@ -118,7 +118,7 @@ const FloatingContact: React.FC = () => {
                 return {
                     from: 'bot',
                     text: "Ordering is easy:\n1️⃣ Browse products & open one you like\n2️⃣ Pick color/size, then tap “Add to Cart” or “Buy Now”\n3️⃣ Go to Cart → Checkout\n4️⃣ Fill your address & choose a payment method\n5️⃣ Confirm — done! 🎉",
-                    actions: [{ label: 'Browse products', href: '/products' }, { label: 'View cart', href: '/cart' }],
+                    actions: [{ label: 'See mattresses', href: '/mattress' }, { label: 'View cart', href: '/cart' }],
                 };
             case 'delivery':
                 return {

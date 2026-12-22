@@ -120,7 +120,7 @@ export default function FootwearFoamBanner({ id }) {
       {/* Phone: the right part of the picture under the words. From 1024px: the whole width behind them. */}
       <div className="relative order-2 aspect-[1.06/1] w-full overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
         <div className="absolute right-0 top-0 h-full lg:inset-x-0 lg:top-1/2 lg:h-auto lg:-translate-y-1/2" style={{ aspectRatio: b.size.join("/") }}>
-          <Image src={b.src} alt={b.alt} fill unoptimized sizes="100vw" className={`object-cover ${b.flip ? "lg:-scale-x-100" : ""}`} />
+          <Image src={b.src} alt={b.alt} fill sizes="(min-width: 1024px) 100vw, 200vw" className={`object-cover ${b.flip ? "lg:-scale-x-100" : ""}`} />
           {b.dot && <TargetDot className="flex" style={{ left: `${b.dot[0]}%`, top: `${b.dot[1]}%` }} />}
           {b.pill && (
             <span style={{ backgroundColor: `rgb(${b.tone})` }} className="absolute left-[82.6%] top-[79.1%] flex h-[7.8%] w-[21.4%] -translate-x-1/2 -translate-y-1/2 items-center justify-center whitespace-nowrap rounded-full border-2 border-white text-[11px] font-semibold lg:text-[clamp(13px,1.1vw,21px)]">

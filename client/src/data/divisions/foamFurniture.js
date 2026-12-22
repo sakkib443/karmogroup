@@ -521,7 +521,6 @@ const foamFurniture = {
       alt: "Emerald velvet armchair and oak dresser in a sunlit living room",
       width: 1280,
       height: 720,
-      unoptimized: true,
       /* Phone: framed further left in the photo, so the chair sits more to the right. */
       position: "object-[0%_58%] md:object-[center_58%]",
     },
@@ -542,7 +541,6 @@ const foamFurniture = {
           alt: "Emerald velvet armchair and oak dresser in a sunlit living room",
           width: 1280,
           height: 720,
-          unoptimized: true,
           /* Phone: framed further left in the photo, so the chair sits more to the right. */
       position: "object-[0%_58%] md:object-[center_58%]",
         },
@@ -569,7 +567,6 @@ const foamFurniture = {
       alt: "Close-up of black egg-crate Karmo furniture foam",
       width: 2120,
       height: 742,
-      unoptimized: true,
     },
     slides: [
       {
@@ -584,7 +581,6 @@ const foamFurniture = {
           alt: "Close-up of black egg-crate Karmo furniture foam",
           width: 2120,
           height: 742,
-          unoptimized: true,
         },
       },
     ],

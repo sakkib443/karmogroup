@@ -122,7 +122,7 @@ export default function WishlistStorefrontPage() {
                     <h3 className="text-lg font-bold text-slate-700 mb-1">Your wishlist is empty</h3>
                     <p className="text-sm text-slate-400 mb-5">Save items you love so you can find them later.</p>
                     <Link
-                        href="/products"
+                        href="/"
                         className="inline-block px-6 py-2.5 rounded-lg text-white font-semibold text-sm transition-all hover:-translate-y-0.5"
                         style={{ background: 'linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%)' }}
                     >

@@ -25,7 +25,7 @@ import { organizationSchema, websiteSchema } from "@/lib/schema";
 export const metadata = pageMetadata({
   title: "Karmo Group | Foam, Mattress & Bedding in Bangladesh",
   description:
-    "Karmo Group makes foam, mattresses, pillows, comforters and industrial chemicals in Bangladesh since 1965. See the full range and shop online.",
+    "Karmo Group: Bangladesh's foam, mattress, pillow and comforter maker since 1965. See Karmo foam and mattress prices, then order online with home delivery.",
   path: "/",
 });
 

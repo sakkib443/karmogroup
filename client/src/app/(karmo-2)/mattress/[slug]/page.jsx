@@ -11,6 +11,8 @@ import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { seoProductForPage } from "@/data/seo/products";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
+import { getShippingFacts } from "@/lib/shippingFacts.server";
+import { relatedMattresses } from "@/components/karmo/product/relatedProducts";
 
 /**
  * `/mattress/[slug]` — Matrexx product detail for one catalogue SKU.
@@ -49,6 +51,7 @@ export default async function MattressProductPage({ params }) {
   if (!product) notFound();
 
   const path = product.href;
+  const shipping = await getShippingFacts();
   return (
     <>
       <JsonLd
@@ -63,10 +66,11 @@ export default async function MattressProductPage({ params }) {
             price: product.price,
             brand: product.brand,
             category: "Mattress",
+            shipping,
           }),
         ]}
       />
-      <ProductDetailPage product={product} />
+      <ProductDetailPage product={product} related={relatedMattresses(product)} />
     </>
   );
 }

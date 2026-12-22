@@ -72,7 +72,7 @@ export function comforterDesignOf(product) {
   return { photos: photosOf(product, id), banner, pair };
 }
 
-export default function ComforterProductDetailPage({ product: initial }) {
+export default function ComforterProductDetailPage({ product: initial, related }) {
   const product = useLiveProduct(initial);
   if (!product) return null;
   const design = comforterDesignOf(product);
@@ -91,7 +91,7 @@ export default function ComforterProductDetailPage({ product: initial }) {
   return (
     <>
       <ComforterHero key={product.slug} product={product} photos={product.photos?.length ? product.photos : design.photos} cart={cart} />
-      <ProductDescription description={product.descriptionPanel || comforterDescription(product)} />
+      <ProductDescription description={{ ...(product.descriptionPanel || comforterDescription(product)), related }} />
       <ProductPromiseStrip items={bandOf(product, "comforter", "promise").items} />
       <ComforterStory print={product.print} banner={banner} pair={product.pair?.length ? product.pair : design.pair} />
       <OrderAndContact band={bandOf(product, "comforter", "orderContact")} />

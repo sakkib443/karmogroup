@@ -47,7 +47,6 @@ export default function FootwearEndureBand() {
             src={LEFT.src}
             alt={LEFT.alt}
             fill
-            unoptimized
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover object-center"
           />
@@ -63,7 +62,6 @@ export default function FootwearEndureBand() {
             src={RIGHT.src}
             alt={RIGHT.alt}
             fill
-            unoptimized
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover object-center"
           />
