@@ -59,7 +59,7 @@ function photosOf(product, id) {
   ];
 }
 
-export default function ComforterProductDetailPage({ product }) {
+export default function ComforterProductDetailPage({ product, related }) {
   if (!product) return null;
   const id = printId(product);
   const wide = WIDE[id];
@@ -86,7 +86,7 @@ export default function ComforterProductDetailPage({ product }) {
   return (
     <>
       <ComforterHero key={product.slug} product={product} photos={photosOf(product, id)} cart={cart} />
-      <ProductDescription description={comforterDescription(product)} />
+      <ProductDescription description={{ ...comforterDescription(product), related }} />
       <ProductPromiseStrip items={PROMISES} />
       <ComforterStory print={product.print} banner={banner} pair={pair} />
       <OrderAndContact />

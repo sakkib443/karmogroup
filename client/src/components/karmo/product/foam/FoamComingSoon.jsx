@@ -31,7 +31,7 @@ export default function FoamComingSoon({ foam }) {
   return (
     <>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-200 md:aspect-[2.33/1] lg:aspect-auto lg:h-[56svh] lg:min-h-[380px]">
-        <Image src={foam.image} alt={foam.alt} fill priority unoptimized sizes="100vw" className={`object-cover ${foam.position || "object-center"}`} />
+        <Image src={foam.image} alt={foam.alt} fill priority sizes="100vw" className={`object-cover ${foam.position || "object-center"}`} />
       </div>
       <PagePath trail={[["Foam", "/foam"], ["Bed & Automotive", "/foam/bed-automotive"], [foam.name.join(" ")]]} className="pt-5" />
       <section className="shell pb-16 pt-6 text-center lg:pb-20 lg:pt-5">

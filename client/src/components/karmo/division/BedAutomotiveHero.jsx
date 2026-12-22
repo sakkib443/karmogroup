@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
+import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
 /**
  * One banner, not a slider — the client asked to drop the automotive slide
@@ -17,6 +18,7 @@ const SLIDE = {
 };
 
 export default function BedAutomotiveHero() {
+  const HeroHeading = useHeroTag() === "h1" ? motion.h1 : motion.h2;
   const reduceMotion = useReducedMotion();
 
   return (
@@ -37,7 +39,7 @@ export default function BedAutomotiveHero() {
       <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
 
       <div className="absolute inset-0 flex flex-col items-start justify-center px-4 sm:px-8 lg:px-14 xl:px-20">
-        <motion.h1
+        <HeroHeading
           initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.16, 1, 0.3, 1] }}
@@ -56,7 +58,7 @@ export default function BedAutomotiveHero() {
           }}
         >
           {SLIDE.title}
-        </motion.h1>
+        </HeroHeading>
       </div>
     </section>
   );

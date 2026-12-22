@@ -12,6 +12,8 @@ import { pageMetadata } from "@/config/site";
 import { comingSoonFoams, getComingSoonFoam } from "@/data/divisions/foamComingSoon";
 import { seoProductForPage } from "@/data/seo/products";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
+import { getShippingFacts } from "@/lib/shippingFacts.server";
+import { relatedFoams } from "@/components/karmo/product/relatedProducts";
 
 /**
  * `/foam/[slug]` — Karmo Foam product detail for one catalogue SKU, or a "Coming Soon" page
@@ -26,13 +28,17 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const soon = getComingSoonFoam(slug);
   if (soon) {
-    return pageMetadata({
+    return {
+      ...pageMetadata({
       title: `Karmo ${soon.name.join(" ")} – Coming Soon`,
       description: soon.description,
       path: `/foam/${slug}`,
       image: soon.image,
       imageAlt: soon.alt,
-    });
+      }),
+      /* Out of Google while there is nothing to buy; goes by itself once the foam leaves foamComingSoon.js. */
+      robots: { index: false, follow: true },
+    };
   }
   const product = getFoamProductDetail(slug);
   if (!product) {
@@ -41,7 +47,7 @@ export async function generateMetadata({ params }) {
   const path = `/foam/${product.slug}`;
   const seo = seoProductForPage(path);
   return pageMetadata({
-    title: seo?.title || `Karmo ${product.name}`,
+    title: seo?.title || (product.name.startsWith("Karmo ") ? product.name : `Karmo ${product.name}`),
     description: seo?.description || product.description,
     path,
     image: product.cover,
@@ -79,10 +85,11 @@ export default async function FoamProductPage({ params }) {
             price: product.price,
             brand: product.brand,
             category: "Foam",
+            shipping: await getShippingFacts(),
           }),
         ]}
       />
-      <FoamProductDetailPage product={product} />
+      <FoamProductDetailPage product={product} related={relatedFoams(product)} />
     </>
   );
 }

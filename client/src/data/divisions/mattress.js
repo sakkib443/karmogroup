@@ -519,13 +519,15 @@ const mattress = {
         image: {
           /* 5 Dec 2026 (client): rose-pattern Karmo mattress, sheer curtains on the left.
              Was mattress-red-floral-blue-quilt-bedroom.webp (1672×941). */
-          src: "/pages/mattress/hero/mattress-rose-floral-red-bedroom.webp", /* was mattress-rose-floral-curtain-bedroom.webp */
+          /* The client's 4% zoom is cut into the file itself (centre 1740×836 of mattress-rose-floral-red-bedroom.webp):
+             a CSS zoom drew this slide bigger than the first one, and Google then took it as the page's main picture. */
+          src: "/pages/mattress/hero/mattress-rose-floral-red-bedroom-zoomed.webp", /* was mattress-rose-floral-curtain-bedroom.webp */
           alt: "A rose-pattern Karmo pillow-top mattress on a light oak bed in a red bedroom with sunlit sheer curtains",
-          width: 1810,
-          height: 869,
+          width: 1740,
+          height: 836,
           position: "object-center",
-          /* picture moved a little right-to-left (client, 5 Dec 2026): a slight zoom gives the room to slide it */
-          style: { transform: "translateX(-1.7%) scale(1.04)" },
+          /* picture moved a little right-to-left (client, 5 Dec 2026): 1.7% of the frame's width, as the old translateX(-1.7%) */
+          style: { objectPosition: "calc(50% - 1.7vw) 50%" },
         },
       },
       {
@@ -551,7 +553,6 @@ const mattress = {
         image: {
           src: "/shared/hero/cooling-cat-karmo-handle-hq.webp",
           alt: "Karmo mattress in a calm bedroom with a sleeping cat",
-          unoptimized: true,
           width: 1983,
           height: 793,
           /* Anchor to the bottom: crop from the top, never the bottom. */

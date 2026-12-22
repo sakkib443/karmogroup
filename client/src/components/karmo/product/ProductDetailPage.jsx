@@ -17,7 +17,7 @@ import OrderAndContact from "@/components/karmo/home/OrderAndContact";
  * Matrexx mattress product detail — buy box through build band, then the same
  * order/contact strip as home and /mattress (above Built on trust / CertifiedBy).
  */
-export default function ProductDetailPage({ product }) {
+export default function ProductDetailPage({ product, related }) {
   if (!product) {
     return (
       <div className="shell py-24 text-center">
@@ -35,7 +35,7 @@ export default function ProductDetailPage({ product }) {
   return (
     <>
       <ProductHero product={product} />
-      <ProductDescription description={mattressDescription(product)} />
+      <ProductDescription description={{ ...mattressDescription(product), related }} />
       <ProductPromiseStrip trail={[["Mattress", "/mattress"], [product.name]]} />
       {/* The animated 'moving layers' build band (ProductInsideFilm) was taken off the page (client, 22 Nov 2026) — the picture band below shows the same layers. */}
       {/* Each mattress's own exploded layers, from the brochure (client, 23 Nov 2026).

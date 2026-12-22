@@ -5,12 +5,14 @@ import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { liveFurnitureFoamOffers } from "@/data/divisions/foamFurniture";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import PageGuide from "@/components/karmo/seo/PageGuide";
+import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const DESCRIPTION =
-  "Karmo sofa and upholstery foam sets in seven grades: Poly, 280, 2001, HD, 4G, 1965 and Signature. Five seat and five back pieces, with prices.";
+  "Sofa foam price in Bangladesh for every Karmo grade: 10 pcs sets (5 seat 5 back) in Poly, 280 semi rubber, 2001, HD, 4G pure rubber and 1965.";
 
 export const metadata = pageMetadata({
-  title: "Furniture & Upholstery Foam in Bangladesh | Karmo Group",
+  title: "Sofa Foam Price in Bangladesh | 10 Pcs Set | Karmo Group",
   description: DESCRIPTION,
   path: "/foam/furniture",
   image: "/pages/foam/furniture/rooms/room-cream-sectional-hq.webp",
@@ -31,6 +33,7 @@ export default async function FoamFurnitureRoute() {
         ]}
       />
       <CmsDivisionPage page="foam-furniture" />
+      <PageGuide guide={PAGE_GUIDES["/foam/furniture"]} />
     </CmsScope>
   );
 }

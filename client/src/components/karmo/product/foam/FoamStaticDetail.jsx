@@ -62,7 +62,6 @@ export default function FoamStaticDetail({ product }) {
               alt={product.imageAlt || product.name}
               fill
               priority
-              unoptimized
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="object-contain object-center"
             />

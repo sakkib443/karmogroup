@@ -286,8 +286,8 @@ function NoFillerSeal({ slug }) {
 function ContourSeat({ contour, sizes, alt = "" }) {
   return (
     <>
-      <Image src={contour.floor} alt="" aria-hidden width={1100} height={1330} unoptimized sizes={sizes} className="absolute left-0 top-0 block h-auto w-full" />
-      <Image src={contour.cutout} alt={alt} width={1100} height={1023} unoptimized sizes={sizes} className="relative block h-auto w-full" />
+      <Image src={contour.floor} alt="" aria-hidden width={1100} height={1330} sizes={sizes} className="absolute left-0 top-0 block h-auto w-full" />
+      <Image src={contour.cutout} alt={alt} width={1100} height={1023} sizes={sizes} className="relative block h-auto w-full" />
     </>
   );
 }
@@ -305,7 +305,7 @@ function KnowYourFoam({ product }) {
        on the right. Before: black Poly close-up on the left, numbers on a texture on the right. */
     <section className={`relative mb-[6px] overflow-hidden ${BAND_H}`} aria-label="Know your foam">
       {/* Room slid a little to the right (client, 2 Dec 2026). Was object-[60%_center]. */}
-      <Image src={FOAM_ROOM[product.gradeSlug] || FOAM_ROOM.poly} alt={`Cream armchair and wooden side table in front of a ${FOAM_ROOM_WALL[product.gradeSlug] || FOAM_ROOM_WALL.poly} wall`} fill unoptimized sizes="100vw" className="object-cover object-[52%_center]" />
+      <Image src={FOAM_ROOM[product.gradeSlug] || FOAM_ROOM.poly} alt={`Cream armchair and wooden side table in front of a ${FOAM_ROOM_WALL[product.gradeSlug] || FOAM_ROOM_WALL.poly} wall`} fill sizes="100vw" className="object-cover object-[52%_center]" />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/30 via-black/10 to-black/5" />
       {/* This page's own foam standing on the rug in front of the chair, with a soft contact shadow
           (client, 2 Dec 2026). Desktop and tablet. */}
@@ -374,7 +374,7 @@ function Banner({ src, alt, label, aside, copyRight = false, soft = false, child
       : "bg-gradient-to-r from-shade-deep/80 via-shade-deep/45 to-transparent";
   return (
     <section className={`relative mb-[6px] flex min-h-[78svh] items-center overflow-hidden ${BAND_H}`} aria-label={label}>
-      <Image src={src} alt={alt} fill unoptimized sizes="100vw" className={`object-cover ${soft ? "object-[22%_center]" : "object-center"}`} />
+      <Image src={src} alt={alt} fill sizes="100vw" className={`object-cover ${soft ? "object-[22%_center]" : "object-center"}`} />
       <span aria-hidden className={`pointer-events-none absolute inset-0 ${wash}`} />
       {aside ? (
         <motion.div
@@ -410,7 +410,7 @@ function PhotoPair({ shots }) {
       {shots.map((shot) => (
         <div key={shot.src} className="group relative aspect-[4/3] overflow-hidden md:aspect-auto md:h-[calc(100svh-32px)]">
           <span className="absolute inset-0 transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]">
-            <Image src={shot.src} alt={shot.alt} fill unoptimized sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+            <Image src={shot.src} alt={shot.alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
           </span>
           <span aria-hidden className="pointer-events-none absolute inset-0 bg-shade-deep/30" />
           <div className="relative z-[1] p-7 pt-14 sm:p-9 sm:pt-20 lg:p-12 lg:pt-28">
@@ -489,7 +489,6 @@ function MadeToFit({ product }) {
               src={`/pages/foam/detail/angle/karmo-${grade}-foam-embossed-blocks.webp`}
               alt={`Close-up of stacked Karmo ${product.name.replace(/\s*Combo Offer$/i, "")} blocks embossed with the Karmo name`}
               fill
-              unoptimized
               sizes="(min-width: 768px) 45vw, 100vw"
               className="object-cover object-center"
             />
@@ -500,7 +499,6 @@ function MadeToFit({ product }) {
           src={room.src}
           alt={room.alt}
           fill
-          unoptimized
           sizes="(min-width: 768px) 56vw, 100vw"
           className={room.fit}
         />

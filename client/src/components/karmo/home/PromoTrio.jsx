@@ -94,7 +94,6 @@ export default function PromoTrio() {
                 src={fImage.src}
                 alt={fImage.alt || ""}
                 fill
-                unoptimized
                 sizes="(max-width: 1024px) 100vw, 66vw"
                 className="object-cover"
                 style={imageStyle(fImage)}

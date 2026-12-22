@@ -78,7 +78,7 @@ function ThumbButton({ src, active, onClick, label, alt = "", className = "" }) 
       aria-pressed={active}
       className={`relative block overflow-hidden border transition-colors ${active ? "border-brand" : "border-ink/10 hover:border-ink/30"} ${className}`}
     >
-      <Image src={src} alt={alt} fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
+      <Image src={src} alt={alt} fill sizes="120px" className="object-contain bg-[#f3f1ec]" />
     </button>
   );
 }
@@ -261,7 +261,7 @@ export default function FoamHero({ product }) {
                           className="absolute inset-0"
                         >
                           {mainSrc ? (
-                            <Image src={mainSrc} alt={altOf(mainSrc)} fill unoptimized priority quality={90} sizes="(min-width: 1024px) 48vw, 100vw" className="object-contain object-center" />
+                            <Image src={mainSrc} alt={altOf(mainSrc)} fill priority quality={90} sizes="(min-width: 1024px) 48vw, 100vw" className="object-contain object-center" />
                           ) : null}
                         </motion.div>
                       </AnimatePresence>

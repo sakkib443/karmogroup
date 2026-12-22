@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
 /**
  * A full-viewport video banner for the top of a division page — the video
@@ -69,6 +70,7 @@ export default function DivisionVideoHero({
      { src, alt, w, h, width: "38vw", rotate: -10, right: "6vw", bottom: "8%" }. */
   product,
 }) {
+  const HeroHeading = useHeroTag() === "h1" ? motion.h1 : motion.h2;
   const reduceMotion = useReducedMotion();
   const layerA = useRef(null);
   const layerB = useRef(null);
@@ -346,7 +348,7 @@ export default function DivisionVideoHero({
               : "items-center text-center"
           }`}
         >
-          <motion.h1
+          <HeroHeading
             initial={reduceMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.16, 1, 0.3, 1] }}
@@ -365,7 +367,7 @@ export default function DivisionVideoHero({
             }}
           >
             {heading}
-          </motion.h1>
+          </HeroHeading>
         </div>
       )}
       {order.length > 1 ? (

@@ -3,12 +3,14 @@ import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import mattress from "@/data/divisions/mattress";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import PageGuide from "@/components/karmo/seo/PageGuide";
+import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const DESCRIPTION =
-  "Orthopedic, euro top, bonnell and pocket spring mattresses made in Bangladesh by Karmo. Compare sizes and prices, then order online.";
+  "Karmo mattress price list in Bangladesh: orthopedic, pocket spring, euro top and bonnell spring mattresses in every bed size, delivered across the country.";
 
 export const metadata = pageMetadata({
-  title: "Orthopedic & Spring Mattress Price in BD | Karmo Group",
+  title: "Mattress Price in Bangladesh 2026 | Karmo Group",
   description: DESCRIPTION,
   path: "/mattress",
   image: "/pages/mattress/hero/mattress-rose-floral-red-bedroom.webp",
@@ -37,6 +39,7 @@ export default function MattressRoute() {
         ]}
       />
       <DivisionPage data={mattress} />
+      <PageGuide guide={PAGE_GUIDES["/mattress"]} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import FirmnessKettlebells from "@/components/karmo/product/FirmnessKettlebells";
+import LazyBackground from "@/components/karmo/LazyBackground";
 
 /**
  * Firmness scale band — short centred heading, then a full-bleed graphic
@@ -23,10 +24,10 @@ export default function ProductFirmnessScale({ highlight = "Medium Firm" }) {
       {/* One full screen under the header. Background: the homepage's quilted damask, used the
           same way as there (cover, 50% strength, white wash on top) — client, 27 Nov 2026. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
+        <LazyBackground
+          src="/shared/divisions/karmo-damask-quilted-v3.webp"
           className="absolute inset-0"
           style={{
-            backgroundImage: "url(/shared/divisions/karmo-damask-quilted-v3.webp)",
             backgroundSize: "cover",
             backgroundPosition: "50% 50%",
             backgroundRepeat: "no-repeat",

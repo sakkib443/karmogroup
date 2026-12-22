@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { API_URL, API_CONFIGURED } from '@/config/api';
 import { SITE_URL } from '@/config/site';
-import { getFoamProductSlugs } from '@/components/karmo/product/foamProductDetailData';
+import { getContourFoamSlugs, getFoamProductSlugs } from '@/components/karmo/product/foamProductDetailData';
 import { getMattressPageSlugs } from '@/components/karmo/product/productDetailData';
 import { getPillowProductSlugs } from '@/components/karmo/product/pillow/pillowDetailData';
 import { getComforterProductSlugs } from '@/components/karmo/product/comforter/comforterDetailData';
@@ -18,9 +18,9 @@ const SECTIONS = [
     '/hometex/comforter', '/hometex/pillow', '/hometex/bed-sheet', '/hometex/quilts', '/hometex/mosquito-net', '/hometex/towels',
     '/chemicals/polyurethane', '/chemicals/specialized', '/chemicals/karmo-adhesive', '/chemicals/evergain', '/chemicals/sodium-silicate',
 ];
-const COMPANY = ['/about', '/contact', '/portfolio', '/career', '/media/news', '/media/ads', '/media/memory', '/privacy', '/terms', '/refund'];
+const COMPANY = ['/about', '/contact', '/price-list', '/bulk-order', '/portfolio', '/career', '/media/news', '/media/ads', '/media/memory', '/privacy', '/terms', '/refund'];
 const cataloguePaths = [
-    ...getFoamProductSlugs().map((s: string) => `/foam/${s}`),
+    ...[...getFoamProductSlugs(), ...getContourFoamSlugs()].map((s: string) => `/foam/${s}`),
     ...getMattressPageSlugs().map((s: string) => `/mattress/${s}`),
     ...getPillowProductSlugs().map((s: string) => `/hometex/pillow/${s}`),
     ...getComforterProductSlugs().map((s: string) => `/hometex/comforter/${s}`),
@@ -44,7 +44,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...DIVISIONS.map((path) => page(path, 0.9)),
         ...SECTIONS.map((path) => page(path, 0.8)),
         ...cataloguePaths.map((path) => page(path, 0.8)),
-        page('/products', 0.7),
         ...COMPANY.map((path) => page(path, 0.5)),
     ];
 

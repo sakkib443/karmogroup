@@ -63,7 +63,6 @@ export default function DivisionRecommended({
                     alt=""
                     aria-hidden
                     fill
-                    unoptimized
                     sizes={columns.length === 2 ? "(min-width: 640px) 50vw, 100vw" : "(min-width: 640px) 33vw, 100vw"}
                     className="scale-110 object-cover object-center blur-xl brightness-[0.6]"
                   />
@@ -72,7 +71,6 @@ export default function DivisionRecommended({
                   src={col.image}
                   alt={col.alt || ""}
                   fill
-                  unoptimized
                   sizes={columns.length === 2 ? "(min-width: 640px) 50vw, 100vw" : "(min-width: 640px) 33vw, 100vw"}
                   className={col.whole ? "object-contain object-center" : col.fit ? `${col.fit} ${col.position || "object-center"}` : uncropped ? "object-contain object-center" : "object-cover object-center"}
                   style={{ objectPosition: col.objectPosition || "center" }}

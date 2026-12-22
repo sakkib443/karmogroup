@@ -72,7 +72,6 @@ export default function AboutStrength() {
                       alt=""
                       aria-hidden
                       fill
-                      unoptimized
                       sizes="(min-width: 1280px) 184px, 208px"
                       className="object-contain"
                       style={imageStyle(image)}

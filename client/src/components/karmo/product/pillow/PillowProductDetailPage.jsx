@@ -116,7 +116,7 @@ function photosOf(product) {
 /* What is in the box, as printed on Karmo's own offer artwork. */
 const CONTENTS = { "plush-combo": "2 + 1 bolster", "relax-combo": "2 + 1 bolster", "plush-combo-2060": "2 pillows", "relax-combo-999": "2 pillows" };
 
-export default function PillowProductDetailPage({ product }) {
+export default function PillowProductDetailPage({ product, related }) {
   if (!product) return null;
   const story = storyOf(product);
   const cushion = product.kind === "cushion";
@@ -153,7 +153,7 @@ export default function PillowProductDetailPage({ product }) {
   return (
     <>
       <PillowProductHero key={product.slug} product={product} title={title} photos={photosOf(product)} facts={[facts[0], facts[1], facts[5]]} kinds={kinds} count={pillowCount} cart={cart} />
-      <ProductDescription description={pillowDescription(product, feel)} />
+      <ProductDescription description={{ ...pillowDescription(product, feel), related }} />
       <ProductPromiseStrip items={PROMISES} />
       <PillowStory name={title} story={story} facts={facts} cards={cards} />
       <OrderAndContact />

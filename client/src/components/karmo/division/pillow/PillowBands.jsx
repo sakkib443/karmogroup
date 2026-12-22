@@ -46,7 +46,7 @@ export function PillowWideBanner({ image, alt, position = "object-center", headi
     <section className="relative mb-[6px] w-full overflow-hidden">
       <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="relative z-[1] h-[70svh] w-full md:h-[calc(100dvh_-_112px_+_7vh)]">
         <motion.article variants={fade} className="relative h-full min-h-[260px] overflow-hidden bg-[#f4f0e8] md:min-h-0">
-          <Image src={image} alt={alt} fill unoptimized sizes="100vw" className={`object-cover ${position}`} />
+          <Image src={image} alt={alt} fill sizes="100vw" className={`object-cover ${position}`} />
           <span aria-hidden className="absolute inset-0 bg-black/20" />
           <div className="relative z-[1] flex h-full items-center justify-start px-7 py-7 sm:px-8 sm:py-8 md:pl-[6vw]! lg:px-10 lg:py-10">
             <div className="max-w-[22rem] text-left" style={{ marginTop: "-4rem" }}>
