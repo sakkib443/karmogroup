@@ -5,14 +5,13 @@ import { useEffect, useState } from "react";
 import TopHeader from "@/components/karmo/header/TopHeader";
 import Navbar from "@/components/karmo/header/Navbar";
 
-const DAMASK = "/shared/header/mattress-side-texture.webp";
-
 /**
  * Site header for the live marketing chrome — TopHeader + Navbar.
  * Page offset stays 112px (32 + 80 compact bar). The bar carries the
  * mattress-page damask (same file as the Mattress mega-menu and the
  * ideal-page ribbon), stretched across the full width and kept faint — the
- * look the bar had at the start of September (d579ffe).
+ * look the bar had at the start of September (d579ffe). The two header files are lighter copies of
+ * mattress-side-texture.webp (one for phones): at 5–8% strength they look the same.
  */
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -36,9 +35,8 @@ export default function Header() {
       <div style={{ backgroundColor: "#fff" }} className={`header-mattress-band ${scrolled ? "is-scrolled" : ""}`}>
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[url(/shared/header/mattress-side-texture-header-phone.webp)] md:bg-[url(/shared/header/mattress-side-texture-header.webp)]"
           style={{
-            backgroundImage: `url(${DAMASK})`,
             backgroundSize: "100% auto",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",

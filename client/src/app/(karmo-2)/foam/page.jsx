@@ -3,12 +3,14 @@ import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import foam from "@/data/divisions/foam";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import PageGuide from "@/components/karmo/seo/PageGuide";
+import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const DESCRIPTION =
-  "Sofa, furniture, bed, automotive and footwear foam made in Bangladesh by Karmo since 1965. See every grade, its density and combo prices.";
+  "Karmo foam price list: sofa foam sets, foam sheets, bed, car seat and footwear foam from a foam company working in Bangladesh since 1965.";
 
 export const metadata = pageMetadata({
-  title: "Best Sofa & Industrial Foam in Bangladesh | Karmo Group",
+  title: "Karmo Foam Price in Bangladesh | Foam Sheet | Karmo Group",
   description: DESCRIPTION,
   path: "/foam",
   image: "/pages/foam/bed-automotive/hero-chair-car-seat-foam.webp",
@@ -30,6 +32,7 @@ export default function FoamRoute() {
         ]}
       />
       <DivisionPage data={foam} />
+      <PageGuide guide={PAGE_GUIDES["/foam"]} />
     </>
   );
 }

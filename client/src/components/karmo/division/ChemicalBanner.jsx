@@ -9,7 +9,7 @@ import Link from "next/link";
 export default function ChemicalBanner({ src, alt, line1, line2, body, items = [], position = "object-center" }) {
   return (
     <section className="relative isolate flex min-h-[560px] items-center overflow-hidden bg-[#0b1a33] text-white h-[calc(100svh-112px)]">
-      <Image src={src} alt={alt} fill priority unoptimized sizes="100vw" className={`object-cover ${position}`} />
+      <Image src={src} alt={alt} fill priority sizes="100vw" className={`object-cover ${position}`} />
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b1a33]/90 via-[#0b1a33]/55 to-transparent" />
 
       <div className="relative z-[1] w-full px-6 md:px-14 lg:pl-[max(4rem,calc((100vw-1600px)/2+4rem))]">

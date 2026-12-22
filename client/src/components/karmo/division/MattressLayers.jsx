@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FiArrowRight } from "react-icons/fi";
 
 import { FeatureIcon } from "@/components/karmo/division/mattressFeatureIcons";
+import LazyBackground from "@/components/karmo/LazyBackground";
 
 /**
  * Mattress "Built layer by layer" band.
@@ -186,12 +187,13 @@ export default function MattressLayers({
       {/* The strip rides up over the band's bottom edge, so the band's own
           background shows through the mattress's quilted top — no white gap. */}
       <div className="relative z-10 -mt-3 sm:-mt-4 lg:-mt-6">
-        <div
+        <LazyBackground
+          src={edge}
+          need={(w, h) => h * 6.32} /* 2400 × 380, as tall as the strip */
           role="img"
           aria-label="Side view of a Karmo pillow-top mattress showing its thickness"
           className="relative h-[95px] w-full sm:h-[120px] md:h-[140px] lg:h-[165px] xl:h-[180px]"
           style={{
-            backgroundImage: `url(${edge})`,
             backgroundRepeat: "repeat-x",
             backgroundSize: "auto 100%",
             backgroundPosition: "center top",

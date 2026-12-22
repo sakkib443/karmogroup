@@ -56,7 +56,7 @@ function Tile({ src, alt, video, poster, label, position = "object-center", clas
           <source src={video} type="video/mp4" />
         </LazyVideo>
       ) : (
-        <Image src={src} alt={alt || label} fill unoptimized sizes={sizes} className={`${MEDIA} ${position}`} />
+        <Image src={src} alt={alt || label} fill sizes={sizes} className={`${MEDIA} ${position}`} />
       )}
       <HoverChrome label={label} />
     </div>
@@ -92,7 +92,7 @@ export default function ComforterStory({ print, banner, pair }) {
     <>
       {/* 1 — Banner. The panel stands on the photo's empty side. */}
       <section className={`relative mb-[6px] overflow-hidden ${BAND_H}`} aria-label={`About the ${print} comforter`}>
-        <Image src={banner.src} alt={banner.alt} fill unoptimized sizes="100vw" className={`object-cover ${banner.position}`} />
+        <Image src={banner.src} alt={banner.alt} fill sizes="100vw" className={`object-cover ${banner.position}`} />
         <div className={`relative grid min-h-[min(72svh,620px)] lg:h-full lg:min-h-0 ${banner.right ? "lg:grid-cols-[minmax(0,1.55fr)_minmax(25rem,0.78fr)]" : "lg:grid-cols-[minmax(25rem,0.78fr)_minmax(0,1.55fr)]"}`}>
           {banner.right ? <div aria-hidden className="hidden lg:block" /> : null}
           <motion.aside {...reveal} className="relative flex flex-col justify-center px-7 py-10 text-white sm:px-9 lg:px-10 lg:py-12 xl:px-14">
@@ -122,10 +122,10 @@ export default function ComforterStory({ print, banner, pair }) {
       {/* 3 — Two equal square parts, so the square photos show whole (client, 14 Dec 2026). */}
       <section className="mb-[6px] grid gap-[6px] md:grid-cols-2" aria-label={`${print} up close`}>
         <div className="relative aspect-square overflow-hidden bg-[#f1ebe3]">
-          <Image src={close.src} alt={close.alt} fill unoptimized sizes="(min-width: 768px) 45vw, 100vw" className={close.contain ? "object-contain p-[8%]" : "object-cover"} />
+          <Image src={close.src} alt={close.alt} fill sizes="(min-width: 768px) 45vw, 100vw" className={close.contain ? "object-contain p-[8%]" : "object-cover"} />
         </div>
         <div className="relative aspect-[4/5] overflow-hidden bg-stone-200 md:aspect-square">
-          <Image src={room.src} alt={room.alt} fill unoptimized sizes="(min-width: 768px) 56vw, 100vw" className="object-cover" />
+          <Image src={room.src} alt={room.alt} fill sizes="(min-width: 768px) 56vw, 100vw" className="object-cover" />
           <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
           <motion.div {...reveal} className="absolute inset-x-6 top-8 z-[1] md:inset-x-auto md:bottom-[6%] md:left-[5%] md:top-auto md:w-[76%]">
             <motion.div variants={fade}>

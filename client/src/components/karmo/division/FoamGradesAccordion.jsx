@@ -25,6 +25,7 @@ const condensed = localFont({
     { path: "../../../fonts/barlow-condensed-700.woff2", weight: "700", style: "normal" },
   ],
   display: "swap",
+  preload: false, /* far down the page: fetched when it is reached */
   adjustFontFallback: "Arial",
 });
 /* The outline word "KARMO" is set in Poppins — round and solid, not tall and narrow. */
@@ -33,6 +34,7 @@ const poppins = localFont({
     { path: "../../../fonts/poppins-700.woff2", weight: "700", style: "normal" },
   ],
   display: "swap",
+  preload: false, /* far down the page: fetched when it is reached */
   adjustFontFallback: "Arial",
 });
 

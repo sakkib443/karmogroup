@@ -301,7 +301,6 @@ const BED_AUTO_LOUNGE_IMAGE = {
   alt: "Three Karmo contour foam seats in charcoal and red standing in a sunlit living room",
   width: 1920,
   height: 915,
-  unoptimized: true,
   position: "object-[82%_100%] md:object-[center_100%]",
 };
 

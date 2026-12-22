@@ -137,7 +137,7 @@ function ClaimPanel({ item, solid = false }) {
             src={item.background}
             alt=""
             fill
-            sizes="(min-width: 768px) 30vw, 100vw"
+            sizes="(min-width: 768px) 40vw, 100vw"
             className="object-cover object-center"
             aria-hidden
           />
@@ -388,7 +388,7 @@ function InsidePhotoCard({ photo }) {
           src={photo.src}
           alt={photo.alt || ""}
           fill
-          sizes="(min-width: 768px) 30vw, 100vw"
+          sizes="(min-width: 768px) 40vw, 100vw"
           className="object-cover object-center"
         />
       ) : null}
@@ -459,7 +459,7 @@ function PassingSeats({ seats, run }) {
           alt={seat.alt}
           fill
           loading={i > 0 ? "eager" : undefined}
-          sizes="(min-width: 768px) 30vw, 100vw"
+          sizes="(min-width: 768px) 40vw, 100vw"
           className="object-cover object-center"
           onLoad={() => loaded.current.add(i)}
         />
@@ -498,7 +498,7 @@ function FilmPanel({ film, still, seats, filmAlt = "", overlay, topImage, topIma
           src={still}
           alt={filmAlt}
           fill
-          sizes="(min-width: 768px) 30vw, 100vw"
+          sizes="(min-width: 768px) 40vw, 100vw"
           className="object-cover object-center"
         />
       ) : null}
@@ -580,7 +580,6 @@ function OrganizedClaim({ item, reveal }) {
           src={item.background}
           alt=""
           fill
-          unoptimized
           sizes="(min-width: 768px) 40vw, 100vw"
           className="object-cover object-center"
           aria-hidden
@@ -709,7 +708,6 @@ function OrganizedSpotlight({ data, reveal }) {
         src={data.image}
         alt={data.alt || ""}
         fill
-        unoptimized
         sizes="(min-width: 768px) 65vw, 100vw"
         className="object-cover object-left"
         style={data.imagePosition ? { objectPosition: data.imagePosition } : undefined}

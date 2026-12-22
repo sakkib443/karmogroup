@@ -112,7 +112,7 @@ export function photosOf(product) {
 /* What is in the box, as printed on Karmo's own offer artwork. */
 const CONTENTS = { "plush-combo": "2 + 1 bolster", "relax-combo": "2 + 1 bolster", "plush-combo-2060": "2 pillows", "relax-combo-999": "2 pillows" };
 
-export default function PillowProductDetailPage({ product: initial }) {
+export default function PillowProductDetailPage({ product: initial, related }) {
   const product = useLiveProduct(initial);
   if (!product) return null;
   /* Admin → Products edits: the story band merges over the design's, the photos replace it. */
@@ -151,7 +151,7 @@ export default function PillowProductDetailPage({ product: initial }) {
   return (
     <>
       <PillowProductHero key={product.slug} product={product} title={title} photos={product.photos?.length ? product.photos : photosOf(product)} facts={[facts[0], facts[1], facts[5]]} kinds={kinds} count={pillowCount} cart={cart} />
-      <ProductDescription description={product.descriptionPanel || pillowDescription(product, feel)} />
+      <ProductDescription description={{ ...(product.descriptionPanel || pillowDescription(product, feel)), related }} />
       <ProductPromiseStrip items={bandOf(product, "pillow", "promise").items} />
       <PillowStory name={title} story={story} facts={facts} cards={cards} />
       <OrderAndContact band={bandOf(product, "pillow", "orderContact")} />

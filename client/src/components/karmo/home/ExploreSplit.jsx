@@ -359,7 +359,6 @@ export default function ExploreSplit({
                   src={shot.src}
                   alt={i === flagshipShot ? shot.alt : ""}
                   fill
-                  unoptimized
                   sizes="100vw"
                   className={`object-cover ${shot.position} transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     i === flagshipShot ? "opacity-100" : "opacity-0"

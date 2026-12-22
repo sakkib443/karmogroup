@@ -19,7 +19,7 @@ import { bandOf } from "@/components/karmo/product/productBands";
  * Matrexx mattress product detail — buy box through build band, then the same
  * order/contact strip as home and /mattress (above Built on trust / CertifiedBy).
  */
-export default function ProductDetailPage({ product: initial }) {
+export default function ProductDetailPage({ product: initial, related }) {
   const product = useLiveProduct(initial);
   if (!product) {
     return (
@@ -38,7 +38,7 @@ export default function ProductDetailPage({ product: initial }) {
   return (
     <>
       <ProductHero product={product} />
-      <ProductDescription description={product.descriptionPanel || mattressDescription(product)} />
+      <ProductDescription description={{ ...(product.descriptionPanel || mattressDescription(product)), related }} />
       <ProductPromiseStrip items={bandOf(product, "mattress", "promise").items} trail={[["Mattress", "/mattress"], [product.name]]} />
       {/* The animated 'moving layers' build band (ProductInsideFilm) was taken off the page (client, 22 Nov 2026) — the picture band below shows the same layers. */}
       {/* Each mattress's own exploded layers, from the brochure (client, 23 Nov 2026).

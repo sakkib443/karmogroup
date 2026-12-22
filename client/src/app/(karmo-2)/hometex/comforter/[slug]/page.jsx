@@ -10,6 +10,8 @@ import { getProductOverrides } from "@/components/karmo/product/productOverrides
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { breadcrumbSchema, productSchema } from "@/lib/schema";
+import { getShippingFacts } from "@/lib/shippingFacts.server";
+import { relatedComforters } from "@/components/karmo/product/relatedProducts";
 
 export function generateStaticParams() {
   return getComforterProductSlugs().map((slug) => ({ slug }));
@@ -44,10 +46,10 @@ export default async function ComforterProductPage({ params }) {
       <JsonLd
         data={[
           breadcrumbSchema([["HomeTex", "/hometex"], ["Comforter", "/hometex/comforter"], [product.print, path]]),
-          productSchema({ name: `Karmo ${product.name}`, description: product.seoDescription, images: product.gallery, sku: product.slug, path, price: product.price, category: "Comforter" }),
+          productSchema({ name: `Karmo ${product.name}`, description: product.seoDescription, images: product.gallery, sku: product.slug, path, price: product.price, category: "Comforter", shipping: await getShippingFacts() }),
         ]}
       />
-      <ComforterProductDetailPage product={product} />
+      <ComforterProductDetailPage product={product} related={relatedComforters(product)} />
     </>
   );
 }

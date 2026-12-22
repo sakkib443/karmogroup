@@ -4,13 +4,15 @@ import { pageMetadata } from "@/config/site";
 import { liveFurnitureFoamOffers } from "@/data/divisions/foamFurniture";
 import { seoProductsOnPage } from "@/data/seo/products";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import PageGuide from "@/components/karmo/seo/PageGuide";
+import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const PATH = "/foam/bed-automotive";
 const DESCRIPTION =
-  "Contour sofa foam, acoustic foam, bed foam, rebonded foam and seat foam for cars, buses and coaches, made in Bangladesh by Karmo Group.";
+  "Bed foam price in Bangladesh, contour sofa foam designs, rebonded and acoustic foam, and car, bus and coach seat foam, made by Karmo Group.";
 
 export const metadata = pageMetadata({
-  title: "Bed, Contour & Automotive Seat Foam BD | Karmo Group",
+  title: "Bed Foam & Contour Sofa Foam Price in BD | Karmo Group",
   description: DESCRIPTION,
   path: PATH,
   image: "/pages/foam/bed-automotive/karmo-bed-foam-layers-cutaway.webp",
@@ -34,6 +36,7 @@ export default function FoamBedAutomotiveRoute() {
         ]}
       />
       <FoamCategoryPage categoryKey="bed-automotive" />
+      <PageGuide guide={PAGE_GUIDES["/foam/bed-automotive"]} />
     </>
   );
 }

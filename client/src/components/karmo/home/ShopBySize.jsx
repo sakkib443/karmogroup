@@ -11,6 +11,7 @@ import { useSection, CmsText } from "@/cms/CmsProvider";
 import { imageStyle } from "@/cms/core";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
 import { sizes as section } from "@/cms/pages/home";
+import LazyBackground from "@/components/karmo/LazyBackground";
 
 /**
  * How to choose the right mattress size — four size cards, each carrying its
@@ -98,12 +99,13 @@ export default function ShopBySize() {
 
           {/* Side view of a mattress — full border showing top quilted pillowtop, navy piping band, and base. */}
           {c.edge?.src ? (
-            <div
+            <LazyBackground
+              src={c.edge.src}
+              need={(w, h) => h * 6.32} /* 2400 × 380, as tall as the strip */
               role="img"
               aria-label={c.edge.alt || "Karmo mattress full border profile"}
               className="mt-8 h-[95px] w-full sm:mt-10 sm:h-[120px] md:mt-12 md:h-[140px] lg:mt-16 lg:h-[165px] xl:h-[180px]"
               style={{
-                backgroundImage: `url(${c.edge.src}${c.edge.src.includes("?") ? "&" : "?"}v=flush4)`,
                 backgroundRepeat: "repeat-x",
                 backgroundSize: "auto 100%",
                 backgroundPosition: "center top",
@@ -143,7 +145,6 @@ function SizeCard({ size, plain }) {
             alt={pic.alt || ""}
             fill
             sizes="(min-width: 1024px) 22vw, 50vw"
-            unoptimized
             className="object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
             style={imageStyle(pic)}
           />

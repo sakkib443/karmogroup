@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import {
   FiActivity,
@@ -74,7 +75,7 @@ export default function ProductDescription({ description }) {
         </button>
 
         <div id={panelId} className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-          <div className="min-h-0 overflow-hidden" aria-hidden={!open}>
+          <div className="min-h-0 overflow-hidden" aria-hidden={!open} inert={!open}>
             <div className="pb-10 pt-1">
               <div className="max-w-3xl">
                 <h2 className="display text-[1.5rem] font-semibold leading-tight text-ink sm:text-[1.8rem]">{description.title}</h2>
@@ -89,6 +90,19 @@ export default function ProductDescription({ description }) {
                       <h3 className="display text-[1.05rem] font-semibold uppercase tracking-[0.06em] text-ink">{section.heading}</h3>
                       <span className="h-px flex-1 bg-ink/10" aria-hidden />
                     </div>
+                    {/spec/i.test(section.heading) ? (
+                      /* The facts as a real table (label | value), which search engines read as product details. */
+                      <table className="mt-4 w-full max-w-3xl border-collapse overflow-hidden rounded-xl border border-ink/8 text-left text-[14.5px]">
+                        <tbody>
+                          {section.items.map((item) => (
+                            <tr key={item.label || item.text} className="border-t border-ink/8 first:border-t-0 odd:bg-[#faf8f5]">
+                              <th scope="row" className="w-[38%] px-4 py-3 align-top text-[12.5px] font-bold uppercase tracking-[0.08em] text-ink sm:w-[30%]">{item.label}</th>
+                              <td className="body-copy px-4 py-3 leading-[1.6] text-ink/70">{item.text}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
                     <ul className="mt-4 grid gap-3 md:grid-cols-2">
                       {section.items.map((item) => {
                         const Icon = itemIcon(item, section.heading);
@@ -108,9 +122,29 @@ export default function ProductDescription({ description }) {
                         );
                       })}
                     </ul>
+                    )}
                   </div>
                 );
               })}
+              {description.related?.length ? (
+                <div className="mt-8">
+                  <div className="flex items-center gap-3">
+                    <FiStar size={18} className="shrink-0 text-brand" aria-hidden />
+                    <h3 className="display text-[1.05rem] font-semibold uppercase tracking-[0.06em] text-ink">You may also like</h3>
+                    <span className="h-px flex-1 bg-ink/10" aria-hidden />
+                  </div>
+                  <ul className="mt-4 grid max-w-3xl gap-x-6 sm:grid-cols-2">
+                    {description.related.map((r) => (
+                      <li key={r.href} className="border-b border-ink/8">
+                        <Link href={r.href} className="flex items-baseline justify-between gap-4 py-3 text-[14.5px] text-ink transition-colors hover:text-brand">
+                          <span className="font-semibold">{r.name}</span>
+                          {r.price ? <span className="shrink-0 text-[13.5px] font-semibold text-brand">{r.price}</span> : null}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

@@ -12,17 +12,6 @@ import { FiChevronDown, FiX, FiSearch, FiFilter, FiStar } from 'react-icons/fi';
 
 const LIMIT = 24;
 
-const FALLBACK_CATEGORIES = [
-    { _id: 'f-seeds', name: 'Seeds', icon: '🌱' },
-    { _id: 'f-fertilizers', name: 'Fertilizers', icon: '🌿' },
-    { _id: 'f-pesticides', name: 'Pesticides', icon: '🧴' },
-    { _id: 'f-farm-tools', name: 'Farm Tools', icon: '🧰' },
-    { _id: 'f-irrigation', name: 'Irrigation', icon: '💧' },
-    { _id: 'f-animal-feed', name: 'Animal Feed', icon: '🐄' },
-    { _id: 'f-saplings', name: 'Saplings', icon: '🌳' },
-    { _id: 'f-garden', name: 'Garden & Nursery', icon: '🪴' },
-];
-
 const SORT_OPTIONS = [
     { label: 'Best Match', value: '' },
     { label: 'Newest First', value: '-createdAt' },
@@ -95,7 +84,7 @@ const FilterPanel: React.FC<{
         }, [brands, brandSearch]);
 
         // Build a 2-level tree: each root category carries its sub-categories so the
-        // Only parent (top-level) categories are shown in the /products sidebar filter
+        // Only parent (top-level) categories are shown in the sidebar filter
         const parentCategories = useMemo(() => {
             const parentId = (c: any) => String(c?.parent?._id || c?.parent || '');
             return categories.filter((c: any) => !parentId(c));
@@ -346,7 +335,7 @@ export interface StoreListingProps {
     lockedCategory?: string;
     /** Hide the category filter section (e.g. on the category page where the category is fixed). */
     hideCategoryFilter?: boolean;
-    /** Whether to read/write filters from the URL query string (used by /products & /shop). Default false. */
+    /** Whether to read/write filters from the URL query string. Default false. */
     syncUrl?: boolean;
     /** Optional header content rendered above the toolbar (store banner, category header, chips, etc.). */
     headerSlot?: React.ReactNode;
@@ -386,7 +375,7 @@ const StoreListing: React.FC<StoreListingProps> = ({
     const { data: categoriesData } = useGetCategoriesQuery({});
     const categories = useMemo(() => {
         const api = categoriesData?.data;
-        return api?.length > 0 ? api : FALLBACK_CATEGORIES;
+        return api || [];
     }, [categoriesData]);
 
     /* brands (server-provided distinct list) */
@@ -468,7 +457,7 @@ const StoreListing: React.FC<StoreListingProps> = ({
         const p = new URLSearchParams();
         if (catId) p.set('category', catId);
         if (q) p.set('q', q);
-        router.push(`/products${p.toString() ? `?${p}` : ''}`);
+        router.push(`${window.location.pathname}${p.toString() ? `?${p}` : ''}`);
     };
 
     const handleCategorySelect = (catId: string) => {
@@ -492,7 +481,7 @@ const StoreListing: React.FC<StoreListingProps> = ({
         setMinRating(0);
         setInStockOnly(false);
         setSelectedBrand('');
-            if (syncUrl) router.push('/products');
+            if (syncUrl) router.push(window.location.pathname);
         setShowMobileFilter(false);
     };
 

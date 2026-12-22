@@ -13,6 +13,17 @@ const OLD_MATTRESS_ADDRESSES: Record<string, string> = {
   "topper": "karmo-mattress-topper",
 };
 
+/* Footer and header addresses that never had a page of their own (22 Dec 2026). Temporary redirects, so a real
+   page (the showroom list, for one) can take its address back later. */
+const PAGES_WITHOUT_A_PAGE: Record<string, string> = {
+  "/about/awards": "/about#achievements",
+  "/contact/faqs": "/contact#faqs",
+  "/contact/bulk-order": "/contact#bulk",
+  "/contact/catalogues": "/portfolio",
+  "/dealership": "/contact#message",
+  "/find-store": "/contact#address",
+};
+
 const nextConfig: NextConfig = {
   // The super admin's own address for the panel. The pages live once, under /dashboard/admin;
   // AdminLayout keeps the right address in the bar for each role (access.ts → panelPath).
@@ -27,6 +38,9 @@ const nextConfig: NextConfig = {
     return [
       ...["admin", "super-admin"].map((panel) => ({ source: `/dashboard/${panel}/order-insights`, destination: `/dashboard/${panel}/analytics`, permanent: false })),
       ...Object.entries(OLD_MATTRESS_ADDRESSES).map(([from, to]) => ({ source: `/mattress/${from}`, destination: `/mattress/${to}`, permanent: true })),
+      // The All Products page was taken out for good (client, 22 Dec 2026).
+      { source: "/products", destination: "/", permanent: true },
+      ...Object.entries(PAGES_WITHOUT_A_PAGE).map(([source, destination]) => ({ source, destination, permanent: false })),
     ];
   },
   // Files in /public are served with max-age=0 by default, so every repeat
@@ -54,17 +68,21 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["react-icons/fi", "react-icons/fa", "react-icons/bs", "react-icons/lu", "react-icons/tb", "framer-motion"],
   },
   images: {
-    // Serve images as-is, skipping Next's on-demand optimizer.
+    // Ready-made sizes: src/lib/imageLoader.ts gives phones the small copies that
+    // scripts/make-image-sizes.mjs wrote into public/_sizes, everyone else the
+    // original. The server itself never resizes (22 Dec 2026). Why no on-demand
+    // optimizer:
     //
     // On the Coolify VPS the /_next/image route re-encodes each image per
     // request with sharp; the box is weak, so even a 77 KB file took ~5 s and
     // 40+ images queued into a 5-6 s load. The sources are already small WebP
     // (converted and capped at 2000px by scripts/optimize-aggressive.mjs), so
-    // the optimizer added latency for no real size win. Unoptimized serves the
-    // static files straight from disk with long cache headers — far faster on
-    // a low-powered server. (formats/qualities/deviceSizes below are ignored
-    // while this is on, kept for when a stronger host makes optimizing worth it.)
-    unoptimized: true,
+    // the optimizer added latency for no real size win. Static files come
+    // straight from disk with long cache headers — far faster on a low-powered
+    // server. (formats/qualities below are ignored while this is on, kept for
+    // when a stronger host makes optimizing worth it.)
+    loader: "custom",
+    loaderFile: "./src/lib/imageLoader.ts",
     // WebP only — no AVIF.
     //
     // AVIF encoding stalls on the detailed background textures: the mattress
@@ -78,8 +96,8 @@ const nextConfig: NextConfig = {
     // and costs a few KB against AVIF. Worth it to have the images appear.
     formats: ["image/webp"],
     qualities: [70, 72, 75, 80, 82, 85, 90],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1536, 1920, 2048, 2560, 3840],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    deviceSizes: [480, 828, 1200, 1920],
+    imageSizes: [],
     remotePatterns: [
       {
         protocol: "https",

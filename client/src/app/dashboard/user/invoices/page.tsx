@@ -62,7 +62,7 @@ export default function UserInvoicesPage() {
                     <FiFileText size={48} className="mx-auto text-gray-200 mb-4" />
                     <h3 className="text-lg font-bold text-gray-600 mb-1">No invoices yet</h3>
                     <p className="text-sm text-gray-400 mb-4">Place an order and your invoices will show up here</p>
-                    <Link href="/products" className="inline-block text-[var(--color-primary)] font-bold text-sm hover:underline">
+                    <Link href="/" className="inline-block text-[var(--color-primary)] font-bold text-sm hover:underline">
                         Start Shopping
                     </Link>
                 </div>
