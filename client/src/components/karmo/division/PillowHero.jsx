@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
 /**
  * Pillow page hero — two slides that cross-fade on their own (client, 7 Dec 2026).
@@ -36,6 +37,7 @@ const SLIDES = [
 const INTERVAL = 6000;
 
 export default function PillowHero() {
+  const HeroHeading = useHeroTag() === "h1" ? motion.h1 : motion.h2;
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const slide = SLIDES[index];
@@ -80,7 +82,7 @@ export default function PillowHero() {
         }`}
       >
         <AnimatePresence mode="wait">
-          <motion.h1
+          <HeroHeading
             key={slide.id}
             id="pillow-title"
             initial={reduceMotion ? false : { opacity: 0, y: 14 }}
@@ -100,7 +102,7 @@ export default function PillowHero() {
             }}
           >
             {slide.title}
-          </motion.h1>
+          </HeroHeading>
         </AnimatePresence>
       </div>
 

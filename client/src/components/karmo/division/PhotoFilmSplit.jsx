@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import LazyBackground from "@/components/karmo/LazyBackground";
 
 /**
  * The film with its own cover held over it: the cover picture is what the eye lands on, the film
@@ -90,7 +91,7 @@ export default function PhotoFilmSplit({ image, video }) {
             alt=""
             aria-hidden
             fill
-            sizes="(min-width: 1024px) 110vw, 200vw"
+            sizes="(min-width: 1024px) 110vw, 100vw"
             className="object-cover"
           />
         ) : null}
@@ -135,22 +136,22 @@ export default function PhotoFilmSplit({ image, video }) {
                     />
                     {/* The pad itself, lit — its own shape and nothing more, twice over so it
                         reads bright yellow rather than a shade of the orange it already is. */}
-                    <div
+                    <LazyBackground
+                      src={spineGlowPic}
                       className="spine-fx spine-disc absolute inset-0 bg-center bg-no-repeat"
                       style={{
                         animationDelay: delay,
-                        backgroundImage: `url(${spineGlowPic})`,
                         backgroundSize: contain ? "contain" : "cover",
                         filter: "brightness(1.22) saturate(1.25)",
                         WebkitMaskImage: windowMask,
                         maskImage: windowMask,
                       }}
                     />
-                    <div
+                    <LazyBackground
+                      src={spineGlowPic}
                       className="spine-fx spine-disc absolute inset-0 bg-center bg-no-repeat mix-blend-screen"
                       style={{
                         animationDelay: delay,
-                        backgroundImage: `url(${spineGlowPic})`,
                         backgroundSize: contain ? "contain" : "cover",
                         filter: "opacity(0.6)",
                         WebkitMaskImage: windowMask,

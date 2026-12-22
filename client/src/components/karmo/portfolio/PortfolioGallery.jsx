@@ -90,7 +90,7 @@ export default function PortfolioGallery() {
                   src={item.image}
                   alt={item.alt}
                   fill
-                  sizes="(min-width: 1024px) 32vw, 45vw"
+                  sizes="(min-width: 1024px) 50vw, 70vw"
                   className="object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
                 />
                 <span

@@ -87,7 +87,6 @@ export default function CertifiedBy() {
                     width={2048}
                     height={2048}
                     sizes="(min-width: 1024px) 272px, 248px"
-                    unoptimized
                     className="h-full w-full object-contain"
                     style={imageStyle(image)}
                   />

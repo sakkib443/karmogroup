@@ -102,7 +102,6 @@ export default function FoamFeatureTriplet({ product }) {
               alt=""
               width={1200}
               height={741}
-              unoptimized
               className="h-full w-auto max-w-none opacity-25 min-[1400px]:opacity-70"
               style={{
                 WebkitMaskImage: "linear-gradient(to right, #000 80%, transparent 100%)",
@@ -133,7 +132,7 @@ export default function FoamFeatureTriplet({ product }) {
                 <source src={p.src} type="video/mp4" />
               </LazyVideo>
             ) : (
-              <Image src={p.src} alt={p.label} fill unoptimized sizes="(min-width: 640px) 33vw, 100vw" className={`${MEDIA} ${p.position}`} />
+              <Image src={p.src} alt={p.label} fill sizes="(min-width: 640px) 33vw, 100vw" className={`${MEDIA} ${p.position}`} />
             )}
             {/* Soft overlay (client, 6 Dec 2026): the clips are low resolution, so a light navy tint and a
                 gentle vignette calm the compression and tie the three together. The -hd files are the

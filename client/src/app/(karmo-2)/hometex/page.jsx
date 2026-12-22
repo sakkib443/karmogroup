@@ -3,9 +3,11 @@ import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import hometex from "@/data/divisions/hometex";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import PageGuide from "@/components/karmo/seo/PageGuide";
+import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const DESCRIPTION =
-  "Shop Karmo HomeTex in Bangladesh: microfiber comforters in 18 prints, soft pillows, sofa cushions and bedding sets, made by Karmo Group since 1965.";
+  "Comforter, pillow and bed sheet prices in Bangladesh: Karmo HomeTex microfiber comforters in 18 prints, sleeping pillows, cushions and bedding sets.";
 
 export const metadata = pageMetadata({
   title: "Comforter, Bed Sheet & Pillow Price in BD | Karmo Group",
@@ -72,6 +74,7 @@ export default function HomeTexRoute() {
         ]}
       />
       <DivisionPage data={page} />
+      <PageGuide guide={PAGE_GUIDES["/hometex"]} />
     </>
   );
 }

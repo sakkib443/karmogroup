@@ -3,6 +3,7 @@
 import { useGlobal } from "@/cms/CmsProvider";
 import { overlayStyle } from "@/cms/core";
 import { texture } from "@/cms/pages/global";
+import LazyBackground from "@/components/karmo/LazyBackground";
 
 /**
  * The soft pattern behind the light homepage sections. Parent section must be
@@ -22,10 +23,11 @@ export default function TextureSlides({ lighter = false }) {
       <div className="pointer-events-none absolute inset-0 z-0 bg-white" aria-hidden />
       {t.image?.src ? (
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
-          <div
+          <LazyBackground
+            src={t.image.src}
+            need={(w) => w} /* washed out to a faint pattern: the width is enough */
             className="absolute inset-0"
             style={{
-              backgroundImage: `url(${t.image.src})`,
               backgroundSize: "cover",
               backgroundPosition: `${t.image.x ?? 50}% ${t.image.y ?? 50}%`,
               backgroundRepeat: "no-repeat",

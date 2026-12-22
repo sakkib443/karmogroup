@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
 /**
  * Division hero — the shared carousel for every category page (Foam, HomeTex,
@@ -93,6 +94,7 @@ function layoutFor(slide, index) {
 
 /* ── The copy column: badge line, headline, rotating name/sub, CTAs ────────── */
 function HeroCopy({ align, badge, eyebrowStart, eyebrowEnd, headline, slide, cta }) {
+  const HeroTag = useHeroTag() === "h2" ? "h2" : "h1";
   const a = ALIGN[align];
 
   return (
@@ -115,9 +117,9 @@ function HeroCopy({ align, badge, eyebrowStart, eyebrowEnd, headline, slide, cta
         </span>
       </div>
 
-      <h1 className="display mt-4 text-[clamp(1.95rem,5vw,3.4rem)] font-bold! uppercase leading-[1.05]! tracking-[0.02em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.5)]">
+      <HeroTag className="display mt-4 text-[clamp(1.95rem,5vw,3.4rem)] font-bold! uppercase leading-[1.05]! tracking-[0.02em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.5)]">
         {headline}
-      </h1>
+      </HeroTag>
 
       {/* Min-height rather than a fixed slot: the block re-enters with each
           slide now, so this only has to stop a short sub-line from pulling the
@@ -354,6 +356,7 @@ export default function DivisionBanner({
   /* What the photo shows. The simple slider takes it from each slide instead. */
   alt = "",
 }) {
+  const HeroTag = useHeroTag() === "h2" ? "h2" : "h1";
   const reduce = useReducedMotion();
   const [active, setActive] = useState(0);
 
@@ -444,9 +447,9 @@ export default function DivisionBanner({
           >
             {/* blockLeft: the block stays on its side but its lines read left-aligned (Comforter, client 7 Dec 2026). */}
             <div className={slide.blockLeft ? "flex flex-col items-start text-left" : "contents"}>
-            <h1 className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`} style={lightWash}>
+            <HeroTag className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`} style={lightWash}>
               {slide.headline || headline}
-            </h1>
+            </HeroTag>
             {/* Optional per-slide subtitle + button (Comforter, client 7 Dec 2026). */}
             {slide.subtitle && (
               <p className="mt-4 max-w-[34rem] text-[clamp(0.9rem,1.1vw,1.05rem)] leading-relaxed text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]" style={lightWash}>
@@ -529,9 +532,9 @@ export default function DivisionBanner({
           transition={{ duration: 0.6, ease: EASE }}
           className="shell relative z-[1] flex h-full flex-col justify-center text-left"
         >
-          <h1 className="mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)]">
+          <HeroTag className="mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)]">
             {headline}
-          </h1>
+          </HeroTag>
         </motion.div>
       </section>
     );

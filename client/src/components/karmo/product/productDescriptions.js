@@ -4,6 +4,11 @@
  * Shape: { title, intro, sections: [{ heading, items: [{ label?, text }] }] }
  */
 
+/** "৳ 2,200 (regular ৳ 3,150)"; empty when the price is not set. */
+const priceRow = (now, was) => (now ? (was && was !== now ? `${now} (regular ${was})` : now) : null);
+/** "Single 36×75 · Double 48×75 · …" from the mattress size presets (the Custom one left out). */
+const mattressSizes = (sizes) => (sizes || []).filter((s) => s.id !== "custom").map((s) => `${s.note} ${s.label}`).join(" · ");
+
 const facts = (rows) => rows.filter(([, text]) => text).map(([label, text]) => ({ label, text }));
 
 /** Copy supplied by Karmo for the comforter range. */
@@ -30,7 +35,12 @@ export function comforterDescription(product) {
           ["Brand", "KARMO"],
           ["Product Type", "Comforter"],
           ["Print", product.print],
+          ["Outer fabric", "100% polyester microfiber"],
+          ["Filling", "220 GSM (8 oz) microfiber padding"],
+          ["Season", "All seasons: AC rooms in summer, winter nights"],
+          ["Care", "Washable; dry wash recommended"],
           ["Sold as", "1 piece"],
+          ["Price", priceRow(product.now, product.was)],
         ]),
       },
     ],
@@ -47,6 +57,7 @@ export function foamDescription(product) {
     ["Colour", c.color],
     ["Size", c.piece],
     ...(c.technical || []).map((row) => [row.label, row.value]),
+    ["Price", priceRow(product.priceLabel || product.now, product.wasLabel || product.was)],
   ];
   sections.push({ heading: "Specifications", items: facts(specs) });
   const sizes = [...(c.setSizes || []), ...(c.bedSizes || [])];
@@ -68,8 +79,11 @@ export function mattressDescription(product) {
         items: facts([
           ["Brand", "Karmo Matrexx"],
           ["Comfort", product.firmness],
+          ["Thickness", product.thickness],
           ["Details", (product.specs || []).join(" · ")],
-          ["Sizes", "Standard sizes, or enter your own size above"],
+          ["Sizes (inch)", mattressSizes(product.sizes) || "Standard sizes, or enter your own size above"],
+          ["Custom size", "Yes: choose Custom and enter your size in inches"],
+          ["Price", product.priceLabel ? `${product.priceLabel} for queen size${product.wasLabel && product.wasLabel !== product.priceLabel ? ` (regular ${product.wasLabel})` : ""}` : null],
         ]),
       },
       ...(product.featureBands?.length
@@ -93,7 +107,8 @@ export function pillowDescription(product, feelLabel) {
           ["Size", product.size],
           ["Feel", feelLabel],
           ["Sold as", product.pieces > 1 ? `${product.pieces} pieces` : "1 piece"],
-          ["Fill", cushion ? "Hollow conjugated fibre" : null],
+          ["Fill", cushion ? "Hollow conjugated fibre" : product.line === "Plush" ? "Microfibre" : product.line === "RelaxTime" ? "Hollow fibre" : null],
+          ["Price", priceRow(product.now, product.was)],
         ]),
       },
     ],

@@ -395,6 +395,7 @@ function toDetail(item) {
     /** Cross-section band — the same picture and layers on every page. */
     build: buildFor(),
     shortName: item.shortName || item.name,
+    thickness: item.thickness,
     specs: item.specs || [],
     /** Feature bands that apply to this mattress. */
     featureBands: productFeatureBands.filter((f) => !f.only || f.only.includes(item.id)),

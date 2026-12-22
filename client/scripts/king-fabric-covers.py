@@ -8,6 +8,8 @@ import os
 import numpy as np
 from PIL import Image, ImageFilter
 
+import utils.transport
+import utils.session
 ROOT = r"C:\July\karmo group\client\public\products"
 COVER = os.path.join(ROOT, "mattress", "king-cover-luxury-floral-v2.webp")
 FABRIC_DIR = os.path.join(ROOT, "common", "fabrics")

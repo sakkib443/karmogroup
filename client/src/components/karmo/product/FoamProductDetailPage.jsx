@@ -21,23 +21,23 @@ import { bandOf } from "@/components/karmo/product/productBands";
  * Karmo Foam product detail. Poly is a static poster page.
  * The other grades keep the buy box, catalogue sheet and rubber-grade copy.
  */
-export default function FoamProductDetailPage({ product: initial }) {
+export default function FoamProductDetailPage({ product: initial, related }) {
   const product = useLiveProduct(initial);
-  if (!product?.offers) return <FoamDetailView product={product} />;
+  if (!product?.offers) return <FoamDetailView product={product} related={related} />;
   /* The page is built as the Set Foam; `?offer=combo` turns it into the combo offer. */
   return (
-    <Suspense fallback={<FoamDetailView product={product} />}>
-      <FoamOfferView product={product} />
+    <Suspense fallback={<FoamDetailView product={product} related={related} />}>
+      <FoamOfferView product={product} related={related} />
     </Suspense>
   );
 }
 
-function FoamOfferView({ product }) {
+function FoamOfferView({ product, related }) {
   const offer = useSearchParams().get("offer") === "combo" ? "combo" : "set";
-  return <FoamDetailView key={offer} product={withFoamOffer(product, offer)} />;
+  return <FoamDetailView key={offer} product={withFoamOffer(product, offer)} related={related} />;
 }
 
-function FoamDetailView({ product }) {
+function FoamDetailView({ product, related }) {
   if (!product) {
     return (
       <div className="shell py-24 text-center">
@@ -67,7 +67,7 @@ function FoamDetailView({ product }) {
   return (
     <>
       <FoamHero product={product} />
-      <ProductDescription description={product.descriptionPanel || foamDescription(product)} />
+      <ProductDescription description={{ ...(product.descriptionPanel || foamDescription(product)), related }} />
       <ProductPromiseStrip items={bandOf(product, "foam", "promise").items} trail={trail} />
       <FoamDetailSections product={product} />
       {/* "Feel the density — Three ways to sit" band removed (client, 24 Nov 2026). */}

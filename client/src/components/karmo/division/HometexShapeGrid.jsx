@@ -464,7 +464,6 @@ function OrganizedClaim({ item, reveal }) {
           src={item.background}
           alt=""
           fill
-          unoptimized
           sizes="(min-width: 768px) 40vw, 100vw"
           className="object-cover object-center"
           aria-hidden
@@ -568,8 +567,7 @@ function OrganizedSpotlight({ data, reveal }) {
         src={data.image}
         alt={data.alt || ""}
         fill
-        unoptimized
-        sizes="(min-width: 768px) 65vw, 100vw"
+        sizes="100vw"
         className={`object-cover ${data.position || "object-left"}`}
         priority={false}
       />

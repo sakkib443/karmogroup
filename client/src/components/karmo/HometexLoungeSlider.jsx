@@ -8,6 +8,7 @@ import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { mattressTitleOverlay } from "@/components/karmo/chrome/mattressHeroVeil";
 import { overlayStyle } from "@/cms/core";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
 const EASE = [0.33, 1, 0.68, 1];
 const AUTOPLAY_MS = 5600;
@@ -65,6 +66,7 @@ function SlideVideo({ video, on }) {
       ref={ref}
       src={video.src}
       poster={video.poster}
+      eagerPoster
       muted
       playsInline
       loop={Boolean(video.loop)}
@@ -103,6 +105,7 @@ export default function HometexLoungeSlider({
    */
   veilPercent,
 }) {
+  const heroTag = useHeroTag();
   const reduce = useReducedMotion();
   const [active, setActive] = useState(0);
   const firstAdvanceDone = useRef(false);
@@ -163,7 +166,7 @@ export default function HometexLoungeSlider({
           const primary = titleCard
             ? null
             : (s.cta?.find((c) => c.primary) ?? s.cta?.[0]);
-          const Heading = on ? (asHero ? "h1" : "h2") : "p";
+          const Heading = on ? (asHero ? heroTag : "h2") : "p";
           const hasAccent = !titleCard && Boolean(s.headingAccent);
 
           return (

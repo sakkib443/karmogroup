@@ -30,6 +30,7 @@ export default function Logo({
   width = LOGO_W,
   height = LOGO_H,
   quality = 75,
+  sizes = "430px",
   /* Empty when the same logo is already read out beside it (the header's scrolled mark). */
   alt = "Karmo Group logo",
 }) {
@@ -41,6 +42,7 @@ export default function Logo({
       width={width}
       height={height}
       quality={quality}
+      sizes={sizes}
       priority={priority}
       // object-contain is the safety net: if a parent ever squeezes the box,
       // the artwork letterboxes instead of stretching. A distorted logo is

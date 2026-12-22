@@ -84,7 +84,7 @@ function ThumbButton({ src, active, onClick, label, alt = "", className = "" }) 
         active ? "border-brand" : "border-ink/10 hover:border-ink/30"
       } ${className}`}
     >
-      <Image src={src} alt={alt} fill unoptimized sizes="120px" className="object-contain bg-[#f3f1ec]" />
+      <Image src={src} alt={alt} fill sizes="120px" className="object-contain bg-[#f3f1ec]" />
     </button>
   );
 }
@@ -140,7 +140,7 @@ function ThumbStrip({ items, mainSrc, onPick, labelFor, altFor = () => "", filmL
                 mainSrc === film.src ? "border-brand" : "border-ink/10 hover:border-ink/30"
               }`}
             >
-              <Image src={film.poster} alt="" fill unoptimized sizes="120px" className="object-cover" />
+              <Image src={film.poster} alt="" fill sizes="120px" className="object-cover" />
               <span className="absolute inset-0 flex items-center justify-center bg-black/25">
                 <span className="flex h-7 w-7 items-center justify-center bg-white/95 text-brand">
                   <FiPlay className="ml-0.5 text-[14px]" aria-hidden />
@@ -445,7 +445,6 @@ export default function ProductHero({ product }) {
                             src={mainSrc}
                             alt={altOf(mainSrc)}
                             fill
-                            unoptimized
                             priority
                             quality={90}
                             sizes="(min-width: 1024px) 48vw, 100vw"
