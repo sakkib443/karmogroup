@@ -81,7 +81,7 @@ export const editorials = {
       { label: "Foam", href: "/foam", image: img("/pages/home/divisions/editorial-v2/foam-olive-sofa-hq.webp", "Olive green three-seat sofa and wooden coffee table in a sunlit living room") },
       { label: "Mattress", href: "/mattress", image: img("/pages/home/divisions/editorial-v2/mattress-press-pro-fill-hq.webp", "Hand pressing the corner of a quilted yellow Karmo mattress in a bright bedroom", { ...pos("object-[center_62%]"), zoom: 128 }) },
       { label: "Chemical", href: "/chemicals", image: img("/pages/home/divisions/editorial-v2/chemicals-tins-hq.webp", "Red and yellow Karmo Adhesive tins on a concrete floor beside a potted plant") },
-      { label: "Pillow", href: "/hometex/pillow", image: img("/pages/home/divisions/editorial-v2/hometex-karmo-pillows-feathers-ledge.webp", "Two white Karmo pillows on a warm wooden ledge, feathers drifting around them", pos("object-[62%_center]")) },
+      { label: "Pillow", href: "/hometex/pillow", image: img("/pages/home/divisions/editorial-v2/hometex-karmo-relux-time-pillows-sideboard.webp", "Two white Karmo Relux Time pillows with the KARMO label on a cane sideboard, down feathers beside them", pos("object-[100%_center]")) },
       { label: "Comforter", href: "/hometex/comforter", image: img("/pages/hometex/hometex-first-sub/karmo-sky-blue-quilted-comforter.webp", "Hands holding the bound edge of a sky blue quilted Karmo comforter", pos("object-[12%_center]")) },
       /* Stand-in until the client sends their own shoe picture. */
       { label: "Shoe", href: "/foam/footwear", image: img("/pages/foam/furniture/why/running-shoe-foam-sole-sunset.webp", "Runner in thick foam-soled running shoes on a road at sunset", pos("object-[68%_center]")) },
