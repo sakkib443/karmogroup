@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { PAGE_HEADINGS } from "@/components/karmo/chrome/pageHeading";
+import { HIDDEN_HEADINGS, PAGE_HEADINGS } from "@/components/karmo/chrome/pageHeading";
 
 /**
  * The page path over the icon strip: Home > Foam > Furniture & Upholstery, the open page in red
@@ -67,7 +67,7 @@ export default function PagePath({ trail, className = "pt-6 md:pt-7" }) {
       </ol>
     </nav>
     {heading ? (
-      <h1 className="mt-2 text-center text-[15px] font-semibold uppercase leading-snug tracking-[0.06em] text-ink md:mt-2.5 md:text-[17px]">
+      <h1 className={HIDDEN_HEADINGS.has(pathname) ? "sr-only" : "mt-2 text-center text-[15px] font-semibold uppercase leading-snug tracking-[0.06em] text-ink md:mt-2.5 md:text-[17px]"}>
         {heading}
       </h1>
     ) : null}

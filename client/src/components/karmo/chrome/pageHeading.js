@@ -17,6 +17,9 @@ export const PAGE_HEADINGS = {
   "/hometex/pillow": "Pillow Price in Bangladesh",
 };
 
+/** Pages where the search heading stays for Google and screen readers but is not shown (client, 23 Dec 2026). */
+export const HIDDEN_HEADINGS = new Set(["/hometex/comforter"]);
+
 /** The tag for a hero's main line: "h2" where the page has a search heading, otherwise "h1". */
 export function useHeroTag() {
   return PAGE_HEADINGS[usePathname()] ? "h2" : "h1";

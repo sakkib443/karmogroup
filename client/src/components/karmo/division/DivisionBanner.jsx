@@ -421,6 +421,8 @@ export default function DivisionBanner({
               priority
               sizes="100vw"
               className="object-cover object-center"
+              /* A slide may set where its picture is held when a phone crops the sides (Comforter, client 23 Dec 2026). */
+              style={slide.position ? { objectPosition: slide.position } : undefined}
             />
             <span
               aria-hidden
