@@ -271,7 +271,7 @@ const LETTER_CLOTHS = {
 
 /** King — bottom row: catalogue thumb first, then fresh multi-angle shots. */
 export const KING_REAL_GALLERY = [
-  "/pages/mattress/divisions/karmo-king-size-luxury-mattress.webp",
+  "/pages/mattress/divisions/karmo-king-mattress-sage-green-bedroom.webp",
   "/products/mattress/king-gallery/karmo-king-mattress-front-corner.webp",
   "/products/mattress/king-gallery/karmo-king-mattress-side-view.webp",
   "/products/mattress/king-gallery/karmo-king-mattress-corner-label-close-up.webp",
