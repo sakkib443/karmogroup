@@ -11,18 +11,20 @@ import PageGuide from "@/components/karmo/seo/PageGuide";
 import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const PATH = "/hometex/comforter";
-const HERO = "/pages/hometex/comforter/hero/karmo-microfiber-comforter-set.webp";
+/* One bag only: the big bag taken out, the bag from the client's Crimson Royale photo (Aesthetic With Bag) standing where the big one stood (client, 23 Dec 2026). Was karmo-microfiber-comforter-set.webp. */
+const HERO = "/pages/hometex/comforter/hero/karmo-comforter-set-one-bag-v7.webp";
 /* Title, description and picture alt from the client's SEO list. */
 const SEO = seoProductForPage(PATH);
 
 export const metadata = pageMetadata({ title: SEO.title, description: SEO.description, path: PATH, image: HERO, imageAlt: SEO.alt });
 
-/* Three comforter moments cut from the client's own advert (14 Dec 2026): spreading it, the hand on it, asleep under it.
+/* Two comforter moments cut from the client's own advert (14 Dec 2026): spreading it and the hand on it.
+   The third clip (a woman asleep, her face showing) was cut off at the client's request (23 Dec 2026).
    The full advert is in karmo-library/05-originals-masters/comforter-film-2026-12-14/. */
 const SOFT_TOUCH_FILM = {
-  video: "/pages/hometex/comforter/videos/comforter-soft-touch.mp4",
-  poster: "/pages/hometex/comforter/videos/comforter-soft-touch-poster.webp",
-  alt: "A floral Karmo comforter being spread and smoothed on a bed, then a woman asleep under it",
+  video: "/pages/hometex/comforter/videos/comforter-soft-touch-no-face.mp4",
+  poster: "/pages/hometex/comforter/videos/comforter-soft-touch-no-face-poster.webp",
+  alt: "A floral Karmo comforter being spread on a bed and smoothed by hand",
   title: "Soft Karmo comforter",
 };
 
@@ -47,10 +49,7 @@ const page = {
          Was comforter-teal-rose-bedroom-soft.webp. */
       /* Client, 7 Dec 2026: this red bedroom is now slide 1; bags moved right and flattened locally
          (bagmove.py in the masters folder), heading raised to the top right over the curtains. */
-      { id: "comforter-2", bg: HERO, alt: SEO.alt, headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[22vh] lg:max-w-none! lg:pr-[4vw]!" },
-      /* Slide 2 (client, 23 Dec 2026): Autumn Grace from the client's Comforter_2026 folder, the orange comforter on the
-         left and the bright window on the right for the words; cut wide from the square photo. */
-      { id: "comforter-autumn-grace", bg: "/pages/hometex/comforter/hero/karmo-autumn-grace-comforter-window-bedroom.webp", alt: "Karmo Autumn Grace comforter, orange with cream flowers, on a bed by a big window looking out on hills", position: "25% 50%", headline: "Cosy all year round", subtitle: "Light for AC nights, warm for winter: Karmo comforters in prints you will love.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[22vh] lg:max-w-none! lg:pr-[4vw]!" },
+      { id: "comforter-2", bg: HERO, alt: SEO.alt, headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[16vh] lg:max-w-none! lg:pr-[4vw]!" },
     ],
   },
   /* The comforter rolls, the three "Why choose" tiles and the two up-close posters were removed
@@ -99,10 +98,12 @@ const page = {
         ...sl,
         /* Two lines, so the heading stays on the plain floor and fits a phone. */
         headingLead: "Bespoke patterns,\nPure warmth",
+        /* Heading at the bottom, under the quilt (client, 23 Dec 2026). */
+        valign: "bottom",
         /* Same size, weight and left edge (6vw) as the hero and "Designed to endure" titles (client, 14 Dec 2026). */
         headingClassName: "text-white lg:ml-[calc(6vw-5rem-max(0px,(100vw-1600px)/2))]",
         headingStyle: { ...sl.headingStyle, fontSize: "clamp(1.2rem, 2.5vw, 2.2rem)", letterSpacing: "0.1em", whiteSpace: "pre-line", lineHeight: 1.3 },
-        image: { ...sl.image, /* bed seen from above, AI (client, 14 Dec 2026); was comforter-orange-bedroom-bags.webp */ src: "/pages/hometex/comforter/comforter-blue-top-view-sage-v2.webp", width: 2300, height: 1032, position: "object-[58%_center] md:object-center", alt: "A bed seen from above with a blue patchwork Karmo comforter on a sage green floor" },
+        image: { ...sl.image, /* bed seen from above, AI (client, 14 Dec 2026), with the client's Orange Quilted Comforter Roll (background removed) top left (23 Dec 2026); was comforter-orange-bedroom-bags.webp */ src: "/pages/hometex/comforter/comforter-blue-top-view-sage-v7.webp", width: 2300, height: 1032, position: "object-[58%_center] md:object-center", alt: "A bed seen from above with a blue patchwork Karmo comforter on a sage green floor" },
       })),
   },
   /* Trial (client, 9 Dec 2026): more of the client's picks; three pictures since 14 Dec 2026. */
@@ -111,9 +112,22 @@ const page = {
     label: "More Karmo comforter designs",
     tileClassName: "aspect-square", /* square photos shown whole (client, 9 Dec 2026) */
     items: [
-      { img: "/products/hometex/comforter/views/rose-royal-bed.webp", title: "Rose Royal", alt: "Karmo Rose Royal comforter in pink and lilac bands on an upholstered bed" },
+      /* Side films from the client's Comforter_2026/Video folder (23 Dec 2026), cut square from 1080p:
+         the red Crimson Royale comforter floating down onto the bed, and the camera pulling back from the orange Autumn Grace bed.
+         Was rose-royal-bed.webp (left) and floral-reverie-bed.webp (right). */
+      {
+        video: "/pages/hometex/comforter/videos/karmo-crimson-royale-comforter-floating-bed.mp4",
+        poster: "/pages/hometex/comforter/videos/karmo-crimson-royale-comforter-floating-bed-poster.webp",
+        title: "Crimson Royale",
+        alt: "A red Karmo Crimson Royale comforter with gold medallions floating down and settling onto a bed",
+      },
       SOFT_TOUCH_FILM,
-      { img: "/products/hometex/comforter/views/floral-reverie-bed.webp", title: "Floral Reverie", alt: "Karmo Floral Reverie comforter with large red flowers in a loft bedroom" },
+      {
+        video: "/pages/hometex/comforter/videos/karmo-autumn-grace-comforter-bed-reveal.mp4",
+        poster: "/pages/hometex/comforter/videos/karmo-autumn-grace-comforter-bed-reveal-poster.webp",
+        title: "Autumn Grace",
+        alt: "The camera pulls back from an orange Karmo Autumn Grace comforter with cream flowers to show the whole bed",
+      },
     ],
   },
 };

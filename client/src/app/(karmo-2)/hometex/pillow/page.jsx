@@ -29,17 +29,20 @@ export const metadata = pageMetadata({
    (client, 14 Dec 2026): hero → trust strip → four pictures → wide banner → three → closing banner → products. */
 const P = "/pages/hometex/pillow";
 
+/* The client's pillow photos (Pillow folder, 23 Dec 2026): gift combo, an armful of pillows,
+   a hug on the bed and two pillows by the window. */
 const FOUR = [
   { img: `${P}/aesthetic/pillow-combo-ribbon.webp`, title: "The Perfect Gift Combo", alt: "Two Karmo head pillows and a bolster tied with a red ribbon" },
+  { img: `${P}/aesthetic/pillow-armful-stack-smile.webp`, title: "Soft Enough to Smile", alt: "A smiling woman carrying an armful of white Karmo pillows in a sunlit bedroom" },
+  { img: `${P}/aesthetic/pillow-hug-on-bed-top-view.webp`, title: "A Hug Every Night", alt: "A woman lying on a bed hugging a white Karmo pillow, seen from above" },
   { img: `${P}/aesthetic/relax-time-window.webp`, title: "Rest Easy, Every Night", alt: "Two white Karmo pillows stacked on a bed by a bright window" },
-  { img: `${P}/aesthetic/pillow-fiber.webp`, title: "Soft Fibre Inside", alt: "An open white pillow with its soft fibre fill in front" },
-  { img: `${P}/aesthetic/relax-time-terracotta.webp`, title: "RelaxTime Pillow", alt: "Two Karmo pillows with black piping against a terracotta wall" },
 ];
-/* The film is three pillow moments cut from the client's own advert. */
+/* Three short films from the client's Pillow folder, one for each filling: airflow, feather, fibre (23 Dec 2026).
+   Were the bowl picture, a comforter clip and the hug poster. */
 const THREE = [
-  { img: `${P}/karmo-plush-pillows-microfibre-bowl.webp`, title: "Premium Plush Microfibre", alt: "Two white Karmo Plush pillows on a bed beside a wooden bowl of their soft fibre" },
-  { video: `${P}/videos/pillow-soft-touch.mp4`, poster: `${P}/videos/pillow-soft-touch-poster.webp`, title: "Soft Karmo pillow", alt: "Hands pressing a Karmo pillow, pillows set on a bed, then a woman asleep on one" },
-  { img: `${P}/karmo-plush-hug-poster-clean.webp`, title: "A Hug You Never Let Go", alt: "A young man asleep on a white mattress, hugging a soft Karmo Plush pillow" },
+  { video: `${P}/videos/karmo-airflow-pillow.mp4`, poster: `${P}/videos/karmo-airflow-pillow-poster.webp`, title: "Airflow Pillow", alt: "Air flowing through a Karmo pillow cut open to show its soft fibre balls" },
+  { video: `${P}/videos/karmo-feather-pillow.mp4`, poster: `${P}/videos/karmo-feather-pillow-poster.webp`, title: "Feather Pillow", alt: "Feathers floating down around two white Karmo pillows on a bed" },
+  { video: `${P}/videos/karmo-fibre-pillow.mp4`, poster: `${P}/videos/karmo-fibre-pillow-poster.webp`, title: "Fibre Pillow", alt: "Soft fibre clouds drifting around two white Karmo pillows on a bed" },
 ];
 
 export default async function PillowRoute() {
@@ -59,7 +62,8 @@ export default async function PillowRoute() {
       <PillowTiles items={FOUR} label="Karmo pillow designs" />
       <PillowWideBanner image={`${P}/karmo-pillow-cane-sideboard-hero.webp`} alt="White Karmo pillows on a cane sideboard in soft morning light" position="object-right" heading="Made for quiet nights" />
       <PillowTiles items={THREE} label="More Karmo pillow comfort" />
-      <PillowClosingBanner image={`${P}/karmo-plush-suitcase-banner.webp`} alt="An open suitcase packed with a white Karmo Plush pillow, headphones and a sweater" position="object-[78%_center] md:object-right" heading={"Take Karmo comfort\nwherever you go"} />
+      {/* The client's pillow in the air with silk (Pillow folder, 23 Dec 2026); was the suitcase, shown on the detail pages too. */}
+      <PillowClosingBanner image={`${P}/karmo-pillow-silk-breeze-wide-v2.webp`} alt="A white Karmo pillow floating in a sunlit room with silk ribbons and feathers" position="object-[72%_center] md:object-right" heading={"Soft as a breeze,\nlight as silk"} />
       <PillowProducts items={items} />
       <PageGuide guide={PAGE_GUIDES["/hometex/pillow"]} />
       <OrderAndContact />

@@ -126,7 +126,7 @@ export default function PillowStory({ name, story, facts, cards }) {
           {story.sides.slice(0, 2).map((t, i) => (
             <Tile key={t.src} {...t} sizes="(min-width: 1024px) 34vw, 50vw" className={`aspect-[4/3] min-h-0 lg:aspect-auto ${AT[i]}`} />
           ))}
-          <Tile {...FILM} className="col-span-2 aspect-[4/5] min-h-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto" />
+          <Tile {...(story.film || FILM)} className="col-span-2 aspect-[4/5] min-h-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto" />
           {story.sides.slice(2).map((t, i) => (
             <Tile key={t.src} {...t} sizes="(min-width: 1024px) 34vw, 50vw" className={`aspect-[4/3] min-h-0 lg:aspect-auto ${AT[i + 2]}`} />
           ))}

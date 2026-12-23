@@ -306,6 +306,8 @@ export default function HometexLoungeSlider({
                       ? "items-start justify-center pt-[min(30vh,13rem)] md:pt-[min(32vh,15rem)]"
                       : titleCard && right
                         ? "items-center justify-end"
+                      : s.valign === "bottom"
+                        ? `items-end pb-[clamp(2.5rem,9%,5.5rem)] ${right ? "md:justify-end" : ""}`
                       : s.valign === "top"
                         ? `items-start pt-[18vh] md:pt-[16vh] ${
                             right ? "md:justify-end" : ""

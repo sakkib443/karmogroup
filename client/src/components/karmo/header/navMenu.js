@@ -133,9 +133,9 @@ export const nav = [
         href: "/hometex/pillow",
         icon: `${MENU}/hometex-icons/head-pillow.webp`, /* white square and spare space trimmed off (6 Dec 2026). Was pillow.webp */
         items: [
-          { name: "Relax Time", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-relax-time.webp` },
-          { name: "Plush", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-plush.webp` },
-          { name: "Cushion", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-cushion.webp` },
+          { name: "Relax Time", href: "/hometex/pillow/relaxtime-head-18x24" /* own detail page (client, 23 Dec 2026); was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-relax-time.webp` },
+          { name: "Plush", href: "/hometex/pillow/plush-head-18x24" /* was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-plush.webp` },
+          { name: "Cushion", href: "/hometex/pillow/cushion-16x16" /* was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-cushion.webp` },
           { name: "Organic Silk Cotton", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-silk-cotton.webp` },
           { name: "Orthopedic U-Pillow", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-u-shape.webp` },
         ],
