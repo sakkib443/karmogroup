@@ -83,6 +83,8 @@ function UsersPageInner() {
         { key: 'online_sales', label: 'Online sales', value: staff.online_sales },
         { key: 'agency', label: 'Agency', value: staff.agency },
         { key: 'factory', label: 'Factory', value: staff.factory },
+        { key: 'accounts', label: 'Accounts', value: staff.accounts },
+        { key: 'hr', label: 'HR', value: staff.hr },
     ];
 
     // New accounts start with the role of the tab you are on, when you may give it.

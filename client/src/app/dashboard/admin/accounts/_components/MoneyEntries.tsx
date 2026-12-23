@@ -6,6 +6,7 @@
  */
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
+import { useViewRole } from '@/components/admin/viewRole';
 import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import { Btn, Field, INPUT, Modal, cx } from '@/components/admin/ui';
 import {
@@ -103,6 +104,8 @@ const byName = (b: MoneyEntry['by']) => (typeof b === 'string' ? b : b?.name || 
 
 export function EntriesList({ from, to, onAdd }: { from?: string; to?: string; onAdd: () => void }) {
     const { data: entries = [], isLoading, isError, error, refetch } = useGetMoneyEntriesQuery({ from, to });
+    // Undoing a money record is the super admin's; the server refuses everyone else.
+    const ownBooks = useViewRole().role === 'superadmin';
     const [remove, delState] = useDeleteMoneyEntryMutation();
     const [toDelete, setToDelete] = useState<MoneyEntry | null>(null);
     const del = async () => {
@@ -136,7 +139,7 @@ export function EntriesList({ from, to, onAdd }: { from?: string; to?: string; o
                                         <p className={cx('whitespace-nowrap text-sm font-semibold tabular-nums', sign(e.kind))}>
                                             {e.kind === 'income' ? '+' : e.kind === 'transfer' ? '' : '−'}{money(e.amount)}
                                         </p>
-                                        <button type="button" aria-label="Delete entry" onClick={() => setToDelete(e)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 size={15} /></button>
+                                        {ownBooks && <button type="button" aria-label="Delete entry" onClick={() => setToDelete(e)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 size={15} /></button>}
                                     </li>
                                 ))}
                             </ul>

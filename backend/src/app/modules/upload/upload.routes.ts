@@ -50,7 +50,7 @@ router.post('/documents', rateLimitUploads, uploadDocument.array('files', 5), up
 router.post(
     '/image',
     authMiddleware,
-    authorizeRoles(...R.ops),
+    authorizeRoles(...R.ops, ...R.hr),
     upload.single('image'),
     uploadController.uploadSingle,
 );
@@ -59,7 +59,7 @@ router.post(
 router.post(
     '/images',
     authMiddleware,
-    authorizeRoles(...R.ops),
+    authorizeRoles(...R.ops, ...R.hr),
     upload.array('images', 10),
     uploadController.uploadMultiple,
 );

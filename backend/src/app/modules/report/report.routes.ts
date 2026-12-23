@@ -28,7 +28,7 @@ router.get('/orders', ...ops, catchAsync(async (req: Request, res: Response) => 
     sendResponse(res, { statusCode: 200, success: true, message: 'Orders', data: await ReportService.orders(q(req)) });
 }));
 
-router.get('/payments', ...ops, catchAsync(async (req: Request, res: Response) => {
+router.get('/payments', authMiddleware, authorizeRoles(...R.ops, ...R.money), catchAsync(async (req: Request, res: Response) => {
     sendResponse(res, { statusCode: 200, success: true, message: 'Payments', data: await ReportService.payments(q(req)) });
 }));
 

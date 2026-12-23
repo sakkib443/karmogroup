@@ -23,7 +23,7 @@ const EVENT = 'karmo-view-as-change';
  */
 export function switchableRoles(real?: string): string[] {
     if (real === 'superadmin') return [...STAFF_ROLES, 'user'];
-    if (real === 'admin') return ['admin', 'manager', 'online_sales', 'agency', 'factory', 'user'];
+    if (real === 'admin') return ['admin', 'manager', 'online_sales', 'agency', 'factory', 'hr', 'user'];
     return [];
 }
 

@@ -17,6 +17,8 @@ export type StaffCounts = {
     taken: number; confirmed: number; cancelled: number; hold: number; shipped: number; delivered: number; returns: number;
     scans: number; challans: number; memos: number; sms: number; inquiries: number; reviews: number; discounts: number;
     payments: number; refunds: number; notes: number; money: number;
+    /** Job posts written and applications handled (activity log job.* / application.*). */
+    hiring: number;
     takenValue: number; confirmedValue: number; discountValue: number; paymentValue: number; moneyValue: number; total: number;
 };
 
@@ -30,7 +32,7 @@ export type Period = { from: string; to: string };
 
 export const staffApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
-        getTeam: builder.query<{ data: { today: string; rows: (StaffPerson & Seen & { today: number; todayConfirmed: number; todayCancelled: number })[] } }, void>({
+        getTeam: builder.query<{ data: { today: string; rows: (StaffPerson & Seen & { today: number; todayConfirmed: number; todayCancelled: number; todayCounts: StaffCounts })[] } }, void>({
             query: () => ({ url: '/roles/team' }),
             providesTags: ['Users', 'Roles'],
         }),

@@ -7,7 +7,10 @@ const router = express.Router();
 
 // The order desk picks a vendor and checks its order IDs; only admins change vendors and
 // their prices (the super admin always passes).
-router.get('/', authMiddleware, authorizeRoles(...R.orderViewers), VendorController.list);
+router.get('/', authMiddleware, authorizeRoles(...R.orderViewers, ...R.money), VendorController.list);
+// Vendors › Performance and Vendor orders (admin; the super admin also gets Accounts' vendor balances).
+router.get('/performance', authMiddleware, authorizeRoles(...R.admin), VendorController.performance);
+router.get('/orders', authMiddleware, authorizeRoles(...R.admin), VendorController.orders);
 router.get('/check-order-id', authMiddleware, authorizeRoles(...R.orderDesk), VendorController.checkOrderId);
 router.post('/orders/:orderId/recalculate', authMiddleware, authorizeRoles(...R.admin), VendorController.recalculate);
 router.post('/', authMiddleware, authorizeRoles(...R.admin), VendorController.create);

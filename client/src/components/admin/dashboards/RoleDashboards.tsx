@@ -6,6 +6,8 @@
  *   agency        the call queue: confirm or cancel, then send the SMS
  *   factory       challans waiting to be scanned and issued
  *   online_sales  orders ready for the courier, in transit, returns
+ *   accounts      today's money and whether the books match
+ *   hr            the hiring desk
  *   admin / superadmin / manager  the whole pipeline at a glance
  */
 import React, { useMemo, useState } from 'react';
@@ -22,6 +24,8 @@ import { useGetAdminOrdersQuery, useGetOrderStatsQuery, useUpdateOrderStatusMuta
 import { PageHeader, Btn, StatTile, Badge, taka, cx } from '@/components/admin/ui';
 import { getStatusConfig, paymentMethodLabel } from '@/lib/orderStatus';
 import { ROLE_LABEL, can } from '@/components/admin/access';
+import AccountsDashboard from '@/components/admin/dashboards/AccountsDashboard';
+import HrDashboard from '@/components/admin/jobs/HrDashboard';
 import { CancelOrderModal, SmsButton } from '@/components/admin/orders/OrderActions';
 import { LIFT, OrderPipeline, OrdersTrend, Panel, SURFACE, TodayCards } from '@/components/admin/dashboards/OrdersOverview';
 
@@ -393,6 +397,8 @@ export default function RoleDashboard() {
             {role === 'agency' ? <AgencyDashboard />
                 : role === 'factory' ? <FactoryDashboard />
                     : role === 'online_sales' ? <SalesDashboard />
+                        : role === 'accounts' ? <AccountsDashboard />
+                        : role === 'hr' ? <HrDashboard />
                         : <OverviewDashboard />}
         </Screen>
     );

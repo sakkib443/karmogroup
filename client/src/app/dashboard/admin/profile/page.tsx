@@ -22,6 +22,9 @@ const WORK: Record<string, { key: keyof StaffCounts; label: string }[]> = {
     online_sales: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }, { key: 'inquiries', label: 'Inquiries called' }],
     manager: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'inquiries', label: 'Inquiries called' }, { key: 'sms', label: 'SMS sent' }],
     factory: [{ key: 'scans', label: 'Pieces scanned' }, { key: 'challans', label: 'Challans issued' }],
+    // Order numbers mean nothing for these two; their work is on their own pages.
+    accounts: [],
+    hr: [],
     admin: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }, { key: 'challans', label: 'Challans issued' }],
     superadmin: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }, { key: 'challans', label: 'Challans issued' }],
 };
@@ -233,8 +236,8 @@ export default function AdminProfilePage() {
                     </div>
                 </div>
                 <div className="flex flex-col gap-4 px-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="-mt-10 flex items-end gap-4">
-                        <div className="relative shrink-0">
+                    <div className="flex items-start gap-4">
+                        <div className="relative -mt-10 shrink-0">
                             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-gray-900 text-2xl font-semibold text-white ring-4 ring-white">
                                 {user?.avatar ? (
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -245,7 +248,7 @@ export default function AdminProfilePage() {
                                 {uploading ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-gray-300 border-t-[var(--color-primary)]" /> : <FiCamera size={13} />}
                             </button>
                         </div>
-                        <div className="min-w-0 pb-0.5">
+                        <div className="min-w-0 pt-3">
                             <h1 className="truncate text-xl font-semibold text-gray-900">{fullName}</h1>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                 <span className="inline-flex items-center gap-1 rounded-md bg-[var(--color-primary)]/10 px-2 py-0.5 text-xs font-medium text-[var(--color-primary)]">
@@ -264,7 +267,7 @@ export default function AdminProfilePage() {
             </section>
 
             {/* ── Your work ── */}
-            {staffRole && (
+            {staffRole && work.length > 0 && (
                 <section className="rounded-2xl border border-gray-200 bg-white p-5">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <div>
@@ -381,7 +384,7 @@ export default function AdminProfilePage() {
 
                 <div className="space-y-5">
                     {/* ── Recent activity ── */}
-                    {staffRole && (
+                    {staffRole && work.length > 0 && (
                         <Card title="Recent activity" description="Your latest changes to orders.">
                             {!mine?.recent?.length ? (
                                 <p className="py-4 text-center text-sm text-gray-400">{mineLoading ? 'Loading…' : 'Nothing in this period yet.'}</p>

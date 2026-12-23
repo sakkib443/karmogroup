@@ -1,35 +1,38 @@
 "use client";
 
-import Image from "next/image";
+import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { LuMapPin } from "react-icons/lu";
 
 import { aboutReach } from "@/components/karmo/about/aboutData";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
+import BangladeshZoneMap from "@/components/karmo/about/BangladeshZoneMap";
+import { BD_ZONES } from "@/components/karmo/about/bangladeshZones";
 
 /**
- * Dealers & sales points. One screen tall on a computer: the company profile's
- * dealer map of Bangladesh fills the left half, the 747 figure and the seven
- * divisions sit on the right.
+ * Dealers & sales points. One screen tall on a computer: a map of Bangladesh
+ * drawn from the real division borders, split into the eight sales zones, fills
+ * the left half; the 747 figure and the zone chips sit on the right. Hovering a
+ * zone on the map or its chip lights up both.
  */
 export default function AboutReach() {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const c = aboutReach;
+  const [active, setActive] = useState(null);
+  const zones = c.zones.map((id) => BD_ZONES.find((z) => z.id === id)).filter(Boolean);
 
   return (
     <section className="relative bg-white lg:h-[calc(100svh-112px)]" aria-label="Dealers and sales points">
       {/* The homepage's section texture (Admin → Section background texture). */}
       <TextureSlides lighter />
       <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="relative z-[1] grid h-full lg:grid-cols-2">
-        <motion.div variants={fade} className="relative min-h-[min(110vw,560px)] lg:min-h-0">
-          <Image
-            src={c.map.src}
-            alt={c.map.alt}
-            fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-contain p-4 mix-blend-multiply lg:p-[clamp(1rem,3svh,2.5rem)]"
+        <motion.div variants={fade} className="relative flex min-h-[min(120vw,600px)] items-center justify-center lg:min-h-0">
+          <BangladeshZoneMap
+            active={active}
+            onActive={setActive}
+            className="absolute inset-0 h-full w-full p-4 lg:p-[clamp(1rem,3svh,2.5rem)]"
           />
         </motion.div>
 
@@ -46,15 +49,28 @@ export default function AboutReach() {
           </p>
 
           <ul className="mt-8 flex flex-wrap gap-2 max-lg:justify-center">
-            {c.divisions.map((d) => (
-              <li
-                key={d}
-                className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-ink/75"
-              >
-                <LuMapPin size={13} className="text-brand" />
-                {d}
-              </li>
-            ))}
+            {zones.map((z) => {
+              const on = active === z.id;
+              return (
+                <li key={z.id}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setActive(z.id)}
+                    onMouseLeave={() => setActive(null)}
+                    onFocus={() => setActive(z.id)}
+                    onBlur={() => setActive(null)}
+                    onClick={() => setActive(on ? null : z.id)}
+                    aria-pressed={on}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                      on ? "border-brand bg-brand text-white" : "border-ink/12 text-ink/75 hover:border-brand/40"
+                    }`}
+                  >
+                    <LuMapPin size={13} className={on ? "text-white" : "text-brand"} />
+                    {z.name}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
 
           <address className="mt-10 border-t border-ink/10 pt-5 not-italic">
