@@ -115,7 +115,7 @@ export const MATTRESS_LAYERS = {
   "bonnell-spring": {
     quilting: `${QUILT_PHOTO}/red-white-flower.webp`,
     /* Built in the same design as the client's King, Prestige and Imperial pictures: their top and base, this mattress's own middle layers (client, 23 Dec 2026). */
-    layersImage: "/products/mattress/inside/bonnell-spring-layers-cutout.webp",
+    layersImage: "/products/mattress/inside/bonnell-spring-layers-cutout-v3.webp",
     fabric: `${FAB}/9-9r.webp`,
     lead: "Open-coil springs that answer every pressure point — trusted by hotels and resorts across Bangladesh.",
     layers: [
@@ -131,7 +131,7 @@ export const MATTRESS_LAYERS = {
   "pillow-top-pocket-spring": {
     quilting: `${QUILT_PHOTO}/teal-leaf.webp`,
     /* Built in the same design as the client's King, Prestige and Imperial pictures: their top and base, this mattress's own middle layers (client, 23 Dec 2026). */
-    layersImage: "/products/mattress/inside/pillow-top-pocket-spring-layers-cutout.webp",
+    layersImage: "/products/mattress/inside/pillow-top-pocket-spring-layers-cutout-v3.webp",
     fabric: `${FAB}/off-white.webp`,
     lead: "A fluffy 3-inch pillow top over independent pocket springs that move on their own.",
     layers: [
@@ -142,7 +142,7 @@ export const MATTRESS_LAYERS = {
   "euro-top-pocket-spring": {
     quilting: `${QUILT_PHOTO}/cream-red-rose.webp`,
     /* Built in the same design as the client's King, Prestige and Imperial pictures: their top and base, this mattress's own middle layers (client, 23 Dec 2026). */
-    layersImage: "/products/mattress/inside/euro-top-pocket-spring-layers-cutout.webp",
+    layersImage: "/products/mattress/inside/euro-top-pocket-spring-layers-cutout-v3.webp",
     fabric: `${FAB}/off-white-02.webp`,
     lead: "A flush, sewn-in euro top over independent pocket springs for no motion transfer.",
     layers: [
