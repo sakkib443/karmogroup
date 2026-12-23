@@ -1,26 +1,32 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 /**
- * Staff list — everyone who works in this dashboard: picture, role, phone, status, when they
- * last did anything and how much work they did today. Add a person, change their details,
- * role or password, block or delete them (an admin manages the staff below admin, the super
- * admin everyone — access.ts → canManageUser). Click a name for their profile.
+ * Staff list — everyone who works in this dashboard (never customers), grouped by the job
+ * they do: picture, job, phone, status, when they last did anything and today's work in
+ * words. Add a person, change their details or job, set a new password, block or delete them
+ * (an admin manages the staff below admin, the super admin everyone — access.ts →
+ * canManageUser). Click a name for their profile.
  * Data: GET /api/roles/team (staff.service.ts).
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSelector } from 'react-redux';
-import { LuUserPlus, LuEye, LuPencil, LuKeyRound, LuBan, LuCircleCheck, LuTrash2, LuUsers } from 'react-icons/lu';
+import { LuUserPlus, LuEye, LuPencil, LuKeyRound, LuBan, LuCircleCheck, LuTrash2, LuUsers, LuPhone } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
 import { useGetTeamQuery } from '@/redux/api/staffApi';
 import { assignableRoles, canManageUser, ROLE_LABEL, ROLE_HINT, STAFF_ROLES, type StaffRole } from '@/components/admin/access';
-import { UserFormModal, useUserActions, ROLE_TONE, STATUS_TONE, DIVISIONS } from '@/components/admin/users/UserForm';
+import { UserFormModal, useUserActions, divisionsText, ROLE_TONE, STATUS_TONE } from '@/components/admin/users/UserForm';
 import PageGuide from '@/components/admin/PageGuide';
-import { StaffTabs, Avatar, STAFF_ROOT, ago, dhakaDateTime, n } from '@/components/admin/staff/shared';
-import { PageHeader, Btn, SearchInput, SelectPill, FilterBar, Badge, TableCard, TH, TD, TR, EmptyRow, SkeletonRows, RowMenu, cx, fmtDate } from '@/components/admin/ui';
+import PasswordDialog from '@/components/admin/staff/PasswordDialog';
+import { StaffTabs, Avatar, PageTitle, Tile, LoadError, FLAT, JOB_GROUPS, STAFF_ROOT, ago, dhakaDateTime, dhakaDayOf, n, workInWords } from '@/components/admin/staff/shared';
+import { PageHeader, Btn, SearchInput, SelectPill, Badge, RowMenu, cx } from '@/components/admin/ui';
 
-const COLS = 7;
+type Row = NonNullable<ReturnType<typeof useGetTeamQuery>['data']>['data']['rows'][number];
+type Show = 'all' | 'active' | 'blocked' | 'today';
+
+const ACT = 'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 lg:flex-none';
+/** Same columns for every person, so the page reads down as well as across. */
+const COLS = 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.05fr)_8.5rem_minmax(0,1.3fr)_13.5rem]';
 
 export default function StaffPage() {
     const me = useSelector((s: RootState) => s.auth.user);
@@ -30,122 +36,153 @@ export default function StaffPage() {
     // From the quick search: /staff?search=name opens the list already filtered.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     useEffect(() => { const q = new URLSearchParams(window.location.search).get('search'); if (q) setSearch(q); }, []);
-    const [status, setStatus] = useState('all');
+    const [show, setShow] = useState<Show>('all');
     const [adding, setAdding] = useState(false);
-    const [editing, setEditing] = useState<any>(null);
+    const [editing, setEditing] = useState<Row | null>(null);
+    const [password, setPassword] = useState<Row | null>(null);
     const { data, isLoading, isError, refetch } = useGetTeamQuery();
     const { toggleBlock, remove } = useUserActions();
     const all = useMemo(() => data?.data?.rows || [], [data]);
+    const today = data?.data?.today;
 
-    const counts = useMemo(() => {
-        const c: Record<string, number> = { all: all.length };
-        for (const u of all) c[u.role] = (c[u.role] || 0) + 1;
-        return c;
-    }, [all]);
-    const rows = useMemo(() => {
-        const q = search.trim().toLowerCase();
-        return all.filter((u) => (role === 'all' || u.role === role) && (status === 'all' || u.status === status)
-            && (!q || [u.name, u.email, u.phone].some((v) => String(v || '').toLowerCase().includes(q))));
-    }, [all, role, status, search]);
-    const todayTotal = all.reduce((a, u) => a + (u.today || 0), 0);
-    const addRole = role !== 'all' && canGive.includes(role) ? role : canGive[canGive.length - 1] || 'agency';
+    const activeToday = (u: Row) => !!u.lastActive && dhakaDayOf(u.lastActive) === today;
+    const blocked = all.filter((u) => u.status === 'blocked').length;
+    const seenToday = all.filter(activeToday).length;
+    const workToday = all.reduce((a, u) => a + (u.today || 0), 0);
+    const workedToday = all.filter((u) => u.today > 0).length;
+
+    const q = search.trim().toLowerCase();
+    const rows = all.filter((u) => (role === 'all' || u.role === role)
+        && (show === 'all' || (show === 'today' ? activeToday(u) : u.status === show))
+        && (!q || [u.name, u.email, u.phone].some((v) => String(v || '').toLowerCase().includes(q))));
+    const filtered = role !== 'all' || show !== 'all' || !!q;
+    const clear = () => { setRole('all'); setShow('all'); setSearch(''); };
+    const flip = (s: Show) => setShow((v) => (v === s ? 'all' : s));
+
+    const row = (u: Row) => {
+        const isMe = u.id === me?.id;
+        const manage = canManageUser(me?.role, u.role);
+        const href = `${STAFF_ROOT}/${u.id}`;
+        const work = workInWords(u.todayCounts);
+        return (
+            <li key={u.id} className={cx('grid gap-x-4 gap-y-2.5 px-4 py-3 transition-colors hover:bg-gray-50/60 lg:items-center', COLS)}>
+                <Link href={href} className="group flex min-w-0 items-center gap-3">
+                    <span className={cx(u.status === 'blocked' && 'opacity-50')}><Avatar name={u.name} src={u.avatar} size={38} /></span>
+                    <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-gray-900 group-hover:text-[var(--color-primary)]">{u.name}{isMe && <span className="ml-1.5 font-normal text-gray-500">(you)</span>}</span>
+                        <span className="block truncate text-xs text-gray-500">{u.email}</span>
+                    </span>
+                </Link>
+
+                <div className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                        <span title={ROLE_HINT[u.role as StaffRole]}><Badge tone={ROLE_TONE[u.role] || 'gray'}>{ROLE_LABEL[u.role] || u.role}</Badge></span>
+                        <Badge tone={STATUS_TONE[u.status] || 'gray'}><span className="capitalize">{u.status}</span></Badge>
+                    </span>
+                    {u.role === 'factory' && <span className="mt-1 block truncate text-xs text-gray-500" title={divisionsText(u.divisions)}>{divisionsText(u.divisions)}</span>}
+                </div>
+
+                <div className="text-sm">
+                    {u.phone
+                        ? <a href={`tel:${u.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 tabular-nums text-gray-700 hover:text-[var(--color-primary)]"><LuPhone size={13} className="text-gray-400" />{u.phone}</a>
+                        : <span className="text-xs text-gray-400">No phone</span>}
+                </div>
+
+                <div className="min-w-0">
+                    <p className={cx('text-sm', work ? 'font-medium text-gray-900' : 'text-gray-500')}>{work || 'No work yet today'}</p>
+                    <p className="text-xs text-gray-500"
+                        title={u.lastActive ? `Last active ${dhakaDateTime(u.lastActive)}${u.lastLoginAt ? ` · last sign-in ${dhakaDateTime(u.lastLoginAt)}` : ''}` : 'No sign-in recorded and no work in the last 90 days'}>
+                        {u.lastActive ? `Active ${ago(u.lastActive)}` : 'No sign-in yet'}
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 lg:justify-end">
+                    {(manage || isMe) && <button type="button" onClick={() => setEditing(u)} className={ACT}><LuPencil size={13} /> Edit</button>}
+                    {manage && !isMe && <button type="button" onClick={() => setPassword(u)} className={ACT}><LuKeyRound size={13} /> Password</button>}
+                    {!manage && !isMe && <Link href={href} className={ACT}><LuEye size={13} /> Profile</Link>}
+                    {(manage || isMe) && <RowMenu label={`More for ${u.name}`} buttonClassName="!rounded-md" items={[
+                        { label: 'Profile & activity', icon: <LuEye size={15} />, href },
+                        u.status === 'blocked'
+                            ? { label: 'Unblock', icon: <LuCircleCheck size={15} />, onClick: () => toggleBlock(u), hidden: !manage || isMe }
+                            : { label: 'Block', icon: <LuBan size={15} />, onClick: () => toggleBlock(u), danger: true, hidden: !manage || isMe },
+                        { label: 'Delete', icon: <LuTrash2 size={15} />, onClick: () => remove(u), danger: true, hidden: !manage || isMe },
+                    ]} />}
+                </div>
+            </li>
+        );
+    };
 
     return (
         <div>
-            <PageHeader title="Staff" subtitle="Everyone who works in this dashboard — who they are, when they were last active and today’s work."
+            <PageHeader title={<PageTitle>Staff</PageTitle>} subtitle="Everyone who works here, by the job they do."
                 actions={<>
-                    {canGive.length > 0 && <Btn variant="primary" icon={<LuUserPlus size={16} />} onClick={() => setAdding(true)}>Add staff</Btn>}
+                    {canGive.length > 0 && <Btn variant="primary" className={FLAT} icon={<LuUserPlus size={16} />} onClick={() => setAdding(true)}>Add staff</Btn>}
                     <PageGuide page="staff_accounts" />
                 </>} />
             <StaffTabs />
 
-            {/* Roles — count and filter */}
-            <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-                {(['all', ...STAFF_ROLES] as const).map((r) => (
-                    <button key={r} type="button" onClick={() => setRole(r)} title={r === 'all' ? 'Every staff account' : ROLE_HINT[r]}
-                        className={cx('rounded-md border bg-white px-3 py-2.5 text-left shadow-sm transition', role === r ? 'border-[var(--color-primary)] ring-2 ring-[rgba(var(--color-primary-rgb),0.12)]' : 'border-gray-200 hover:border-gray-300')}>
-                        <p className="truncate text-xs text-gray-500">{r === 'all' ? 'All staff' : ROLE_LABEL[r]}</p>
-                        <p className="mt-0.5 text-xl font-semibold tabular-nums text-gray-900">{isLoading ? '…' : n(counts[r])}</p>
-                    </button>
-                ))}
-                <div className="rounded-md border border-emerald-100 bg-emerald-50/60 px-3 py-2.5" title="Every piece of work staff did today (Dhaka day)">
-                    <p className="truncate text-xs text-emerald-700">Work today</p>
-                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-emerald-800">{isLoading ? '…' : n(todayTotal)}</p>
-                </div>
-            </div>
+            {isError ? <LoadError what="the staff" onRetry={refetch} /> : (
+                <>
+                    <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                        <Tile label="All staff" value={n(all.length)} hint={`${n(all.length - blocked)} can sign in`} loading={isLoading} active={!filtered} onClick={clear} title="Show everyone" />
+                        <Tile label="Active today" value={n(seenToday)} hint={`of ${n(all.length)} people`} tone="green" loading={isLoading} active={show === 'today'} onClick={() => flip('today')} title="Signed in or did something today" />
+                        <Tile label="Blocked" value={n(blocked)} hint="Cannot sign in" tone="red" loading={isLoading} active={show === 'blocked'} onClick={() => flip('blocked')} title="Show blocked people only" />
+                        <Tile label="Work today" value={n(workToday)} hint={`by ${n(workedToday)} ${workedToday === 1 ? 'person' : 'people'}`} tone="blue" loading={isLoading} title="Every action since midnight, Dhaka time" />
+                    </div>
 
-            <FilterBar>
-                <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone, email…" />
-                <SelectPill ariaLabel="Status" value={status} onChange={setStatus} className="sm:w-40"
-                    options={[{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'blocked', label: 'Blocked' }]} />
-            </FilterBar>
+                    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                        <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone or email" inputClassName={FLAT} />
+                        <div className="grid grid-cols-2 gap-2 sm:flex">
+                            <SelectPill ariaLabel="Job" value={role} onChange={(v) => setRole(v as typeof role)} className="sm:w-44" selectClassName={FLAT}
+                                options={[{ value: 'all', label: 'Every job' }, ...STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))]} />
+                            <SelectPill ariaLabel="Status" value={show} onChange={(v) => setShow(v as Show)} className="sm:w-40" selectClassName={FLAT}
+                                options={[{ value: 'all', label: 'Every status' }, { value: 'today', label: 'Active today' }, { value: 'active', label: 'Can sign in' }, { value: 'blocked', label: 'Blocked' }]} />
+                        </div>
+                        {filtered && !isLoading && <p className="text-xs text-gray-500">{n(rows.length)} of {n(all.length)} · <button type="button" onClick={clear} className="font-medium text-[var(--color-primary)] hover:underline">Show everyone</button></p>}
+                    </div>
 
-            <TableCard footer={<p className="px-4 py-3 text-xs text-gray-500">{rows.length} of {all.length} staff · “Today” counts every action since midnight (Dhaka).</p>}>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[860px]">
-                        <thead><tr>
-                            <th className={TH}>Name</th><th className={TH}>Role</th><th className={TH}>Phone</th><th className={TH}>Status</th>
-                            <th className={TH}>Last active</th><th className={`${TH} text-right`}>Today</th><th className={`${TH} w-12`} />
-                        </tr></thead>
-                        <tbody>
-                            {isLoading ? <SkeletonRows cols={COLS} /> : isError ? (
-                                <EmptyRow colSpan={COLS}>Could not load the staff. <button type="button" onClick={() => refetch()} className="font-medium text-[var(--color-primary)]">Try again</button></EmptyRow>
-                            ) : rows.length === 0 ? (
-                                <EmptyRow colSpan={COLS}><LuUsers size={28} className="mx-auto mb-2 text-gray-300" />Nobody here.</EmptyRow>
-                            ) : rows.map((u) => {
-                                const isMe = u.id === me?.id;
-                                const manage = canManageUser(me?.role, u.role);
-                                const href = `${STAFF_ROOT}/${u.id}`;
+                    {isLoading ? (
+                        <div className="divide-y divide-gray-100 rounded-md border border-gray-200 bg-white">
+                            {Array.from({ length: 6 }).map((_, i) => (
+                                <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+                                    <span className="h-9 w-9 animate-pulse rounded-full bg-gray-100" />
+                                    <span className="space-y-1.5"><span className="block h-3.5 w-36 animate-pulse rounded bg-gray-100" /><span className="block h-3 w-48 animate-pulse rounded bg-gray-50" /></span>
+                                </div>
+                            ))}
+                        </div>
+                    ) : !rows.length ? (
+                        <div className="rounded-md border border-gray-200 bg-white px-4 py-12 text-center">
+                            <LuUsers size={26} className="mx-auto text-gray-300" />
+                            <p className="mt-2 text-sm font-medium text-gray-900">{filtered ? 'Nobody matches this' : 'No staff yet'}</p>
+                            <p className="mt-0.5 text-xs text-gray-500">{filtered ? 'Try another name, job or status.' : 'Add the first person who works here.'}</p>
+                            {filtered && <Btn className={cx(FLAT, 'mt-3')} onClick={clear}>Show everyone</Btn>}
+                        </div>
+                    ) : (
+                        <div className="space-y-5">
+                            {JOB_GROUPS.map((g) => {
+                                const people = rows.filter((u) => (g.roles as string[]).includes(u.role));
+                                if (!people.length) return null;
+                                const Icon = g.icon;
                                 return (
-                                    <tr key={u.id} className={TR}>
-                                        <td className={TD}>
-                                            <Link href={href} className="flex items-center gap-3">
-                                                <Avatar name={u.name} src={u.avatar} />
-                                                <span className="min-w-0">
-                                                    <span className="font-medium text-gray-900 hover:text-[var(--color-primary)]">{u.name}</span>
-                                                    {isMe && <span className="ml-2 text-xs text-gray-400">(you)</span>}
-                                                    <span className="block truncate text-xs text-gray-400">{u.email}</span>
-                                                </span>
-                                            </Link>
-                                        </td>
-                                        <td className={TD}>
-                                            <span title={ROLE_HINT[u.role as StaffRole]}><Badge tone={ROLE_TONE[u.role] || 'gray'}>{ROLE_LABEL[u.role] || u.role}</Badge></span>
-                                            {u.role === 'factory' && (
-                                                <p className="mt-1 text-xs text-gray-500">{u.divisions?.length ? u.divisions.map((d) => DIVISIONS.find((x) => x.key === d)?.label || d).join(', ') : 'All divisions'}</p>
-                                            )}
-                                        </td>
-                                        <td className={`${TD} text-gray-600`}>{u.phone || '—'}</td>
-                                        <td className={TD}><Badge tone={STATUS_TONE[u.status] || 'gray'}><span className="capitalize">{u.status}</span></Badge></td>
-                                        <td className={`${TD} whitespace-nowrap text-gray-500`} title={u.lastActive ? `${dhakaDateTime(u.lastActive)}${u.lastLoginAt ? ` · last sign-in ${dhakaDateTime(u.lastLoginAt)}` : ''}` : 'Nothing in the last 90 days'}>
-                                            {u.lastActive ? ago(u.lastActive) : <span className="text-gray-300">—</span>}
-                                            {u.lastLoginAt && <span className="block text-[11px] text-gray-400">Signed in {ago(u.lastLoginAt)}</span>}
-                                            <span className="block text-[11px] text-gray-400">Joined {fmtDate(u.joined)}</span>
-                                        </td>
-                                        <td className={`${TD} text-right tabular-nums`}>
-                                            {u.today ? <span className="font-semibold text-gray-900">{n(u.today)}</span> : <span className="text-gray-300">–</span>}
-                                            {(u.todayConfirmed > 0 || u.todayCancelled > 0) && <span className="block text-[11px] text-gray-400">{u.todayConfirmed} conf · {u.todayCancelled} canc</span>}
-                                        </td>
-                                        <td className={`${TD} text-right`}>
-                                            <RowMenu items={[
-                                                { label: 'Profile & activity', icon: <LuEye size={15} />, href },
-                                                { label: 'Edit details & role', icon: <LuPencil size={15} />, onClick: () => setEditing(u), hidden: !manage && !isMe },
-                                                { label: 'Reset password', icon: <LuKeyRound size={15} />, onClick: () => setEditing(u), hidden: !manage || isMe },
-                                                u.status === 'blocked'
-                                                    ? { label: 'Unblock', icon: <LuCircleCheck size={15} />, onClick: () => toggleBlock(u), hidden: !manage || isMe }
-                                                    : { label: 'Block', icon: <LuBan size={15} />, onClick: () => toggleBlock(u), danger: true, hidden: !manage || isMe },
-                                                { label: 'Delete', icon: <LuTrash2 size={15} />, onClick: () => remove(u), danger: true, hidden: !manage || isMe },
-                                            ]} />
-                                        </td>
-                                    </tr>
+                                    <section key={g.key} aria-label={g.label}>
+                                        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900">
+                                            <span className={cx('flex h-6 w-6 items-center justify-center rounded-md', g.tint)}><Icon size={14} /></span>
+                                            {g.label}
+                                            <span className="font-normal text-gray-500">{people.length}</span>
+                                            <span className="hidden text-xs font-normal text-gray-500 sm:inline">· {g.text}</span>
+                                        </h2>
+                                        <ul className="divide-y divide-gray-100 overflow-hidden rounded-md border border-gray-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">{people.map(row)}</ul>
+                                    </section>
                                 );
                             })}
-                        </tbody>
-                    </table>
-                </div>
-            </TableCard>
+                        </div>
+                    )}
+                </>
+            )}
 
-            {adding && <UserFormModal staffOnly defaultRole={addRole} onClose={() => setAdding(false)} />}
+            {adding && <UserFormModal staffOnly defaultRole={role !== 'all' ? role : undefined} onClose={() => setAdding(false)} />}
             {editing && <UserFormModal staffOnly user={editing} onClose={() => setEditing(null)} />}
+            {password && <PasswordDialog user={password} onClose={() => setPassword(null)} />}
         </div>
     );
 }

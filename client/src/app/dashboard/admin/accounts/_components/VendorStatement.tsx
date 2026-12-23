@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from 'react';
-import Link from 'next/link';
+import OrderLink from '@/components/admin/OrderLink';
 import toast from 'react-hot-toast';
+import { useViewRole } from '@/components/admin/viewRole';
 import { LuArrowLeft, LuChevronDown, LuChevronRight, LuDownload, LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
 import { Badge, Btn, Field, INPUT, Modal, cx } from '@/components/admin/ui';
 import {
@@ -117,7 +118,7 @@ function Row({ r }: { r: StatementRow }) {
                                     {open ? <LuChevronDown size={14} /> : <LuChevronRight size={14} />}
                                 </button>
                             )}
-                            {r.orderId ? <Link href={`/dashboard/admin/orders/${r.orderId}`} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{r.orderNo}</Link> : <span className="font-semibold text-gray-800">{r.orderNo}</span>}
+                            {r.orderId ? <OrderLink id={r.orderId} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{r.orderNo}</OrderLink> : <span className="font-semibold text-gray-800">{r.orderNo}</span>}
                             {r.vendorOrderId && <span className="text-xs text-gray-500">· {r.vendorOrderId}</span>}
                             <Badge tone={r.collectedBy === 'vendor' ? 'amber' : 'blue'} className="!px-1.5 !py-0 !text-[11px]">
                                 <span title={r.collectedAuto === false ? 'Set by staff on the order' : 'By the automatic rule'}>Collected: {collectedText(r)}</span>
@@ -161,6 +162,8 @@ export default function VendorStatementView({ id, f, set, onBack, name: listName
     const range = { from: f.range.from === 'all' ? undefined : f.range.from, to: f.range.to };
     const { data: s, isLoading, isFetching, isError, error, refetch } = useGetVendorStatementQuery({ id, ...range });
     const pays = useGetVendorPaymentsQuery({ vendor: id, ...range });
+    // Undoing a money record is the super admin's; the server refuses everyone else.
+    const ownBooks = useViewRole().role === 'superadmin';
     const [del, delState] = useDeleteVendorPaymentMutation();
     const [adding, setAdding] = useState(false);
     const [toDelete, setToDelete] = useState<VendorPayment | null>(null);
@@ -237,7 +240,7 @@ export default function VendorStatementView({ id, f, set, onBack, name: listName
                                     <span className={cx('w-36 font-medium', p.direction === 'in' ? 'text-emerald-700' : 'text-rose-700')}>{p.direction === 'in' ? 'Received' : 'Paid'} {money(p.amount)}</span>
                                     <span className="w-20 text-gray-600">{ACCOUNT_LABEL[p.account] || p.account}</span>
                                     <span className="min-w-0 flex-1 truncate text-gray-500">{p.note}{typeof p.by === 'object' && p.by?.name ? ` · by ${p.by.name}` : ''}</span>
-                                    <button type="button" aria-label="Delete payment" onClick={() => setToDelete(p)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 size={15} /></button>
+                                    {ownBooks && <button type="button" aria-label="Delete payment" onClick={() => setToDelete(p)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 size={15} /></button>}
                                 </li>
                             ))}
                         </ul>

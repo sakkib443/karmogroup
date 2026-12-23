@@ -2,6 +2,18 @@ import { Request, Response } from 'express';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import JobService from './job.service';
+import { ActivityLogService } from '../activityLog/activityLog.service';
+
+/** Staff › Activity log: `job.*` actions, counted per person on the Staff pages. Never throws. */
+const log = (req: Request, action: string, job: any, extra?: Record<string, unknown>) =>
+    ActivityLogService.logActivity({
+        actor: req.user?.userId, actorName: req.user?.name || req.user?.email, action: `job.${action}`,
+        target: job?.title || '', meta: { jobId: String(job?._id || ''), ...extra },
+    });
+const STATUS_ACTION: Record<string, string> = { published: 'publish', closed: 'close', draft: 'draft' };
+const logChange = (req: Request, job: any, from: string) =>
+    (job.status !== from ? log(req, STATUS_ACTION[job.status], job, { from, to: job.status }) : log(req, 'update', job));
+
 
 const JobController = {
     /* Public — the career page. `publicOnly` is forced on so a crafted
@@ -26,7 +38,7 @@ const JobController = {
 
     // ── Admin ──────────────────────────────────────────────────────────────
     getAll: catchAsync(async (req: Request, res: Response) => {
-        const { jobs, meta } = await JobService.getAll(req.query as Record<string, unknown>, false);
+        const { jobs, meta } = await JobService.adminList(req.query as Record<string, unknown>);
         sendResponse(res, { statusCode: 200, success: true, message: 'Jobs fetched', data: jobs, meta });
     }),
 
@@ -36,28 +48,33 @@ const JobController = {
     }),
 
     create: catchAsync(async (req: Request, res: Response) => {
-        const job = await JobService.create(req.body);
+        const job: any = await JobService.create(req.body);
+        await log(req, 'create', job, { to: job.status, ...(job.status === 'published' ? { summary: `${job.title} · published` } : {}) });
         sendResponse(res, { statusCode: 201, success: true, message: 'Job created', data: job });
     }),
 
     update: catchAsync(async (req: Request, res: Response) => {
-        const job = await JobService.update(req.params.id, req.body);
+        const { job, from } = await JobService.update(req.params.id, req.body);
+        await logChange(req, job, from);
         sendResponse(res, { statusCode: 200, success: true, message: 'Job updated', data: job });
     }),
 
     updateStatus: catchAsync(async (req: Request, res: Response) => {
-        const job = await JobService.updateStatus(req.params.id, req.body.status);
+        const { job, from } = await JobService.updateStatus(req.params.id, req.body?.status);
+        if (job.status !== from) await logChange(req, job, from);
         sendResponse(res, { statusCode: 200, success: true, message: 'Job status updated', data: job });
     }),
 
     duplicate: catchAsync(async (req: Request, res: Response) => {
-        const job = await JobService.duplicate(req.params.id);
+        const job: any = await JobService.duplicate(req.params.id);
+        await log(req, 'duplicate', job, { fromJobId: req.params.id });
         sendResponse(res, { statusCode: 201, success: true, message: 'Job duplicated', data: job });
     }),
 
     delete: catchAsync(async (req: Request, res: Response) => {
-        await JobService.delete(req.params.id);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Job deleted' });
+        const { job, applicationsKept } = await JobService.delete(req.params.id);
+        await log(req, 'delete', job, { applicationsKept });
+        sendResponse(res, { statusCode: 200, success: true, message: 'Job deleted', data: { applicationsKept } });
     }),
 
     stats: catchAsync(async (_req: Request, res: Response) => {

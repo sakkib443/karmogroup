@@ -9,10 +9,12 @@
 //   online_sales  after confirmation: challans, memo, courier, returns
 //   agency        call centre: confirms / cancels pending orders, sends the SMS
 //   factory       scans products out of the factory, issues each challan once
+//   accounts      accounts officer: the Accounts pages and payments received
+//   hr            job posts and applications (Career)
 
-export type StaffRole = 'superadmin' | 'admin' | 'manager' | 'online_sales' | 'agency' | 'factory';
+export type StaffRole = 'superadmin' | 'admin' | 'manager' | 'online_sales' | 'agency' | 'factory' | 'accounts' | 'hr';
 
-export const STAFF_ROLES: StaffRole[] = ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory'];
+export const STAFF_ROLES: StaffRole[] = ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory', 'accounts', 'hr'];
 
 export const ADMIN_ROOT = '/dashboard/admin';
 /** The same panel at the super admin's own address (rewritten in next.config). */
@@ -40,17 +42,21 @@ export const ROLE_LABEL: Record<string, string> = {
     online_sales: 'Online Sales',
     agency: 'Agency',
     factory: 'Factory',
+    accounts: 'Accounts',
+    hr: 'HR',
     user: 'Customer',
 };
 
 /** One line per role, for staff screens. */
 export const ROLE_HINT: Record<StaffRole, string> = {
-    superadmin: 'Everything, including money, roles, adding super admins and deleting users.',
-    admin: 'Runs the shop; adds, edits, blocks and deletes customers and staff below admin. No money pages, no roles.',
+    superadmin: 'The owner: everything, including money, every staff account and deleting users.',
+    admin: 'Runs the shop; adds, edits, blocks and deletes customers and staff below admin. No money pages.',
     manager: 'Operations lead: the whole order flow, products (no delete), customers, reviews and reports.',
-    online_sales: 'After an order is confirmed: challans and memo, courier booking, returns.',
+    online_sales: 'Takes phone and walk-in orders, then challans and memo, courier booking and returns.',
     agency: 'Calls new customers: confirms or cancels pending orders and sends the SMS. Nothing else.',
     factory: 'Scans confirmed orders out of the factory and issues each challan once. Sees no prices.',
+    accounts: 'Keeps the books: every Accounts page and payments received. Cannot delete a record or change opening balances.',
+    hr: 'Runs hiring: writes and publishes job posts, reads applications and moves candidates along.',
 };
 
 /** What each role can do, as a short list for the Roles page. */
@@ -59,16 +65,16 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
         'Everything in the admin panel',
         'Money: Accounts overview, Courier payouts',
         'Users: add, edit, reset the password of, block and delete anyone (other super admins too)',
-        'Roles & permissions',
+        'Every staff account, including who may see the money pages',
         'Duplicate challans and memos',
     ],
     admin: [
         'The whole order flow, products (with delete), approvals, coupons, customers',
         'Payments, payment setup and refunds; store and shipping settings, site content, career',
         'Fraud check: mark orders fake or genuine, block a phone or IP',
-        'Users: add, edit, reset the password of, block and delete customers, managers, online sales, agency and factory members',
+        'Users: add, edit, reset the password of, block and delete customers, managers, online sales, agency, factory and HR members',
         'Duplicate challans and memos, with a reason',
-        'Not: Accounts overview, Courier payouts, Roles; cannot touch other admins or super admins',
+        'Not: Accounts, Courier payouts; cannot touch other admins or super admins',
     ],
     manager: [
         'Orders: add by hand (phone / walk-in), confirm, cancel, the whole flow to delivery, returns, courier, SMS',
@@ -99,6 +105,17 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
         'Issue each challan once, after every piece is scanned',
         'Not: pending orders, money, courier, any other menu, duplicates',
     ],
+    accounts: [
+        'Accounts: overview, full account, sales, vendor accounts, cash & bank',
+        'Write expenses, transfers, vendor payments and the real balances',
+        'Payments received from customers (see only, no refunds)',
+        'Not: deleting a money record, opening balances and rates (super admin only), orders, products, staff',
+    ],
+    hr: [
+        'Job posts: write, publish, close, copy and delete',
+        'Applications: read CVs, rate, note, move from new to hired, export',
+        'Not: orders, products, customers, money, staff accounts, settings',
+    ],
 };
 
 /* ─── Pages ──────────────────────────────────────────────── */
@@ -112,12 +129,15 @@ const ROLE_PAGES: Record<string, string[]> = {
     online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/inquiries', '/notifications', '/profile'],
     agency: ['/', '/orders', '/sms', '/notifications', '/profile'],
     factory: ['/', '/orders', '/factory', '/notifications', '/profile'],
+    accounts: ['/', '/accounts', '/payments', '/notifications', '/profile'],
+    hr: ['/', '/jobs', '/notifications', '/profile'],
 };
 /** …except these, inside their pages. */
 const ROLE_BLOCKED: Record<string, string[]> = {
     manager: ['/products/moderation', '/staff/roles'],
     agency: ['/orders/new'],
     factory: ['/orders/new'],
+    accounts: ['/accounts/settings'],
 };
 
 /** Works in the admin panel (as opposed to a shopper). */
@@ -150,11 +170,11 @@ export const ALL_ROLES = [...STAFF_ROLES, 'user'] as const;
 /**
  * Roles `me` may give — and so the accounts `me` may manage (edit, reset the password,
  * block, delete). The super admin: everyone. An admin: customers and the staff below
- * admin. Mirrors backend constants/roles.ts (canAssignRole / canManageUser).
+ * admin, except Accounts (it opens money pages an admin does not have). Mirrors backend constants/roles.ts (canAssignRole / canManageUser).
  */
 export const assignableRoles = (me?: string): string[] =>
     me === 'superadmin' ? [...ALL_ROLES]
-        : me === 'admin' ? ['manager', 'online_sales', 'agency', 'factory', 'user']
+        : me === 'admin' ? ['manager', 'online_sales', 'agency', 'factory', 'hr', 'user']
             : [];
 
 export const canManageUser = (me: string | undefined, targetRole?: string): boolean =>

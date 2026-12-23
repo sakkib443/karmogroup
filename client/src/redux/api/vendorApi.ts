@@ -104,6 +104,49 @@ export interface VendorChallan {
 
 export interface VendorPriceLookup { date: string; row: VendorPrice | null; exactSize: boolean; many: boolean }
 
+/* ─── Vendors › Performance and Vendor orders (vendor.performance.ts) ─── */
+
+/** One vendor for the chosen days. Money = Accounts › Vendor accounts and the challan. */
+export interface VendorPerformanceRow {
+    vendor: string; name: string; color: string; isActive: boolean; isDeleted: boolean; defaultCommission: number;
+    /** Every order in the days, whatever its status. */
+    placed: number;
+    /** Sold orders (confirmed onwards, not cancelled / returned / refunded / on hold). */
+    orders: number; pieces: number; mrpTotal: number; mrpDiscount: number;
+    saleTotal: number; commission: number; karmoGets: number;
+    /** The customer's money on the sold orders: in so far, and still to come. */
+    received: number; due: number;
+    cancelled: number; returned: number; pending: number; hold: number;
+    /** (cancelled + returned) / placed, %. */
+    cancelRate: number; avgOrder: number; commissionRate: number;
+    vendorCollectedOrders: number; karmoCollectedOrders: number; unsaved: number; flagged: number;
+    topProducts: { name: string; pieces: number; saleTotal: number }[];
+    /** Super admin only: Accounts' ledger for the days (+ closing = vendor owes Karmo). */
+    ledger?: { owedByVendor: number; owedToVendor: number; receivedFromVendor: number; paidToVendor: number; periodBalance: number; opening: number; closing: number };
+}
+export interface VendorPerformance {
+    from: string; to: string; withLedger: boolean;
+    vendors: VendorPerformanceRow[];
+    totals: Omit<VendorPerformanceRow, 'vendor' | 'name' | 'color' | 'isActive' | 'isDeleted' | 'defaultCommission' | 'topProducts' | 'vendorCollectedOrders' | 'karmoCollectedOrders' | 'unsaved' | 'flagged' | 'ledger'> & {
+        ledger?: { owedByVendor: number; owedToVendor: number; receivedFromVendor: number; paidToVendor: number; closing: number };
+    };
+}
+export interface VendorOrderRow {
+    _id: string; orderId: string; vendor: string; vendorName: string; color: string; vendorOrderId: string; createdAt: string;
+    customer: { name: string; phone: string };
+    items: number; pieces: number; itemNames: string[];
+    saleTotal: number; commission: number; karmoGets: number;
+    figures: 'saved' | 'live' | 'stale' | 'missing'; sold: boolean;
+    orderTotal: number; received: number; due: number;
+    status: string; paymentStatus: string; paymentMethod: string; collectedBy: 'vendor' | 'karmo';
+}
+export interface VendorOrders {
+    from: string; to: string; orders: VendorOrderRow[];
+    /** Orders per vendor id (and 'all') with the same filters, for the tabs. */
+    counts: Record<string, number>;
+    total: number; page: number; pages: number; limit: number;
+}
+
 type Range = { from?: string; to?: string };
 const clean = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && v !== 'all'));
 
@@ -118,6 +161,18 @@ export const vendorApi = baseApi.injectEndpoints({
             query: ({ id, ...p }) => ({ url: `/vendors/${id}`, params: clean(p) }),
             transformResponse: (r: { data: Vendor }) => r.data,
             providesTags: (_r, _e, { id }) => [{ type: 'Vendors', id }],
+        }),
+        /** Every vendor side by side for the days (vendor = one or more ids). */
+        getVendorPerformance: builder.query<VendorPerformance, Range & { vendor?: string }>({
+            query: (p) => ({ url: '/vendors/performance', params: clean(p) }),
+            transformResponse: (r: { data: VendorPerformance }) => r.data,
+            providesTags: ['Vendors', 'Orders'],
+        }),
+        /** Orders sold through vendors, with their figures. */
+        getVendorOrders: builder.query<VendorOrders, Range & { vendor?: string; status?: string; search?: string; page?: number; limit?: number }>({
+            query: (p) => ({ url: '/vendors/orders', params: clean(p) }),
+            transformResponse: (r: { data: VendorOrders }) => r.data,
+            providesTags: ['Vendors', 'Orders'],
         }),
         createVendor: builder.mutation<{ data: Vendor }, VendorInput>({
             query: (body) => ({ url: '/vendors', method: 'POST', body }),
@@ -195,6 +250,8 @@ export const ADVANCE_METHODS: { value: AdvanceMethod; label: string }[] = [
 export const {
     useGetVendorsQuery,
     useGetVendorQuery,
+    useGetVendorPerformanceQuery,
+    useGetVendorOrdersQuery,
     useCreateVendorMutation,
     useUpdateVendorMutation,
     useDeleteVendorMutation,

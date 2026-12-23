@@ -33,6 +33,28 @@ const experienceSchema = new Schema(
     { _id: false }
 );
 
+/* Who on the staff did it; the name is kept so history still reads after an account goes. */
+const byFields = { id: { type: Schema.Types.ObjectId, ref: 'User', default: null }, name: { type: String, default: '' } };
+
+const statusChangeSchema = new Schema(
+    { status: { type: String, required: true }, from: { type: String, default: '' }, at: { type: Date, required: true }, by: byFields },
+    { _id: false }
+);
+
+/** One interview. A person can have several (first round, second round). */
+const interviewSchema = new Schema({
+    at: { type: Date, required: true },
+    mode: { type: String, enum: ['in_person', 'phone', 'online'], default: 'in_person' },
+    /** An address, a phone number, or a meeting link. */
+    place: { type: String, trim: true, maxlength: 500, default: '' },
+    interviewer: { type: String, trim: true, maxlength: 160, default: '' },
+    note: { type: String, trim: true, maxlength: 1000, default: '' },
+    outcome: { type: String, enum: ['', 'passed', 'not_passed', 'no_show'], default: '' },
+    outcomeAt: { type: Date, default: null },
+    createdAt: { type: Date, default: Date.now },
+    by: byFields,
+});
+
 const applicationSchema = new Schema(
     {
         job: { type: Schema.Types.ObjectId, ref: 'Job', required: true, index: true },
@@ -92,6 +114,11 @@ const applicationSchema = new Schema(
         rating: { type: Number, min: 0, max: 5, default: 0 },
         isStarred: { type: Boolean, default: false },
         source: { type: String, trim: true, default: 'website' },
+        /* First time someone on the staff opened it; empty = nobody has read it yet. */
+        seenAt: { type: Date, default: null },
+        /* Written by the server only, on every move. */
+        statusHistory: { type: [statusChangeSchema], default: [] },
+        interviews: { type: [interviewSchema], default: [] },
     },
     { timestamps: true, toJSON: { virtuals: true } }
 );

@@ -30,7 +30,7 @@ export function ProductsTabs() {
         { name: 'Product approval', href: `${A}/moderation` },
     ].filter((t) => canOpen(role, t.href));
     return (
-        <nav className="-mx-1 mb-5 flex gap-1 overflow-x-auto border-b border-gray-200 px-1" aria-label="Product pages">
+        <nav className="-mx-1 mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200 px-1" aria-label="Product pages">
             {tabs.map((t) => {
                 const on = t.href === A ? path === A : path === t.href || path.startsWith(`${t.href}/`);
                 return (

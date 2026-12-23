@@ -1,5 +1,7 @@
 import { Job } from './job.model';
 import { Application } from '../application/application.model';
+import AppError from '../../utils/AppError';
+import { JOB_STATUSES, checkPublish, checkRanges, cleanJob, escapeRe } from './job.input';
 
 /** "Senior Foam Chemist" → "senior-foam-chemist", uniqued with -2, -3, … */
 const makeSlug = async (title: string, ignoreId?: string) => {
@@ -39,7 +41,7 @@ const buildFilter = (query: Record<string, unknown>, publicOnly: boolean) => {
     if (query.department && query.department !== 'all') filter.department = query.department;
     if (query.location) filter.location = { $regex: String(query.location), $options: 'i' };
 
-    const search = String(query.search || '').trim();
+    const search = escapeRe(String(query.search || '').trim());
     if (search) {
         filter.$or = [
             { title: { $regex: search, $options: 'i' } },
@@ -67,9 +69,45 @@ const SORTS: Record<string, any> = {
 };
 
 const JobService = {
-    create: async (data: any) => {
-        const slug = await makeSlug(data.slug || data.title);
+    create: async (input: any) => {
+        const data = cleanJob(input);
+        if (!data.title) throw new AppError(400, 'A job title is required.');
+        checkRanges(data);
+        if (data.status === 'published') checkPublish(data);
+        const slug = await makeSlug(data.title);
         return Job.create({ ...data, slug });
+    },
+
+    /**
+     * The admin list: a page of posts, each with its applicants per stage and how many
+     * nobody has opened yet, plus the number of posts in each status for the tabs (same
+     * search and division, whatever tab is open).
+     */
+    adminList: async (query: Record<string, unknown>) => {
+        const { jobs, meta } = await JobService.getAll(query, false);
+        const { status: _status, ...rest } = query;
+        const [byStatus, byStage] = await Promise.all([
+            Job.aggregate([{ $match: buildFilter(rest, false) }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+            Application.aggregate([
+                { $match: { job: { $in: jobs.map((j: any) => j._id) } } },
+                { $group: { _id: { job: '$job', status: '$status' }, n: { $sum: 1 }, unread: { $sum: { $cond: [{ $ifNull: ['$seenAt', false] }, 0, 1] } } } },
+            ]),
+        ]);
+        const counts: Record<string, number> = { published: 0, draft: 0, closed: 0, all: 0 };
+        for (const r of byStatus) { counts[r._id] = r.n; counts.all += r.n; }
+        const stages = new Map<string, any>();
+        for (const r of byStage) {
+            const k = String(r._id.job);
+            const s = stages.get(k) || { total: 0, unread: 0 };
+            s[r._id.status] = r.n;
+            s.total += r.n;
+            if (r._id.status === 'new') s.unread = r.unread;
+            stages.set(k, s);
+        }
+        return {
+            jobs: jobs.map((j: any) => ({ ...j, stages: stages.get(String(j._id)) || { total: 0, unread: 0 } })),
+            meta: { ...meta, counts },
+        };
     },
 
     getAll: async (query: Record<string, unknown>, publicOnly = false) => {
@@ -79,8 +117,13 @@ const JobService = {
         const filter = buildFilter(query, publicOnly);
         const sort = SORTS[String(query.sort || 'newest')] || SORTS.newest;
 
+        // The admin's "by deadline": soonest first, posts without one last (the public order is unchanged).
+        const byDeadline = !publicOnly && query.sort === 'deadline';
         const [jobs, total] = await Promise.all([
-            Job.find(filter).sort(sort).skip(skip).limit(limit).lean(),
+            byDeadline ? Job.aggregate([
+                { $match: filter }, { $addFields: { _k: { $ifNull: ['$deadline', new Date('9999-01-01')] } } },
+                { $sort: { _k: 1, _id: 1 } }, { $skip: skip }, { $limit: limit }, { $unset: '_k' },
+            ]) : Job.find(filter).sort(sort).skip(skip).limit(limit).lean(),
             Job.countDocuments(filter),
         ]);
 
@@ -105,29 +148,34 @@ const JobService = {
 
     getById: async (id: string) => Job.findById(id).lean(),
 
+    /** Returns the post before and after, so the log can tell a publish from an edit. */
     update: async (id: string, data: any) => {
-        const patch: any = { ...data };
+        const current: any = await Job.findById(id).lean();
+        if (!current) throw new AppError(404, 'This job post no longer exists.');
+        const patch: any = cleanJob(data);
+        const next = { ...current, ...patch };
+        checkRanges(next);
+        if (next.status === 'published' && current.status !== 'published') checkPublish(next);
         /* Only re-slug when the title actually changes — a published posting's
            URL should not move because someone fixed a typo in the benefits. */
-        if (data.title) {
-            const current: any = await Job.findById(id).select('title slug').lean();
-            if (current && current.title !== data.title) {
-                patch.slug = await makeSlug(data.title, id);
-            }
-        }
-        return Job.findByIdAndUpdate(id, patch, { new: true, runValidators: true });
+        if (patch.title && patch.title !== current.title) patch.slug = await makeSlug(patch.title, id);
+        const job: any = await Job.findByIdAndUpdate(id, patch, { new: true, runValidators: true });
+        return { job, from: current.status as string };
     },
 
-    updateStatus: async (id: string, status: string) =>
-        Job.findByIdAndUpdate(id, { status }, { new: true }),
+    updateStatus: async (id: string, status: string) => {
+        if (!JOB_STATUSES.includes(status as any)) throw new AppError(400, 'Pick a valid status: draft, published or closed.');
+        return JobService.update(id, { status });
+    },
 
     duplicate: async (id: string) => {
         const src: any = await Job.findById(id).lean();
-        if (!src) return null;
+        if (!src) throw new AppError(404, 'This job post no longer exists.');
         delete src._id;
         delete src.createdAt;
         delete src.updatedAt;
-        const title = `${src.title} (copy)`;
+        delete src.__v;
+        const title = `${String(src.title).slice(0, 153)} (copy)`;
         return Job.create({
             ...src,
             title,
@@ -135,14 +183,18 @@ const JobService = {
             status: 'draft',
             applicationCount: 0,
             views: 0,
+            // A passed deadline would block publishing the copy.
+            deadline: src.deadline && new Date(src.deadline) > new Date() ? src.deadline : null,
         });
     },
 
-    /* Applications are removed with the posting — they are meaningless without
-       it, and leaving them orphaned would skew every count on the dashboard. */
+    /* The post goes, the people stay: each application carries its own copy of the job
+       title, so HR keeps the CVs, notes and history. */
     delete: async (id: string) => {
-        await Application.deleteMany({ job: id });
-        return Job.findByIdAndDelete(id);
+        const job: any = await Job.findByIdAndDelete(id);
+        if (!job) throw new AppError(404, 'This job post no longer exists.');
+        const applicationsKept = await Application.countDocuments({ job: id });
+        return { job, applicationsKept };
     },
 
     stats: async () => {

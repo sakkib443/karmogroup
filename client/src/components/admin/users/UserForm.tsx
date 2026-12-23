@@ -5,19 +5,23 @@
  * Adding and managing accounts — shared by Users, Customers and a person's page.
  * The super admin manages everyone; an admin manages customers and the staff below
  * admin (access.ts → assignableRoles). The server checks the same in user.service.ts.
+ * On the Staff pages (`staffOnly`) the password has its own dialog (staff/PasswordDialog),
+ * and a new person's sign-in details are shown once to hand over.
  */
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
-import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { LuCheck, LuUserRound } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
 import { useCreateUserMutation, useUpdateUserMutation, useDeleteUserMutation } from '@/redux/api/userApi';
 import { ROLE_HINT, ROLE_LABEL, assignableRoles, type StaffRole } from '@/components/admin/access';
 import { Btn, Modal, Field, INPUT, Toggle, cx, type Tone } from '@/components/admin/ui';
+import { FLAT, ROLE_ICON } from '@/components/admin/staff/shared';
+import { HandOver, PasswordInput } from '@/components/admin/staff/password';
 
 export const STATUS_TONE: Record<string, Tone> = { active: 'green', blocked: 'red', pending: 'amber' };
 export const ROLE_TONE: Record<string, Tone> = {
-    superadmin: 'rose', admin: 'purple', manager: 'indigo', online_sales: 'blue', agency: 'orange', factory: 'teal', user: 'gray',
+    superadmin: 'rose', admin: 'purple', manager: 'indigo', online_sales: 'blue', agency: 'orange', factory: 'teal', accounts: 'green', hr: 'amber', user: 'gray',
 };
 export const DIVISIONS = [
     { key: 'foam', label: 'Foam' },
@@ -26,6 +30,10 @@ export const DIVISIONS = [
     { key: 'hometex', label: 'Hometex' },
     { key: 'chemicals', label: 'Chemicals' },
 ];
+
+/** "Foam, Mattress", or "All divisions" when none is picked. */
+export const divisionsText = (keys?: string[]) =>
+    (keys?.length ? keys.map((d) => DIVISIONS.find((x) => x.key === d)?.label || d).join(', ') : 'All divisions');
 
 export const fullNameOf = (u: any) =>
     `${u?.firstName || ''} ${u?.lastName || ''}`.replace(/\s\.$/, '').trim() || u?.email || '—';
@@ -54,13 +62,43 @@ const fromUser = (u: any, fallbackRole: string): Form => ({
     defaultDiscount: String(u?.defaultDiscount ?? 0),
 });
 
+const BOX = cx(INPUT, '!rounded-md');
+
+/** A titled group of buttons. Not a <label>: a click on its text must not press the first button. */
+function Group({ label, required, hint, error, children }: { label: string; required?: boolean; hint?: React.ReactNode; error?: string; children: React.ReactNode }) {
+    return (
+        <div role="group" aria-label={label} className="sm:col-span-2">
+            <p className="mb-1.5 text-sm font-medium text-gray-700">{label}{required && <span className="text-red-500"> *</span>}</p>
+            {children}
+            {error ? <p className="mt-1 text-xs text-red-600">{error}</p> : hint ? <p className="mt-1 text-xs text-gray-500">{hint}</p> : null}
+        </div>
+    );
+}
+
+/** One job to pick: icon, name and what that person can do. */
+function RoleCard({ role, on, disabled, onPick }: { role: string; on: boolean; disabled?: boolean; onPick: () => void }) {
+    const Icon = ROLE_ICON[role as StaffRole] || LuUserRound;
+    return (
+        <button type="button" aria-pressed={on} disabled={disabled} onClick={onPick}
+            className={cx('flex items-start gap-2.5 rounded-md border p-3 text-left transition disabled:cursor-default',
+                on ? 'border-[var(--color-primary)] bg-[rgba(var(--color-primary-rgb),0.04)]' : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/60')}>
+            <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-md', on ? 'bg-[var(--color-primary)] text-white' : 'bg-gray-100 text-gray-600')}><Icon size={16} /></span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-gray-900">{ROLE_LABEL[role] || role}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-gray-500">{roleHint(role)}</span>
+            </span>
+            {on && <LuCheck size={16} className="mt-0.5 shrink-0 text-[var(--color-primary)]" />}
+        </button>
+    );
+}
+
 /**
  * Add an account (no `user`) or change one (`user`): name, email, phone, role, divisions,
  * status and a new password. Mount it only while open so it starts from the person's data.
  */
 export function UserFormModal({ user, defaultRole = 'user', staffOnly = false, onClose, onSaved }: {
     user?: any; defaultRole?: string; onClose: () => void; onSaved?: (u: any) => void;
-    /** On the Staff page: staff roles only, never "Customer". */
+    /** On the Staff pages: staff roles only, never "Customer". */
     staffOnly?: boolean;
 }) {
     const me = useSelector((s: RootState) => s.auth.user);
@@ -69,26 +107,42 @@ export function UserFormModal({ user, defaultRole = 'user', staffOnly = false, o
     const isSelf = isEdit && user._id === me?.id;
     // A manager may change a customer's details and password only — not the role or status.
     const detailsOnly = me?.role === 'manager' && !isSelf;
-    const [form, setForm] = useState<Form>(() => fromUser(user, canGive.includes(defaultRole) ? defaultRole : canGive[0] || 'user'));
-    const [showPw, setShowPw] = useState(false);
+    // A new staff member starts with no job picked, so nobody becomes a super admin by default.
+    const [form, setForm] = useState<Form>(() => fromUser(user, canGive.includes(defaultRole) ? defaultRole : staffOnly ? '' : canGive[0] || 'user'));
+    const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
+    /** Set once a new staff member is made: the details to hand over. */
+    const [made, setMade] = useState<{ name: string; email: string; password: string } | null>(null);
+    const [copied, setCopied] = useState(false);
     const [createUser, { isLoading: isCreating }] = useCreateUserMutation();
     const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
     const busy = isCreating || isUpdating;
+    const askPassword = !(staffOnly && isEdit);
 
-    const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+    const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+        setForm((f) => ({ ...f, [k]: v }));
+        setErrors((e) => ({ ...e, [k]: undefined }));
+    };
     const toggleDivision = (key: string) =>
         set('divisions', form.divisions.includes(key) ? form.divisions.filter((d) => d !== key) : [...form.divisions, key]);
 
     // Your own role and status stay as they are, so nobody locks themselves out.
     const roleChoices = isSelf ? [form.role] : canGive;
 
-    const save = async () => {
-        if (!form.firstName.trim() || !form.email.trim()) { toast.error('Name and email are required'); return; }
-        if (!isEdit && !form.password) { toast.error('Set a password'); return; }
-        if (form.password && form.password.length < 6) { toast.error('Password must be at least 6 characters'); return; }
+    const save = async (ev: React.FormEvent) => {
+        ev.preventDefault();
+        if (busy) return;
         const isCustomer = form.role === 'user';
         const discount = Number(form.defaultDiscount || 0);
-        if (isCustomer && !(discount >= 0 && discount <= 100)) { toast.error('Discount must be between 0 and 100%'); return; }
+        const wrong: typeof errors = {};
+        if (!form.role) wrong.role = 'Choose what this person does.';
+        if (!form.firstName.trim()) wrong.firstName = 'Write the first name.';
+        if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) wrong.email = form.email.trim() ? 'This does not look like an email.' : 'Write the email.';
+        if (!isEdit && !form.password) wrong.password = 'Set a password.';
+        else if (form.password && form.password.length < 6) wrong.password = 'At least 6 characters.';
+        if (isCustomer && !(discount >= 0 && discount <= 100)) wrong.defaultDiscount = 'Between 0 and 100.';
+        setErrors(wrong);
+        const first = Object.values(wrong)[0];
+        if (first) { toast.error(first); return; }
 
         try {
             if (isEdit) {
@@ -98,8 +152,9 @@ export function UserFormModal({ user, defaultRole = 'user', staffOnly = false, o
                     lastName: form.lastName.trim(),
                     email: form.email.trim(),
                     phone: form.phone.trim(),
-                    isEmailVerified: form.isEmailVerified,
                 };
+                // The staff list does not carry this flag, so it is not sent from there.
+                if (!staffOnly) body.isEmailVerified = form.isEmailVerified;
                 if (!isSelf && !detailsOnly) { body.role = form.role; body.status = form.status; }
                 if (form.role === 'factory') body.divisions = form.divisions;
                 if (isCustomer) body.defaultDiscount = discount;
@@ -120,6 +175,10 @@ export function UserFormModal({ user, defaultRole = 'user', staffOnly = false, o
                 }).unwrap();
                 toast.success(`${ROLE_LABEL[form.role] || 'Account'} created`);
                 onSaved?.(res?.data);
+                if (staffOnly) {
+                    setMade({ name: `${form.firstName} ${form.lastName}`.trim(), email: res?.data?.email || form.email.trim().toLowerCase(), password: form.password });
+                    return;
+                }
             }
             onClose();
         } catch (err: any) {
@@ -127,93 +186,99 @@ export function UserFormModal({ user, defaultRole = 'user', staffOnly = false, o
         }
     };
 
+    if (made) {
+        const leave = () => {
+            if (copied || window.confirm('The password is not shown again. Close without copying it?')) onClose();
+        };
+        return (
+            <Modal open onClose={leave} title={`${made.name} is added`} subtitle={`${ROLE_LABEL[form.role] || 'Staff'} · can sign in now`} width="max-w-md !rounded-md"
+                footer={<Btn variant="primary" className={FLAT} onClick={leave}>Done</Btn>}>
+                <HandOver email={made.email} password={made.password} onCopied={() => setCopied(true)} />
+            </Modal>
+        );
+    }
+
     return (
         <Modal
             open
             onClose={onClose}
-            title={isEdit ? `Edit ${fullNameOf(user)}` : 'Add user'}
-            subtitle={roleHint(form.role)}
-            width="max-w-xl"
+            title={isEdit ? `Edit ${fullNameOf(user)}` : staffOnly ? 'Add staff' : 'Add user'}
+            subtitle={isEdit ? (staffOnly ? 'Their details, job and access.' : roleHint(form.role)) : staffOnly ? 'Pick the job, then write their details.' : roleHint(form.role)}
+            width="max-w-2xl !rounded-md"
             footer={<>
-                <Btn onClick={onClose}>Cancel</Btn>
-                <Btn variant="primary" onClick={save} disabled={busy}>
-                    {busy ? 'Saving…' : isEdit ? 'Save changes' : `Create ${(ROLE_LABEL[form.role] || 'account').toLowerCase()}`}
+                <Btn className={FLAT} onClick={onClose}>Cancel</Btn>
+                <Btn variant="primary" className={FLAT} type="submit" form="user-form" disabled={busy}>
+                    {busy ? 'Saving…' : isEdit ? 'Save changes' : staffOnly ? 'Add staff' : `Create ${ROLE_LABEL[form.role] || 'account'}`}
                 </Btn>
             </>}
         >
-            <div className="grid gap-4 sm:grid-cols-2">
-                {!detailsOnly && <Field label="Role" required className="sm:col-span-2" hint={isSelf ? 'You cannot change your own role.' : undefined}>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        {roleChoices.map((r) => (
-                            <button key={r} type="button" disabled={isSelf} onClick={() => set('role', r)}
-                                className={cx('rounded-xl border px-3 py-2 text-left text-sm transition disabled:cursor-default',
-                                    form.role === r ? 'border-[var(--color-primary)] bg-[var(--color-primary-lightest)] font-semibold text-gray-900' : 'border-gray-200 text-gray-700 hover:bg-gray-50')}>
-                                {ROLE_LABEL[r] || r}
-                            </button>
-                        ))}
+            <form id="user-form" onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-2">
+                {!detailsOnly && <Group label={staffOnly ? 'Job' : 'Role'} required error={errors.role} hint={isSelf ? 'You cannot change your own role.' : undefined}>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {roleChoices.map((r) => <RoleCard key={r} role={r} on={form.role === r} disabled={isSelf} onPick={() => set('role', r)} />)}
                     </div>
-                </Field>}
+                </Group>}
 
                 {form.role === 'factory' && (
-                    <Field label="Divisions" hint="Which factories this person works in. None selected = all divisions." className="sm:col-span-2">
+                    <Group label="Divisions" hint="Which factories this person works in. None picked means all divisions.">
                         <div className="flex flex-wrap gap-2">
-                            {DIVISIONS.map((d) => (
-                                <button key={d.key} type="button" onClick={() => toggleDivision(d.key)}
-                                    className={cx('rounded-full border px-3 py-1.5 text-sm transition',
-                                        form.divisions.includes(d.key) ? 'border-teal-500 bg-teal-50 font-medium text-teal-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
-                                    {d.label}
-                                </button>
-                            ))}
+                            {DIVISIONS.map((d) => {
+                                const on = form.divisions.includes(d.key);
+                                return (
+                                    <button key={d.key} type="button" aria-pressed={on} onClick={() => toggleDivision(d.key)}
+                                        className={cx('inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm transition',
+                                            on ? 'border-teal-500 bg-teal-50 font-medium text-teal-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
+                                        {on && <LuCheck size={14} />}{d.label}
+                                    </button>
+                                );
+                            })}
                         </div>
+                    </Group>
+                )}
+
+                <Field label="First name" required error={errors.firstName}>
+                    <input className={BOX} value={form.firstName} autoFocus={!isEdit && !staffOnly} onChange={(e) => set('firstName', e.target.value)} />
+                </Field>
+                <Field label="Last name">
+                    <input className={BOX} value={form.lastName} onChange={(e) => set('lastName', e.target.value)} />
+                </Field>
+                <Field label="Phone">
+                    <input className={BOX} inputMode="tel" placeholder="01XXXXXXXXX" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+                </Field>
+                <Field label="Email" required error={errors.email} hint="They sign in with this.">
+                    <input className={BOX} type="email" autoComplete="off" value={form.email} onChange={(e) => set('email', e.target.value)} />
+                </Field>
+
+                {askPassword && (
+                    <div className="sm:col-span-2">
+                        <label htmlFor="user-form-password" className="mb-1.5 block text-sm font-medium text-gray-700">
+                            {isEdit ? 'New password' : 'Password'}{!isEdit && <span className="text-red-500"> *</span>}
+                        </label>
+                        <PasswordInput id="user-form-password" value={form.password} onChange={(v) => set('password', v)} invalid={!!errors.password} />
+                        <p className={cx('mt-1 text-xs', errors.password ? 'text-red-600' : 'text-gray-500')}>
+                            {errors.password || (isEdit ? 'Leave empty to keep the current password.' : 'At least 6 characters.')}
+                        </p>
+                        {!staffOnly && form.email.trim().length >= 6 && (
+                            <button type="button" onClick={() => set('password', form.email.trim())} className="mt-1 text-xs font-medium text-[var(--color-primary)] hover:underline">
+                                Use the email as password
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {/* Loyalty points are hidden — the shop does not use them (the field stays on the account). */}
+                {form.role === 'user' && (
+                    <Field label="Default discount (%)" error={errors.defaultDiscount}>
+                        <input className={BOX} type="number" min={0} max={100} step="0.5" value={form.defaultDiscount} onChange={(e) => set('defaultDiscount', e.target.value)} />
                     </Field>
                 )}
 
-                <Field label="First name" required>
-                    <input className={INPUT} value={form.firstName} autoFocus={!isEdit} onChange={(e) => set('firstName', e.target.value)} />
-                </Field>
-                <Field label="Last name">
-                    <input className={INPUT} value={form.lastName} onChange={(e) => set('lastName', e.target.value)} />
-                </Field>
-                <Field label="Email" required className="sm:col-span-2" hint="They sign in with this.">
-                    <input className={INPUT} type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
-                </Field>
-                <Field label="Phone">
-                    <input className={INPUT} inputMode="tel" placeholder="01XXXXXXXXX" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
-                </Field>
-                <Field
-                    label={isEdit ? 'New password' : 'Password'}
-                    required={!isEdit}
-                    hint={isEdit ? 'Leave empty to keep the current password.' : 'At least 6 characters.'}
-                >
-                    <div className="relative">
-                        <input className={cx(INPUT, 'pr-10')} type={showPw ? 'text' : 'password'} autoComplete="new-password"
-                            value={form.password} onChange={(e) => set('password', e.target.value)} />
-                        <button type="button" onClick={() => setShowPw((s) => !s)} aria-label={showPw ? 'Hide password' : 'Show password'}
-                            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-gray-400 hover:text-gray-700">
-                            {showPw ? <LuEyeOff size={16} /> : <LuEye size={16} />}
-                        </button>
-                    </div>
-                    {form.email.trim().length >= 6 && (
-                        <button type="button" onClick={() => { set('password', form.email.trim()); setShowPw(true); }}
-                            className="mt-1 text-xs font-medium text-[var(--color-primary)] hover:underline">
-                            Use the email as password
-                        </button>
-                    )}
-                </Field>
-
-                {/* Loyalty points are hidden — the shop does not use them (the field stays on the account). */}
-                {form.role === 'user' && (<>
-                    <Field label="Default discount (%)">
-                        <input className={INPUT} type="number" min={0} max={100} step="0.5" value={form.defaultDiscount} onChange={(e) => set('defaultDiscount', e.target.value)} />
-                    </Field>
-                </>)}
-
-                {!isSelf && !detailsOnly && (
-                    <Field label="Status" className="sm:col-span-2" hint="A blocked account is signed out at once and cannot sign in.">
+                {!isSelf && !detailsOnly && (isEdit || !staffOnly) && (
+                    <Group label="Status" hint="A blocked account is signed out at once and cannot sign in.">
                         <div className="grid grid-cols-2 gap-2 sm:w-72">
                             {[{ v: 'active', t: 'Active' }, { v: 'blocked', t: 'Blocked' }].map((s) => (
-                                <button key={s.v} type="button" onClick={() => set('status', s.v)}
-                                    className={cx('rounded-xl border px-3 py-2 text-sm transition',
+                                <button key={s.v} type="button" aria-pressed={form.status === s.v} onClick={() => set('status', s.v)}
+                                    className={cx('h-9 rounded-md border px-3 text-sm transition',
                                         form.status === s.v
                                             ? s.v === 'blocked' ? 'border-red-300 bg-red-50 font-semibold text-red-700' : 'border-emerald-300 bg-emerald-50 font-semibold text-emerald-700'
                                             : 'border-gray-200 text-gray-700 hover:bg-gray-50')}>
@@ -221,14 +286,17 @@ export function UserFormModal({ user, defaultRole = 'user', staffOnly = false, o
                                 </button>
                             ))}
                         </div>
-                    </Field>
+                    </Group>
                 )}
-                {isEdit && (
+                {isEdit && !staffOnly && (
                     <div className="sm:col-span-2">
                         <Toggle checked={form.isEmailVerified} onChange={(v) => set('isEmailVerified', v)} label="Email verified" />
                     </div>
                 )}
-            </div>
+                {isEdit && staffOnly && (
+                    <p className="text-xs text-gray-500 sm:col-span-2">{isSelf ? 'Change your own password in My profile.' : 'The password has its own button beside Edit.'}</p>
+                )}
+            </form>
         </Modal>
     );
 }

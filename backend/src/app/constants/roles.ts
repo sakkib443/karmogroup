@@ -8,12 +8,14 @@
  *   online_sales  after confirmation: challans, memo, courier, returns
  *   agency        call centre: confirms or cancels pending orders, sends the SMS
  *   factory       scans the products out and issues each challan once
+ *   accounts      accounts officer: the Accounts pages and payments received
+ *   hr            job posts and applications (Career)
  *   user          customer
  */
-export const ROLES = ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory', 'user'] as const;
+export const ROLES = ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory', 'accounts', 'hr', 'user'] as const;
 export type Role = (typeof ROLES)[number];
 
-export const STAFF_ROLES: Role[] = ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory'];
+export const STAFF_ROLES: Role[] = ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory', 'accounts', 'hr'];
 
 export const ROLE_LABEL: Record<Role, string> = {
     superadmin: 'Super Admin',
@@ -22,13 +24,18 @@ export const ROLE_LABEL: Record<Role, string> = {
     online_sales: 'Online Sales',
     agency: 'Agency',
     factory: 'Factory',
+    accounts: 'Accounts',
+    hr: 'HR',
     user: 'Customer',
 };
 
 export const isStaffRole = (role?: string): boolean => STAFF_ROLES.includes(role as Role);
 
-/** Staff roles an admin may hand out. A super admin may hand out every staff role. */
-export const ADMIN_ASSIGNABLE: Role[] = ['manager', 'online_sales', 'agency', 'factory'];
+/**
+ * Staff roles an admin may hand out. A super admin may hand out every staff role.
+ * Not `accounts`: it opens the money pages an admin does not have, so only the super admin gives it.
+ */
+export const ADMIN_ASSIGNABLE: Role[] = ['manager', 'online_sales', 'agency', 'factory', 'hr'];
 
 /** May `actor` give (or take away) `role`? */
 export const canAssignRole = (actor: string | undefined, role: string): boolean => {
@@ -56,6 +63,10 @@ export const R = {
     orderViewers: ['admin', 'manager', 'online_sales', 'agency', 'factory'] as Role[],
     scanners: ['admin', 'factory'] as Role[],
     challanIssuers: ['admin', 'online_sales', 'factory'] as Role[],
+    /** Job posts and applications. */
+    hr: ['admin', 'hr'] as Role[],
+    /** The Accounts pages. An admin is not here on purpose. */
+    money: ['accounts'] as Role[],
 };
 
 /**

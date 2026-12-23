@@ -15,8 +15,8 @@ import AppError from '../../utils/AppError';
  * The Staff section (admin → Staff): who works here, what each person did and when.
  * Every number is worked out from the records the work leaves behind — the order's
  * createdBy / confirmedBy / cancelledBy, each timeline step's `by`, the SMS, factory scans
- * and challans, inquiries called back, return requests, courier payouts and Accounts
- * entries — never from a separate counter. Dates are Dhaka days (report/sales.ts).
+ * and challans, inquiries called back, return requests, courier payouts, Accounts entries
+ * and the hiring steps in the activity log — never from a separate counter. Dates are Dhaka days (report/sales.ts).
  * Read-only: nothing here writes.
  */
 
@@ -30,7 +30,7 @@ const takaIn = (note: string) => Number(String(note || '').match(/৳\s?([\d,]+)
 
 export const METRICS = [
     'taken', 'confirmed', 'cancelled', 'hold', 'shipped', 'delivered', 'returns',
-    'scans', 'challans', 'memos', 'sms', 'inquiries', 'reviews', 'discounts', 'payments', 'refunds', 'notes', 'money',
+    'scans', 'challans', 'memos', 'sms', 'inquiries', 'reviews', 'discounts', 'payments', 'refunds', 'notes', 'money', 'hiring',
 ] as const;
 export type Metric = (typeof METRICS)[number];
 type Counts = Record<Metric, number> & {
@@ -47,6 +47,9 @@ const STEP_METRIC: Record<string, Metric> = {
     payment_advance: 'payments', payment_paid: 'payments', payment_refunded: 'refunds', admin_note: 'notes',
 };
 
+/** Activity-log actions of the Career pages: job.create, application.status… (hiring work). */
+const HIRING = /^(job|application)\./;
+
 /**
  * Each staff member's counts for [from, end). `actor` narrows it to one person.
  * confirmed / cancelled come from the order's confirmedBy / cancelledBy (one per order, the
@@ -55,7 +58,7 @@ const STEP_METRIC: Record<string, Metric> = {
 async function countsFor(from: Date, end: Date, actor: Types.ObjectId | null) {
     const inRange = { $gte: from, $lt: end };
     const who = (path: string) => (actor ? { [path]: actor } : { [path]: { $exists: true } });
-    const [taken, confirmed, cancelled, steps, sms, scans, challans, memos, inquiries, reviews, returnsResolved, payouts, entries, vendorPays] = await Promise.all([
+    const [taken, confirmed, cancelled, steps, sms, scans, challans, memos, inquiries, reviews, returnsResolved, payouts, entries, vendorPays, hiring] = await Promise.all([
         Order.aggregate([{ $match: { source: 'manual', createdAt: inRange, ...who('createdBy.id') } },
             { $group: { _id: '$createdBy.id', n: { $sum: 1 }, v: { $sum: '$total' }, dn: { $sum: { $cond: [{ $gt: ['$discount', 0] }, 1, 0] } }, dv: { $sum: { $ifNull: ['$discount', 0] } } } }]),
         Order.aggregate([{ $match: { confirmedAt: inRange, ...who('confirmedBy.id') } }, { $group: { _id: '$confirmedBy.id', n: { $sum: 1 }, v: { $sum: '$total' } } }]),
@@ -86,6 +89,9 @@ async function countsFor(from: Date, end: Date, actor: Types.ObjectId | null) {
         CourierPayout.aggregate([{ $match: { createdAt: inRange, ...who('createdBy.id') } }, { $group: { _id: '$createdBy.id', n: { $sum: 1 }, v: { $sum: '$amount' } } }]),
         MoneyEntry.aggregate([{ $match: { createdAt: inRange, deletedAt: { $exists: false }, ...who('by.id') } }, { $group: { _id: '$by.id', n: { $sum: 1 }, v: { $sum: '$amount' } } }]),
         VendorPayment.aggregate([{ $match: { createdAt: inRange, deletedAt: { $exists: false }, ...who('by.id') } }, { $group: { _id: '$by.id', n: { $sum: 1 }, v: { $sum: '$amount' } } }]),
+        // Hiring: job posts written and applications handled. A bulk move is one log row with
+        // the number of people in meta.count, and counts as that many.
+        ActivityLog.aggregate([{ $match: { createdAt: inRange, action: HIRING, actor: actor || { $ne: null } } }, { $group: { _id: '$actor', n: { $sum: { $cond: [{ $gt: ['$meta.count', 0] }, '$meta.count', 1] } } } }]),
     ]);
 
     const map = new Map<string, Counts>();
@@ -110,6 +116,7 @@ async function countsFor(from: Date, end: Date, actor: Types.ObjectId | null) {
     add(sms as any[], 'sms'); add(scans as any[], 'scans'); add(challans as any[], 'challans'); add(memos as any[], 'memos');
     add(inquiries as any[], 'inquiries'); add(reviews as any[], 'reviews'); add(returnsResolved as any[], 'returns');
     add(payouts as any[], 'money', 'moneyValue'); add(entries as any[], 'money', 'moneyValue'); add(vendorPays as any[], 'money', 'moneyValue');
+    add(hiring as any[], 'hiring');
     // "Discounts" and "payments" ride along with other work, so they are not added to the total twice.
     for (const r of map.values()) r.total = METRICS.filter((m) => m !== 'discounts').reduce((a, m) => a + r[m], 0);
     map.delete('');
@@ -145,14 +152,19 @@ const STEP_LABEL: Record<string, string> = {
     payment_pending: 'Payment back to pending', payment_failed: 'Payment failed', payment_refunded: 'Payment refunded',
     memo_issued: 'Memo issued', memo_reprint: 'Duplicate memo', admin_note: 'Note', sms: 'SMS',
 };
-const REVIEW_LABEL: Record<string, string> = { review_add: 'Added a review', review_update: 'Changed a review', review_delete: 'Deleted a review', review_approve: 'Approved a review', review_hide: 'Hid a review', review_reply: 'Replied to a review', login_as: 'Logged in as',
+const LOG_LABEL: Record<string, string> = { review_add: 'Added a review', review_update: 'Changed a review', review_delete: 'Deleted a review', review_approve: 'Approved a review', review_hide: 'Hid a review', review_reply: 'Replied to a review', login_as: 'Logged in as',
     coupon_create: 'Created a coupon', coupon_edit: 'Changed a coupon', coupon_delete: 'Deleted a coupon', coupon_on: 'Turned a coupon on', coupon_off: 'Turned a coupon off',
     staff_add: 'Added a staff member', staff_edit: 'Changed a staff member', staff_password: 'Set a staff password', staff_block: 'Blocked a staff member',
-    staff_unblock: 'Unblocked a staff member', staff_delete: 'Deleted a staff member' };
-export const FEED_GROUPS = ['taken', 'confirm', 'cancel', 'status', 'factory', 'courier', 'returns', 'payment', 'papers', 'notes', 'sms', 'scan', 'inquiry', 'review', 'coupon', 'staff', 'money', 'account'] as const;
-/** Activity-log action → its group on the Activity log page (review_*, coupon_*, staff_*, else account). */
+    staff_unblock: 'Unblocked a staff member', staff_delete: 'Deleted a staff member',
+    'job.create': 'Wrote a job post', 'job.update': 'Changed a job post', 'job.publish': 'Published a job post', 'job.close': 'Closed a job post',
+    'job.draft': 'Moved a job post to draft', 'job.duplicate': 'Copied a job post', 'job.delete': 'Deleted a job post',
+    'application.status': 'Moved an applicant', 'application.note': 'Wrote a note on an applicant', 'application.rating': 'Rated an applicant',
+    'application.star': 'Starred an applicant', 'application.interview': 'Set an interview', 'application.outcome': 'Recorded an interview result',
+    'application.delete': 'Deleted an application' };
+export const FEED_GROUPS = ['taken', 'confirm', 'cancel', 'status', 'factory', 'courier', 'returns', 'payment', 'papers', 'notes', 'sms', 'scan', 'inquiry', 'review', 'coupon', 'staff', 'money', 'hiring', 'account'] as const;
+/** Activity-log action → its group on the Activity log page (review_*, coupon_*, staff_*, job.* / application.* = hiring, else account). */
 const LOG_GROUPS = ['review', 'coupon', 'staff'];
-const logGroup = (action: string) => LOG_GROUPS.find((x) => action.startsWith(`${x}_`)) || 'account';
+const logGroup = (action: string) => (HIRING.test(action) ? 'hiring' : LOG_GROUPS.find((x) => action.startsWith(`${x}_`)) || 'account');
 
 /**
  * Everything staff did in [from, end), newest first. `actor` = one person; `group` = one
@@ -248,18 +260,20 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
         jobs.push(VendorPayment.find({ createdAt: inRange, deletedAt: { $exists: false }, ...who('by.id') }).select('direction amount note by createdAt').sort({ createdAt: -1 }).limit(cap).lean()
             .then((rows: any[]) => { for (const e of rows) out.push({ at: e.createdAt, kind: 'vendor_payment', group: 'money', label: e.direction === 'in' ? 'Vendor paid Karmo' : 'Paid a vendor', note: e.note || '', by: by(e.by), amount: e.amount }); }));
     }
-    if ((want('account') || LOG_GROUPS.some(want)) && !orderRe) {
-        // The activity log keeps reviews, coupons, staff changes and account-level actions
+    if ((want('account') || want('hiring') || LOG_GROUPS.some(want)) && !orderRe) {
+        // The activity log keeps reviews, coupons, staff changes, hiring and account-level actions
         // (login as…). Its order_* rows repeat the order timeline (old sample data), so they are left out.
-        const action = LOG_GROUPS.includes(g) ? new RegExp(`^${g}_`) : g === 'account' ? { $not: /^(order|review|coupon|staff)_/ } : { $not: /^order_/ };
+        const action = LOG_GROUPS.includes(g) ? new RegExp(`^${g}_`) : g === 'hiring' ? HIRING : g === 'account' ? { $not: /^((order|review|coupon|staff)_|(job|application)\.)/ } : { $not: /^order_/ };
         jobs.push(ActivityLog.find({ createdAt: inRange, action, ...(actor ? { actor } : {}) }).populate('actor', 'firstName lastName role').sort({ createdAt: -1 }).limit(cap).lean()
             .then((rows: any[]) => {
                 for (const l of rows) {
                     const a = String(l.action);
                     const m = (l.meta || {}) as any;
                     const note = a.startsWith('review_') ? [m.userName, m.rating ? `${m.rating}★` : '', m.product].filter(Boolean).join(' · ')
-                        : m.summary ? String(m.summary) : [l.target, m.targetEmail].filter(Boolean).join(' · ');
-                    out.push({ at: l.createdAt, kind: a, group: logGroup(a), label: REVIEW_LABEL[a] || a.replace(/_/g, ' '), note, by: l.actor?._id ? { id: String(l.actor._id), name: nameOf(l.actor), role: l.actor.role } : (l.actorName ? { id: '', name: l.actorName, role: '' } : null) });
+                        : m.summary ? String(m.summary)
+                            : [HIRING.test(a) ? String(l.target || '').replace(/^\w+:[a-f0-9]{24}$/i, '') : l.target, m.targetEmail].filter(Boolean).join(' · ');
+                    const many = HIRING.test(a) && Number(m.count) > 1 ? `${Number(m.count)} ${a.startsWith('job.') ? 'posts' : 'people'}` : '';
+                    out.push({ at: l.createdAt, kind: a, group: logGroup(a), label: LOG_LABEL[a] || a.replace(/[_.]/g, ' '), note: [many, note].filter(Boolean).join(' · '), by: l.actor?._id ? { id: String(l.actor._id), name: nameOf(l.actor), role: l.actor.role } : (l.actorName ? { id: '', name: l.actorName, role: '' } : null) });
                 }
             }));
     }
@@ -273,7 +287,7 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
 async function lastActive(ids: Types.ObjectId[], since: Date) {
     const m = new Map<string, Date>();
     const keep = (rows: any[]) => { for (const r of rows) { const k = String(r._id); if (r.at && (!m.has(k) || r.at > m.get(k)!)) m.set(k, r.at); } };
-    const [steps, sms, scans, inq, logs] = await Promise.all([
+    const [steps, sms, scans, inq, logs, payouts, money, vendorPaid] = await Promise.all([
         Order.aggregate([{ $match: { updatedAt: { $gte: since }, 'timeline.by.id': { $in: ids } } }, { $unwind: '$timeline' }, { $match: { 'timeline.by.id': { $in: ids } } }, { $group: { _id: '$timeline.by.id', at: { $max: '$timeline.createdAt' } } }]),
         Order.aggregate([{ $match: { 'sms.at': { $gte: since } } }, { $unwind: '$sms' }, { $match: { 'sms.by.id': { $in: ids } } }, { $group: { _id: '$sms.by.id', at: { $max: '$sms.at' } } }]),
         Order.aggregate([{ $match: { 'jobs.units.scannedAt': { $gte: since } } }, { $unwind: '$jobs' }, { $unwind: '$jobs.units' }, { $match: { 'jobs.units.scannedBy.id': { $in: ids } } }, { $group: { _id: '$jobs.units.scannedBy.id', at: { $max: '$jobs.units.scannedAt' } } }]),
@@ -281,8 +295,12 @@ async function lastActive(ids: Types.ObjectId[], since: Date) {
             { $project: { a: { $concatArrays: [[{ id: '$handledBy.id', at: '$handledAt' }], { $map: { input: { $ifNull: ['$log', []] }, as: 'l', in: { id: '$$l.by.id', at: '$$l.at' } } }] } } },
             { $unwind: '$a' }, { $match: { 'a.id': { $in: ids } } }, { $group: { _id: '$a.id', at: { $max: '$a.at' } } }]),
         ActivityLog.aggregate([{ $match: { createdAt: { $gte: since }, actor: { $in: ids } } }, { $group: { _id: '$actor', at: { $max: '$createdAt' } } }]),
+        // An accounts officer's work is money entries, so those count as being active too.
+        CourierPayout.aggregate([{ $match: { createdAt: { $gte: since }, 'createdBy.id': { $in: ids } } }, { $group: { _id: '$createdBy.id', at: { $max: '$createdAt' } } }]),
+        MoneyEntry.aggregate([{ $match: { createdAt: { $gte: since }, 'by.id': { $in: ids } } }, { $group: { _id: '$by.id', at: { $max: '$createdAt' } } }]),
+        VendorPayment.aggregate([{ $match: { createdAt: { $gte: since }, 'by.id': { $in: ids } } }, { $group: { _id: '$by.id', at: { $max: '$createdAt' } } }]),
     ]);
-    [steps, sms, scans, inq, logs].forEach((x) => keep(x as any[]));
+    [steps, sms, scans, inq, logs, payouts, money, vendorPaid].forEach((x) => keep(x as any[]));
     return m;
 }
 
@@ -308,7 +326,7 @@ const StaffService = {
             today: ymd(today),
             rows: users.map((u: any) => {
                 const c = counts.get(String(u._id)) || blank();
-                return { ...person(u), lastAction: seen.get(String(u._id)) || null, lastActive: latest(seen.get(String(u._id)), u.lastLoginAt), today: c.total, todayConfirmed: c.confirmed, todayCancelled: c.cancelled };
+                return { ...person(u), lastAction: seen.get(String(u._id)) || null, lastActive: latest(seen.get(String(u._id)), u.lastLoginAt), today: c.total, todayConfirmed: c.confirmed, todayCancelled: c.cancelled, todayCounts: c };
             }),
         };
     },
