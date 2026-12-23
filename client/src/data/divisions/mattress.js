@@ -253,7 +253,7 @@ const mattress = {
     video: {
       /* The client's finished mattress film (8 Dec 2026). Square, and shown whole. Was the offer film,
          mattress-brands-film-poster-first.mp4. */
-      src: "/pages/mattress/bands/mattress-final-film.mp4",
+      src: "/pages/mattress/bands/mattress-final-film-web.mp4",
       poster: "/pages/mattress/bands/mattress-final-film-poster.webp",
       alt: "Karmo mattress film",
     },

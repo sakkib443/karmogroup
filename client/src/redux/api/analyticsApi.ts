@@ -64,8 +64,6 @@ export interface SalesReport {
         thumbnail: string;
         sku: string;
         unit: string;
-        /** current stock; null when the product no longer exists */
-        stock: number | null;
         status: string;
         deleted: boolean;
         qty: number;
@@ -93,17 +91,6 @@ export interface PeriodOrder {
     bucket: StatusBucket;
     consignmentId: string;
     createdAt: string;
-}
-
-export interface LowStockProduct {
-    _id: string;
-    name: string;
-    thumbnail: string;
-    stock: number;
-    sku: string;
-    unit: string;
-    lowStockThreshold: number;
-    status: string;
 }
 
 interface ApiResponse<T> {
@@ -185,7 +172,7 @@ export const analyticsApi = baseApi.injectEndpoints({
         // ── Sales report ──
         getSalesReport: builder.query<ApiResponse<SalesReport>, ReportPeriod>({
             query: ({ from, to }) => ({ url: '/analytics/sales-report', params: { from, to } }),
-            // Also carries live product stock (the "In stock" column) and the returns summary.
+            // Also carries the returns summary.
             providesTags: ['Analytics', 'Orders', 'Products', 'Inventory', 'Returns'],
         }),
         getSalesReportOrders: builder.query<PagedResponse<PeriodOrder[]>, PeriodOrdersArgs>({
@@ -196,15 +183,7 @@ export const analyticsApi = baseApi.injectEndpoints({
             providesTags: ['Analytics', 'Orders'],
         }),
 
-        // ── Stock + returns ──
-        /** No threshold = each product's own restock level. */
-        getLowStock: builder.query<ApiResponse<LowStockProduct[]>, number | void>({
-            query: (threshold) => ({
-                url: '/analytics/low-stock',
-                params: threshold !== undefined && threshold !== null ? { threshold } : undefined,
-            }),
-            providesTags: ['Analytics', 'Products', 'Inventory'],
-        }),
+        // ── Returns ──
         /** All time, or return requests raised within a period. */
         getReturnsSummary: builder.query<ApiResponse<ReturnsSummary>, ReportPeriod | void>({
             query: (period) => ({
@@ -242,7 +221,6 @@ export const {
     useGetSalesReportQuery,
     useGetSalesReportOrdersQuery,
     useLazyGetSalesReportOrdersQuery,
-    useGetLowStockQuery,
     useGetReturnsSummaryQuery,
     useGetStaffActivityQuery,
     useGetStaffHistoryQuery,

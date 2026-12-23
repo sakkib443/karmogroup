@@ -10,6 +10,9 @@ export type CatalogueQuote = {
     mrp: number;
     name: string;
     division: string;
+    /** The size that was priced, as the order prints it. Kept instead of the text in the request. */
+    size?: string;
+    dims?: { width: number; length: number; height: number };
     /** Shipping weight of one unit, kg. */
     weightKg?: number;
     /** Goes at the flat mattress delivery rate instead of by weight. */
@@ -44,8 +47,31 @@ const endpoints = (): string[] => {
  * lists. When the website can't be reached the order is refused, never priced from the
  * request.
  */
-export async function quoteCatalogueLines(lines: CatalogueQuoteLine[]): Promise<CatalogueQuote[]> {
-    if (!lines.length) return [];
+export async function quoteCatalogueLines(lines: CatalogueQuoteLine[], fresh = false): Promise<CatalogueQuote[]> {
+    const keys = lines.map(keyOf);
+    const now = Date.now();
+    const known = (k: string) => { const c = kept.get(k); return c && c.until > now ? c.quote : undefined; };
+    const missing = fresh ? lines : lines.filter((_, i) => !known(keys[i]));
+    const got = new Map<string, CatalogueQuote | undefined>(keys.map((k) => [k, known(k)]));
+    if (missing.length) {
+        const asked = await askWebsite(missing);
+        if (kept.size > 3000) kept.clear();
+        missing.forEach((l, i) => { kept.set(keyOf(l), { until: now + KEEP_MS, quote: asked[i] }); got.set(keyOf(l), asked[i]); });
+        if (missing.length === lines.length) return asked;
+    }
+    return keys.map((k) => got.get(k)!);
+}
+
+/**
+ * The same bag is priced several times on its way to an order (the cart, the delivery charge, the
+ * order), so an answer is kept for half a minute. An order whose price does not match asks again
+ * (`fresh`) before it is refused, so a price changed just now never turns a customer away.
+ */
+const KEEP_MS = 30_000;
+const kept = new Map<string, { until: number; quote: CatalogueQuote }>();
+const keyOf = (l: CatalogueQuoteLine) => JSON.stringify([l.slug, l.division || '', l.dims?.width, l.dims?.length, l.dims?.height, l.size || '', l.option || '']);
+
+async function askWebsite(lines: CatalogueQuoteLine[]): Promise<CatalogueQuote[]> {
     const body = JSON.stringify({ lines });
     for (const url of endpoints()) {
         try {
@@ -106,10 +132,13 @@ export async function parcelOfLines(lines: ParcelLine[]): Promise<{ parcel: Parc
         size: l.size,
         option: l.option,
     })));
+    const ids = lines.filter((l) => isProductId(l.product)).map((l) => l.product);
+    const found: any[] = ids.length ? await Product.find({ _id: { $in: ids } }).select('weight shippingConfig').lean() : [];
+    const products = new Map(found.map((p): [string, any] => [String(p._id), p]));
     for (const line of lines) {
         const quantity = Math.max(1, Math.floor(Number(line.quantity)) || 1);
         if (isProductId(line.product)) {
-            const product: any = await Product.findById(line.product);
+            const product: any = products.get(String(line.product).toLowerCase());
             addProductToParcel(parcel, product, quantity);
             items.push({ freeShipping: Boolean(product?.shippingConfig?.freeShipping) });
         } else {

@@ -10,6 +10,8 @@
  *              on hold; a partial delivery counts for what came in)
  *   received — money in for those sold orders;  due — still to come;  sales = received + due
  */
+import { paging } from '../../utils/paging';
+import { phoneVariants } from '../../utils/phone';
 import { Types } from 'mongoose';
 import { User } from './user.model';
 import { CustomerNote } from './customerNote.model';
@@ -36,7 +38,6 @@ export const localPhone = (raw: unknown) => {
     return /^01\d{9}$/.test(local) ? local : s;
 };
 /** Every way the same mobile number is written on orders. */
-const phoneVariants = (p: string) => (/^01\d{9}$/.test(p) ? [p, `+88${p}`, `88${p}`, `+880${p.slice(1)}`] : p ? [p] : []);
 
 const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** "2026-12-01" → the start of that Dhaka day. */
@@ -138,8 +139,7 @@ async function pipelineFor(query: Record<string, unknown>) {
 const CustomerService = {
     /** The Customers list: rows, tiles and the five biggest buyers. */
     async list(query: Record<string, unknown>) {
-        const page = Math.max(1, Number(query.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+        const { page, limit } = paging(query, 20, 100);
         const { stages, after, sort } = await pipelineFor(query);
         const monthStart = dhakaMonth();
         const [r] = await User.aggregate([
@@ -193,7 +193,7 @@ const CustomerService = {
         delete user.password;
 
         const orders: any[] = await Order.find({ user: user._id })
-            .select('orderId createdAt status paymentStatus paymentMethod total subtotal shippingCost discount advancePaid courierCollected courierOutcome couponCode couponCodes items.name items.quantity shippingAddress source vendorName')
+            .select('orderId createdAt status paymentStatus paymentMethod total subtotal shippingCost discount advancePaid courierCollected courierOutcome returnedAmount couponCode couponCodes items.name items.quantity shippingAddress source vendorName')
             .sort({ createdAt: -1 }).lean();
 
         const rows = orders.map((o) => ({

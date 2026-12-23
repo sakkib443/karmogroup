@@ -17,7 +17,6 @@ router.get('/top-products', AnalyticsController.getTopProducts);
 router.get('/sales-by-category', AnalyticsController.getSalesByCategory);
 
 // ── Admin enhancements ──
-router.get('/low-stock', AnalyticsController.getLowStock);
 router.get('/returns-summary', AnalyticsController.getReturnsSummary);
 router.get('/report/pdf', AnalyticsController.getAdminReportPdf);
 

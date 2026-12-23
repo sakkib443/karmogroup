@@ -108,8 +108,8 @@ const SUPERADMIN_ONLY = ['/accounts', '/investors', '/suppliers', '/purchases', 
 
 /** Everything each role below admin may open (and nothing else). '/' is the Dashboard. */
 const ROLE_PAGES: Record<string, string[]> = {
-    manager: ['/', '/counters', '/orders', '/incomplete-orders', '/returns', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/compare', '/staff', '/payments', '/notifications', '/profile'],
-    online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/courier', '/fraud-check', '/sms', '/inquiries', '/notifications', '/profile'],
+    manager: ['/', '/counters', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/compare', '/staff', '/payments', '/notifications', '/profile'],
+    online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/inquiries', '/notifications', '/profile'],
     agency: ['/', '/orders', '/sms', '/notifications', '/profile'],
     factory: ['/', '/orders', '/factory', '/notifications', '/profile'],
 };

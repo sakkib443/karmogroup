@@ -1,6 +1,9 @@
+import Link from "next/link";
+
 import JsonLd from "@/components/seo/JsonLd";
 import { faqSchema } from "@/lib/schema";
 import PriceTable from "@/components/karmo/seo/PriceTable";
+import { postsForGuide } from "@/data/blog";
 
 /**
  * The search block at the foot of a landing page (data: src/data/seo/pageGuides.js): price list,
@@ -13,6 +16,7 @@ import PriceTable from "@/components/karmo/seo/PriceTable";
 export default function PageGuide({ guide }) {
   if (!guide) return null;
   const { table, guide: howTo, faqs = [], bangla } = guide;
+  const posts = postsForGuide(guide.id);
 
   return (
     <section id={guide.id} aria-label={table?.heading || howTo?.heading} className="mt-1.5 bg-[#f7f5f1] py-14 [contain-intrinsic-size:auto_1600px] [content-visibility:auto] lg:py-20">
@@ -67,6 +71,17 @@ export default function PageGuide({ guide }) {
                 <p key={p.slice(0, 30)}>{p}</p>
               ))}
             </div>
+            {posts.length ? (
+              <p className="mt-4 text-[15.5px] leading-[1.95] text-ink/75">
+                আরও পড়ুন:{" "}
+                {posts.map((p, i) => (
+                  <span key={p.slug}>
+                    {i > 0 ? " · " : ""}
+                    <Link href={p.href} className="font-semibold text-brand transition-colors hover:text-ink">{p.title}</Link>
+                  </span>
+                ))}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>

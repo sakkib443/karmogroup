@@ -16,21 +16,21 @@ export default function SeoPage() {
                         group="seo"
                         showStatus={false}
                         title="Home page"
-                        description="The home page uses these as they are; other pages show their own name followed by “| Karmo”."
+                        description="The home page uses these as they are; other pages show their own name followed by “| Karmo Group”."
                         fields={[
                             {
                                 key: 'title', label: 'Title', required: true, maxLength: 60,
-                                placeholder: 'Karmo — Agriculture supplies online in Bangladesh',
+                                placeholder: 'Karmo Group: Mattress, Foam & Home Textiles in Bangladesh',
                                 hint: 'The blue link in Google results. Around 50–60 characters shows in full.',
                             },
                             {
                                 key: 'description', label: 'Description', multiline: true, maxLength: 160,
-                                placeholder: 'Seeds, fertilizer and farm tools, delivered across Bangladesh…',
+                                placeholder: 'Mattresses, foam, pillows and comforters, delivered across Bangladesh…',
                                 hint: 'The two lines under the link. Around 150–160 characters shows in full.',
                             },
                             {
                                 key: 'keywords', label: 'Keywords', maxLength: 250,
-                                placeholder: 'seeds, fertilizer, pesticide, farm tools bangladesh, …',
+                                placeholder: 'mattress, foam, pillow, comforter, bangladesh, …',
                                 hint: 'Comma-separated. Google ignores these for ranking; some other engines still read them.',
                             },
                         ]}
@@ -38,7 +38,7 @@ export default function SeoPage() {
                 </div>
                 <div className="space-y-6">
                     <HowTo title="Writing them well" steps={[
-                        <>Put what you sell and where first: “Agriculture supplies in Bangladesh” beats “Welcome to our shop”.</>,
+                        <>Put what you sell and where first: “Mattress and foam in Bangladesh” beats “Welcome to our shop”.</>,
                         <>Write the description for a person deciding whether to click — mention delivery, cash on delivery, or what makes the shop different.</>,
                         <>Each product page already uses the product’s own name and description; nothing to do there.</>,
                     ]} />

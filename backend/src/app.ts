@@ -2,8 +2,10 @@ import cors from 'cors';
 import express, { Application, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'path';
+import mongoose from 'mongoose';
 
 import globalErrorHandler from './app/middlewares/globalErrorHandler';
+import gzipJson from './app/middlewares/gzipJson';
 import notFoundHandler from './app/middlewares/notFoundHandler';
 import config from './app/config';
 
@@ -51,6 +53,7 @@ app.set('trust proxy', config.trust_proxy);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
+app.use(gzipJson);
 
 // ── CORS ─────────────────────────────────────────────────────────
 const allowedOrigins = [
@@ -71,12 +74,13 @@ app.use(cors({
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 7200, // the browser asks permission once in two hours, not before every request
 }));
 
 // ── Static: locally-stored image uploads ─────────────────────────
 // Serves files written by disk storage (when Cloudinary isn't configured).
 // e.g. GET /uploads/product_123.jpg
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads'), { maxAge: '7d' }));
 
 // ── Health Check ─────────────────────────────────────────────────
 app.get('/', (req: Request, res: Response) => {
@@ -90,7 +94,9 @@ app.get('/', (req: Request, res: Response) => {
 });
 
 app.get('/api/health', (req: Request, res: Response) => {
-    res.status(200).json({ success: true, message: 'API is healthy', uptime: process.uptime() });
+    // Without its database the shop cannot sell: say so, so the host notices.
+    const db = mongoose.connection.readyState === 1;
+    res.status(db ? 200 : 503).json({ success: db, message: db ? 'API is healthy' : 'No database connection', uptime: process.uptime() });
 });
 
 // ── API Routes ───────────────────────────────────────────────────

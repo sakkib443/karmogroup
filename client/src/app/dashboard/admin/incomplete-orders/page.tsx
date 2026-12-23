@@ -13,7 +13,7 @@ import { useFollowCheckoutMutation, useGetIncompleteOrdersQuery, useOrderFromChe
 import { brandOf } from '@/components/payment/gateways';
 import PageGuide from '@/components/admin/PageGuide';
 import CountCard from '@/components/admin/CountCard';
-import { PageHeader, SelectPill, SearchInput, FilterBar, Badge, Btn, Pager, TableCard, Modal, Field, TEXTAREA, cx, fmtDateTime, taka, type Tone } from '@/components/admin/ui';
+import { PageHeader, LoadFailed, SelectPill, SearchInput, FilterBar, Badge, Btn, Pager, TableCard, Modal, Field, TEXTAREA, cx, fmtDateTime, taka, type Tone } from '@/components/admin/ui';
 
 const PAGE_SIZE = 20;
 const STAGE: Record<string, { label: string; tone: Tone }> = {
@@ -201,7 +201,7 @@ export default function IncompleteOrdersPage() {
     const [calling, setCalling] = useState<ICheckoutVisit | null>(null);
     useEffect(() => { const t = setTimeout(() => { setSearch(typed.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [typed]);
 
-    const { data, isLoading, isFetching, isError } = useGetIncompleteOrdersQuery({
+    const { data, isLoading, isFetching, isError, refetch } = useGetIncompleteOrdersQuery({
         tab, page, limit: PAGE_SIZE, search: search || undefined,
         days: days !== 'all' ? days : undefined, follow: follow !== 'all' ? follow : undefined,
     }, { pollingInterval: 60000, refetchOnMountOrArgChange: true });
@@ -243,7 +243,7 @@ export default function IncompleteOrdersPage() {
                 {!rows.length ? (
                     <div className="px-5 py-16 text-center text-sm text-gray-500">
                         <LuShoppingCart size={28} className="mx-auto mb-2 text-gray-300" />
-                        {isLoading ? 'Loading…' : isError ? 'Could not load the list.' : filtered || tab !== 'all' ? 'Nobody matches.' : 'Nobody yet. People who leave the checkout show here by themselves.'}
+                        {isLoading ? 'Loading…' : isError ? <LoadFailed onRetry={refetch} /> : filtered || tab !== 'all' ? 'Nobody matches.' : 'Nobody yet. People who leave the checkout show here by themselves.'}
                     </div>
                 ) : (
                     <ul className={cx('divide-y divide-gray-100', isFetching && 'opacity-70')}>

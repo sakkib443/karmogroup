@@ -3,7 +3,7 @@ import AppError from '../../utils/AppError';
 
 // Product fields the storefront cards need (keep payload lean).
 const PRODUCT_FIELDS =
-    'name slug price originalPrice discount images thumbnail rating reviewCount totalSold stock visibility';
+    'name slug price originalPrice discount images thumbnail rating reviewCount totalSold visibility';
 
 const OfferService = {
     // ── Public: only active offers currently within their time window ──

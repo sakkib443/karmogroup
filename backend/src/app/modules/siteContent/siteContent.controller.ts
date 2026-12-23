@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
-import SiteContentService from './siteContent.service';
+import SiteContentService, { publicSiteContent } from './siteContent.service';
 
 const SiteContentController = {
     // GET /api/site-content — Public
     get: catchAsync(async (req: Request, res: Response) => {
-        const content = await SiteContentService.get();
+        const content = await publicSiteContent();
         sendResponse(res, { statusCode: 200, success: true, message: 'Site content fetched', data: content });
     }),
 
@@ -27,6 +27,12 @@ const SiteContentController = {
     updateMarketing: catchAsync(async (req: Request, res: Response) => {
         const content = await SiteContentService.updateMarketing(req.body || {});
         sendResponse(res, { statusCode: 200, success: true, message: 'Tracking IDs saved', data: content });
+    }),
+
+    // PUT /api/site-content/seo — the home page's title, description and keywords (super admin)
+    updateSeo: catchAsync(async (req: Request, res: Response) => {
+        const content = await SiteContentService.updateSeo(req.body || {});
+        sendResponse(res, { statusCode: 200, success: true, message: 'SEO saved', data: content });
     }),
 
     updateSection: catchAsync(async (req: Request, res: Response) => {

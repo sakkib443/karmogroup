@@ -1,6 +1,6 @@
 {
  "/": [
-  "/pages/home/hero/home-hero-foam-1965-v3.webp",
+  "/pages/home/hero/home-hero-foam-1965-v3-lite.webp",
   "/pages/home/divisions/editorial-v2/foam-olive-sofa-hq.webp",
   "/pages/home/divisions/editorial-v2/hometex-karmo-pillows-feathers-ledge.webp",
   "/pages/home/divisions/editorial-v2/mattress-press-pro-fill-hq.webp",
@@ -76,7 +76,6 @@
   "/pages/foam/bed-automotive/hero-final-karmo-bedroom.webp",
   "/pages/foam/furniture/why/running-shoe-foam-sole-at-sunset.webp",
   "/pages/foam/furniture/why/flexible-running-shoe-beside-foam-roll.webp",
-  "/pages/foam/furniture/why/flexible-running-shoe-on-cream-foam-v2.webp",
   "/pages/foam/furniture/why/shoe-foam-density-collar-tongue-insole.webp",
   "/pages/foam/furniture/mosaic/running-shoes-beside-karmo-foam-rolls.webp",
   "/pages/foam/furniture/mosaic/footwear-sole-v4.webp",
@@ -92,16 +91,6 @@
  ],
  "/mattress": [
   "/pages/mattress/hero/mattress-by-the-serene-shore-v1.webp",
-  "/pages/mattress/bands/mattress-brands-bedroom-sunlit.webp",
-  "/pages/mattress/brochure/logos/logo-imperial-v2.webp",
-  "/pages/mattress/brochure/logos/logo-king-v2.webp",
-  "/pages/mattress/brochure/logos/logo-prestige-v2.webp",
-  "/pages/mattress/brochure/logos/logo-orthopedic-v2.webp",
-  "/pages/mattress/brochure/logos/logo-bonnell-v2.webp",
-  "/pages/mattress/brochure/logos/logo-natural-v2.webp",
-  "/pages/mattress/brochure/logos/logo-euro-top-pocket-v1.webp",
-  "/pages/mattress/brochure/logos/logo-pillow-top-pocket-v1.webp",
-  "/pages/mattress/brochure/logos/logo-folding-v1.webp",
   "/pages/mattress/bands/mattress-spine-red-gradient.webp",
   "/pages/mattress/bands/layers-cutaway-sleep-science.webp",
   "/pages/mattress/divisions/karmo-king-mattress-sage-green-bedroom.webp",
@@ -186,7 +175,6 @@
   "/pages/foam/furniture/products/karmo-signature-luxury-foam.webp"
  ],
  "/foam/bed-automotive": [
-  "/pages/foam/bed-automotive/hero-automotive-bus-seats.webp",
   "/pages/foam/bed-automotive/rooms/karmo-rebonded-foam-bed-navy-bedroom.webp",
   "/pages/foam/bed-automotive/rooms/karmo-contour-foam-lounge-chair.webp",
   "/pages/foam/bed-automotive/rooms/karmo-acoustic-soundproof-foam-bd.webp",
@@ -196,22 +184,15 @@
   "/pages/foam/bed-automotive/contour/karmo-contour-sofa-foam-dhaka.webp",
   "/pages/foam/bed-automotive/contour/karmo-contour-sofa-foam-karmo.webp",
   "/pages/foam/bed-automotive/contour/karmo-contour-sofa-foam-catalogue.webp",
+  "/pages/foam/bed-automotive/foams/white-foam-folds.webp",
+  "/pages/foam/bed-automotive/foams/foam-cells-cream-v2.webp",
   "/pages/foam/bed-automotive/foams/acoustic-foam-v2.webp",
   "/pages/foam/bed-automotive/foams/rebonded-foam.webp",
   "/pages/foam/bed-automotive/foams/bed-foam-v2.webp",
-  "/pages/foam/bed-automotive/hero-bed-acoustic-rebonded-foam.webp",
+  "/pages/foam/bed-automotive/seats/open-road.webp",
   "/pages/foam/bed-automotive/seats/coach-seat.webp",
-  "/pages/foam/bed-automotive/seats/office-chair.webp",
-  "/pages/foam/bed-automotive/seats/lounge-chair.webp",
-  "/pages/foam/bed-automotive/seats/car-seat.webp",
   "/pages/foam/bed-automotive/videos/rebonded-foam-press-poster.webp",
   "/pages/foam/bed-automotive/contour-lounge-banner-v3.webp",
-  "/products/foam/contour/karmo-1965-cover-room.webp",
-  "/products/foam/contour/karmo-4g-cover-room.webp",
-  "/products/foam/contour/karmo-2001-cover-room.webp",
-  "/products/foam/contour/dhaka-ash-cover-room.webp",
-  "/products/foam/contour/dhaka-280-cover-room.webp",
-  "/products/foam/contour/dhaka-2001-cover-room.webp",
   "/products/foam/contour/chattogram-2001-cover-room.webp",
   "/products/foam/contour/chattogram-4g-cover-room.webp",
   "/products/foam/contour/chattogram-280-cover-room.webp",
@@ -219,46 +200,62 @@
   "/products/foam/contour/sylhet-2001-cover-room.webp",
   "/products/foam/contour/sylhet-280-cover-room.webp",
   "/products/foam/contour/sylhet-ash-cover-room.webp",
+  "/products/foam/contour/dhaka-ash-cover-room.webp",
+  "/products/foam/contour/dhaka-280-cover-room.webp",
+  "/products/foam/contour/dhaka-2001-cover-room.webp",
+  "/products/foam/contour/karmo-1965-cover-room.webp",
+  "/products/foam/contour/karmo-4g-cover-room.webp",
+  "/products/foam/contour/karmo-2001-cover-room.webp",
   "/products/foam/contour/catalogue-1965-cover-room.webp",
   "/products/foam/contour/catalogue-4g-cover-room.webp",
   "/products/foam/contour/catalogue-2001-cover-room.webp"
  ],
  "/foam/footwear": [
   "/pages/foam/footwear/banners/pu-foam-cells-hero.webp",
+  "/pages/foam/footwear/banners/closed-cell-pink-foam.webp",
   "/pages/foam/footwear/range/karmo-peeling-roll-foam.webp",
   "/pages/foam/footwear/range/karmo-load-bearing-high-density-foam.webp",
   "/pages/foam/footwear/range/karmo-visco-elastic-memory-foam.webp",
   "/pages/foam/footwear/range/karmo-footwear-lamination-roll-foam.webp",
-  "/pages/foam/footwear/range/footwear-foam-cross-section.webp",
-  "/pages/foam/footwear/range/white-foam-roll.webp",
+  "/pages/foam/footwear/banners/pu-foam-footbeds-v5.webp",
+  "/pages/foam/furniture/why/footwear-sunset-stride.webp",
+  "/pages/foam/furniture/why/flexible-running-shoe-on-cream-foam-v2.webp",
   "/pages/foam/footwear/range/peeling-roll-foam-footbeds.webp",
-  "/pages/foam/footwear/range/peeling-roll-foam-in-bags.webp",
+  "/pages/foam/footwear/range/white-foam-roll.webp",
   "/pages/foam/footwear/range/load-bearing-foam-grey-sheet.webp",
+  "/pages/foam/footwear/tiles/insole-layers.webp",
   "/pages/foam/footwear/range/visco-elastic-memory-foam-footbed.webp",
   "/pages/foam/footwear/range/visco-elastic-pocket-spring-mattress.webp",
-  "/pages/foam/hero/footwear-closed-cell-bg.webp",
-  "/pages/home/footwear/foam-microstructure.webp",
-  "/pages/foam/footwear/tiles/running-shoe.webp",
-  "/pages/foam/footwear/tiles/insole-layers.webp",
-  "/pages/foam/footwear/tiles/cream-foam-rolls.webp",
-  "/pages/foam/footwear/banners/pu-foam-footbeds-v5.webp",
-  "/pages/foam/footwear/banners/closed-cell-pink-foam.webp",
+  "/pages/foam/footwear/range/peeling-roll-foam-in-bags.webp",
+  "/pages/foam/footwear/tiles/sole-layers.webp",
+  "/pages/foam/furniture/bands/footwear-comfort-sunlit-room.webp",
   "/pages/foam/footwear/banners/high-resilience-green-foam-v2.webp",
+  "/pages/foam/furniture/mosaic/karmo-industrial-peeling-roll-foam.webp",
+  "/pages/foam/furniture/mosaic/footwear-sole-v4.webp",
   "/pages/foam/footwear/banners/high-performance-blue-foam.webp",
   "/pages/foam/footwear/banners/pu-foam-teal-folds.webp",
-  "/pages/foam/footwear/tiles/peeling-rolls.webp",
-  "/pages/foam/furniture/why/footwear-sunset-stride.webp",
-  "/pages/foam/furniture/why/flexible-running-shoe-beside-foam-roll.webp",
-  "/pages/foam/furniture/bands/footwear-comfort-sunlit-room.webp",
-  "/pages/foam/furniture/mosaic/karmo-industrial-peeling-roll-foam.webp",
-  "/pages/foam/furniture/mosaic/footwear-sole-v4.webp"
+  "/pages/home/partners/apex.webp",
+  "/pages/home/partners/bata.webp",
+  "/pages/home/partners/bay-footwear.webp",
+  "/pages/home/partners/lotto.webp",
+  "/pages/home/partners/step.webp",
+  "/pages/home/partners/pegasus.webp",
+  "/pages/home/partners/bion-footwear.webp",
+  "/pages/home/partners/panda-footwear.webp",
+  "/pages/home/partners/hamko-footwear.webp",
+  "/pages/home/partners/mk-footwear.webp",
+  "/pages/home/partners/tk-footwear.webp",
+  "/pages/home/partners/leatherx-footwear.webp",
+  "/pages/home/partners/royal-footwear.webp",
+  "/pages/home/partners/italy-footwear.webp",
+  "/pages/home/partners/edison-footwear.webp"
  ],
  "/hometex/comforter": [
   "/pages/hometex/comforter/hero/karmo-microfiber-comforter-set.webp",
   "/pages/hometex/comforter/aesthetic/karmo-maple-springveil-comforter-bedroom.webp",
   "/pages/hometex/comforter/aesthetic/karmo-ivory-mosaic-comforter-top-view.webp",
   "/pages/hometex/comforter/aesthetic/crimson-royale-bedroom.webp",
-  "/pages/hometex/comforter/aesthetic/karmo-azure-bloom-comforter-bedroom.webp",
+  "/pages/hometex/comforter/aesthetic/karmo-azure-bloom-comforter-sunlit-bedroom.webp",
   "/pages/hometex/comforter/comforter-orange-room-packages-hd5.webp",
   "/products/hometex/comforter/views/rose-royal-bed.webp",
   "/products/hometex/comforter/views/floral-reverie-bed.webp",
@@ -508,6 +505,182 @@
   "/pages/foam/detail/angle/karmo-signature-foam-embossed-blocks.webp",
   "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
  ],
+ "/foam/contour-chattogram-2001": [
+  "/products/foam/contour/chattogram-2001-K.webp",
+  "/products/foam/contour/chattogram-2001-A.webp",
+  "/products/foam/contour/chattogram-2001-R.webp",
+  "/products/foam/contour/chattogram-2001-M.webp",
+  "/products/foam/contour/chattogram-2001-O.webp",
+  "/products/foam/contour/chattogram-2001-cover-room.webp",
+  "/products/foam/know-your-foam-room-purple-armchair.webp",
+  "/products/foam/contour/chattogram-2001.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
+ "/foam/contour-chattogram-4g": [
+  "/products/foam/contour/chattogram-4g-K.webp",
+  "/products/foam/contour/chattogram-4g-A.webp",
+  "/products/foam/contour/chattogram-4g-R.webp",
+  "/products/foam/contour/chattogram-4g-M.webp",
+  "/products/foam/contour/chattogram-4g-O.webp",
+  "/products/foam/contour/chattogram-4g-cover-room.webp",
+  "/products/foam/know-your-foam-room-olive.webp",
+  "/products/foam/contour/chattogram-4g.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
+ "/foam/contour-chattogram-280": [
+  "/products/foam/contour/chattogram-280-K.webp",
+  "/products/foam/contour/chattogram-280-A.webp",
+  "/products/foam/contour/chattogram-280-R.webp",
+  "/products/foam/contour/chattogram-280-M.webp",
+  "/products/foam/contour/chattogram-280-O.webp",
+  "/products/foam/contour/chattogram-280-cover-room.webp",
+  "/products/foam/know-your-foam-room-red-lounge.webp",
+  "/products/foam/contour/chattogram-280.webp",
+  "/pages/foam/furniture/rooms/cream-corner-sofa-plant-shelf.webp"
+ ],
+ "/foam/contour-chattogram-ash": [
+  "/products/foam/contour/chattogram-ash-K.webp",
+  "/products/foam/contour/chattogram-ash-A.webp",
+  "/products/foam/contour/chattogram-ash-R.webp",
+  "/products/foam/contour/chattogram-ash-M.webp",
+  "/products/foam/contour/chattogram-ash-O.webp",
+  "/products/foam/contour/chattogram-ash-cover-room.webp",
+  "/products/foam/know-your-foam-room-charcoal.webp",
+  "/products/foam/contour/chattogram-ash.webp",
+  "/pages/foam/furniture/rooms/cream-sofa-set-olive-rust-cushions.webp"
+ ],
+ "/foam/contour-sylhet-2001": [
+  "/products/foam/contour/sylhet-2001-K.webp",
+  "/products/foam/contour/sylhet-2001-A.webp",
+  "/products/foam/contour/sylhet-2001-R.webp",
+  "/products/foam/contour/sylhet-2001-M.webp",
+  "/products/foam/contour/sylhet-2001-O.webp",
+  "/products/foam/contour/sylhet-2001-cover-room.webp",
+  "/products/foam/know-your-foam-room-purple-armchair.webp",
+  "/products/foam/contour/sylhet-2001.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
+ "/foam/contour-sylhet-280": [
+  "/products/foam/contour/sylhet-280-K.webp",
+  "/products/foam/contour/sylhet-280-A.webp",
+  "/products/foam/contour/sylhet-280-R.webp",
+  "/products/foam/contour/sylhet-280-M.webp",
+  "/products/foam/contour/sylhet-280-O.webp",
+  "/products/foam/contour/sylhet-280-cover-room.webp",
+  "/products/foam/know-your-foam-room-red-lounge.webp",
+  "/products/foam/contour/sylhet-280.webp",
+  "/pages/foam/furniture/rooms/cream-corner-sofa-plant-shelf.webp"
+ ],
+ "/foam/contour-sylhet-ash": [
+  "/products/foam/contour/sylhet-ash-K.webp",
+  "/products/foam/contour/sylhet-ash-A.webp",
+  "/products/foam/contour/sylhet-ash-R.webp",
+  "/products/foam/contour/sylhet-ash-M.webp",
+  "/products/foam/contour/sylhet-ash-O.webp",
+  "/products/foam/contour/sylhet-ash-cover-room.webp",
+  "/products/foam/know-your-foam-room-charcoal.webp",
+  "/products/foam/contour/sylhet-ash.webp",
+  "/pages/foam/furniture/rooms/cream-sofa-set-olive-rust-cushions.webp"
+ ],
+ "/foam/contour-dhaka-ash": [
+  "/products/foam/contour/dhaka-ash-K.webp",
+  "/products/foam/contour/dhaka-ash-A.webp",
+  "/products/foam/contour/dhaka-ash-R.webp",
+  "/products/foam/contour/dhaka-ash-M.webp",
+  "/products/foam/contour/dhaka-ash-O.webp",
+  "/products/foam/contour/dhaka-ash-cover-room.webp",
+  "/products/foam/know-your-foam-room-charcoal.webp",
+  "/products/foam/contour/dhaka-ash.webp",
+  "/pages/foam/furniture/rooms/cream-sofa-set-olive-rust-cushions.webp"
+ ],
+ "/foam/contour-dhaka-280": [
+  "/products/foam/contour/dhaka-280-K.webp",
+  "/products/foam/contour/dhaka-280-A.webp",
+  "/products/foam/contour/dhaka-280-R.webp",
+  "/products/foam/contour/dhaka-280-M.webp",
+  "/products/foam/contour/dhaka-280-O.webp",
+  "/products/foam/contour/dhaka-280-cover-room.webp",
+  "/products/foam/know-your-foam-room-red-lounge.webp",
+  "/products/foam/contour/dhaka-280.webp",
+  "/pages/foam/furniture/rooms/cream-corner-sofa-plant-shelf.webp"
+ ],
+ "/foam/contour-dhaka-2001": [
+  "/products/foam/contour/dhaka-2001-K.webp",
+  "/products/foam/contour/dhaka-2001-A.webp",
+  "/products/foam/contour/dhaka-2001-R.webp",
+  "/products/foam/contour/dhaka-2001-M.webp",
+  "/products/foam/contour/dhaka-2001-O.webp",
+  "/products/foam/contour/dhaka-2001-cover-room.webp",
+  "/products/foam/know-your-foam-room-purple-armchair.webp",
+  "/products/foam/contour/dhaka-2001.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
+ "/foam/contour-karmo-1965": [
+  "/products/foam/contour/karmo-1965-K.webp",
+  "/products/foam/contour/karmo-1965-A.webp",
+  "/products/foam/contour/karmo-1965-R.webp",
+  "/products/foam/contour/karmo-1965-M.webp",
+  "/products/foam/contour/karmo-1965-O.webp",
+  "/products/foam/contour/karmo-1965-cover-room.webp",
+  "/products/foam/know-your-foam-room-sunlit-yellow.webp",
+  "/products/foam/contour/karmo-1965.webp",
+  "/pages/foam/furniture/rooms/cream-corner-sofa-plant-shelf.webp"
+ ],
+ "/foam/contour-karmo-4g": [
+  "/products/foam/contour/karmo-4g-K.webp",
+  "/products/foam/contour/karmo-4g-A.webp",
+  "/products/foam/contour/karmo-4g-R.webp",
+  "/products/foam/contour/karmo-4g-M.webp",
+  "/products/foam/contour/karmo-4g-O.webp",
+  "/products/foam/contour/karmo-4g-cover-room.webp",
+  "/products/foam/know-your-foam-room-olive.webp",
+  "/products/foam/contour/karmo-4g.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
+ "/foam/contour-karmo-2001": [
+  "/products/foam/contour/karmo-2001-K.webp",
+  "/products/foam/contour/karmo-2001-A.webp",
+  "/products/foam/contour/karmo-2001-R.webp",
+  "/products/foam/contour/karmo-2001-M.webp",
+  "/products/foam/contour/karmo-2001-O.webp",
+  "/products/foam/contour/karmo-2001-cover-room.webp",
+  "/products/foam/know-your-foam-room-purple-armchair.webp",
+  "/products/foam/contour/karmo-2001.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
+ "/foam/contour-catalogue-1965": [
+  "/products/foam/contour/catalogue-1965-K.webp",
+  "/products/foam/contour/catalogue-1965-A.webp",
+  "/products/foam/contour/catalogue-1965-R.webp",
+  "/products/foam/contour/catalogue-1965-M.webp",
+  "/products/foam/contour/catalogue-1965-O.webp",
+  "/products/foam/contour/catalogue-1965-cover-room.webp",
+  "/products/foam/know-your-foam-room-sunlit-yellow.webp",
+  "/products/foam/contour/catalogue-1965.webp",
+  "/pages/foam/furniture/rooms/cream-corner-sofa-plant-shelf.webp"
+ ],
+ "/foam/contour-catalogue-4g": [
+  "/products/foam/contour/catalogue-4g-K.webp",
+  "/products/foam/contour/catalogue-4g-A.webp",
+  "/products/foam/contour/catalogue-4g-R.webp",
+  "/products/foam/contour/catalogue-4g-M.webp",
+  "/products/foam/contour/catalogue-4g-O.webp",
+  "/products/foam/contour/catalogue-4g-cover-room.webp",
+  "/products/foam/know-your-foam-room-olive.webp",
+  "/products/foam/contour/catalogue-4g.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
+ "/foam/contour-catalogue-2001": [
+  "/products/foam/contour/catalogue-2001-K.webp",
+  "/products/foam/contour/catalogue-2001-A.webp",
+  "/products/foam/contour/catalogue-2001-R.webp",
+  "/products/foam/contour/catalogue-2001-M.webp",
+  "/products/foam/contour/catalogue-2001-O.webp",
+  "/products/foam/contour/catalogue-2001-cover-room.webp",
+  "/products/foam/know-your-foam-room-purple-armchair.webp",
+  "/products/foam/contour/catalogue-2001.webp",
+  "/pages/foam/furniture/rooms/room-sunlit-sectional-clear.webp"
+ ],
  "/mattress/karmo-king-mattress": [
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-k.webp",
   "/products/mattress/karmo-letters/classic/karmo-foam-mattress-letter-a.webp",
@@ -609,7 +782,8 @@
   "/products/mattress/fabrics/pink.webp",
   "/products/mattress/fabrics/red-wf.webp",
   "/products/mattress/fabrics/yellow-rose.webp",
-  "/products/mattress/quilting/red-white-flower.webp",
+  "/products/mattress/quilting/teal-leaf.webp",
+  "/products/mattress/inside/imperial-eurotop-layers-cutout.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
  "/mattress/karmo-bonnell-spring-mattress": [
@@ -634,7 +808,8 @@
   "/products/mattress/fabrics/pink.webp",
   "/products/mattress/fabrics/red-wf.webp",
   "/products/mattress/fabrics/yellow-rose.webp",
-  "/products/mattress/quilting/red-gold-peony.webp",
+  "/products/mattress/quilting/red-white-flower.webp",
+  "/products/mattress/inside/bonnell-spring-layers-cutout-v3.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
  "/mattress/karmo-pillow-top-pocket-spring-mattress": [
@@ -659,7 +834,8 @@
   "/products/mattress/fabrics/pink.webp",
   "/products/mattress/fabrics/red-wf.webp",
   "/products/mattress/fabrics/yellow-rose.webp",
-  "/products/mattress/quilting/white-blue-flower.webp",
+  "/products/mattress/quilting/teal-leaf.webp",
+  "/products/mattress/inside/pillow-top-pocket-spring-layers-cutout-v3.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
  "/mattress/karmo-euro-top-pocket-spring-mattress": [
@@ -685,6 +861,7 @@
   "/products/mattress/fabrics/red-wf.webp",
   "/products/mattress/fabrics/yellow-rose.webp",
   "/products/mattress/quilting/cream-red-rose.webp",
+  "/products/mattress/inside/euro-top-pocket-spring-layers-cutout-v3.webp",
   "/products/common/lifestyle/build-morph/woman-sleeping-on-back-karmo-mattress.webp"
  ],
  "/mattress/karmo-mattress-topper": [
@@ -1226,6 +1403,9 @@
   "/pages/home/hero/home-hero-slide-chemicals-hero-hq.webp",
   "/pages/home/promo-band/promo-couple-bedroom-hq.webp"
  ],
+ "/bulk-order": [
+  "/pages/home/hero/home-hero-slide-chemicals-hero-hq.webp"
+ ],
  "/portfolio": [
   "/shared/divisions/hometex-karmo-bedding-studio.webp",
   "/shared/divisions/foam-karmo-sofa-blocks-studio.webp",
@@ -1247,7 +1427,17 @@
   "/pages/news-blog/feature-foam-seating-bion-shadow.webp",
   "/pages/mattress/bands/mattress-showroom-interior.webp",
   "/shared/divisions/foam-karmo-sofa-blocks-studio.webp",
-  "/pages/home/divisions/editorial-v2/hometex-quilt-stack-hq.webp"
+  "/pages/home/divisions/editorial-v2/hometex-quilt-stack-hq.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp",
+  "/pages/foam/furniture/hero/karmo-comfort-modern-living-room.webp",
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp",
+  "/shared/divisions/mattress-karmo-floral-bedroom.webp",
+  "/pages/hometex/pillow/hand-pressing-karmo-pillow.webp",
+  "/pages/hometex/folded-floral-comforters-feathers.webp",
+  "/pages/hometex/pillow/card-01.webp"
  ],
  "/media/ads": [
   "/pages/news-blog/karmo-mattress-sunlit-bedroom.webp"
@@ -1279,5 +1469,85 @@
   "/products/hometex/pillow/relax-combo-999.webp",
   "/products/hometex/pillow/6-cushion.webp",
   "/products/hometex/pillow/4-cushion.webp"
+ ],
+ "/media/news/best-mattress-in-bangladesh": [
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp",
+  "/shared/divisions/mattress-karmo-floral-bedroom.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp"
+ ],
+ "/media/news/best-sofa-foam-in-bangladesh": [
+  "/pages/foam/why/why-density-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp",
+  "/pages/foam/furniture/hero/karmo-comfort-modern-living-room.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp"
+ ],
+ "/media/news/orthopedic-vs-spring-mattress": [
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp",
+  "/shared/divisions/mattress-karmo-floral-bedroom.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp"
+ ],
+ "/media/news/how-to-measure-sofa-foam": [
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/pages/foam/furniture/hero/karmo-comfort-modern-living-room.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp"
+ ],
+ "/media/news/rubber-vs-semi-rubber-foam": [
+  "/pages/foam/furniture/hero/karmo-comfort-modern-living-room.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp"
+ ],
+ "/media/news/pocket-spring-vs-bonnell-spring": [
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/shared/divisions/mattress-karmo-floral-bedroom.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp"
+ ],
+ "/media/news/spring-vs-foam-mattress": [
+  "/shared/divisions/mattress-karmo-floral-bedroom.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/pages/mattress/bands/layers-cutaway-sleep-science.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp"
+ ],
+ "/media/news/fiber-vs-foam-pillow": [
+  "/pages/hometex/pillow/hand-pressing-karmo-pillow.webp",
+  "/pages/hometex/pillow/card-01.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp"
+ ],
+ "/media/news/how-to-wash-a-comforter": [
+  "/pages/hometex/folded-floral-comforters-feathers.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp",
+  "/pages/foam/furniture/hero/karmo-comfort-modern-living-room.webp"
+ ],
+ "/media/news/best-pillow-for-neck-comfort": [
+  "/pages/hometex/pillow/card-01.webp",
+  "/pages/hometex/pillow/hand-pressing-karmo-pillow.webp",
+  "/pages/mattress/hero/mattress-sunlit-cane-bedroom.webp",
+  "/pages/foam/why/why-density-hq.webp",
+  "/pages/mattress/why/why-back-pain-hq.webp",
+  "/shared/divisions/foam-karmo-sofa-orange-wall.webp"
  ]
 }

@@ -1,11 +1,14 @@
 // QueryBuilder - Search, Filter, Sort, Paginate helper
 import { FilterQuery, Query } from 'mongoose';
 
+const MAX_PAGE = 1000;
+
 class QueryBuilder<T> {
     public modelQuery: Query<T[], T>;
     public query: Record<string, unknown>;
 
-    constructor(modelQuery: Query<T[], T>, query: Record<string, unknown>) {
+    /** `most`: rows one page may hold when the caller, not the request, asks for more (the Excel file). */
+    constructor(modelQuery: Query<T[], T>, query: Record<string, unknown>, private most = MAX_PAGE) {
         this.modelQuery = modelQuery;
         this.query = query;
     }
@@ -74,10 +77,15 @@ class QueryBuilder<T> {
         return this;
     }
 
+    /** Rows on a page: 10 unless asked, and never so many that one request holds up the shop. */
+    private pageSize(): number {
+        return Math.min(this.most, Math.max(1, Math.floor(Number(this.query?.limit)) || 10));
+    }
+
     // Paginate
     paginate() {
-        const page = Number(this.query?.page) || 1;
-        const limit = Number(this.query?.limit) || 10;
+        const page = Math.max(1, Math.floor(Number(this.query?.page)) || 1);
+        const limit = this.pageSize();
         const skip = (page - 1) * limit;
         this.modelQuery = this.modelQuery.skip(skip).limit(limit);
         return this;
@@ -94,8 +102,8 @@ class QueryBuilder<T> {
     async countTotal() {
         const totalQueries = this.modelQuery.getFilter();
         const total = await this.modelQuery.model.countDocuments(totalQueries);
-        const page = Number(this.query?.page) || 1;
-        const limit = Number(this.query?.limit) || 10;
+        const page = Math.max(1, Math.floor(Number(this.query?.page)) || 1);
+        const limit = this.pageSize();
         const totalPages = Math.ceil(total / limit);
         return { page, limit, total, totalPages };
     }

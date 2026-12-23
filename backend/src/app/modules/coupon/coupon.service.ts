@@ -1,3 +1,4 @@
+import { phoneVariants } from '../../utils/phone';
 import { Types } from 'mongoose';
 import { Coupon } from './coupon.model';
 import { Product } from '../product/product.model';
@@ -133,7 +134,7 @@ export async function couponUsesBy(
 ): Promise<number> {
     const or: Record<string, any>[] = [];
     if (who.userId && isObjectId(who.userId)) or.push({ user: new Types.ObjectId(String(who.userId)) });
-    if (who.phone) or.push({ 'shippingAddress.phone': who.phone });
+    if (who.phone) or.push({ 'shippingAddress.phone': { $in: phoneVariants(who.phone) } });
     if (!or.length) return 0;
     const status = opts.pendingPayments
         ? { $or: [

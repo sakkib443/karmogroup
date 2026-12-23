@@ -3,7 +3,7 @@ import OrderController from './order.controller';
 import { authMiddleware, authorizeRoles } from '../../middlewares/auth';
 import validateRequest from '../../middlewares/validateRequest';
 import {
-    createOrderValidation, updateOrderStatusValidation, scanValidation, reasonValidation, smsValidation, staffOrderValidation,
+    createOrderValidation, updateOrderStatusValidation, scanValidation, reasonValidation, smsValidation, staffOrderValidation, editOrderValidation,
 } from './order.validation';
 import { R } from '../../constants/roles';
 
@@ -33,6 +33,8 @@ router.post('/admin', authMiddleware, authorizeRoles(...R.orderDesk), validateRe
 // Excel of the filtered list — before /admin/:id, which would otherwise take "export" as an id.
 router.get('/admin/export', authMiddleware, authorizeRoles(...R.ops), OrderController.exportXlsx);
 router.get('/admin/all', authMiddleware, authorizeRoles(...R.orderViewers), OrderController.getAll);
+// Goods sent, taken back and refunded, with who did it — before /admin/:id.
+router.get('/admin/movements', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.movements);
 router.get('/admin/stats', authMiddleware, authorizeRoles(...R.orderViewers), OrderController.getStats);
 // Invoices and shipping labels for one or many orders (the print preview).
 router.post('/admin/print', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.printData);
@@ -40,6 +42,8 @@ router.post('/admin/print', authMiddleware, authorizeRoles(...R.orderDesk), Orde
 router.get('/admin/overview', authMiddleware, authorizeRoles(...R.ops), OrderController.overview);
 router.get('/admin/sms-log', authMiddleware, authorizeRoles(...R.confirmers), OrderController.smsLog);
 router.get('/admin/:id', authMiddleware, authorizeRoles(...R.orderViewers), OrderController.getById);
+// Correct an order that has not gone out yet: address, goods, delivery charge, payment reference.
+router.patch('/admin/:id', authMiddleware, authorizeRoles(...R.ops), validateRequest(editOrderValidation), OrderController.edit);
 router.patch('/admin/:id/status', authMiddleware, authorizeRoles(...R.confirmers), validateRequest(updateOrderStatusValidation), OrderController.updateStatus);
 router.patch('/admin/:id/note', authMiddleware, authorizeRoles(...R.orderViewers), OrderController.addNote);
 router.post('/admin/:id/sms', authMiddleware, authorizeRoles(...R.confirmers), validateRequest(smsValidation), OrderController.sendSms);

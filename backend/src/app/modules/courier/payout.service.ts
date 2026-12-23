@@ -6,6 +6,7 @@ import AppError from '../../utils/AppError';
 import config from '../../config';
 import SteadfastService from './steadfast.service';
 import { CourierPayout } from './payout.model';
+import { toCollectOf } from '../report/sales';
 
 /**
  * Courier money: what went out with the couriers, what they collected, what they charged,
@@ -13,7 +14,7 @@ import { CourierPayout } from './payout.model';
  */
 
 const DAY = 864e5;
-const PARCEL_FIELDS = 'orderId status total advancePaid shippingCost paymentMethod paymentStatus carrier consignmentId trackingNumber courierStatus courierFee courierReturnFee courierCod courierCollected courierCodCharge courierOutcome courierBookedAt courierPayout courierPaidAt shippingAddress.fullName shippingAddress.phone shippingAddress.city';
+const PARCEL_FIELDS = 'orderId status total returnedAmount advancePaid shippingCost paymentMethod paymentStatus carrier consignmentId trackingNumber courierStatus courierFee courierReturnFee courierCod courierCollected courierCodCharge courierOutcome courierBookedAt courierPayout courierPaidAt shippingAddress.fullName shippingAddress.phone shippingAddress.city';
 
 /**
  * The courier's cash-collection (COD) charge, % of the cash it collected, used until the
@@ -67,7 +68,7 @@ function parcelFilter(q: Q, withDates: boolean) {
 }
 
 /** Cash the courier was asked to collect (older parcels: worked out from the order). */
-const codOf = (o: Parcel) => (typeof o.courierCod === 'number' ? o.courierCod : o.paymentStatus === 'paid' ? 0 : Math.max(0, Math.round((o.total || 0) - ((o as any).advancePaid || 0))));
+const codOf = (o: Parcel) => (typeof o.courierCod === 'number' ? o.courierCod : toCollectOf(o as any));
 
 /** Courier words for a parcel the courier never picked up. */
 const PRE_PICKUP = /^(|pending|in_review|order.?created|assigned.?for.?pickup|pickup[ _-]?(requested|pending|failed|cancel\w*))$/i;

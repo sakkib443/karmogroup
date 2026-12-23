@@ -1,3 +1,4 @@
+import { paging } from '../../utils/paging';
 import crypto from 'crypto';
 import { User } from './user.model';
 import { Product } from '../product/product.model';
@@ -90,8 +91,7 @@ const UserService = {
      *   sort: recent | orders | spent | last
      */
     async getCustomers(query: Record<string, unknown>) {
-        const page = Math.max(1, Number(query.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+        const { page, limit } = paging(query, 20, 100);
         const match: Record<string, any> = { role: 'user' };
         if (query.status && query.status !== 'all') match.status = String(query.status);
         if (query.search) {
@@ -419,7 +419,7 @@ const UserService = {
             path: 'wishlist',
             // Use the real Product field names (thumbnail/originalPrice/rating/reviewCount)
             // so the wishlist page can render image, price + rating correctly.
-            select: 'name slug thumbnail images price originalPrice discount stock rating reviewCount',
+            select: 'name slug thumbnail images status price originalPrice discount rating reviewCount variants offerStartDate offerEndDate',
             match: { isDeleted: false },
         });
         if (!user) throw new AppError(404, 'User not found');
@@ -448,7 +448,7 @@ const UserService = {
             .populate({
                 path: 'wishlist',
                 // Real Product field names (thumbnail/originalPrice/rating/reviewCount).
-                select: 'name slug thumbnail images price originalPrice discount stock rating reviewCount',
+                select: 'name slug thumbnail images status price originalPrice discount rating reviewCount variants offerStartDate offerEndDate',
                 match: { isDeleted: false },
             });
         if (!user) throw new AppError(404, 'Wishlist not found');

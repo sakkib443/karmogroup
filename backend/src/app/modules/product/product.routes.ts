@@ -30,7 +30,6 @@ router.get('/admin/pending', authMiddleware, authorizeRoles(...R.admin), Product
 router.patch('/admin/:id/approve', authMiddleware, authorizeRoles(...R.admin), ProductController.approve);
 router.patch('/admin/:id/reject', authMiddleware, authorizeRoles(...R.admin), validateRequest(rejectProductValidation), ProductController.reject);
 router.get('/admin/stats', authMiddleware, authorizeRoles(...R.ops), ProductController.getStats);
-router.get('/admin/low-stock', authMiddleware, authorizeRoles(...R.ops), ProductController.getLowStock);
 router.post('/admin/bulk-upload', authMiddleware, authorizeRoles('admin'), validateRequest(bulkUploadValidation), ProductController.bulkUpload);
 router.post('/', authMiddleware, authorizeRoles(...R.ops), validateRequest(createProductValidation), ProductController.create);
 router.patch('/admin/bulk-status', authMiddleware, authorizeRoles('admin'), validateRequest(bulkStatusValidation), ProductController.bulkUpdateStatus);

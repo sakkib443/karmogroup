@@ -100,7 +100,7 @@ const AnalyticsController = {
 
     // GET /analytics/recent-orders
     getRecentOrders: catchAsync(async (req: Request, res: Response) => {
-        const limit = Number(req.query.limit) || 10;
+        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
         const orders = await Order.find()
             .populate('user', 'firstName lastName email')
             .sort('-createdAt')
@@ -112,11 +112,11 @@ const AnalyticsController = {
 
     // GET /analytics/top-products
     getTopProducts: catchAsync(async (req: Request, res: Response) => {
-        const limit = Number(req.query.limit) || 10;
+        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
         const topProducts = await Product.find({ isDeleted: false })
             .sort('-totalSold')
             .limit(limit)
-            .select('name thumbnail price totalSold stock category rating');
+            .select('name thumbnail price totalSold category rating');
 
         sendResponse(res, { statusCode: 200, success: true, message: 'Top products fetched', data: topProducts });
     }),
@@ -150,8 +150,8 @@ const AnalyticsController = {
                     // clearly-labelled "Uncategorized" bucket instead of a blank/null row.
                     _id: { $ifNull: ['$categoryInfo._id', 'uncategorized'] },
                     name: { $first: { $ifNull: ['$categoryInfo.name', 'Uncategorized'] } },
-                    totalSales: { $sum: { $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] } },
-                    totalItems: { $sum: '$items.quantity' },
+                    totalSales: { $sum: { $subtract: [{ $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] }, { $multiply: ['$items.price', { $ifNull: ['$items.returnedQty', 0] }] }] } },
+                    totalItems: { $sum: { $subtract: ['$items.quantity', { $ifNull: ['$items.returnedQty', 0] }] } },
                 },
             },
             { $sort: { totalSales: -1 } },
@@ -164,13 +164,6 @@ const AnalyticsController = {
     // ════════════════════════════════════════════════════════════
     //  ADMIN ENHANCEMENTS
     // ════════════════════════════════════════════════════════════
-
-    // GET /analytics/low-stock?threshold=10
-    getLowStock: catchAsync(async (req: Request, res: Response) => {
-        const threshold = Number(req.query.threshold) || 10;
-        const data = await AnalyticsService.getLowStock(threshold);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Low stock products fetched', data });
-    }),
 
     // GET /analytics/returns-summary
     getReturnsSummary: catchAsync(async (req: Request, res: Response) => {

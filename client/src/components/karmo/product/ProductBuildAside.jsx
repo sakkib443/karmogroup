@@ -212,7 +212,7 @@ function useClipRange(start, end) {
     const v = ref.current;
     if (!v || start == null || end == null) return undefined;
     let frame = 0;
-    const back = () => { v.currentTime = start; if (v.paused) v.play?.().catch(() => {}); };
+    const back = () => { v.currentTime = start; if (v.ended) v.play?.().catch(() => {}); };
     const toStart = () => { if (v.currentTime < start - 0.05 || v.currentTime >= end) v.currentTime = start; };
     const watch = (now, meta) => {
       if ((meta?.mediaTime ?? v.currentTime) >= end) back();
@@ -271,6 +271,7 @@ export function VideoTile({ src, label, lines, stack, lift, drop, position, star
           autoPlay
           muted
           loop={!ranged}
+          rests
           playsInline
           preload="metadata"
           aria-label={label}

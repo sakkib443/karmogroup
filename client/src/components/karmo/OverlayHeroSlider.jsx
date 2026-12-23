@@ -380,7 +380,7 @@ function OfferBand({ on, reduce, side = "right", ribbon = false }) {
  * Video slide background: muted, inline, restarts from the first frame each
  * time its slide comes on and pauses while another slide is showing.
  */
-function SlideVideo({ video, on }) {
+function SlideVideo({ video, on, resting }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -400,6 +400,13 @@ function SlideVideo({ video, on }) {
       el.pause();
     }
   }, [on, video.rate]);
+  // Out of sight it waits, and goes on from the same moment.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !on) return;
+    if (resting) el.pause();
+    else if (el.paused && !el.ended) el.play().catch(() => {});
+  }, [resting, on]);
   return (
     <LazyVideo
       ref={ref}
@@ -447,13 +454,28 @@ export default function OverlayHeroSlider({
      later — the next one, so it is ready for its turn. All of them at once was 4 MB on a phone. */
   const [loaded, setLoaded] = useState(() => new Set([0]));
 
+  /* The show rests while nobody sees it: scrolled past, another tab, or the offer card open over it. */
+  const frame = useRef(null);
+  const [seen, setSeen] = useState(true);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return undefined;
+    let inView = true;
+    const check = () => setSeen(inView && !document.hidden && !document.documentElement.hasAttribute("data-offer-open"));
+    const io = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((e) => { inView = e[e.length - 1].isIntersecting; check(); });
+    io?.observe(el);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("karmo-offer", check);
+    return () => { io?.disconnect(); document.removeEventListener("visibilitychange", check); window.removeEventListener("karmo-offer", check); };
+  }, []);
+
   useEffect(() => {
     const add = (i) => setLoaded((was) => (was.has(i) ? was : new Set(was).add(i)));
     add(active);
-    if (slides.length < 2) return undefined;
+    if (slides.length < 2 || !seen) return undefined;
     const t = setTimeout(() => add((active + 1) % slides.length), 2000);
     return () => clearTimeout(t);
-  }, [active, slides.length]);
+  }, [active, slides.length, seen]);
 
   const go = useCallback(
     (i) => setActive(((i % slides.length) + slides.length) % slides.length),
@@ -461,7 +483,7 @@ export default function OverlayHeroSlider({
   );
 
   useEffect(() => {
-    if (reduce || slides.length < 2) return undefined;
+    if (reduce || !seen || slides.length < 2) return undefined;
     // A slide can set its own hold time (a video slide holds for the clip).
     const delay =
       slides[active]?.holdMs ??
@@ -471,7 +493,7 @@ export default function OverlayHeroSlider({
       setActive((a) => (a + 1) % slides.length);
     }, delay);
     return () => clearTimeout(t);
-  }, [active, reduce, slides, autoplayMs, firstSlideMs]);
+  }, [active, reduce, seen, slides, autoplayMs, firstSlideMs]);
 
   const fadeMs = useMemo(
     () => (reduce ? { duration: 0 } : { duration: fadeDuration, ease: EASE }),
@@ -491,6 +513,7 @@ export default function OverlayHeroSlider({
 
   return (
     <section
+      ref={frame}
       data-home-two-snap={size === "viewport" ? true : undefined}
       className={`relative w-full overflow-hidden bg-[#0c0c0c] ${
         size === "band" ? "mb-[6px]" : ""
@@ -527,7 +550,7 @@ export default function OverlayHeroSlider({
                 className="absolute inset-0 will-change-transform"
               >
                 {!load ? null : s.video ? (
-                  <SlideVideo video={s.video} on={on} />
+                  <SlideVideo video={s.video} on={on} resting={!seen} />
                 ) : (
                 <>
                 {/* image.zoomOut (e.g. 0.92): the picture is shown a little smaller on a soft

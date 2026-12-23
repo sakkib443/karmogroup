@@ -77,24 +77,36 @@ export default function SmoothScroll() {
     // A scroller under the pointer keeps its own wheel — the playlist strip and
     // the lightbox both rely on this. Only counts if it can still move the way
     // the wheel is pushing, so reaching its end hands the page back.
-    const nestedScroller = (node, delta) => {
+    //
+    // One turn of the wheel is many events over the same spot, and asking every
+    // parent for its style each time is slow work in the middle of a scroll, so
+    // what can scroll there is looked up once a second.
+    let seenAt = 0;
+    let seenNode = null;
+    let seenList = [];
+    const scrollersOver = (node) => {
+      const now = performance.now();
+      if (node === seenNode && now - seenAt < 1000) return seenList;
+      seenAt = now;
+      seenNode = node;
+      seenList = [];
       // Only an Element can be measured. A wheel event can carry the document
       // or the window as its target, and getComputedStyle throws on those —
       // which would abort this handler before it ever called preventDefault,
       // silently taking the easing with it.
       let el = node instanceof Element ? node : null;
       while (el && el !== document.body && el !== document.documentElement) {
-        const style = getComputedStyle(el);
-        if (
-          /(auto|scroll|overlay)/.test(style.overflowY) &&
-          el.scrollHeight > el.clientHeight
-        ) {
-          const atTop = el.scrollTop <= 0;
-          const atEnd =
-            el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-          if (!((delta < 0 && atTop) || (delta > 0 && atEnd))) return true;
-        }
+        if (/(auto|scroll|overlay)/.test(getComputedStyle(el).overflowY)) seenList.push(el);
         el = el.parentElement;
+      }
+      return seenList;
+    };
+    const nestedScroller = (node, delta) => {
+      for (const el of scrollersOver(node)) {
+        if (el.scrollHeight <= el.clientHeight) continue;
+        const atTop = el.scrollTop <= 0;
+        const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+        if (!((delta < 0 && atTop) || (delta > 0 && atEnd))) return true;
       }
       return false;
     };

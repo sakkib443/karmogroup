@@ -38,25 +38,28 @@ export async function generateMetadata({
     const name: string = product.name || 'Product';
     const rawDesc: string = product.description || '';
     // Strip any HTML and trim to a sensible meta-description length.
+    // The Meta Title and Meta Description typed in the product form come first, exactly as typed.
+    const title: string = String(product.metaTitle || '').trim();
     const description =
+        String(product.metaDescription || '').trim() ||
         rawDesc.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 160) ||
         `Buy ${name} at the best price on Karmo Group.`;
     const image: string | undefined = product.thumbnail || undefined;
 
     return {
-        title: name,
+        title: title ? { absolute: title } : name,
         description,
         alternates: { canonical: `/product/${slug}` },
         openGraph: {
             type: 'website',
-            title: name,
+            title: title || name,
             description,
             url: `/product/${slug}`,
             images: image ? [{ url: image, alt: name }] : undefined,
         },
         twitter: {
             card: 'summary_large_image',
-            title: name,
+            title: title || name,
             description,
             images: image ? [image] : undefined,
         },

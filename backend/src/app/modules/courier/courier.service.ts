@@ -7,6 +7,7 @@ import SteadfastService from './steadfast.service';
 import PathaoService from './pathao.service';
 import { actorOf, type Viewer } from '../order/order.desk';
 import { emitFinanceUpdate } from '../../utils/socket';
+import { toCollectOf } from '../report/sales';
 
 /**
  * The courier board. Every order is one parcel (its packageId is the order's own id), sent
@@ -58,7 +59,7 @@ const configured = {
 };
 
 /** What the courier collects at the door: the order total less any advance, unless it is already paid. */
-const codFor = (o: any) => (o.paymentStatus === 'paid' ? 0 : Math.max(0, Math.round((o.total || 0) - (o.advancePaid || 0))));
+const codFor = (o: any) => toCollectOf(o);
 
 const carrierOf = (o: any): Carrier | '' => {
     const c = String(o.carrier || '').toLowerCase();
@@ -295,6 +296,7 @@ function applyCourierStatus(order: any, raw: string, source: string, money: Cour
             if (!partial && order.paymentStatus !== 'paid' && (order.paymentMethod === 'cod' || expected > 0)) {
                 order.paymentStatus = 'paid';
                 order.paidAt = new Date();
+                order.paidOnDelivery = true;
             }
             order.timeline.push({ status: 'delivered', note: `${source}: ${said}`, createdAt: new Date() });
         } else if (partial && order.status === 'delivered') {
@@ -341,7 +343,7 @@ async function readCourier(order: any): Promise<{ raw: string; money: CourierMon
 }
 
 /** What applyCourierStatus may change on an order — the only fields a courier update writes. */
-const COURIER_FIELDS = ['courierStatus', 'courierFee', 'courierReturnFee', 'courierCodCharge', 'courierOutcome', 'courierCollected', 'status', 'paymentStatus', 'paidAt'] as const;
+const COURIER_FIELDS = ['courierStatus', 'courierFee', 'courierReturnFee', 'courierCodCharge', 'courierOutcome', 'courierCollected', 'status', 'paymentStatus', 'paidOnDelivery', 'paidAt'] as const;
 /** Orders a courier status never moves out of: a person closed them. */
 const CLOSED = ['cancelled', 'returned', 'refunded'];
 
@@ -366,6 +368,7 @@ async function applyGuarded(orderId: unknown, raw: string, source: string, money
             copy.status = cur.status;
             copy.paymentStatus = cur.paymentStatus;
             copy.paidAt = cur.paidAt;
+            copy.paidOnDelivery = cur.paidOnDelivery;
             copy.timeline = before;
         }
         const $set: Record<string, unknown> = {};

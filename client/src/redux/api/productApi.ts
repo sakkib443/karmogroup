@@ -35,15 +35,6 @@ export const productApi = baseApi.injectEndpoints({
             query: () => '/products/featured',
             providesTags: ['Products'],
         }),
-        // Staff: next free short SKU for a product name — Backend route: GET /api/products/sku/suggest?name=
-        // Returns { sku: 'NF01' }. Used lazily: the product form asks only while a new name is typed,
-        // so it is not tagged — an invalidation must not re-fetch a suggestion nobody is looking at.
-        suggestSku: builder.query({
-            query: (name: string) => ({
-                url: '/products/sku/suggest',
-                params: { name },
-            }),
-        }),
         // Public: get product by slug — Backend route: GET /api/products/slug/:slug
         // The slug is passed as plain text — a product named in Bengali has Bengali letters
         // in its slug, and those have to be percent-encoded to survive the URL.
@@ -86,15 +77,6 @@ export const productApi = baseApi.injectEndpoints({
                 method: 'DELETE',
             }),
             invalidatesTags: ['Products'],
-        }),
-        // Admin: update stock — Backend route: PATCH /api/products/:id/stock
-        updateStock: builder.mutation({
-            query: ({ id, quantity }) => ({
-                url: `/products/${id}/stock`,
-                method: 'PATCH',
-                body: { quantity },
-            }),
-            invalidatesTags: (result, error, { id }) => ['Products', { type: 'Products', id }],
         }),
         // Admin: bulk update status — Backend route: PATCH /api/products/admin/bulk-status
         bulkUpdateStatus: builder.mutation({
@@ -207,16 +189,6 @@ export const productApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ['Products'],
         }),
-// Admin: low-stock products — Backend route: GET /api/products/admin/low-stock?threshold=5
-        // NOTE: named getProductLowStock to avoid colliding with analyticsApi's getLowStock
-        // (GET /api/analytics/low-stock), which share the same injected baseApi.
-        getProductLowStock: builder.query({
-            query: (threshold?: number) => ({
-                url: '/products/admin/low-stock',
-                params: threshold !== undefined ? { threshold } : undefined,
-            }),
-            providesTags: ['Products'],
-        }),
     }),
 });
 
@@ -225,7 +197,6 @@ export const {
     useGetProductByIdQuery,
     useSuggestProductsQuery,
     useGetBrandsQuery,
-    useLazySuggestSkuQuery,
     useGetFeaturedProductsQuery,
     useGetProductBySlugQuery,
     useGetRelatedProductsQuery,
@@ -233,7 +204,6 @@ export const {
     useCreateProductMutation,
     useUpdateProductMutation,
     useDeleteProductMutation,
-    useUpdateStockMutation,
     useBulkUpdateStatusMutation,
     useBulkDeleteMutation,
     useIncrementProductStatMutation,
@@ -241,7 +211,6 @@ export const {
     useApproveProductMutation,
     useRejectProductMutation,
     useBulkUploadProductsMutation,
-    useGetProductLowStockQuery,
     useGetAdminProductsQuery,
     useGetCatalogueOrdersQuery,
 } = productApi;

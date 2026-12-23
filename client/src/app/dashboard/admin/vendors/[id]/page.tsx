@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { LuPlus, LuPencil, LuTrash2, LuCalendarPlus, LuSearch, LuTag } from 'react-icons/lu';
-import { PageHeader, Btn, Modal, cx } from '@/components/admin/ui';
+import { PageHeader, LoadFailed, Btn, Modal, cx } from '@/components/admin/ui';
 import {
     useGetVendorQuery, useGetVendorPricesQuery, useAddVendorPriceMutation, useUpdateVendorPriceMutation, useDeleteVendorPriceMutation,
     type VendorPrice, type VendorPriceInput,
@@ -70,7 +70,7 @@ export default function VendorDetailPage() {
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
     const range = rangeDays(preset, from, to);
-    const { data: vendor, isLoading } = useGetVendorQuery({ id, ...range });
+    const { data: vendor, isLoading, isError, refetch } = useGetVendorQuery({ id, ...range });
 
     // The price list has its own dates: which prices were running between them.
     const [pPreset, setPPreset] = useState('all');
@@ -150,6 +150,8 @@ export default function VendorDetailPage() {
     };
 
     const matches = form ? choices.filter((c) => !form.productName || c.name.toLowerCase().includes(String(form.productName).toLowerCase())).slice(0, 12) : [];
+
+    if (isError && !vendor) return <div className="py-16 text-center"><LoadFailed onRetry={refetch} /></div>;
 
     return (
         <div className="space-y-5">

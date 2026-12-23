@@ -1,4 +1,5 @@
 import Image from "next/image";
+import LazyVideo from "@/components/karmo/LazyVideo";
 
 /**
  * Full-width row of pictures, as tall as the screen on desktop (same height as
@@ -23,7 +24,7 @@ export default function HoverTileRow({ items = [], label, tileClassName, mobileT
             className={`relative w-full scroll-mt-[7.5rem] md:flex-1 ${tile} overflow-hidden group bg-stone-200`}
           >
             {item.video ? (
-              <video
+              <LazyVideo
                 src={item.video}
                 poster={item.poster}
                 aria-label={item.alt || item.title}

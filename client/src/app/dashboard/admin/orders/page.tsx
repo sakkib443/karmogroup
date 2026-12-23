@@ -28,7 +28,7 @@ import ExportMenu from './_components/ExportMenu';
 import { dateRange } from './_components/dateRange';
 import { ORDER_STATUS_CONFIG, ORDER_VIEWS, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
 import {
-    PageHeader, Btn, SearchInput, SelectPill, TableCard, TR, EmptyRow, SkeletonRows, RowMenu, Modal,
+    PageHeader, Btn, SearchInput, SelectPill, TableCard, TR, EmptyRow, SkeletonRows, LoadFailed, RowMenu, Modal,
     TEXTAREA, taka, cx,
 } from '@/components/admin/ui';
 import { Dropdown, MenuItem, MenuLabel, MenuDivider, PillSelect, type PillOption } from '@/components/admin/orders/OrderListUi';
@@ -380,7 +380,7 @@ function OrdersPageInner() {
         return list.map((x) => ({ value: x.key, label: `${x.name} · ${x.bn}` }));
     }, [geoDivision]);
 
-    const { data: ordersData, isLoading, isFetching } = useGetAdminOrdersQuery({
+    const { data: ordersData, isLoading, isFetching, isError, refetch } = useGetAdminOrdersQuery({
         page: 1,
         limit: visible,
         sort,
@@ -643,11 +643,24 @@ function OrdersPageInner() {
         const failed = results.length - ok;
         if (ok > 0) toast.success(`${ok} order${ok > 1 ? 's' : ''} ${label}${failed ? ` · ${failed} failed` : ''}`, { id: tId });
         else toast.error('Could not update the selected orders', { id: tId });
+        // Say which ones did not move and why, and leave them ticked.
+        const why = results.flatMap((r, i) => (r.status === 'rejected' ? [{ id: ids[i], text: (r.reason as { data?: { message?: string } })?.data?.message || 'No answer from the server' }] : []));
+        if (why.length) {
+            const nameOf = (id: string) => orders.find((o: { _id: string; orderId?: string }) => o._id === id)?.orderId || id.slice(-6);
+            toast.error(why.slice(0, 4).map((w) => `${nameOf(w.id)}: ${w.text}`).join('\n') + (why.length > 4 ? `\n+ ${why.length - 4} more` : ''), { duration: 9000, style: { whiteSpace: 'pre-line' } });
+            setSelected(new Set(why.map((w) => w.id)));
+            return;
+        }
         clearSelection();
     };
 
     const bulkStatus = (to: string) => {
         if (to === 'cancelled') { setBulkReason(CANCEL_REASONS[0]); setBulkCancel(true); return; }
+        // Finished orders taken back to an earlier step move money: never without asking.
+        const steps = ['pending', 'hold', 'confirmed', 'processing', 'shipped', 'delivered'];
+        const back = orders.filter((o: { _id: string; status: string }) => selected.has(o._id)
+            && (['cancelled', 'returned', 'refunded'].includes(o.status) || (steps.includes(to) && steps.indexOf(o.status) > Math.max(1, steps.indexOf(to))))).length;
+        if (back && !window.confirm(`${back} of these orders ${back > 1 ? 'are' : 'is'} already further on or closed (shipped, delivered, cancelled, returned or refunded). Move ${back > 1 ? 'them' : 'it'} back to ${getStatusConfig(to).label} too?`)) return;
         runBulk(`moved to ${getStatusConfig(to).label}`, (id) => updateStatus({ id, status: to }).unwrap());
     };
     const confirmBulkCancel = () => {
@@ -1317,7 +1330,7 @@ function OrdersPageInner() {
                         </tr>
                     </thead>
                     <tbody>
-                        {isLoading ? <SkeletonRows cols={colCount} /> : orders.length === 0 ? (
+                        {isLoading ? <SkeletonRows cols={colCount} /> : isError && !orders.length ? <EmptyRow colSpan={colCount}><LoadFailed onRetry={refetch} /></EmptyRow> : orders.length === 0 ? (
                             <EmptyRow colSpan={colCount}>
                                 <LuPackage size={28} className="mx-auto mb-2 text-gray-300" />
                                 No orders match these filters.
@@ -1426,7 +1439,7 @@ function OrdersPageInner() {
                 )}
                 {isLoading ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-md bg-gray-100" />)
                     : orders.length === 0 ? (
-                        <div className="rounded-md border border-gray-200 px-4 py-12 text-center text-sm text-gray-500">No orders match these filters.</div>
+                        <div className="rounded-md border border-gray-200 px-4 py-12 text-center text-sm text-gray-500">{isError ? <LoadFailed onRetry={refetch} /> : 'No orders match these filters.'}</div>
                     ) : orders.map((o, i) => {
                         const m = money(o);
                         const isSel = selected.has(o._id);

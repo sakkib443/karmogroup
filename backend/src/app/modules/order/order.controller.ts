@@ -4,6 +4,7 @@ import sendResponse from '../../utils/sendResponse';
 import OrderService from './order.service';
 import { OrderDesk, present, customerView, type Viewer } from './order.desk';
 import { buildOrdersXlsx } from './order.export';
+import { movements } from './order.movements';
 import { R } from '../../constants/roles';
 
 /** The signed-in staff member, as the desk rules need them. */
@@ -27,6 +28,12 @@ const clientOf = (req: Request) => ({
 const isOrderStaff = (role?: string) => role === 'superadmin' || R.orderViewers.includes(role as any);
 
 const OrderController = {
+    // GET /api/orders/admin/movements?kind=sent|returned|refunded&from&to&by&search&page
+    movements: catchAsync(async (req: Request, res: Response) => {
+        const { meta, ...data } = await movements(req.query as Record<string, unknown>, viewerOf(req));
+        sendResponse(res, { statusCode: 200, success: true, message: 'Goods sent and returned', meta, data });
+    }),
+
     // POST /api/orders/admin — an order taken by hand at the desk (phone / walk-in)
     createManual: catchAsync(async (req: Request, res: Response) => {
         const order = await OrderService.createStaffOrder(viewerOf(req), req.body);
@@ -59,7 +66,7 @@ const OrderController = {
     // for the Summary sheet. Staff who may export only (R.ops); a super admin always passes.
     exportXlsx: catchAsync(async (req: Request, res: Response) => {
         const { title, page: _page, limit: _limit, ...q } = req.query as Record<string, unknown>;
-        const { orders, meta } = await OrderService.getAllOrders({ ...q, page: 1, limit: EXPORT_CAP }, viewerOf(req));
+        const { orders, meta } = await OrderService.getAllOrders({ ...q, page: 1, limit: EXPORT_CAP }, viewerOf(req), EXPORT_CAP);
 
         const text = (k: string) => String(q[k] ?? '').trim();
         const filters = [
@@ -106,6 +113,12 @@ const OrderController = {
     create: catchAsync(async (req: Request, res: Response) => {
         const order = await OrderService.createOrder(req.user!.userId, req.body, clientOf(req));
         sendResponse(res, { statusCode: 201, success: true, message: order.status === 'incomplete' ? 'Saved. Finish the payment to place the order' : 'Order placed successfully', data: customerView(order) });
+    }),
+
+    /** Correct the address, goods, delivery charge or payment reference of an order. */
+    edit: catchAsync(async (req: Request, res: Response) => {
+        const order = await OrderService.editOrder(req.params.id, req.body, viewerOf(req));
+        sendResponse(res, { statusCode: 200, success: true, message: 'Order updated', data: order });
     }),
 
     updateStatus: catchAsync(async (req: Request, res: Response) => {

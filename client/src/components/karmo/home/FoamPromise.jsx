@@ -10,6 +10,7 @@ import { useSection, CmsText } from "@/cms/CmsProvider";
 import { overlayStyle } from "@/cms/core";
 import { promise } from "@/cms/pages/home";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import useFilmRest from "@/components/karmo/useFilmRest";
 import LazyBackground from "@/components/karmo/LazyBackground";
 
 /**
@@ -396,6 +397,8 @@ export default function FoamPromise({
     if (layerA.current?.readyState >= 2) setReady(true);
   }, [hasFilm, film, reduce]);
 
+  useFilmRest(sectionRef, layerA, layerB, !reduce && hasFilm);
+
   const layerProps = (which) => ({
     ref: which === 0 ? layerA : layerB,
     className:
@@ -412,7 +415,8 @@ export default function FoamPromise({
     },
     onCanPlay: (event) => {
       event.currentTarget.playbackRate = PLAYBACK;
-      event.currentTarget.play().catch(() => {});
+      // Only the front film starts by itself; the other waits for its turn (relay).
+      if (which === front) event.currentTarget.play().catch(() => {});
       setReady(true);
     },
     onTimeUpdate: relay(which),
@@ -501,7 +505,7 @@ export default function FoamPromise({
             }
           >
             <LazyVideo {...layerProps(0)} autoPlay src={film} />
-            <LazyVideo {...layerProps(1)} autoPlay src={film} />
+            <LazyVideo {...layerProps(1)} src={film} />
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { paging } from '../../utils/paging';
 import { Types } from 'mongoose';
 import { Notification } from './notification.model';
 import { getIO } from '../../utils/socket';
@@ -61,8 +62,12 @@ const NotificationService = {
                 isDeleted: { $ne: true },
                 status: { $ne: 'blocked' },
             }).select('_id');
-            for (const s of staff) {
-                await this.notify({ ...input, user: s._id });
+            // One write for everybody, then the live nudge to each.
+            const saved = await Notification.insertMany(staff.map((s: any) => ({
+                user: s._id, type: input.type, title: input.title, message: input.message, link: input.link || '', meta: input.meta ?? {}, isRead: false,
+            })));
+            for (const n of saved) {
+                try { getIO().to('user:' + n.user.toString()).emit('notification:new', n); } catch { /* the saved record is enough */ }
             }
             return staff.length;
         } catch {
@@ -72,8 +77,7 @@ const NotificationService = {
 
     // Paginated, newest-first list of a user's notifications.
     async getMy(userId: string, query: Record<string, unknown>) {
-        const page = Number(query.page) || 1;
-        const limit = Number(query.limit) || 20;
+        const { page, limit } = paging(query, 20, 100);
         const skip = (page - 1) * limit;
 
         const filter: Record<string, unknown> = { user: userId };

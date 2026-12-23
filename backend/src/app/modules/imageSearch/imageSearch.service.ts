@@ -120,7 +120,7 @@ const ImageSearchService = {
             isDeleted: false,
             visibility: { $ne: 'hidden' },
         })
-            .select('name slug thumbnail images price originalPrice discount stock rating reviewCount totalSold colors colorHex tags aiLabels brand category priceType')
+            .select('name slug thumbnail images price originalPrice discount rating reviewCount totalSold colors colorHex tags aiLabels brand category priceType')
             .populate('category', 'name slug')
             .limit(300);
 

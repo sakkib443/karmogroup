@@ -22,12 +22,13 @@ import {
     useCreateProductMutation,
     useUpdateProductMutation,
     useGetProductByIdQuery,
-    useLazySuggestSkuQuery
 } from '@/redux/api/productApi';
 import { useGetCategoriesQuery } from '@/redux/api/categoryApi';
 import { useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
 import UnitSelect from '@/components/dashboard/UnitSelect';
 import { toast } from 'react-hot-toast';
+import { plainSpaces } from '@/utils/plainSpaces';
+import { LoadFailed } from '@/components/admin/ui';
 
 
 // ── Toggle Switch Component ──────────────────────────────────
@@ -68,7 +69,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
 
     const [createProduct, { isLoading: isCreating }] = useCreateProductMutation();
     const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
-    const { data: productToEdit, isLoading, isFetching } = useGetProductByIdQuery(productId, {
+    const { data: productToEdit, isLoading, isFetching, isError: loadFailed, refetch: reloadProduct } = useGetProductByIdQuery(productId, {
         skip: !isEditing,
         refetchOnMountOrArgChange: true,
     });
@@ -97,11 +98,10 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
         // Media
         thumbnail: '', images: [],
         // Organization
-        category: '', subCategory: '', childCategory: '',
+        category: '', subCategory: '',
         // Specs (new)
         insideTheBox: '',
-        // Stock
-        stock: '', lowStockThreshold: '', unit: 'piece',
+        unit: 'piece',
         // Shown on the product page ("N Sold", views) — starting numbers set by the admin
         totalSold: '', viewCount: '',
         // Status
@@ -125,9 +125,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
         metaTitle: '', metaDescription: '', metaKeywords: [],
     });
 
-    // Stock as loaded. Inventory and orders change stock while this form is open, so a save
-    // sends stock only when it was changed here (see handleSubmit).
-    const loadedStock = useRef<{ stock: number; variants: Map<string, number> } | null>(null);
     // Sold / views as loaded: sales and page visits raise them while the form is open,
     // so a save sends them only when the admin changed them here.
     const loadedCounters = useRef<{ totalSold: number; viewCount: number } | null>(null);
@@ -146,18 +143,13 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
     useEffect(() => {
         if (isEditing && productToEdit?.data) {
             const prod = productToEdit.data;
-            loadedStock.current = {
-                stock: Number(prod.stock ?? 0),
-                variants: new Map((prod.variants || [])
-                    .filter((v: any) => v?._id)
-                    .map((v: any) => [String(v._id), Number(v.stock ?? 0)])),
-            };
             loadedCounters.current = { totalSold: Number(prod.totalSold ?? 0), viewCount: Number(prod.viewCount ?? 0) };
             // Format an ISO/Date value to yyyy-mm-dd for <input type="date">
             const toDateInput = (d: any) => {
                 if (!d) return '';
                 const dt = new Date(d);
-                return isNaN(dt.getTime()) ? '' : dt.toISOString().slice(0, 10);
+                // The day in Bangladesh, whatever clock this computer keeps.
+                return isNaN(dt.getTime()) ? '' : new Date(dt.getTime() + 6 * 3600 * 1000).toISOString().slice(0, 10);
             };
             setFormData((prev: any) => ({
                 ...prev,
@@ -166,14 +158,11 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                 shortDescription: prod.shortDescription || '',
                 category: prod.category?._id || prod.category || '',
                 subCategory: prod.subCategory?._id || prod.subCategory || '',
-                childCategory: prod.childCategory?._id || prod.childCategory || '',
                 brand: prod.brand || '',
                 model: prod.model || '',
                 weight: prod.weight ?? '',
                 price: prod.price ?? '',
                 originalPrice: prod.originalPrice ?? '',
-                stock: prod.stock ?? '',
-                lowStockThreshold: prod.lowStockThreshold ?? '',
                 totalSold: prod.totalSold ?? 0,
                 viewCount: prod.viewCount ?? 0,
                 offerStartDate: toDateInput(prod.offerStartDate),
@@ -231,31 +220,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
             setFormData((prev: any) => ({ ...prev, slug }));
         }
     }, [formData.name, isEditing]);
-
-    // ── Suggested SKU ──
-    const [fetchSkuSuggestion] = useLazySuggestSkuQuery();
-    // Set once the admin types in the SKU box: their SKU wins for the rest of the session.
-    const skuEditedByHand = useRef(false);
-
-    // New product only: ask the server for the SKU this name would get, once typing pauses.
-    // Never on the edit form — an existing SKU is part of the product's link.
-    useEffect(() => {
-        if (isEditing || skuEditedByHand.current) return;
-        const name = String(formData.name || '').trim();
-        if (!name) return;
-        const timer = setTimeout(async () => {
-            try {
-                const res = await fetchSkuSuggestion(name).unwrap();
-                const sku = res?.data?.sku;
-                // The admin may have typed one while the request was in flight.
-                if (sku && !skuEditedByHand.current) setFormData((prev: any) => ({ ...prev, sku }));
-            } catch {
-                // No suggestion (offline, or the session expired) — leaving the SKU empty
-                // is fine, the server generates one on save.
-            }
-        }, 400);
-        return () => clearTimeout(timer);
-    }, [formData.name, isEditing, fetchSkuSuggestion]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value, type } = e.target;
@@ -318,9 +282,13 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
     const validateForm = (): boolean => {
         const newErrors: Record<string, string> = {};
 
-        // Only the name and the price are required — a product can be added now and
-        // finished later. Everything below only complains about values that are
-        // actually wrong, never about values that are simply missing.
+        // What the server will not save a new product without.
+        if (!isEditing) {
+            if (!String(formData.description || '').replace(/<[^>]*>/g, '').trim()) newErrors.description = 'Write a description';
+            if (!formData.category) newErrors.category = 'Choose a category';
+            if ([formData.thumbnail, ...(formData.images || [])].filter(Boolean).length < 3) newErrors.images = 'Add at least 3 pictures (1 main + 2 more)';
+            else if (!formData.thumbnail) newErrors.thumbnail = 'Add the main picture';
+        }
         if (!formData.name || formData.name.trim().length === 0) {
             newErrors.name = 'Product name is required';
         } else if (formData.name.trim().length < 3) {
@@ -340,16 +308,8 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
             newErrors.originalPrice = 'Original price should be higher than offer price';
         }
 
-        // Photos are optional. A product with none shows the placeholder on the
-        // storefront until a real one is uploaded.
-
         if (formData.tagline && formData.tagline.length > 200) {
             newErrors.tagline = 'Tagline cannot exceed 200 characters';
-        }
-
-        const stockNum = parseFloat(formData.stock);
-        if (!isNaN(stockNum) && stockNum < 0) {
-            newErrors.stock = 'Stock cannot be negative';
         }
 
         // Variant validation
@@ -357,9 +317,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
             formData.variants.forEach((v: any, i: number) => {
                 if (!v.price || v.price <= 0) {
                     newErrors[`variant_${i}_price`] = `Variant #${i + 1} (${v.color || ''} ${v.size || ''}) price is required`;
-                }
-                if (v.stock < 0) {
-                    newErrors[`variant_${i}_stock`] = `Variant #${i + 1} stock cannot be negative`;
                 }
             });
         }
@@ -392,8 +349,13 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
 
         try {
             const payload = { ...formData };
-            if (!payload.subCategory) delete payload.subCategory;
-            if (!payload.childCategory) delete payload.childCategory;
+            // The editor writes non-breaking spaces, which cannot wrap on a phone.
+            payload.description = plainSpaces(payload.description);
+            payload.variants = (payload.variants || []).map((v: any) => (v?.description ? { ...v, description: plainSpaces(v.description) } : v));
+            // Emptied on an edit = taken off; on a new product it is simply not there.
+            if (!payload.subCategory) payload.subCategory = null;
+            if (!payload.sku) delete payload.sku;
+            if (!payload.slug) delete payload.slug;
 
             // ── Convert raw string numeric fields → Number (no NaN leaks into payload) ──
             // Required number (price): empty → 0 (validation already guards > 0).
@@ -409,24 +371,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
             };
 
             payload.price = toRequiredNum(formData.price);
-            payload.originalPrice = toOptionalNum(formData.originalPrice);
-            payload.stock = toOptionalNum(formData.stock) ?? 0;
-            if (isEditing && loadedStock.current) {
-                // Send stock only when it was changed here, with the count it was changed
-                // from — the server refuses the save if the stock has moved since (a sale or
-                // an Inventory stock-in). Unchanged variant stock is left out, so the server
-                // keeps each variant's current count.
-                const loaded = loadedStock.current;
-                if (payload.stock === loaded.stock) delete payload.stock;
-                else payload.expectedStock = loaded.stock;
-                payload.variants = (payload.variants || []).map((v: any) => {
-                    const id = v?._id ? String(v._id) : '';
-                    if (!id || !loaded.variants.has(id) || Number(v.stock ?? 0) !== loaded.variants.get(id)) return v;
-                    const { stock: _unchangedStock, ...rest } = v;
-                    return rest;
-                });
-            }
-            payload.lowStockThreshold = toOptionalNum(formData.lowStockThreshold) ?? 5;
+            payload.originalPrice = toOptionalNum(formData.originalPrice) ?? (isEditing ? null : undefined);
             // Sold / views: whole numbers ≥ 0; on edit only when changed here (see loadedCounters).
             for (const key of ['totalSold', 'viewCount'] as const) {
                 const n = toOptionalNum(formData[key]);
@@ -460,9 +405,10 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
             // The form no longer captures cost price — never send it.
             delete payload.costPrice;
 
-            // Offer window dates — send as-is (yyyy-mm-dd) or undefined when empty.
-            payload.offerStartDate = formData.offerStartDate || undefined;
-            payload.offerEndDate = formData.offerEndDate || undefined;
+            // The offer runs from the start of its first day to the end of its last, Bangladesh time.
+            // null (not left out) when empty, so an offer's dates can be taken off again.
+            payload.offerStartDate = formData.offerStartDate ? `${formData.offerStartDate}T00:00:00+06:00` : null;
+            payload.offerEndDate = formData.offerEndDate ? `${formData.offerEndDate}T23:59:59+06:00` : null;
 
             // Backend stores weight as a string (units allowed e.g. "500 g")
             payload.weight = formData.weight === '' || formData.weight === undefined || formData.weight === null
@@ -519,29 +465,21 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
             return pid && String(pid) === String(formData.category);
         })
         : [];
-    // Child categories of the currently selected subCategory (Level 2)
-    const childCategories = formData.subCategory
-        ? allCategories.filter((c: any) => {
-            const pid = c.parent?._id || c.parent;
-            return pid && String(pid) === String(formData.subCategory);
-        })
-        : [];
-
     const selectedCategoryObj = categories.find((c: any) => String(c._id) === String(formData.category));
     const selectedSubCategoryObj = subCategories.find((c: any) => String(c._id) === String(formData.subCategory));
-    const selectedChildCategoryObj = childCategories.find((c: any) => String(c._id) === String(formData.childCategory));
 
     const selectedCategoryName = selectedCategoryObj?.name;
     const selectedSubCategoryName = selectedSubCategoryObj?.name;
-    const selectedChildCategoryName = selectedChildCategoryObj?.name;
 
-    // Target the specific category selected (Child -> Sub -> Category)
+    // Target the specific category selected (Sub -> Category)
     const selectedTargetCategory =
-        formData.childCategory ? { obj: selectedChildCategoryObj, source: 'Child Category' }
-        : formData.subCategory ? { obj: selectedSubCategoryObj, source: 'Sub-Category' }
+        formData.subCategory ? { obj: selectedSubCategoryObj, source: 'Sub-Category' }
         : formData.category ? { obj: selectedCategoryObj, source: 'Category' }
         : null;
 
+
+    // Never an empty form over a product that is really there: saving it would wipe the product.
+    if (isEditing && loadFailed && !productToEdit) return <div className="py-16 text-center"><LoadFailed onRetry={reloadProduct} /></div>;
 
     return (
         <div className="max-w-7xl mx-auto space-y-6 pb-32">
@@ -593,14 +531,14 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
 
                         <Input label="Product Name" name="name" required type="text" placeholder="e.g. 250L Piston Type Industrial Air Compressor" value={formData.name} onChange={handleChange} error={errors.name} />
 
-                        {/* ── 3-Tier Category Cascade (Category -> Sub-Category -> Child Category) ── */}
+                        {/* ── Category -> Sub-Category ── */}
                         <div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="space-y-1.5" data-field="category">
-                                    <label className="text-sm font-semibold text-gray-700">Category</label>
+                                    <label className="text-sm font-semibold text-gray-700">Category <span className="text-red-400">*</span></label>
                                     <select name="category" className={`w-full px-3.5 py-2.5 bg-white border rounded-md text-sm font-semibold outline-none cursor-pointer ${errors.category ? 'border-red-400 bg-red-50/30' : 'border-gray-200 focus:border-[var(--color-primary)]'}`}
                                         value={formData.category}
-                                        onChange={(e) => { clearError('category'); setFormData((prev: any) => ({ ...prev, category: e.target.value, subCategory: '', childCategory: '' })); }}>
+                                        onChange={(e) => { clearError('category'); setFormData((prev: any) => ({ ...prev, category: e.target.value, subCategory: '' })); }}>
                                         <option value="">Select Category</option>
                                         {categories.map((cat: any) => (<option key={cat._id} value={cat._id}>{cat.name}</option>))}
                                     </select>
@@ -611,7 +549,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                     <label className="text-sm font-semibold text-gray-700">Sub-Category <span className="text-xs text-gray-400">(optional)</span></label>
                                     <select name="subCategory" disabled={!formData.category || subCategories.length === 0} className={`w-full px-3.5 py-2.5 bg-white border rounded-md text-sm font-semibold outline-none cursor-pointer disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed ${errors.subCategory ? 'border-red-400 bg-red-50/30' : 'border-gray-200 focus:border-[var(--color-primary)]'}`}
                                         value={formData.subCategory}
-                                        onChange={(e) => { clearError('subCategory'); setFormData((prev: any) => ({ ...prev, subCategory: e.target.value, childCategory: '' })); }}>
+                                        onChange={(e) => { clearError('subCategory'); setFormData((prev: any) => ({ ...prev, subCategory: e.target.value })); }}>
                                         <option value="">
                                             {!formData.category
                                                 ? 'Select category first'
@@ -622,23 +560,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                         {subCategories.map((sub: any) => (<option key={sub._id} value={sub._id}>{sub.name}</option>))}
                                     </select>
                                     {errors.subCategory && <p className="text-xs text-red-500 font-medium">⚠ {errors.subCategory}</p>}
-                                </div>
-
-                                <div className="space-y-1.5" data-field="childCategory">
-                                    <label className="text-sm font-semibold text-gray-700">Child Category <span className="text-xs text-gray-400">(optional)</span></label>
-                                    <select name="childCategory" disabled={!formData.subCategory || childCategories.length === 0} className={`w-full px-3.5 py-2.5 bg-white border rounded-md text-sm font-semibold outline-none cursor-pointer disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed ${errors.childCategory ? 'border-red-400 bg-red-50/30' : 'border-gray-200 focus:border-[var(--color-primary)]'}`}
-                                        value={formData.childCategory}
-                                        onChange={(e) => { clearError('childCategory'); setFormData((prev: any) => ({ ...prev, childCategory: e.target.value })); }}>
-                                        <option value="">
-                                            {!formData.subCategory
-                                                ? 'Select sub-category first'
-                                                : childCategories.length === 0
-                                                    ? 'No child categories'
-                                                    : 'Select Child Category'}
-                                        </option>
-                                        {childCategories.map((child: any) => (<option key={child._id} value={child._id}>{child.name}</option>))}
-                                    </select>
-                                    {errors.childCategory && <p className="text-xs text-red-500 font-medium">⚠ {errors.childCategory}</p>}
                                 </div>
                             </div>
 
@@ -654,12 +575,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                                 <span className="font-bold text-[var(--color-primary)]">{selectedSubCategoryName}</span>
                                             </>
                                         )}
-                                        {selectedChildCategoryName && (
-                                            <>
-                                                <span className="text-gray-400">›</span>
-                                                <span className="font-bold text-[var(--color-primary)]">{selectedChildCategoryName}</span>
-                                            </>
-                                        )}
                                     </div>
                                 </div>
                             )}
@@ -668,8 +583,8 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <Input label="Slug" name="slug" type="text" placeholder="auto-generated" value={formData.slug} onChange={handleChange} />
                             <div className="space-y-1.5">
-                                <Input label="SKU" name="sku" type="text" placeholder="Auto — e.g. NF01" value={formData.sku}
-                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => { skuEditedByHand.current = true; handleChange(e); }} />
+                                <Input label="SKU" name="sku" type="text" placeholder="Left empty: made on save" value={formData.sku}
+                                    onChange={handleChange} />
                                 <p className="text-xs text-gray-400">Appears in the product link</p>
                             </div>
                             <Input label="Brand" name="brand" type="text" placeholder="e.g. Lishan Group" value={formData.brand} onChange={handleChange} error={errors.brand} />
@@ -716,7 +631,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                         </div>
 
                         <div className="space-y-1.5" data-field="description">
-                            <label className="text-sm font-semibold text-gray-700">Full description</label>
+                            <label className="text-sm font-semibold text-gray-700">Full description <span className="text-red-400">*</span></label>
                             <div className={`product-editor-wrapper ${errors.description ? 'ring-1 ring-red-400 rounded-md' : ''}`}>
                                 {isEditing && !isDataLoaded ? (
                                     <div className="h-[300px] bg-gray-50 border border-gray-200 rounded-md animate-pulse flex flex-col items-center justify-center text-gray-400 text-sm gap-2">
@@ -787,8 +702,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <Input label="Current Stock" name="stock" type="number" placeholder="0" value={formData.stock} onChange={handleChange} error={errors.stock} />
-                            <Input label="Low Stock Alert" name="lowStockThreshold" type="number" placeholder="5" value={formData.lowStockThreshold} onChange={handleChange} />
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-700">Unit</label>
                                 {/* Active units from Catalog → Units (the product's own unit always stays listed);
@@ -797,7 +710,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                     value={formData.unit}
                                     onChange={(unit) => setFormData((prev: any) => ({ ...prev, unit }))}
                                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-[var(--color-primary)] cursor-pointer"
-                                    inputClassName="w-full px-3 py-2 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-[var(--color-primary)]"
                                 />
                             </div>
                         </div>
@@ -829,7 +741,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                         </div>
 
                         {formData.productType === 'simple' && (
-                            <p className="text-xs text-gray-400 bg-gray-50 p-3 rounded-md">✅ Simple product — নিচে কোন variant দেওয়ার দরকার নেই। Base price ও stock ব্যবহার হবে।</p>
+                            <p className="text-xs text-gray-400 bg-gray-50 p-3 rounded-md">✅ Simple product — নিচে কোন variant দেওয়ার দরকার নেই। Base price ব্যবহার হবে।</p>
                         )}
 
                         {formData.productType === 'multi-color' && (
@@ -837,7 +749,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                         )}
 
                         {formData.productType === 'variable' && (
-                            <p className="text-xs text-gray-400 -mt-2">Color ও Size add করে <strong>Generate Variants</strong> ক্লিক করুন। প্রতিটার আলাদা price, stock, images দিতে পারবেন।</p>
+                            <p className="text-xs text-gray-400 -mt-2">Color ও Size add করে <strong>Generate Variants</strong> ক্লিক করুন। প্রতিটার আলাদা price, images দিতে পারবেন।</p>
                         )}
 
                         {/* ── Step 1: Colors (variable + multi-color) ── */}
@@ -911,18 +823,18 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                     formData.colors.forEach((c: string, ci: number) => {
                                         formData.sizes.forEach((s: string) => {
                                             if (existing.some((v: any) => v.color === c && v.size === s)) return;
-                                            newVars.push({ color: c, colorHex: formData.colorHex[ci] || '', size: s, description: formData.description || '', price: defPrice, originalPrice: defOrig, stock: 0, sku: '', images: [], note: '' });
+                                            newVars.push({ color: c, colorHex: formData.colorHex[ci] || '', size: s, description: formData.description || '', price: defPrice, originalPrice: defOrig, sku: '', images: [], note: '' });
                                         });
                                     });
                                 } else if (formData.colors.length > 0) {
                                     formData.colors.forEach((c: string, ci: number) => {
                                         if (existing.some((v: any) => v.color === c && !v.size)) return;
-                                        newVars.push({ color: c, colorHex: formData.colorHex[ci] || '', size: '', description: formData.description || '', price: defPrice, originalPrice: defOrig, stock: 0, sku: '', images: [], note: '' });
+                                        newVars.push({ color: c, colorHex: formData.colorHex[ci] || '', size: '', description: formData.description || '', price: defPrice, originalPrice: defOrig, sku: '', images: [], note: '' });
                                     });
                                 } else if (formData.sizes.length > 0) {
                                     formData.sizes.forEach((s: string) => {
                                         if (existing.some((v: any) => v.size === s && !v.color)) return;
-                                        newVars.push({ color: '', colorHex: '', size: s, description: formData.description || '', price: defPrice, originalPrice: defOrig, stock: 0, sku: '', images: [], note: '' });
+                                        newVars.push({ color: '', colorHex: '', size: s, description: formData.description || '', price: defPrice, originalPrice: defOrig, sku: '', images: [], note: '' });
                                     });
                                 }
                                 if (newVars.length > 0) setFormData((prev: any) => ({ ...prev, variants: [...(prev.variants || []), ...newVars] }));
@@ -941,7 +853,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                         {(formData.variants?.length || 0) > 0 && (
                             <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 space-y-3">
                                 <p className="text-xs font-bold text-emerald-700">⚡ Bulk Set — সব variant এ একসাথে apply হবে</p>
-                                <div className="grid grid-cols-3 gap-3">
+                                <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1">
                                         <label className="text-[10px] font-bold text-gray-500 uppercase">Price (৳)</label>
                                         <input type="number" placeholder="All price" className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-emerald-400" min="0"
@@ -951,11 +863,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                         <label className="text-[10px] font-bold text-gray-500 uppercase">MRP (৳)</label>
                                         <input type="number" placeholder="All MRP" className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-emerald-400" min="0"
                                             onChange={e => { const v = Number(e.target.value); if (v > 0) setFormData((prev: any) => ({ ...prev, variants: prev.variants.map((vr: any) => ({ ...vr, originalPrice: v })) })); }} />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-bold text-gray-500 uppercase">Stock</label>
-                                        <input type="number" placeholder="All stock" className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-emerald-400" min="0"
-                                            onChange={e => { const v = Number(e.target.value); if (v >= 0) setFormData((prev: any) => ({ ...prev, variants: prev.variants.map((vr: any) => ({ ...vr, stock: v })) })); }} />
                                     </div>
                                 </div>
                             </div>
@@ -997,16 +904,16 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                             </div>
                         )}
 
-                        {/* ── Variant Cards (price/stock only, no images) ── */}
+                        {/* ── Variant Cards (price only, no images) ── */}
                         {(formData.variants?.length || 0) > 0 && (
-                            <p className="text-xs text-gray-400">{formData.variants.length} variant{formData.variants.length > 1 ? 's' : ''} — click করে price/stock edit করুন</p>
+                            <p className="text-xs text-gray-400">{formData.variants.length} variant{formData.variants.length > 1 ? 's' : ''} — click করে price edit করুন</p>
                         )}
                         {(formData.variants || []).map((v: any, i: number) => (
                             <details key={i} className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50">
                                 <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer select-none hover:bg-gray-100 transition-all" style={{ listStyle: 'none' }}>
                                     {v.colorHex && <span className="w-5 h-5 rounded shrink-0 border border-gray-300" style={{ background: v.colorHex }} />}
                                     <span className="flex-1 text-sm font-semibold text-gray-800">{[v.color, v.size].filter(Boolean).join(' / ') || `Variant #${i + 1}`}</span>
-                                    <span className="text-xs text-gray-400">৳{v.price || 0} • Stock: {v.stock || 0}{(v.images?.length || 0) > 0 ? ` • 📷${v.images.length}` : ''}</span>
+                                    <span className="text-xs text-gray-400">৳{v.price || 0}{(v.images?.length || 0) > 0 ? ` • 📷${v.images.length}` : ''}</span>
                                     <button type="button" onClick={(e) => { e.preventDefault(); setFormData((prev: any) => ({ ...prev, variants: prev.variants.filter((_: any, j: number) => j !== i) })); }} className="px-2 py-1 bg-red-50 border border-red-200 text-red-500 rounded text-[10px] font-bold hover:bg-red-100">
                                         <FiTrash2 size={12} />
                                     </button>
@@ -1028,10 +935,6 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                         <div className="space-y-1">
                                             <label className="text-[10px] font-bold text-gray-400 uppercase">MRP (৳)</label>
                                             <input type="number" value={v.originalPrice || 0} min="0" onChange={e => { const vars = [...formData.variants]; vars[i] = { ...vars[i], originalPrice: Number(e.target.value) }; setFormData((prev: any) => ({ ...prev, variants: vars })); }} className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-[var(--color-primary)]" />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Stock</label>
-                                            <input type="number" value={v.stock || 0} min="0" onChange={e => { const vars = [...formData.variants]; vars[i] = { ...vars[i], stock: Number(e.target.value) }; setFormData((prev: any) => ({ ...prev, variants: vars })); }} className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-[var(--color-primary)]" />
                                         </div>
                                     </div>
                                     {v.originalPrice > 0 && v.price > 0 && v.originalPrice > v.price && (
@@ -1137,7 +1040,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                     {/* ── Media Assets ──────────────────────────────── */}
                     <div className={`bg-white p-6 rounded-md border shadow-sm space-y-4 ${(errors.thumbnail || errors.images) ? 'border-red-300 ring-1 ring-red-200' : 'border-gray-200'}`} data-field="thumbnail">
                         <h3 className="font-bold text-gray-800 flex items-center gap-2"><FiImage className="text-blue-500" /> Media Assets</h3>
-                        <p className="text-[11px] text-gray-400 -mt-2">Optional — a product with no photo shows a placeholder until you add one</p>
+                        <p className="text-[11px] text-gray-400 -mt-2">A new product needs at least 3 pictures: the main one and 2 more in the gallery</p>
                         <SingleImageUploader
                             label="Product Thumbnail"
                             hint="Recommended: 1000×1000px (1:1 square)"
@@ -1205,7 +1108,7 @@ const ProductFormInner = ({ productId: propProductId }: { productId?: string }) 
                                 {['active', 'draft', 'out-of-stock'].map(s => (
                                     <button key={s} type="button" onClick={() => setFormData((prev: any) => ({ ...prev, status: s }))}
                                         className={`py-2 rounded-md text-xs font-bold uppercase transition-all ${formData.status === s ? 'bg-[var(--color-primary)] text-white shadow-md' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}>
-                                        {s === 'out-of-stock' ? 'Out' : s}
+                                        {s === 'out-of-stock' ? 'Not available' : s}
                                     </button>
                                 ))}
                             </div>

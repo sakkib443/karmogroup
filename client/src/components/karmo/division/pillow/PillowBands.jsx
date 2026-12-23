@@ -5,6 +5,7 @@
  * (client, 14 Dec 2026: same structure, separate components, only the pictures differ).
  */
 import Image from "next/image";
+import LazyVideo from "@/components/karmo/LazyVideo";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
@@ -20,7 +21,7 @@ export function PillowTiles({ items, label }) {
         {items.map((item) => (
           <div key={item.title} className="group relative aspect-square w-full overflow-hidden bg-stone-200 md:flex-1">
             {item.video ? (
-              <video src={item.video} poster={item.poster} aria-label={item.alt || item.title} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <LazyVideo src={item.video} poster={item.poster} aria-label={item.alt || item.title} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
             ) : (
               <Image src={item.img} alt={item.alt || item.title} fill sizes={four ? "(min-width: 768px) 25vw, 50vw" : "(min-width: 768px) 33vw, 100vw"} className={`object-cover ${item.position || "object-center"} transition-transform duration-700 group-hover:scale-105`} />
             )}

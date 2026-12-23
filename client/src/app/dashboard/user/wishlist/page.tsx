@@ -13,7 +13,8 @@ import { toast } from 'react-hot-toast';
 import { useGetWishlistQuery, useToggleWishlistMutation } from '@/redux/api/userApi';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch } from '@/redux/hooks';
-import { addToCart, clearCart } from '@/redux/slices/cartSlice';
+import { addToCart, removeFromCart } from '@/redux/slices/cartSlice';
+import { getDisplayPrice } from '@/utils/offerPrice';
 
 export default function WishlistPage() {
     const { data, isLoading } = useGetWishlistQuery({});
@@ -32,19 +33,22 @@ export default function WishlistPage() {
     };
 
     const handleAddToCart = (product: any) => {
-        if (product.stock <= 0) { toast.error('This product is out of stock'); return; }
-        // No cart step — buy this one product straight away.
-        dispatch(clearCart());
+        if (product.status === 'out-of-stock') { toast.error('This product is not available now'); return; }
+        // A colour or size has to be chosen on the product's own page.
+        if (product.variants?.length) { router.push(`/product/${product.slug || product._id}`); return; }
+        // No cart step — buy this one product straight away. The rest of the bag stays for later.
+        const price = getDisplayPrice(product);
+        dispatch(removeFromCart(product._id));
         dispatch(addToCart({
             id: product._id,
             productId: product._id,
             name: product.name,
-            price: product.discountPrice || product.price,
-            mrp: product.price,
-            image: product.images?.[0] || '',
-            category: 'General',
+            price: price.currentPrice,
+            mrp: price.originalPrice || price.currentPrice,
+            image: product.thumbnail || product.images?.[0] || '',
+            category: product.category?.name || 'General',
         }));
-        try { localStorage.setItem('karmo_selected_cart', JSON.stringify([product._id])); } catch {}
+        try { localStorage.setItem('karmogroup_selected_cart', JSON.stringify([product._id])); } catch {}
         router.push('/checkout');
     };
 
@@ -93,13 +97,16 @@ export default function WishlistPage() {
                 </div>
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {wishlistItems.map((product: any) => (
+                    {wishlistItems.map((product: any) => {
+                        const { currentPrice, originalPrice, discount } = getDisplayPrice(product);
+                        const photo = product.thumbnail || product.images?.[0];
+                        return (
                         <div key={product._id} className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group overflow-hidden">
                             {/* Image */}
                             <div className="relative aspect-[4/3] bg-gray-50 overflow-hidden">
-                                {product.images?.[0] ? (
+                                {photo ? (
                                     <img
-                                        src={product.images[0]}
+                                        src={photo}
                                         alt={product.name}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                     />
@@ -119,8 +126,8 @@ export default function WishlistPage() {
                                     </Link>
                                     <button
                                         onClick={() => handleAddToCart(product)}
-                                        disabled={product.stock <= 0}
-                                        title={product.stock > 0 ? 'Buy now' : 'Out of stock'}
+                                        disabled={product.status === 'out-of-stock'}
+                                        title={product.status === 'out-of-stock' ? 'Not available' : 'Buy now'}
                                         className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-lg hover:bg-[var(--color-primary)] hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <FiShoppingCart size={16} />
@@ -137,9 +144,9 @@ export default function WishlistPage() {
                                 </button>
 
                                 {/* Discount Badge */}
-                                {product.discountPrice && product.discountPrice < product.price && (
+                                {originalPrice && discount > 0 && (
                                     <span className="absolute top-3 left-3 px-2 py-1 bg-red-500 text-white text-[10px] font-bold rounded-md shadow-md">
-                                        -{Math.round(((product.price - product.discountPrice) / product.price) * 100)}%
+                                        -{discount}%
                                     </span>
                                 )}
                             </div>
@@ -168,22 +175,23 @@ export default function WishlistPage() {
                                 {/* Price */}
                                 <div className="flex items-center gap-2 mt-3">
                                     <span className="text-lg font-bold text-[var(--color-primary)]">
-                                        ৳{(product.discountPrice || product.price)?.toLocaleString()}
+                                        ৳{currentPrice.toLocaleString()}
                                     </span>
-                                    {product.discountPrice && product.discountPrice < product.price && (
+                                    {originalPrice && (
                                         <span className="text-xs text-gray-400 line-through">
-                                            ৳{product.price?.toLocaleString()}
+                                            ৳{originalPrice.toLocaleString()}
                                         </span>
                                     )}
                                 </div>
 
-                                {/* Stock */}
-                                <p className={`text-xs font-bold mt-2 ${product.stock > 0 ? 'text-emerald-500' : 'text-red-500'}`}>
-                                    {product.stock > 0 ? `In Stock (${product.stock})` : 'Out of Stock'}
+                                {/* Availability */}
+                                <p className={`text-xs font-bold mt-2 ${product.status === 'out-of-stock' ? 'text-red-500' : 'text-emerald-500'}`}>
+                                    {product.status === 'out-of-stock' ? 'Not available' : 'Available'}
                                 </p>
                             </div>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
         </div>

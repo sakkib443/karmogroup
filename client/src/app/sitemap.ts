@@ -5,6 +5,7 @@ import { getContourFoamSlugs, getFoamProductSlugs } from '@/components/karmo/pro
 import { getMattressPageSlugs } from '@/components/karmo/product/productDetailData';
 import { getPillowProductSlugs } from '@/components/karmo/product/pillow/pillowDetailData';
 import { getComforterProductSlugs } from '@/components/karmo/product/comforter/comforterDetailData';
+import { blogIndex } from '@/data/blog';
 // Content pictures of each page, written by scripts/collect-page-images.mjs.
 import pageImages from '@/data/seo/pageImages.json';
 const API_BASE = API_URL;
@@ -45,6 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...SECTIONS.map((path) => page(path, 0.8)),
         ...cataloguePaths.map((path) => page(path, 0.8)),
         ...COMPANY.map((path) => page(path, 0.5)),
+        ...blogIndex.map((p) => ({ ...page(p.href, 0.6), lastModified: new Date(p.date) })),
     ];
 
     const dynamicRoutes: MetadataRoute.Sitemap = [];

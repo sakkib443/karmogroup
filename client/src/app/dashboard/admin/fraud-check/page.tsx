@@ -14,7 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import { LuSearch, LuShieldAlert, LuPackageX, LuBan, LuClock, LuArrowUpRight, LuUsers, LuX } from 'react-icons/lu';
 import CountCard from '@/components/admin/CountCard';
 import PageGuide from '@/components/admin/PageGuide';
-import { PageHeader, Badge, Pager, taka, cx, fmtDate, type Tone } from '@/components/admin/ui';
+import { PageHeader, LoadFailed, Badge, Pager, taka, cx, fmtDate, type Tone } from '@/components/admin/ui';
 import { getStatusConfig } from '@/lib/orderStatus';
 import { useGetFraudCustomersQuery, useGetFraudOrdersQuery, useLookupFraudHistoryQuery, type FraudRisk, type FraudTab, type IFraudCustomer } from '@/redux/api/fraudApi';
 import OrdersToCheck from './OrdersToCheck';
@@ -139,7 +139,7 @@ function Customers({ q }: { q: string }) {
     const [typed, setTyped] = useState(q);
     const [tab, setTab] = useState<FraudTab>('open');
     const [page, setPage] = useState(1);
-    const { data, isLoading, isFetching } = useGetFraudCustomersQuery({ tab, search: search || undefined, page, limit: 20 });
+    const { data, isLoading, isFetching, isError, refetch } = useGetFraudCustomersQuery({ tab, search: search || undefined, page, limit: 20 });
     const list = data?.data?.list || [];
     const s = data?.data?.summary;
     const meta = data?.meta || { total: 0, totalPages: 1 };
@@ -191,7 +191,7 @@ function Customers({ q }: { q: string }) {
                     </span>
                 </div>
                 {!list.length ? (
-                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : search ? 'Nobody with a refused or cancelled order matches. Type the full phone number to see any customer.' : tab === 'open' ? 'No open order from a risky customer.' : 'Nobody here.'}</p>
+                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : isError ? <LoadFailed onRetry={refetch} /> : search ? 'Nobody with a refused or cancelled order matches. Type the full phone number to see any customer.' : tab === 'open' ? 'No open order from a risky customer.' : 'Nobody here.'}</p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[760px] text-sm">

@@ -18,7 +18,7 @@ import {
     useUpdateAdminOrderMutation, type AdminOrderUpdate, type OrderPaymentMethod,
 } from '@/redux/api/orderApi';
 import { useGetProductsQuery } from '@/redux/api/productApi';
-import { useGetShippingQuoteQuery, useGetShippingSettingsQuery, type DeliveryArea } from '@/redux/api/shippingApi';
+import { useGetCartDeliveryQuoteQuery, useGetShippingSettingsQuery, type DeliveryArea } from '@/redux/api/shippingApi';
 import { Badge, Field, INPUT, Segmented, TEXTAREA, cx } from '@/components/admin/ui';
 import {
     MoneyInput, OrderLineRow, PAYMENT_METHODS, ProductPicker,
@@ -30,15 +30,15 @@ import {
 /** What a saved order line tells us when its product can no longer be loaded. */
 function lineFallbackProduct(item: any) {
     return {
-        _id: typeof item.product === 'object' ? item.product?._id : item.product,
+        // A mattress, foam or pillow is priced by the website and has no product record: no _id.
+        _id: (typeof item.product === 'object' ? item.product?._id : item.product) || undefined,
         name: item.name,
         thumbnail: item.thumbnail || item.product?.thumbnail || '',
         sku: item.sku || '',
         price: Number(item.price) || 0,
         originalPrice: Number(item.originalPrice) || 0,
-        // Left undefined on purpose: the row says "no longer in the catalogue" rather than
-        // inventing a stock figure nobody can stand behind.
-        stock: undefined,
+        // Not in the catalogue any more: the row says so.
+        known: false,
         variants: [],
     };
 }
@@ -63,7 +63,7 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
 
     /* ─── Lines ─── */
     // The order's own copy of a line has only what was sold; editing needs the product as it
-    // stands now — its options, its stock and today's price — so they are fetched by id.
+    // stands now — its options and today's price — so they are fetched by id.
     const savedItems: any[] = useMemo(() => order.items || [], [order.items]);
     const productIds = useMemo(
         () => Array.from(new Set(savedItems.map((it) => (typeof it.product === 'object' ? it.product?._id : it.product)).filter(Boolean))),
@@ -80,7 +80,7 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
         if (productIds.length && loadingProducts) return null;
         const byId = new Map<string, any>((fetched?.data || []).map((p: any) => [String(p._id), p]));
         return savedItems.map((it, i) => {
-            const id = String(typeof it.product === 'object' ? it.product?._id : it.product);
+            const id = String((typeof it.product === 'object' ? it.product?._id : it.product) || '');
             const product = byId.get(id) || lineFallbackProduct(it);
             const color = it.color || '';
             const size = it.size || '';
@@ -88,7 +88,8 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
             const original = Number(it.originalPrice) > 0 ? Number(it.originalPrice) : sale;
             const asSold = sale !== unitPrice(product, color, size) || original !== listPrice(product, color, size);
             return {
-                key: `${id}-${i}`,
+                key: String(it._id || `${id}-${i}`),
+                line: it._id ? String(it._id) : undefined,
                 product,
                 color,
                 size,
@@ -106,7 +107,7 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
     const addProduct = (p: any) => {
         editLines((current) => {
             const hasVariants = (p.variants || []).length > 0;
-            const i = hasVariants ? -1 : current.findIndex((l) => String(l.product._id) === String(p._id));
+            const i = hasVariants ? -1 : current.findIndex((l) => l.product._id && String(l.product._id) === String(p._id));
             if (i >= 0) return current.map((l, j) => (j === i ? { ...l, qty: Math.min(10000, l.qty + 1) } : l));
             return [...current, { key: `${p._id}-${Date.now()}`, product: p, color: '', size: '', qty: 1, pricing: null }];
         });
@@ -133,29 +134,41 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
 
     /* ─── Delivery charge ─── */
     const { data: shipSettings } = useGetShippingSettingsQuery();
-    // Each area's charge for these lines — the products' own charges, the way the
-    // server will recompute them on save.
-    const rowProductIds = Array.from(new Set(rows.map((l) => String(l.product?._id)).filter(Boolean)));
-    const { data: quote } = useGetShippingQuoteQuery({ subtotal, productIds: rowProductIds }, { skip: subtotal <= 0 });
+    // Each area's charge for these lines, by weight, the way the server will work it out on save.
+    const parcelLines = rows.map((l) => {
+        const saved = savedItems.find((it) => String(it._id) === l.line) || {};
+        return {
+            id: String(l.product?._id || saved.slug || ''), quantity: l.qty,
+            category: saved.division, size: l.size, dims: saved.dims, option: saved.option,
+        };
+    });
+    const { data: quote } = useGetCartDeliveryQuoteQuery({ items: parcelLines, subtotal }, { skip: !parcelLines.length });
     const insideRate = quote?.areaRates?.inside_dhaka ?? (shipSettings?.defaultInsideDhakaRate ?? 60);
     const outsideRate = quote?.areaRates?.outside_dhaka ?? (shipSettings?.defaultOutsideDhakaRate ?? 120);
     const [area, setArea] = useState<DeliveryArea | ''>(
         order.deliveryArea === 'inside_dhaka' || order.deliveryArea === 'outside_dhaka' ? order.deliveryArea : '',
     );
-    const [shipMode, setShipMode] = useState<ShipMode>((order.shippingMode as ShipMode) || 'auto');
-    const [customShip, setCustomShip] = useState(String(Number(order.shippingCost) || 0));
+    const [firstArea] = useState(area);
+    // How the order's charge was set: typed or made free by staff, else by the normal rules.
+    const [firstMode] = useState<ShipMode>((order.shippingMode as ShipMode) || (order.shippingFreeReason === 'staff' ? 'free' : 'auto'));
+    const [shipMode, setShipMode] = useState<ShipMode>(firstMode);
+    const [firstCustom] = useState(String(Number(order.shippingCost) || 0));
+    const [customShip, setCustomShip] = useState(firstCustom);
     const customShipNum = toNum(customShip);
     const customShipOk = okMoney(customShipNum);
     // A preview only. 'auto' keeps whatever the order already has until the server re-runs
     // the delivery rules, which it does against the saved address, not this form.
-    const areaRate = area === 'inside_dhaka' ? insideRate : area === 'outside_dhaka' ? outsideRate : 0;
-    const autoDelivery = area ? areaRate : Number(order.shippingCost) || 0;
+    const inside = area ? area === 'inside_dhaka' : /dhaka|ঢাকা/i.test(cust.city || cust.address);
+    const areaRate = inside ? insideRate : outsideRate;
+    const movedCity = !area && cust.city.trim() !== String(addr.city || '').trim();
+    const autoDelivery = (area && area !== firstArea) || movedCity || firstMode !== 'auto' ? areaRate : Number(order.shippingCost) || 0;
     const delivery = shipMode === 'free' ? 0 : shipMode === 'custom' ? (customShipOk ? customShipNum : 0) : autoDelivery;
     const discount = Number(order.discount) || 0;
     const total = Math.max(0, subtotal - discount) + delivery;
 
     /* ─── Payment ─── */
     const details = order.paymentDetails || {};
+    // What was there when the window opened: only what staff change is sent.
     const [pay, setPay] = useState<{ method: OrderPaymentMethod; senderNumber: string; transactionId: string; paymentTime: string }>({
         method: (order.paymentMethod === 'sslcommerz' ? 'bank' : order.paymentMethod) || 'cod',
         senderNumber: details.senderNumber || '',
@@ -169,6 +182,7 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
         })(),
     });
 
+    const [firstPay] = useState(pay);
     const [note, setNote] = useState(order.note || '');
 
     const missingVariant = (l: Line) => {
@@ -197,15 +211,16 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
 
         const paidAt = pay.paymentTime ? new Date(pay.paymentTime) : null;
         const payload: AdminOrderUpdate = {
-            items: priced.map(({ l, edited, original, sale }) => ({
-                product: String(l.product._id),
+            ...(editedLines ? { items: priced.map(({ l, edited, original, sale }) => ({
+                ...(l.line ? { line: l.line } : {}),
+                ...(l.product._id ? { product: String(l.product._id) } : {}),
                 quantity: l.qty,
                 ...(l.color ? { color: l.color } : {}),
                 ...(l.size ? { size: l.size } : {}),
                 // Sent for every line whose price is not the product's own, so an edit never
                 // silently re-prices an old order at today's catalogue price.
                 ...(edited ? { unitPrice: sale, originalPrice: original } : {}),
-            })),
+            })) } : {}),
             shippingAddress: {
                 fullName: cust.fullName.trim(),
                 phone,
@@ -215,8 +230,8 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
                 city: cust.city.trim() || undefined,
                 postalCode: cust.postalCode.trim() || undefined,
             },
-            paymentMethod: pay.method,
-            ...(pay.method !== 'cod'
+            ...(pay.method !== firstPay.method ? { paymentMethod: pay.method } : {}),
+            ...(pay.method !== 'cod' && JSON.stringify(pay) !== JSON.stringify(firstPay)
                 ? {
                     paymentDetails: {
                         senderNumber: pay.senderNumber.trim() || undefined,
@@ -225,8 +240,10 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
                     },
                 }
                 : {}),
-            ...(area ? { deliveryArea: area } : {}),
-            shipping: shipMode === 'custom' ? { mode: 'custom', amount: customShipNum } : { mode: shipMode },
+            ...(area && area !== firstArea ? { deliveryArea: area } : {}),
+            // Sent only when changed here, so a charge staff typed before is never lost.
+            ...(shipMode !== firstMode || (shipMode === 'custom' && customShip !== firstCustom)
+                ? { shipping: shipMode === 'custom' ? { mode: 'custom' as const, amount: customShipNum } : { mode: shipMode } } : {}),
             note: note.trim(),
         };
 
@@ -332,7 +349,7 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
                                     // "Not set" is offered only while the order has no area: it
                                     // means "leave it alone", and once one is chosen there is no
                                     // going back to none — pick the other side or type the charge.
-                                    ...(order.deliveryArea ? [] : [{ value: '' as const, label: 'Not set' }]),
+                                    ...(order.deliveryArea ? [] : [{ value: '' as const, label: 'From the address' }]),
                                     { value: 'inside_dhaka' as const, label: `Inside Dhaka · ${money(insideRate)}` },
                                     { value: 'outside_dhaka' as const, label: `Outside Dhaka · ${money(outsideRate)}` },
                                 ]}
@@ -405,7 +422,7 @@ export default function EditOrderModal({ order, onClose }: { order: any; onClose
                         <p className="mt-2 text-xs text-gray-400">
                             A preview — the server works the total out again when it saves{shipMode === 'auto' ? ', including the delivery charge for the address above' : ''}.
                         </p>
-                        {discount > 0 && <Badge tone="gray" className="mt-2">The coupon is not re-checked; its amount follows the new subtotal.</Badge>}
+                        {discount > 0 && <Badge tone="gray" className="mt-2">If the products change, the discount is worked out again when you save.</Badge>}
                     </section>
 
                     {error && (

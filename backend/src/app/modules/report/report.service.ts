@@ -1,3 +1,4 @@
+import { paging } from '../../utils/paging';
 import { Types } from 'mongoose';
 import { Order } from '../order/order.model';
 import { User } from '../user/user.model';
@@ -56,6 +57,9 @@ function partOf(line: Line, parts: Part[] = []): string {
 
 /** One order line as a key the database can compare: division, slug and name. */
 const LINE_KEY = (item: string) => ({ $concat: [{ $ifNull: [`${item}.division`, ''] }, '|', { $ifNull: [`${item}.slug`, ''] }, '|', { $ifNull: [`${item}.name`, ''] }] });
+/** Pieces of a line that stayed with the customer, and their money (part returns taken off). */
+const KEPT_QTY = (item: string) => ({ $max: [0, { $subtract: [{ $ifNull: [`${item}.quantity`, 0] }, { $ifNull: [`${item}.returnedQty`, 0] }] }] });
+const KEPT_VALUE = (item: string) => ({ $cond: [{ $gt: [{ $ifNull: [`${item}.returnedQty`, 0] }, 0] }, { $round: [{ $divide: [{ $multiply: [LINE_VALUE(item), KEPT_QTY(item)] }, { $max: [1, `${item}.quantity`] }] }, 0] }, LINE_VALUE(item)] });
 const LINE_VALUE = (item: string) => ({ $ifNull: [`${item}.total`, { $multiply: [`${item}.price`, `${item}.quantity`] }] });
 
 /**
@@ -69,11 +73,11 @@ async function productStages(q: Record<string, unknown>, from: Date, end: Date, 
 /**
  * `_part` = the share of the order's total that counts (1 for the whole order). A partial
  * delivery is a sale for what came in (report/sales.ts saleExpr), so its `amount` is that
- * money's share; received and due are shared out by `_part` too (see `share`).
+ * money's share, and so is an order part of whose goods came back; received and due are shared out by `_part` too (see `share`).
  */
 const SALE_STAGES = [
     { $addFields: { _part: { $cond: [{ $gt: ['$total', 0] }, { $divide: ['$amount', '$total'] }, 0] } } },
-    { $addFields: { amount: { $cond: [partialExpr(), { $multiply: [saleExpr(), '$_part'] }, '$amount'] } } },
+    { $addFields: { amount: { $cond: [{ $or: [partialExpr(), { $gt: [{ $ifNull: ['$returnedAmount', 0] }, 0] }] }, { $multiply: [saleExpr(), '$_part'] }, '$amount'] } } },
 ];
 
 async function lineStages(q: Record<string, unknown>, from: Date, end: Date, parts: Record<string, Part[]>): Promise<any[]> {
@@ -185,7 +189,7 @@ const ReportService = {
                             // courier collected) or the advance so far. due = what is still to come.
                             earned: money(sold, share(receivedExpr())),
                             due: money(sold, share(dueExpr())),
-                            pieces: money(sold, { $sum: '$items.quantity' }),
+                            pieces: money(sold, { $subtract: [{ $sum: '$items.quantity' }, { $sum: '$items.returnedQty' }] }),
                             discount: money(sold, { $ifNull: ['$discount', 0] }),
                             shipping: money(sold, { $ifNull: ['$shippingCost', 0] }),
                         },
@@ -200,12 +204,12 @@ const ReportService = {
                     divisions: [
                         { $match: { $expr: sold } },
                         { $unwind: '$items' },
-                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, pieces: { $sum: '$items.quantity' }, value: { $sum: LINE_VALUE('$items') } } },
+                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: KEPT_VALUE('$items') } } },
                     ],
                     products: [
                         { $match: { $expr: sold } },
                         { $unwind: '$items' },
-                        { $group: { _id: '$items.name', pieces: { $sum: '$items.quantity' }, value: { $sum: LINE_VALUE('$items') } } },
+                        { $group: { _id: '$items.name', pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: KEPT_VALUE('$items') } } },
                         { $sort: { value: -1 } }, { $limit: 10 },
                     ],
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, orders: { $sum: 1 }, value: money(sold) } }],
@@ -348,7 +352,7 @@ const ReportService = {
                     ],
                     products: [
                         { $match: { $expr: SOLD } }, { $unwind: '$items' },
-                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, orders: { $addToSet: '$_id' }, pieces: { $sum: '$items.quantity' }, value: { $sum: LINE_VALUE('$items') } } },
+                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, orders: { $addToSet: '$_id' }, pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: KEPT_VALUE('$items') } } },
                         { $project: { orders: 1, pieces: 1, value: 1 } },
                     ],
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, ...counts } }],
@@ -422,12 +426,11 @@ const ReportService = {
      */
     async payments(q: Record<string, unknown>) {
         const { from, end } = await analyticsRange(q);
-        const page = Math.max(1, Number(q.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(q.limit) || 30));
+        const { page, limit } = paging(q, 30, 100);
         const method = q.method && q.method !== 'all' ? String(q.method) : '';
         const search = String(q.search || '').trim();
         const rx = search ? new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
-        const total = { $ifNull: ['$total', 0] };
+        const total = { $max: [0, { $subtract: [{ $ifNull: ['$total', 0] }, { $ifNull: ['$returnedAmount', 0] }] }] };
         // Each part capped so they add up to receivedExpr: advance ≤ total, the rest ≤ what is left.
         const advance = { $min: [{ $ifNull: ['$advancePaid', 0] }, total] };
         const rest = { $max: [0, { $subtract: [total, advance] }] };
@@ -635,8 +638,7 @@ const ReportService = {
     /** Everything staff did to orders in the range, newest first (optionally one person). */
     async log(q: Record<string, unknown>) {
         const { from, end } = rangeOf(q);
-        const page = Math.max(1, Number(q.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(q.limit) || 30));
+        const { page, limit } = paging(q, 30, 100);
         const actor = q.actor && Types.ObjectId.isValid(String(q.actor)) ? new Types.ObjectId(String(q.actor)) : null;
         const [r] = await Order.aggregate([
             { $match: { updatedAt: { $gte: from } } },

@@ -24,12 +24,7 @@ export interface DashboardSummary {
     deliveryToday: number;
     ordersToday: number;
     pendingOrders: number;
-    /** At moving-average cost — the same figure as Inventory's "Stock value". */
-    stockValue: number;
-    stockUnits: number;
     skuCount: number;
-    /** In-stock products with no cost yet, so missing from stockValue. */
-    stockUncosted: number;
     customers: number;
     newCustomers30d: number;
 
@@ -41,13 +36,9 @@ export interface DashboardSummary {
         pendingOrders: number;
         courierFlagged: number;
         courierFlaggedByStatus: DashboardStatusCount[];
-        outOfStock: number;
-        lowStock: number;
-        lowStockLimit: number;
         pendingReviews: number;
         pendingReturns: number;
     };
-    lowestStock: { _id: string; name: string; sku: string; stock: number; unit: string }[];
 
     todayByStatus: DashboardStatusCount[];
     latestOrders: {
@@ -69,7 +60,6 @@ export interface DashboardSummary {
         thumbnail: string;
         units: number;
         revenue: number;
-        stock: number | null;
     }[];
     salesByCategory: { categoryId: string | null; name: string; revenue: number; units: number }[];
 }

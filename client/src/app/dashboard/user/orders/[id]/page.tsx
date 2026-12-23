@@ -58,6 +58,7 @@ export default function OrderDetailPage() {
     const [createReturn, { isLoading: isSubmittingReturn }] = useCreateReturnMutation();
     const [uploadMyImages, { isLoading: isUploadingReturn }] = useUploadMyImagesMutation();
     const [returnModalOpen, setReturnModalOpen] = React.useState(false);
+    const [returnQty, setReturnQty] = React.useState<Record<number, number>>({});
     const [selectedItemIdx, setSelectedItemIdx] = React.useState<Record<number, boolean>>({});
     const [returnReason, setReturnReason] = React.useState('');
     const [returnDescription, setReturnDescription] = React.useState('');
@@ -75,6 +76,7 @@ export default function OrderDetailPage() {
 
     const resetReturnForm = () => {
         setSelectedItemIdx({});
+        setReturnQty({});
         setReturnReason('');
         setReturnDescription('');
         setReturnImages([]);
@@ -122,7 +124,7 @@ export default function OrderDetailPage() {
 
     const handleSubmitReturn = async () => {
         if (!order) return;
-        const selected = (order.items || []).filter((_: any, idx: number) => selectedItemIdx[idx]);
+        const selected = (order.items || []).flatMap((i: any, idx: number) => (selectedItemIdx[idx] ? [{ item: i._id, quantity: Math.min(returnQty[idx] || Infinity, i.quantity - (i.returnedQty || 0)) }] : []));
         if (selected.length === 0) {
             toast.error('Please select at least one item to return');
             return;
@@ -134,7 +136,7 @@ export default function OrderDetailPage() {
         try {
             await createReturn({
                 orderId: order._id || orderId,
-                items: selected.map((i: any) => ({ product: i.product, quantity: i.quantity })),
+                items: selected,
                 reason: returnReason,
                 description: returnDescription,
                 images: returnImages,
@@ -340,7 +342,7 @@ export default function OrderDetailPage() {
                                                 {item.color && `Color: ${item.color}`}{item.color && item.size && ' · '}{item.size && `Size: ${item.size}`}
                                             </p>
                                         )}
-                                        <p className="text-xs text-gray-400 mt-1">Qty: {item.quantity}</p>
+                                        <p className="text-xs text-gray-400 mt-1">Qty: {item.quantity}{item.returnedQty > 0 && <span className="ml-2 font-semibold text-amber-600">{item.returnedQty >= item.quantity ? 'Returned' : `${item.returnedQty} returned`}</span>}</p>
                                     </div>
                                     <p className="text-sm font-bold text-gray-800 whitespace-nowrap">
                                         ৳{((item.price || 0) * (item.quantity || 1)).toLocaleString()}
@@ -584,6 +586,8 @@ export default function OrderDetailPage() {
                                 <p className="text-sm font-bold text-gray-800 mb-2">Select items to return</p>
                                 <div className="space-y-2">
                                     {order.items?.map((item: any, idx: number) => {
+                                        const left = item.quantity - (item.returnedQty || 0);
+                                        if (left <= 0) return null;   // already returned
                                         const checked = !!selectedItemIdx[idx];
                                         return (
                                             <label
@@ -611,8 +615,18 @@ export default function OrderDetailPage() {
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <p className="text-sm font-semibold text-gray-800 truncate">{item.name}</p>
-                                                    <p className="text-xs text-gray-400 mt-0.5">Qty: {item.quantity}</p>
+                                                    <p className="text-xs text-gray-400 mt-0.5">Qty: {left}</p>
                                                 </div>
+                                                {checked && left > 1 && (
+                                                    <select
+                                                        aria-label={`How many of ${item.name} to return`}
+                                                        value={returnQty[idx] || left}
+                                                        onChange={(e) => setReturnQty((prev) => ({ ...prev, [idx]: Number(e.target.value) }))}
+                                                        className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700"
+                                                    >
+                                                        {Array.from({ length: left }, (_, n) => <option key={n + 1} value={n + 1}>{n + 1}</option>)}
+                                                    </select>
+                                                )}
                                             </label>
                                         );
                                     })}

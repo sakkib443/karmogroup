@@ -14,7 +14,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { LuWallet, LuTruck, LuSmartphone, LuUndo2, LuClock } from 'react-icons/lu';
 import PageGuide from '@/components/admin/PageGuide';
-import { PageHeader, Card, Badge, Pager, SearchInput, SelectPill, taka, cx, fmtDateTime, fmtDate } from '@/components/admin/ui';
+import { PageHeader, Card, Badge, Pager, SearchInput, SelectPill, taka, cx, fmtDateTime, fmtDate, LoadFailed } from '@/components/admin/ui';
 import { paymentMethodLabel, ORDER_STATUS_CONFIG } from '@/lib/orderStatus';
 import { useGetPaymentsQuery } from '@/redux/api/reportApi';
 import RangeBar, { startRange } from '../analytics/_components/RangeBar';
@@ -53,7 +53,7 @@ export default function PaymentsPage() {
     const [method, setMethod] = useState('all');
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const { data, isLoading, isFetching } = useGetPaymentsQuery({
+    const { data, isLoading, isFetching, isError, refetch } = useGetPaymentsQuery({
         from: range.from, to: range.to, method: method !== 'all' ? method : undefined, search: search.trim() || undefined, page,
     });
     const r = data?.data;
@@ -160,7 +160,7 @@ export default function PaymentsPage() {
                             </tr>
                         ))}</tbody>
                     </table>
-                    {!(r?.rows || []).length && <p className="py-8 text-center text-sm text-gray-400">{isLoading ? 'Loading…' : 'No payments match.'}</p>}
+                    {!(r?.rows || []).length && <p className="py-8 text-center text-sm text-gray-400">{isLoading ? 'Loading…' : isError ? <LoadFailed onRetry={refetch} /> : 'No payments match.'}</p>}
                 </div>
                 {r && r.meta.totalPages > 1 && <div className="mt-3 border-t border-gray-100 pt-3"><Pager page={page} totalPages={r.meta.totalPages} total={r.meta.total} pageSize={r.meta.limit} count={r.rows.length} onPage={setPage} noun="payments" /></div>}
             </Card>

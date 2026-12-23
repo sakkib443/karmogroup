@@ -5,11 +5,11 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { LuPlus, LuUpload, LuPencil, LuPackage } from 'react-icons/lu';
 import { useGetAdminProductsQuery } from '@/redux/api/productApi';
-import { useGetUnitsQuery, findUnit } from '@/redux/api/unitApi';
 import { useViewRole } from '@/components/admin/viewRole';
 import {
     PageHeader, Btn, SearchInput, SelectPill, FilterBar, Badge, TableCard, TH, TD, TR,
     EmptyRow, SkeletonRows, Pager, taka, fmtDateTime, type Tone,
+    LoadFailed,
 } from '@/components/admin/ui';
 import { ProductsTabs, Thumb } from '@/components/admin/products/parts';
 import BulkUploadModal from '../BulkUploadModal';
@@ -18,7 +18,7 @@ const PAGE_SIZE = 20;
 const STATUS: Record<string, { label: string; tone: Tone }> = {
     active: { label: 'Active', tone: 'green' },
     draft: { label: 'Draft', tone: 'gray' },
-    'out-of-stock': { label: 'Out of stock', tone: 'red' },
+    'out-of-stock': { label: 'Not available', tone: 'red' },
 };
 const APPROVAL: Record<string, { label: string; tone: Tone }> = {
     pending: { label: 'Waiting approval', tone: 'amber' },
@@ -45,11 +45,9 @@ export default function UploadedProductsPage() {
     const { role } = useViewRole();
     const isAdmin = role === 'superadmin' || role === 'admin';
 
-    const { data, isLoading, isFetching, isError } = useGetAdminProductsQuery({
+    const { data, isLoading, isFetching, isError, refetch } = useGetAdminProductsQuery({
         searchTerm: q || undefined, status, approval, page, limit: PAGE_SIZE,
     });
-    const { data: units } = useGetUnitsQuery({ scope: 'all' });
-    const unitShort = (u?: string) => findUnit(units, u || 'piece')?.shortName || (u || 'piece').toUpperCase();
 
     const products: any[] = data?.data || [];
     const meta = data?.meta || { total: 0, totalPages: 1 };
@@ -70,7 +68,7 @@ export default function UploadedProductsPage() {
             <FilterBar>
                 <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search name or SKU…" />
                 <SelectPill ariaLabel="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} className="sm:w-40"
-                    options={[{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'draft', label: 'Draft' }, { value: 'out-of-stock', label: 'Out of stock' }]} />
+                    options={[{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'draft', label: 'Draft' }, { value: 'out-of-stock', label: 'Not available' }]} />
                 <SelectPill ariaLabel="Approval" value={approval} onChange={(v) => { setApproval(v); setPage(1); }} className="sm:w-44"
                     options={[{ value: 'all', label: 'Any approval' }, { value: 'approved', label: 'Approved' }, { value: 'pending', label: 'Waiting approval' }, { value: 'rejected', label: 'Rejected' }]} />
             </FilterBar>
@@ -82,17 +80,16 @@ export default function UploadedProductsPage() {
                             <th className={TH}>Product</th>
                             <th className={TH}>Category</th>
                             <th className={`${TH} text-right`}>Price</th>
-                            <th className={`${TH} text-right`}>Stock</th>
                             <th className={TH}>Status</th>
                             <th className={TH}>Created</th>
                             <th className={TH} />
                         </tr>
                     </thead>
                     <tbody>
-                        {isLoading ? <SkeletonRows cols={7} /> : isError ? (
-                            <EmptyRow colSpan={7}><span className="text-red-600">The list could not be loaded.</span></EmptyRow>
+                        {isLoading ? <SkeletonRows cols={6} /> : isError ? (
+                            <EmptyRow colSpan={6}><LoadFailed onRetry={refetch} /></EmptyRow>
                         ) : products.length === 0 ? (
-                            <EmptyRow colSpan={7}>
+                            <EmptyRow colSpan={6}>
                                 <LuPackage size={28} className="mx-auto mb-2 text-gray-300" />
                                 {search || status !== 'all' || approval !== 'all' ? 'No products match these filters.' : 'No uploaded products yet.'}
                             </EmptyRow>
@@ -100,7 +97,6 @@ export default function UploadedProductsPage() {
                             const st = STATUS[p.status] || { label: p.status, tone: 'gray' as Tone };
                             const ap = APPROVAL[p.approvalStatus];
                             const was = p.originalPrice && p.originalPrice > p.price ? p.originalPrice : 0;
-                            const low = p.stock <= (p.lowStockThreshold ?? 5);
                             return (
                                 <tr key={p._id} className={TR}>
                                     <td className={TD}>
@@ -116,9 +112,6 @@ export default function UploadedProductsPage() {
                                     <td className={`${TD} whitespace-nowrap text-right`}>
                                         <span className="font-medium text-gray-900">{taka(p.price)}</span>
                                         {was > 0 && <span className="block text-xs text-gray-400 line-through">{taka(was)}</span>}
-                                    </td>
-                                    <td className={`${TD} whitespace-nowrap text-right`}>
-                                        <span className={p.stock === 0 ? 'font-medium text-red-600' : low ? 'font-medium text-amber-600' : ''}>{Number(p.stock || 0).toLocaleString('en-IN')} {unitShort(p.unit)}</span>
                                     </td>
                                     <td className={TD}>
                                         <span className="flex flex-wrap gap-1"><Badge tone={st.tone}>{st.label}</Badge>{ap && <Badge tone={ap.tone}>{ap.label}</Badge>}</span>

@@ -8,11 +8,11 @@ import { toast } from 'react-hot-toast';
 
 // Columns parsed from the CSV. `images` is pipe-separated (url1|url2|url3).
 const COLUMNS = [
-    'name', 'price', 'thumbnail', 'category', 'description', 'stock',
+    'name', 'price', 'thumbnail', 'category', 'description',
     'brand', 'model', 'weight', 'boxSize', 'insideTheBox', 'images',
 ];
 
-const NUMERIC = new Set(['price', 'stock']);
+const NUMERIC = new Set(['price']);
 
 type ParsedRow = Record<string, any> & { __rowIndex: number; __errors: string[] };
 
@@ -188,7 +188,6 @@ export default function BulkUploadModal({ onClose }: { onClose: () => void }) {
                                                     <th className="px-3 py-2 font-bold text-gray-500">#</th>
                                                     <th className="px-3 py-2 font-bold text-gray-500">Name</th>
                                                     <th className="px-3 py-2 font-bold text-gray-500">Price</th>
-                                                    <th className="px-3 py-2 font-bold text-gray-500">Stock</th>
                                                     <th className="px-3 py-2 font-bold text-gray-500">Images</th>
                                                     <th className="px-3 py-2 font-bold text-gray-500">Status</th>
                                                 </tr>
@@ -201,7 +200,6 @@ export default function BulkUploadModal({ onClose }: { onClose: () => void }) {
                                                             <td className="px-3 py-2 text-gray-400">{r.__rowIndex + 1}</td>
                                                             <td className="px-3 py-2 text-gray-700 max-w-[160px] truncate">{r.name || <span className="text-red-400">—</span>}</td>
                                                             <td className="px-3 py-2 text-gray-700">{r.price === '' ? '—' : r.price}</td>
-                                                            <td className="px-3 py-2 text-gray-700">{r.stock === '' ? 0 : r.stock}</td>
                                                             <td className="px-3 py-2 text-gray-700">{imgCount}</td>
                                                             <td className="px-3 py-2">
                                                                 {r.__errors.length === 0

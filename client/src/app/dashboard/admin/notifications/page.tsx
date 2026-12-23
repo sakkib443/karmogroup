@@ -7,6 +7,7 @@ import {
     useMarkNotifReadMutation,
     useMarkAllNotifReadMutation,
 } from '@/redux/api/notificationApi';
+import { LoadFailed } from '@/components/admin/ui';
 
 const ACCENT = '#4F46E5';
 
@@ -41,7 +42,7 @@ function relativeTime(iso?: string): string {
 const AdminNotificationsPage: React.FC = () => {
     const router = useRouter();
 
-    const { data: listData, isLoading, isFetching } = useGetNotificationsQuery({ page: 1, limit: 50 });
+    const { data: listData, isLoading, isFetching, isError, refetch } = useGetNotificationsQuery({ page: 1, limit: 50 });
     const [markNotifRead] = useMarkNotifReadMutation();
     const [markAllNotifRead, { isLoading: isMarkingAll }] = useMarkAllNotifReadMutation();
 
@@ -132,6 +133,8 @@ const AdminNotificationsPage: React.FC = () => {
                             </li>
                         ))}
                     </ul>
+                ) : items.length === 0 && isError ? (
+                    <div className="px-4 py-16 text-center"><LoadFailed onRetry={refetch} /></div>
                 ) : items.length === 0 ? (
                     <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
                         <div

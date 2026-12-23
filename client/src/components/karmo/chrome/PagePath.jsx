@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { HIDDEN_HEADINGS, PAGE_HEADINGS } from "@/components/karmo/chrome/pageHeading";
+import { PAGE_HEADINGS } from "@/components/karmo/chrome/pageHeading";
 
 /**
  * The page path over the icon strip: Home > Foam > Furniture & Upholstery, the open page in red
@@ -15,7 +15,7 @@ const FOAM = ["Foam", "/foam"];
 const HOMETEX = ["HomeTex", "/hometex"];
 const CHEMICALS = ["Chemicals & Polymers", "/chemicals"];
 
-const TRAILS = {
+export const TRAILS = {
   "/foam": [FOAM],
   "/foam/furniture": [FOAM, ["Furniture & Upholstery"]],
   "/foam/bed-automotive": [FOAM, ["Bed & Automotive"]],
@@ -40,11 +40,10 @@ const TRAILS = {
 export default function PagePath({ trail, className = "pt-6 md:pt-7" }) {
   const pathname = usePathname();
   const steps = trail ?? TRAILS[pathname];
-  if (!steps) return null;
+  /* A landing page with a search heading shows its path on the banner instead (HeroSearchHeading). */
+  if (!steps || (!trail && PAGE_HEADINGS[pathname])) return null;
 
   const all = [["Home", "/"], ...steps];
-  /* A landing page's search heading (pageHeading.js) sits under its path; product pages pass `trail` and have their own H1. */
-  const heading = trail ? null : PAGE_HEADINGS[pathname];
   return (
     <div className={`px-5 ${className}`}>
     <nav aria-label="Breadcrumb">
@@ -66,11 +65,6 @@ export default function PagePath({ trail, className = "pt-6 md:pt-7" }) {
         })}
       </ol>
     </nav>
-    {heading ? (
-      <h1 className={HIDDEN_HEADINGS.has(pathname) ? "sr-only" : "mt-2 text-center text-[15px] font-semibold uppercase leading-snug tracking-[0.06em] text-ink md:mt-2.5 md:text-[17px]"}>
-        {heading}
-      </h1>
-    ) : null}
     </div>
   );
 }

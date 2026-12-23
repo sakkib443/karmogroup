@@ -114,7 +114,7 @@ export default function FoamZoomBand({ background, closeUp, label, copy }) {
 
   return (
     <section aria-label={label} className="relative mb-1.5 w-full overflow-hidden bg-[#efe6d6] lg:h-svh lg:min-h-[600px]">
-      <Image src={background.src} alt={background.alt} fill unoptimized sizes="100vw" className="object-cover" />
+      <Image src={background.src} alt={background.alt} fill sizes="(min-width: 1024px) max(100vw, 180vh), 180vw" className="object-cover" />
       {/* No wash over the picture: the client wants the foam clear all across (21 Dec 2026). */}
       <Copy {...copy} />
 
@@ -147,7 +147,7 @@ export default function FoamZoomBand({ background, closeUp, label, copy }) {
           className={`group absolute left-[28%] top-[18%] aspect-square w-[62vw] overflow-hidden rounded-full border-[5px] border-white bg-white shadow-[0_26px_60px_-14px_rgba(70,50,15,0.6)] md:w-[46vw] lg:left-[62%] lg:top-[24%] lg:w-[min(32vw,62svh)] lg:border-[7px] ${GROW} ${grown}`}
           style={geo ? { transformOrigin: `${geo.mx - geo.x}px ${geo.my - geo.y}px` } : undefined}
         >
-          <Image src={closeUp.src} alt={closeUp.alt} fill unoptimized sizes="(min-width: 1024px) 32vw, 62vw" className="rounded-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-origin:var(--at,50%_50%)] group-hover:scale-[1.55] motion-reduce:transition-none" />
+          <Image src={closeUp.src} alt={closeUp.alt} fill sizes="(min-width: 1024px) 60vw, 70vw" /* wider than the circle: the mouse zooms in on it */ className="rounded-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-origin:var(--at,50%_50%)] group-hover:scale-[1.55] motion-reduce:transition-none" />
         </div>
 
         {/* The target dot: red centre, white band, thin outer ring. */}

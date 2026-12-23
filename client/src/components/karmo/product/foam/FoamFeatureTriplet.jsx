@@ -29,7 +29,7 @@ const PARTS = [
      moved up here; this band's own middle (IFD press test) and right (Karmo vs other compression test)
      moved down into their places. */
   { kind: "video", src: "/shared/videos/shorts/fb-reel-2110335189401088-hd.mp4", label: "Soft seats that hold their shape", lines: ["Soft seats", "that hold", "their shape"], position: "object-center" },
-  { kind: "video", src: "/pages/foam/detail/foam-made-for-home-10s-hd.mp4", label: "Made for home", lines: ["Made", "for", "home"], note: "Everyday comfort for every room", position: "object-[40%_center]" },
+  { kind: "video", src: "/pages/foam/detail/foam-made-for-home-10s-web.mp4", label: "Made for home", lines: ["Made", "for", "home"], note: "Everyday comfort for every room", position: "object-[40%_center]" },
 ];
 
 /* Each video is one screen under the header plus a little, as on the mattress pages (client, 6 Dec 2026).
@@ -60,7 +60,7 @@ function PlayOnceInView({ className, src, label }) {
     io.observe(el);
     return () => { io.disconnect(); window.clearTimeout(timer); };
   }, []);
-  return <video ref={ref} className={className} src={src} muted playsInline preload="auto" aria-label={label} />;
+  return <LazyVideo ref={ref} className={className} src={src} muted playsInline preload="auto" aria-label={label} />;
 }
 
 /* A contour foam's page shows the Dhaka 2001 seat coming together on the left, in place of the 2001 reel

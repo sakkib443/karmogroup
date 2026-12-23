@@ -123,7 +123,7 @@ const periodOut = (p: { from: Date; end: Date }) => ({ from: ymd(p.from), to: ym
 
 /* ─── One order's money ─────────────────────────────────────────────────── */
 
-const ORDER_FIELDS = 'orderId createdAt updatedAt status paymentStatus paymentMethod total subtotal discount shippingCost advancePaid courierCollected courierOutcome items vendor vendorName vendorOrderId demoPayment paidAt consignmentId carrier courierStatus courierFee courierReturnFee courierCod courierCodCharge courierPayout courierPaidAt courierBookedAt transactionId paymentDetails.transactionId vendorCollects advanceMethod';
+const ORDER_FIELDS = 'orderId createdAt updatedAt status paymentStatus paymentMethod total subtotal discount shippingCost advancePaid courierCollected courierOutcome returnedAmount items vendor vendorName vendorOrderId demoPayment paidAt consignmentId carrier courierStatus courierFee courierReturnFee courierCod courierCodCharge courierPayout courierPaidAt courierBookedAt transactionId paymentDetails.transactionId vendorCollects advanceMethod';
 
 /** What the courier cost on a sold order: as reported, else an estimate (flagged). Not sent by courier → 0. */
 function courierCostOf(o: any): { cost: number; estimated: boolean } {
@@ -155,7 +155,8 @@ function refundedAmount(o: any): number | null {
 
 /** Money that came in on an order, whether or not it was given back later. */
 function cameInOf(o: any): number {
-    if (o.paymentStatus !== 'refunded') return receivedOf(o);
+    if (o.paymentStatus === 'paid') return r0(o.total);
+    if (o.paymentStatus !== 'refunded') return Math.min(r0(o.total), n0(o.advancePaid) + n0(o.courierCollected));
     const said = refundedAmount(o);
     if (said !== null) return said;
     if (o.paidAt) return r0(o.total);
@@ -286,7 +287,8 @@ async function calcOrder(o: any, ctx: Ctx): Promise<OrderCalc> {
         const vl = vendorFig?.lines?.[i];
         const mrp = vl ? r0(vl.mrp) : Math.max(r0(it.originalPrice), r0(unitPrice));
         const mrpDiscount = vl ? Math.max(0, r0(vl.discount) * n0(vl.quantity)) : Math.max(0, r0((mrp - unitPrice) * qty));
-        const goodsCost = r0(n0(it.cost) * qty);
+        // Pieces that came back are on the shelf again: they cost nothing on this sale.
+        const goodsCost = r0(n0(it.cost) * Math.max(0, qty - n0(it.returnedQty)));
         const flags = [...orderFlags, ...((vl?.flags as string[]) || [])];
         const costMissing = !(n0(it.cost) > 0);
         if (costMissing) flags.push('costMissing');
@@ -342,7 +344,7 @@ function keepLinesLikeAnalytics(c: OrderCalc, f: Ctx['flags']) {
     const total = n0(o.total);
     const keptPre = c.lines.reduce((a, l) => a + l._pre, 0);
     const part = total > 0 ? keptPre / total : 0;
-    const amount = isPartialOf(o) ? saleOf(o) * part : keptPre;
+    const amount = isPartialOf(o) || n0(o.returnedAmount) > 0 ? saleOf(o) * part : keptPre;
     const net = spread(Math.round(amount), c.lines.map((l) => Math.max(0, l._pre)));
     c.lines.forEach((l, i) => {
         l.netSale = net[i];
@@ -520,6 +522,14 @@ async function allMoves(settings: Settings) {
                 push({ at, account: 'gateway', kind: 'settlement', ref, note: 'Settled to the bank', out: dm.direct - dm.fee });
                 push({ at, account: 'bank', kind: 'settlement', ref, note: 'From the online gateway', in: dm.direct - dm.fee });
             }
+        }
+        // ── Money given back for part of the goods (Returns) ──
+        if (o.paymentStatus !== 'refunded' && n0(o.returnedAmount) > 0 && !dm.demo) {
+            const back = Math.min(cameIn, n0(o.returnedAmount));   // never more than came in
+            const direct = Math.min(back, dm.direct);
+            const at = lastTl(o, ['part_refunded']) || new Date(o.updatedAt);
+            push({ at, account: dm.account === 'gateway' && settings.gatewaySettlesTo === 'bank' ? 'bank' : dm.account, kind: 'refund', ref, note: 'Part refund to the customer', out: direct });
+            push({ at, account: 'bank', kind: 'refund', ref, note: 'Part refund to the customer (courier money)', out: back - direct });
         }
         // ── Refunds: out of the account the money came in ──
         if (o.paymentStatus === 'refunded' && cameIn > 0) {

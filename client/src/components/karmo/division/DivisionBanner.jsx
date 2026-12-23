@@ -324,9 +324,9 @@ function HeroControls({ slides, active, go, autoplay, reduce }) {
         <div className="h-[2px] w-full max-w-[280px] overflow-hidden bg-white/15">
           <motion.span
             key={active}
-            className="block h-full bg-brand"
-            initial={{ width: "0%" }}
-            animate={{ width: "100%" }}
+            className="block h-full w-full origin-left bg-brand"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
             transition={{ duration: autoplay / 1000, ease: "linear" }}
           />
         </div>
@@ -708,9 +708,9 @@ export default function DivisionBanner({
             <div className="h-[2px] w-full max-w-[280px] overflow-hidden bg-white/15">
               <motion.span
                 key={active}
-                className="block h-full bg-brand"
-                initial={{ width: "0%" }}
-                animate={{ width: "100%" }}
+                className="block h-full w-full origin-left bg-brand"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
                 transition={{ duration: autoplay / 1000, ease: "linear" }}
               />
             </div>

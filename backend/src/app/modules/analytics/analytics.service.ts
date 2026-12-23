@@ -13,24 +13,6 @@ const fmt = (n: number): string =>
 //  ADMIN ENHANCEMENTS
 // ════════════════════════════════════════════════════════════
 
-const getLowStock = async (threshold = 10) => {
-    const products = await Product.find({
-        isDeleted: false,
-        stock: { $lte: threshold },
-    })
-        .sort({ stock: 1 })
-        .limit(50)
-        .select('name thumbnail stock')
-        .lean();
-
-    return products.map((p: any) => ({
-        _id: p._id,
-        name: p.name,
-        thumbnail: p.thumbnail || '',
-        stock: p.stock || 0,
-    }));
-};
-
 const getReturnsSummary = async () => {
     const agg = await ReturnRequest.aggregate([
         {
@@ -118,8 +100,8 @@ const getAdminSalesByCategory = async () => {
                 // Uncategorized / deleted-category sales roll up into one labelled bucket.
                 _id: { $ifNull: ['$categoryInfo._id', 'uncategorized'] },
                 name: { $first: { $ifNull: ['$categoryInfo.name', 'Uncategorized'] } },
-                totalSales: { $sum: { $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] } },
-                totalItems: { $sum: '$items.quantity' },
+                totalSales: { $sum: { $subtract: [{ $ifNull: ['$items.total', { $multiply: ['$items.price', '$items.quantity'] }] }, { $multiply: ['$items.price', { $ifNull: ['$items.returnedQty', 0] }] }] } },
+                totalItems: { $sum: { $subtract: ['$items.quantity', { $ifNull: ['$items.returnedQty', 0] }] } },
             },
         },
         { $sort: { totalSales: -1 } },
@@ -258,7 +240,6 @@ const generateAdminReportPdf = async (): Promise<Buffer> => {
 };
 
 const AnalyticsService = {
-    getLowStock,
     getReturnsSummary,
     generateAdminReportPdf,
 };

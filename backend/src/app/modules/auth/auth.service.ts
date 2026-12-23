@@ -222,6 +222,7 @@ const AuthService = {
                 throw new AppError(503, 'Google login is not configured on the server. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.');
             }
             const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+                signal: AbortSignal.timeout(10000),
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: new URLSearchParams({
@@ -244,7 +245,7 @@ const AuthService = {
             }
         } else if (idToken) {
             // ID token: tokeninfo validates signature + expiry and returns the claims.
-            const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+            const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, { signal: AbortSignal.timeout(10000) });
             payload = await res.json().catch(() => ({}));
             if (!res.ok || !payload?.email) {
                 throw new AppError(401, 'Could not verify your Google account. Please try again.');
@@ -256,7 +257,7 @@ const AuthService = {
         } else if (accessToken) {
             // Access token: first confirm which app it was issued to (aud), then
             // pull the profile (name/picture) from the userinfo endpoint.
-            const tiRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+            const tiRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`, { signal: AbortSignal.timeout(10000) });
             const ti: any = await tiRes.json().catch(() => ({}));
             if (!tiRes.ok || !ti?.aud) {
                 throw new AppError(401, 'Could not verify your Google account. Please try again.');
@@ -265,6 +266,7 @@ const AuthService = {
                 throw new AppError(401, 'This Google sign-in is not authorized for Karmo Group.');
             }
             const uiRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                signal: AbortSignal.timeout(10000),
                 headers: { Authorization: `Bearer ${accessToken}` },
             });
             payload = await uiRes.json().catch(() => ({}));

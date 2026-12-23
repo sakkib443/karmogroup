@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
+import { bdPhone, isBdMobile } from '@/utils/bdPhone';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/redux';
 import { loginSuccess } from '@/redux/slices/authSlice';
@@ -18,6 +19,7 @@ import { BRAND, gatewayTag, deviceId, checkoutKeyFor, NEW_ACCOUNT_FLAG, type Pay
 import { useLiveCoupons } from '@/components/payment/useLiveCoupons';
 import { OrderPlaced } from '@/components/payment/OrderResult';
 import { saveLastOrder } from '@/components/payment/lastOrder';
+import { useFreshPrices } from '@/components/payment/useFreshPrices';
 import { keepBagUntilPaid, useEmptyBag } from '@/components/payment/paidBag';
 import { useCheckoutTrack } from '@/components/payment/useCheckoutTrack';
 import { isStaffRole } from '@/components/admin/access';
@@ -57,6 +59,7 @@ const CheckoutPage = () => {
     const router = useRouter();
     const dispatch = useAppDispatch();
     const emptyBag = useEmptyBag();
+    useFreshPrices();
     const [createOrder, { isLoading: isPlacingOrder }] = useCreateOrderMutation();
     const [guestCheckout, { isLoading: isGuestPlacing }] = useGuestCheckoutMutation();
     const [initPayment, { isLoading: isInitiatingPayment }] = useInitPaymentMutation();
@@ -105,7 +108,7 @@ const CheckoutPage = () => {
         setFormData(prev => ({
             ...prev,
             fullName: a.fullName || prev.fullName,
-            phone: a.phone || prev.phone,
+            phone: bdPhone(a.phone) || prev.phone,
             address: a.address || '',
             area: a.area || '',
             city: a.city || '',
@@ -153,7 +156,7 @@ const CheckoutPage = () => {
                 ...prev,
                 fullName: prev.fullName || user.name || '',
                 email: prev.email || user.email || '',
-                phone: prev.phone || user.phone || '',
+                phone: prev.phone || bdPhone(user.phone),
             }));
         }
     }, [isAuthenticated, user]);
@@ -213,7 +216,7 @@ const CheckoutPage = () => {
         const e: Record<string, string> = {};
         if (!formData.fullName.trim()) e.fullName = 'Full name is required';
         if (!formData.phone.trim()) e.phone = 'Phone number is required';
-        else if (!/^01\d{9}$/.test(formData.phone.replace(/[\s-]/g, ''))) e.phone = 'Enter a valid 11-digit number';
+        else if (!isBdMobile(formData.phone)) e.phone = 'Enter a valid 11-digit number';
         if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) e.email = 'Enter a valid email';
         if (!formData.address.trim()) e.address = 'Address is required';
         if (!formData.city.trim()) e.city = 'City is required';
@@ -249,6 +252,8 @@ const CheckoutPage = () => {
         const validationErrors = validate();
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
+            // A saved address that misses something: open the form with it, so it can be put right here.
+            if (!manualForm && ['fullName', 'phone', 'address', 'city', 'area'].some((k) => validationErrors[k])) setSelectedAddressId('new');
             toast.error('Please fix the highlighted fields');
             const firstField = Object.keys(validationErrors)[0];
             document.querySelector<HTMLElement>(`[name="${firstField}"]`)?.focus();
@@ -267,14 +272,14 @@ const CheckoutPage = () => {
             const alreadySaved = savedAddresses.some(a =>
                 norm(a.address) === norm(formData.address) &&
                 norm(a.city) === norm(formData.city) &&
-                norm(a.phone) === norm(formData.phone),
+                bdPhone(a.phone) === bdPhone(formData.phone),
             );
             if (alreadySaved) return;
             try {
                 await addAddress({
                     label: 'Home',
                     fullName: formData.fullName,
-                    phone: formData.phone,
+                    phone: bdPhone(formData.phone),
                     address: formData.address,
                     area: formData.area,
                     city: formData.city,
@@ -305,7 +310,7 @@ const CheckoutPage = () => {
             })),
             shippingAddress: {
                 fullName: formData.fullName,
-                phone: formData.phone,
+                phone: bdPhone(formData.phone),
                 email: formData.email,
                 address: formData.address,
                 area: formData.area,

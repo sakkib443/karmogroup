@@ -46,6 +46,9 @@ export default function OfferPopup() {
 
   useEffect(() => {
     if (!open) return undefined;
+    // The hero slider behind it stands still meanwhile (OverlayHeroSlider).
+    const tell = (on) => { document.documentElement.toggleAttribute("data-offer-open", on); window.dispatchEvent(new Event("karmo-offer")); };
+    tell(true);
     const onKey = (e) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -56,6 +59,7 @@ export default function OfferPopup() {
     document.body.style.overflow = "hidden";
     if (bar > 0) document.body.style.paddingRight = `${bar}px`;
     return () => {
+      tell(false);
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
       document.body.style.paddingRight = prevPad;

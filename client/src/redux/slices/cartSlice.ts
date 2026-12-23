@@ -98,7 +98,8 @@ const cartSlice = createSlice({
             const qty = action.payload.quantity ?? 1;
 
             if (existingItem) {
-                existingItem.quantity = Math.min(MAX_QTY, existingItem.quantity + qty);
+                // The same thing added again: today's price, name and picture, and both quantities.
+                Object.assign(existingItem, action.payload, { quantity: Math.min(MAX_QTY, existingItem.quantity + qty) });
             } else {
                 state.items.push({ ...action.payload, quantity: Math.min(MAX_QTY, qty) });
             }
@@ -222,6 +223,20 @@ const cartSlice = createSlice({
             saveCartToStorage(state);
         },
 
+        // Today's prices for lines already in the bag (useFreshPrices).
+        setPrices: (state, action: PayloadAction<{ id: string; price: number; mrp?: number }[]>) => {
+            for (const now of action.payload) {
+                const item = state.items.find((i) => i.id === now.id);
+                if (!item) continue;
+                item.price = now.price;
+                if (typeof now.mrp === 'number') item.mrp = now.mrp;
+            }
+            const totals = calculateTotals(state.items);
+            state.totalQuantity = totals.totalQuantity;
+            state.totalPrice = totals.totalPrice;
+            saveCartToStorage(state);
+        },
+
         // Load cart from localStorage (call on app mount)
         hydrateCart: (state) => {
             const stored = loadCartFromStorage();
@@ -240,6 +255,7 @@ export const {
     clearCart,
     updateQuantity,
     updateCartItemVariant,
+    setPrices,
     hydrateCart
 } = cartSlice.actions;
 

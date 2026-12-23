@@ -367,9 +367,9 @@ function PricePreview({ ep, product }: { ep: EditorProduct; product: any }) {
                 : <p className="text-sm text-gray-700">One price: <b>{taka((quote({ width: 0, length: 0, height: 0 }) as Quote).total)}</b></p>}
             {pieces.length ? (
                 <div className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
-                    Single pieces: sit <b>{taka(pieces[0].total)}</b> · back <b>{taka(pieces[1].total)}</b>
-                    {pieces.some((p) => p.total === 10) ? (
-                        <p className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700"><LuTriangleAlert size={13} className="mt-0.5 shrink-0" /> ৳10 is a placeholder until the client sends the real piece prices. Do not go live with it.</p>
+                    Single pieces: sit <b>{pieces[0].total > 0 ? taka(pieces[0].total) : "on call"}</b> · back <b>{pieces[1].total > 0 ? taka(pieces[1].total) : "on call"}</b>
+                    {pieces.some((p) => !(p.total > 0)) ? (
+                        <p className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700"><LuTriangleAlert size={13} className="mt-0.5 shrink-0" /> No price yet, so the page says "Price on call" for a single piece. It sells online once the real piece prices are in.</p>
                     ) : null}
                 </div>
             ) : null}

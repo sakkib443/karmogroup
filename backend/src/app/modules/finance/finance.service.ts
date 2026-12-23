@@ -45,9 +45,12 @@ const paidMatch = (from?: Date, to?: Date) => {
 };
 
 // Per-order projection that adds the order's COGS from its line items.
+/** Money given back for part of an order's goods (Returns). */
+const GIVEN_BACK = { $ifNull: ['$returnedAmount', 0] };
 const withOrderCost = {
     $project: {
         total: 1,
+        returnedAmount: 1,
         subtotal: 1,
         discount: 1,
         shippingCost: 1,
@@ -58,7 +61,7 @@ const withOrderCost = {
                 $map: {
                     input: { $ifNull: ['$items', []] },
                     as: 'it',
-                    in: { $multiply: [{ $ifNull: ['$$it.cost', 0] }, { $ifNull: ['$$it.quantity', 0] }] },
+                    in: { $multiply: [{ $ifNull: ['$$it.cost', 0] }, { $subtract: [{ $ifNull: ['$$it.quantity', 0] }, { $ifNull: ['$$it.returnedQty', 0] }] }] },
                 },
             },
         },
@@ -97,8 +100,8 @@ export async function computeFinanceSummary(from?: Date, to?: Date): Promise<Fin
         {
             $group: {
                 _id: null,
-                revenue: { $sum: { $ifNull: ['$total', 0] } },
-                productRevenue: { $sum: { $subtract: [{ $ifNull: ['$subtotal', 0] }, { $ifNull: ['$discount', 0] }] } },
+                revenue: { $sum: { $subtract: [{ $ifNull: ['$total', 0] }, GIVEN_BACK] } },
+                productRevenue: { $sum: { $subtract: [{ $ifNull: ['$subtotal', 0] }, { $add: [{ $ifNull: ['$discount', 0] }, GIVEN_BACK] }] } },
                 cost: { $sum: '$orderCost' },
                 shipping: { $sum: { $ifNull: ['$shippingCost', 0] } },
                 discount: { $sum: { $ifNull: ['$discount', 0] } },
@@ -118,8 +121,8 @@ export async function computeMethodBreakdown(from?: Date, to?: Date): Promise<Me
             $group: {
                 _id: '$paymentMethod',
                 orders: { $sum: 1 },
-                revenue: { $sum: { $ifNull: ['$total', 0] } },
-                productRevenue: { $sum: { $subtract: [{ $ifNull: ['$subtotal', 0] }, { $ifNull: ['$discount', 0] }] } },
+                revenue: { $sum: { $subtract: [{ $ifNull: ['$total', 0] }, GIVEN_BACK] } },
+                productRevenue: { $sum: { $subtract: [{ $ifNull: ['$subtotal', 0] }, { $add: [{ $ifNull: ['$discount', 0] }, GIVEN_BACK] }] } },
                 cost: { $sum: '$orderCost' },
             },
         },
@@ -143,8 +146,8 @@ export async function computeMonthlySeries(months = 12): Promise<
         {
             $group: {
                 _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } },
-                revenue: { $sum: { $ifNull: ['$total', 0] } },
-                productRevenue: { $sum: { $subtract: [{ $ifNull: ['$subtotal', 0] }, { $ifNull: ['$discount', 0] }] } },
+                revenue: { $sum: { $subtract: [{ $ifNull: ['$total', 0] }, GIVEN_BACK] } },
+                productRevenue: { $sum: { $subtract: [{ $ifNull: ['$subtotal', 0] }, { $add: [{ $ifNull: ['$discount', 0] }, GIVEN_BACK] }] } },
                 cost: { $sum: '$orderCost' },
                 orders: { $sum: 1 },
             },
@@ -185,7 +188,7 @@ export async function computeLedger(from?: Date, to?: Date, limit = 1000): Promi
                         $map: {
                             input: { $ifNull: ['$items', []] },
                             as: 'it',
-                            in: { $multiply: [{ $ifNull: ['$$it.cost', 0] }, { $ifNull: ['$$it.quantity', 0] }] },
+                            in: { $multiply: [{ $ifNull: ['$$it.cost', 0] }, { $subtract: [{ $ifNull: ['$$it.quantity', 0] }, { $ifNull: ['$$it.returnedQty', 0] }] }] },
                         },
                     },
                 },
@@ -193,9 +196,10 @@ export async function computeLedger(from?: Date, to?: Date, limit = 1000): Promi
         },
     ]);
     return rows.map((r: any) => {
-        const revenue = r.total || 0;
+        const back = r.returnedAmount || 0;
+        const revenue = (r.total || 0) - back;
         const cost = r.orderCost || 0;
-        const productRevenue = (r.subtotal || 0) - (r.discount || 0);
+        const productRevenue = (r.subtotal || 0) - (r.discount || 0) - back;
         return {
             orderId: r.orderId || String(r._id),
             date: r.createdAt,

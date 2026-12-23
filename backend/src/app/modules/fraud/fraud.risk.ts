@@ -3,6 +3,7 @@ import AppError from '../../utils/AppError';
 import config from '../../config';
 import { FraudBlock } from './fraud.model';
 import FraudService, { normPhone } from './fraud.service';
+import { phoneVariants } from '../../utils/phone';
 
 /**
  * The fake-order check on every website order. Nothing here refuses a doubtful order —
@@ -62,9 +63,8 @@ export async function assess(order: any) {
     else if (address.length < 10) add('address_short', 15, 'The address is too short to deliver to');
 
     // ── Many orders at once ──
-    const tail = phone.slice(-10);
-    const samePhone: any[] = tail.length === 10
-        ? await Order.find({ ...others, status: { $ne: 'cancelled' }, 'shippingAddress.phone': new RegExp(tail.split('').join('[\\s-]*') + '$') }).select('items.name items.size items.quantity').lean()
+    const samePhone: any[] = phone.length >= 10
+        ? await Order.find({ ...others, status: { $ne: 'cancelled' }, 'shippingAddress.phone': { $in: phoneVariants(phone) } }).select('items.name items.size items.quantity').lean()
         : [];
     const lines = (o: any) => (o.items || []).map((i: any) => `${i.name}|${i.size}|${i.quantity}`).sort().join('~');
     if (samePhone.some((o) => lines(o) === lines(order))) add('duplicate', 30, 'The same order was already placed from this number today');

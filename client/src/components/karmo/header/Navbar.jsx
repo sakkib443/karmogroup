@@ -35,19 +35,20 @@ const LOGO_EASE = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
 
 /**
  * The closed menus hold about 80 small pictures. Their links are in the page from the start (Google reads
- * them); the pictures come as soon as the visitor moves the mouse or touches a key, or at once when a menu is opened.
+ * them); the pictures come when the mouse nears the menu, a key moves into it, or a menu is opened.
  */
 const MenuPicturesReady = createContext(true);
 
-function useVisitorIsHere(ms) {
+function useVisitorIsHere() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const go = () => setReady(true);
-    const t = setTimeout(go, ms);
-    const signs = ["pointermove", "pointerdown", "keydown"];
-    signs.forEach((s) => window.addEventListener(s, go, { once: true, passive: true }));
-    return () => { clearTimeout(t); signs.forEach((s) => window.removeEventListener(s, go)); };
-  }, [ms]);
+    if (ready) return undefined;
+    const near = (e) => { if (e.pointerType !== "touch" && e.clientY < 170) setReady(true); };
+    const inMenu = (e) => { if (e.target?.closest?.("header")) setReady(true); };
+    window.addEventListener("pointermove", near, { passive: true });
+    window.addEventListener("focusin", inMenu);
+    return () => { window.removeEventListener("pointermove", near); window.removeEventListener("focusin", inMenu); };
+  }, [ready]);
   return ready;
 }
 
@@ -180,7 +181,7 @@ function Tool({ icon: Icon, label, href, count, onClick }) {
 
 function DivisionNav({ panel, openPanel, leaveMenuZone, dismissPanel }) {
   const pathname = usePathname() || "";
-  const picturesReady = useVisitorIsHere(8000) || Boolean(panel);
+  const picturesReady = useVisitorIsHere() || Boolean(panel);
 
   return (
     <nav className="flex h-full min-w-0" aria-label="Divisions" data-mega-menu onMouseLeave={leaveMenuZone}>

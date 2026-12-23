@@ -8,7 +8,7 @@ import { toast } from 'react-hot-toast';
 import { useGetSmsLogQuery, useSendOrderSmsMutation, type ISmsRow } from '@/redux/api/orderApi';
 import PageGuide from '@/components/admin/PageGuide';
 import CountCard from '@/components/admin/CountCard';
-import { PageHeader, SelectPill, SearchInput, FilterBar, Badge, Btn, TableCard, TH, TD, TR, EmptyRow, SkeletonRows, Pager, cx, fmtDateTime, type Tone } from '@/components/admin/ui';
+import { PageHeader, LoadFailed, SelectPill, SearchInput, FilterBar, Badge, Btn, TableCard, TH, TD, TR, EmptyRow, SkeletonRows, Pager, cx, fmtDateTime, type Tone } from '@/components/admin/ui';
 
 const PAGE_SIZE = 25;
 const STATUS: Record<string, { label: string; tone: Tone }> = {
@@ -39,7 +39,7 @@ export default function SmsLogPage() {
     const [page, setPage] = useState(1);
     useEffect(() => { const t = setTimeout(() => { setSearch(typed.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [typed]);
 
-    const { data, isLoading, isFetching, isError } = useGetSmsLogQuery({
+    const { data, isLoading, isFetching, isError, refetch } = useGetSmsLogQuery({
         page, limit: PAGE_SIZE, search: search || undefined,
         status: status !== 'all' ? status : undefined,
         kind: kind !== 'all' ? kind : undefined,
@@ -51,7 +51,7 @@ export default function SmsLogPage() {
     const c = meta?.counts;
     const pick = (s: string) => { setStatus(s); setPage(1); };
     const filtered = !!search || status !== 'all' || kind !== 'all' || days !== 'all';
-    const empty = isError ? 'Could not load the SMS log.' : filtered ? 'No SMS matches.' : 'No SMS yet. Send one from an order after confirming or cancelling it.';
+    const empty = isError ? <LoadFailed onRetry={refetch} /> : filtered ? 'No SMS matches.' : 'No SMS yet. Send one from an order after confirming or cancelling it.';
 
     const again = async (r: ISmsRow) => {
         if (!window.confirm(`Send this SMS again to ${local(r.sms.to)}?`)) return;

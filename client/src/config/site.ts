@@ -88,15 +88,18 @@ export function pageMetadata({
   path = "/",
   image,
   imageAlt,
+  exact = false,
 }: {
   title: string;
   description?: string;
   path?: string;
   image?: string;
   imageAlt?: string;
+  /** The title as it is written, without the shop's name after it (the admin's home page title). */
+  exact?: boolean;
 }): Metadata {
   const url = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
-  const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+  const fullTitle = exact || title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
   const images = image ? [{ url: image, alt: imageAlt || title }] : rootMetadata.openGraph?.images;
   return {
     title: { absolute: fullTitle },

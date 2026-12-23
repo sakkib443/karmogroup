@@ -38,14 +38,15 @@ export const useTheme = () => useContext(ThemeContext);
 
 /* ─────────────────────────────────────────────────────────────────── */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const { data: res } = useGetSiteContentQuery({});
+    /* Only the theme part: any other saved setting must not draw the whole page again. */
+    const { theme } = useGetSiteContentQuery({}, { selectFromResult: ({ data }) => ({ theme: data?.data?.theme }) });
     const [themeData, setThemeData] = useState<ThemeContextType>(defaultTheme);
 
     /* Pull only the non-colour branding (logo / favicon) from the API.
        Colours stay pinned to brand.ts and are never overridden here. */
     useEffect(() => {
-        if (!res?.data?.theme) return;
-        const t = res.data.theme;
+        if (!theme) return;
+        const t = theme;
 
         setThemeData({
             primaryColor: brand.primary,
@@ -54,7 +55,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             faviconUrl: t.faviconUrl || '',
             isLoaded: true,
         });
-    }, [res]);
+    }, [theme]);
 
     return (
         <ThemeContext.Provider value={themeData}>

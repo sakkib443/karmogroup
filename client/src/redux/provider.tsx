@@ -98,6 +98,12 @@ export const ReduxProvider: React.FC<ReduxProviderProps> = ({ children }) => {
     useEffect(() => {
         store.dispatch(hydrateCart());
         store.dispatch(hydrateWishlist());
+        // The bag changed in another tab: this one follows, so the next click here does not undo it.
+        const onStorage = (e: StorageEvent) => {
+            if (e.key === 'karmo_cart' || e.key === null) store.dispatch(hydrateCart());
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
     }, []);
 
     return (

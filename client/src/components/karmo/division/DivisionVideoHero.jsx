@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import useFilmRest from "@/components/karmo/useFilmRest";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
@@ -74,6 +75,7 @@ export default function DivisionVideoHero({
   const reduceMotion = useReducedMotion();
   const layerA = useRef(null);
   const layerB = useRef(null);
+  const sectionRef = useRef(null);
   const [front, setFront] = useState(0);
   const [ready, setReady] = useState(false);
   const skipFirst = Boolean(firstSlideOff && image && moreSlides.length);
@@ -147,6 +149,8 @@ export default function DivisionVideoHero({
     if (layerA.current?.readyState >= 2) setReady(true);
   }, [playbackRate]);
 
+  useFilmRest(sectionRef, layerA, layerB, !reduceMotion);
+
   const layerProps = (which) => ({
     ref: which === 0 ? layerA : layerB,
     src: video,
@@ -172,6 +176,7 @@ export default function DivisionVideoHero({
 
   return (
     <section
+      ref={sectionRef}
       aria-label={heading}
       className={`relative isolate h-[calc(100vh-112px)] overflow-hidden text-white ${
         image ? "bg-black" : "bg-[#f7f8f8]"

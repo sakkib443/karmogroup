@@ -1,3 +1,6 @@
+import { memo } from '../../utils/memo';
+import AppError from '../../utils/AppError';
+import { DISTRICT_NAMES } from '../order/order.places';
 import { ShippingZone, ShippingRate, ShippingSettings, IShippingSettings } from './shipping.model';
 
 export type FreeReason = 'product' | 'coupon' | 'threshold' | 'quantity' | null;
@@ -35,6 +38,26 @@ export const fixedCharge = (settings: IShippingSettings | null, area: DeliveryAr
     return Math.max(0, Math.round(area === 'inside_dhaka' ? settings?.fixedInsideDhakaRate ?? 200 : settings?.fixedOutsideDhakaRate ?? 500));
 };
 
+/** "Dhaka Road, Khulna" is Khulna: of several districts named in the city box, the last one. */
+function lastDistrict(city: string): string {
+    const text = city.toLowerCase();
+    let at = -1; let name = '';
+    for (const d of DISTRICT_NAMES) {
+        const i = text.lastIndexOf(d.toLowerCase());
+        if (i > at) { at = i; name = d; }
+    }
+    return name;
+}
+
+/**
+ * The area of a website order: always read from its own address, never from what the browser
+ * says, so nobody outside Dhaka can pay the Dhaka charge.
+ */
+export function areaOfAddress(a: { city?: string; area?: string; address?: string } | undefined): DeliveryArea {
+    const city = String(a?.city || '').trim();
+    return resolveArea(undefined, lastDistrict(city) || city || `${a?.area || ''} ${a?.address || ''}`.trim());
+}
+
 /** The picked area, else read from the city typed; nothing typed yet counts as inside Dhaka. */
 export function resolveArea(area?: string, city?: string): DeliveryArea {
     if (area === 'inside_dhaka' || area === 'outside_dhaka') return area;
@@ -65,14 +88,18 @@ export interface ShippingQuoteResult {
 }
 
 // ── Settings singleton (admin-tunable; self-seeds defaults on first read) ──
-export async function getSettings(): Promise<IShippingSettings> {
+const keptSettings = memo(30_000, async () => {
+    const saved = await ShippingSettings.findOne({ _key: 'main' });
+    if (saved) return saved as IShippingSettings;
     // Upsert keeps a single 'main' doc and applies schema defaults on insert.
     return await ShippingSettings.findOneAndUpdate(
         { _key: 'main' },
         { $setOnInsert: { _key: 'main' } },
         { new: true, upsert: true, setDefaultsOnInsert: true },
     ) as IShippingSettings;
-}
+});
+/** Read for every cart and order, so kept for half a minute; a save shows at once. */
+export const getSettings = (): Promise<IShippingSettings> => keptSettings.get();
 
 export async function updateSettings(payload: Partial<IShippingSettings>): Promise<IShippingSettings> {
     const allowed: (keyof IShippingSettings)[] = [
@@ -83,12 +110,19 @@ export async function updateSettings(payload: Partial<IShippingSettings>): Promi
         'defaultCommissionRate',
     ];
     const $set: any = {};
-    for (const k of allowed) if (payload[k] !== undefined) $set[k] = payload[k];
-    return await ShippingSettings.findOneAndUpdate(
+    for (const k of allowed) {
+        const v: any = payload[k];
+        if (v === undefined) continue;
+        if (typeof v !== 'boolean' && k !== 'defaultEstimatedDays' && !(Number.isFinite(Number(v)) && Number(v) >= 0)) throw new AppError(400, 'A delivery charge cannot be below 0');
+        $set[k] = v;
+    }
+    const saved = await ShippingSettings.findOneAndUpdate(
         { _key: 'main' },
         { $set, $setOnInsert: { _key: 'main' } },
         { new: true, upsert: true, setDefaultsOnInsert: true },
     ) as IShippingSettings;
+    keptSettings.clear();
+    return saved;
 }
 
 /**

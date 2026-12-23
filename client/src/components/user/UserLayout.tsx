@@ -10,7 +10,7 @@ import { SiteMark } from '@/components/shared/SiteLogo';
 import {
     FiUser, FiMapPin, FiCreditCard, FiSettings,
     FiShoppingBag, FiRefreshCw, FiSlash, FiFileText,
-    FiStar, FiMessageCircle, FiHeart,
+    FiStar, FiHeart,
     FiLogOut, FiMenu, FiX, FiChevronRight, FiHome, FiArrowLeft,
 } from 'react-icons/fi';
 
@@ -40,7 +40,6 @@ const SECTIONS: MenuSection[] = [
         ],
     },
     { title: 'My Reviews', href: '/dashboard/user/reviews', icon: FiStar, standalone: true },
-    { title: 'My Messages', href: '/dashboard/user/messages', icon: FiMessageCircle, standalone: true },
     { title: 'My Wishlist', href: '/dashboard/user/wishlist', icon: FiHeart, standalone: true },
     { title: 'Account Settings', href: '/dashboard/user/settings', icon: FiSettings, standalone: true },
 ];
@@ -254,7 +253,7 @@ const UserLayout = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </header>
 
-                <main className="user-content" style={{ flex: 1, padding: '24px', background: '#F1F3F6' }}>
+                <main className="user-content" style={{ flex: 1, minWidth: 0, padding: '24px', background: '#F1F3F6' }}>
                     {children}
                 </main>
             </div>

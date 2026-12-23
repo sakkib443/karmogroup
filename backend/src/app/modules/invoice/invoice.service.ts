@@ -1,7 +1,7 @@
 import PDFDocument from 'pdfkit';
 import { Order } from '../order/order.model';
 import AppError from '../../utils/AppError';
-import { sendEmail } from '../../utils/email';
+import { isEmailConfigured, sendEmail } from '../../utils/email';
 import { R } from '../../constants/roles';
 
 // Staff who may open any customer's invoice (the order desk); everyone else only their own.
@@ -309,14 +309,15 @@ const getInvoicePdf = async (
  */
 const emailInvoiceToCustomer = async (orderId: string): Promise<void> => {
     try {
+        // Drawing the PDF is heavy work: only when there is a mail to send it with.
+        if (!isEmailConfigured()) return;
         const order = await fetchOrder(orderId);
+        // An account made by a guest order has a stand-in address nobody reads.
+        const real = (e?: string) => (e && !/@(guest\.karmogroup\.com|phone\.karmo\.local)$/i.test(e) ? e : '');
+        const to = real(order.shippingAddress?.email) || real(order.user?.email);
+        if (!to) return;
         const invoice = buildCustomerInvoice(order);
         const pdf = await generateInvoicePdf(invoice);
-        const to = order.user?.email || order.shippingAddress?.email;
-        if (!to) {
-            console.warn(`[Invoice] No email for order ${order.orderId}; skipping invoice email.`);
-            return;
-        }
         await sendEmail({
             to,
             subject: `Your Karmo Group Invoice ${invoice.invoiceNumber}`,

@@ -33,9 +33,11 @@ const baseQueryWithAuth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQuery
         if (token) {
             api.dispatch(logout());
             if (typeof window !== 'undefined') {
-                const currentPath = window.location.pathname;
-                if (!currentPath.includes('/login') && !currentPath.includes('/register')) {
-                    window.location.href = `/login?redirect=${encodeURIComponent(currentPath)}&expired=true`;
+                // Only the dashboard needs a login. On the shop pages an old login just ends quietly:
+                // the visitor keeps reading, and can still order as a guest.
+                const { pathname, search } = window.location;
+                if (pathname.startsWith('/dashboard')) {
+                    window.location.href = `/login?redirect=${encodeURIComponent(pathname + search)}&expired=true`;
                 }
             }
         }

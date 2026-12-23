@@ -82,6 +82,8 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             // Courier money: super admin and admin only (access.ts hides it from the rest).
             { name: 'Courier payouts', href: '/dashboard/admin/courier-payouts', icon: LuWallet },
             { name: 'Returns', href: '/dashboard/admin/returns', icon: LuUndo2 },
+            // Who sent, who took back, who refunded. No stock is counted.
+            { name: 'Sent & returned', href: '/dashboard/admin/sent-returned', icon: LuHistory },
         ],
     },
     {

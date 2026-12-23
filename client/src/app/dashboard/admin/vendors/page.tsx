@@ -10,7 +10,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { LuPlus, LuPencil, LuTrash2, LuArrowRight, LuStore, LuSearch } from 'react-icons/lu';
-import { PageHeader, Btn, Modal, cx } from '@/components/admin/ui';
+import { PageHeader, Btn, Modal, cx, LoadFailed } from '@/components/admin/ui';
 import {
     useGetVendorsQuery, useCreateVendorMutation, useUpdateVendorMutation, useDeleteVendorMutation, type Vendor, type VendorInput,
 } from '@/redux/api/vendorApi';
@@ -27,7 +27,7 @@ export default function VendorsPage() {
     const [to, setTo] = useState('');
     const [q, setQ] = useState('');
     const range = rangeDays(preset, from, to);
-    const { data: vendors = [], isLoading, isFetching } = useGetVendorsQuery(range);
+    const { data: vendors = [], isLoading, isFetching, isError, refetch } = useGetVendorsQuery(range);
 
     const [form, setForm] = useState<(VendorInput & { id?: string }) | null>(null);
     const [toDelete, setToDelete] = useState<Vendor | null>(null);
@@ -105,7 +105,7 @@ export default function VendorsPage() {
                                 <tr className="border-t border-gray-100">
                                     <td colSpan={9} className="px-4 py-12 text-center text-gray-500">
                                         <LuStore size={26} className="mx-auto mb-2 text-gray-300" />
-                                        {vendors.length ? 'No vendor matches the search.' : 'No vendors yet — add Othoba, CartUp, SaRa or any marketplace that sells Karmo products.'}
+                                        {isError && !vendors.length ? <LoadFailed onRetry={refetch} /> : vendors.length ? 'No vendor matches the search.' : 'No vendors yet — add Othoba, CartUp, SaRa or any marketplace that sells Karmo products.'}
                                     </td>
                                 </tr>
                             )}

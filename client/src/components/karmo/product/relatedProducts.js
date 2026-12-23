@@ -22,7 +22,11 @@ export function relatedMattresses(product) {
     .map((p) => ({ name: p.name, href: p.href, price: p.now }));
 }
 
-/** Contour foam: the same design in other grades first, then the same grade in other designs. Other foams: the rest of their range. */
+/**
+ * Contour foam: the same design in other grades first, then the same grade in other designs.
+ * Set foams: the next grades down and up in price. The price list is a ring, so the dearest grade
+ * (Signature) sits next to the cheapest and is linked from other foams too.
+ */
 export function relatedFoams(product) {
   if (!product) return [];
   const all = [...getFoamProductSlugs(), ...getContourFoamSlugs()]
@@ -30,6 +34,12 @@ export function relatedFoams(product) {
     .map((s) => getFoamProductDetail(s))
     .filter(Boolean);
   const c = product.contour;
+  const card = (p) => ({ name: p.title || p.name, href: `/foam/${p.slug}`, price: p.price > 0 ? p.priceLabel || `৳ ${p.price.toLocaleString("en-IN")}` : "Price on call" });
+  const ring = c ? [] : [product, ...all.filter((p) => !p.contour && p.category === product.category)].sort((a, b) => (a.price || 0) - (b.price || 0));
+  if (ring.length > COUNT) {
+    const i = ring.indexOf(product);
+    return [-1, 1, -2, 2].map((step) => card(ring[(i + step + ring.length) % ring.length]));
+  }
   const price = product.price || 0;
   const score = (p) =>
     c
@@ -40,7 +50,7 @@ export function relatedFoams(product) {
     .map((p) => ({ p, s: score(p), d: Math.abs((p.price || 0) - price) }))
     .sort((a, b) => b.s - a.s || a.d - b.d)
     .slice(0, COUNT)
-    .map(({ p }) => ({ name: p.title || p.name, href: `/foam/${p.slug}`, price: p.price > 0 ? p.priceLabel || `৳ ${p.price.toLocaleString("en-IN")}` : "Price on call" }));
+    .map(({ p }) => card(p));
 }
 
 const kindOf = (name) => (/Combo/.test(name) ? "combo" : /Cushion/.test(name) ? "cushion" : /Side Pillow/.test(name) ? "side" : "head");

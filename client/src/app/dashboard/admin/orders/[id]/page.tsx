@@ -54,6 +54,7 @@ import { DemoMark, FakeOrderModal, showsFakeCard, onlinePaymentUnfinished } from
 import { can, nextStatuses, ROLE_LABEL } from '@/components/admin/access';
 import { useViewRole } from '@/components/admin/viewRole';
 import { OrderVendorCard, AdvanceRows } from '@/components/admin/vendors/OrderVendorParts';
+import { LoadFailed } from '@/components/admin/ui';
 
 // Shared status badge built from the canonical 11-state config
 const StatusBadge = ({ status }: { status: string }) => {
@@ -288,7 +289,7 @@ function SendToCourierModal({ order, title, sending, error, onCancel, onConfirm 
 export default function OrderDetailsPage() {
     const { id } = useParams();
     const router = useRouter();
-    const { data: orderResponse, isLoading } = useGetAdminOrderByIdQuery(id);
+    const { data: orderResponse, isLoading, error: orderError, refetch: refetchOrder } = useGetAdminOrderByIdQuery(id);
     const order = orderResponse?.data;
 
     const [updateStatus, { isLoading: isUpdatingStatus }] = useUpdateOrderStatusMutation();
@@ -406,6 +407,10 @@ export default function OrderDetailsPage() {
                 <div className="animate-spin w-10 h-10 border-4 border-[var(--color-primary)] border-t-transparent rounded-full font-medium"></div>
             </div>
         );
+    }
+
+    if (!order && orderError && ![403, 404].includes(Number((orderError as { status?: unknown }).status))) {
+        return <div className="p-8 text-center"><LoadFailed onRetry={refetchOrder} /></div>;
     }
 
     if (!order) {

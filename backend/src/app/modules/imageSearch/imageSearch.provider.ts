@@ -35,7 +35,7 @@ const safeFetchJson = async (
     init?: { method?: string; headers?: Record<string, string>; body?: string },
 ): Promise<any | null> => {
     try {
-        const res = await fetch(url, init);
+        const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
         try {
             return await res.json();
         } catch {

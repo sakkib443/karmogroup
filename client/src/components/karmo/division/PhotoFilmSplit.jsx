@@ -75,6 +75,15 @@ const SPINE_TRIP = 6;
  * one after another, from the neck down to the hip, over and over.
  */
 export default function PhotoFilmSplit({ image, video }) {
+  /* The spine's light only runs while the band is on screen. */
+  const band = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!band.current || typeof IntersectionObserver === "undefined") { setSeen(true); return undefined; }
+    const io = new IntersectionObserver((e) => setSeen(e[e.length - 1].isIntersecting), { rootMargin: "100px 0px" });
+    io.observe(band.current);
+    return () => io.disconnect();
+  }, []);
   if (!image || !video) return null;
   const contain = image.fit === "contain";
   const spineGlowPic = image.spineGlowLit;
@@ -83,7 +92,7 @@ export default function PhotoFilmSplit({ image, video }) {
   const legs = Math.max(spineSteps.length - 1, 1);
   const delayFor = (i) => (i / legs) * SPINE_TRIP * 0.94;
   return (
-    <section aria-label={video.alt || "Karmo mattress film"} className="relative mb-1.5 grid bg-[#0B1A33] [container-type:inline-size] [--film:min(calc(100svh-112px),50vw)] lg:h-[var(--film)] lg:grid-cols-[minmax(0,1fr)_var(--film)] lg:[container-type:size]">
+    <section ref={band} data-seen={seen || undefined} aria-label={video.alt || "Karmo mattress film"} className="relative mb-1.5 grid bg-[#0B1A33] [container-type:inline-size] [--film:min(calc(100svh-112px),50vw)] lg:h-[var(--film)] lg:grid-cols-[minmax(0,1fr)_var(--film)] lg:[container-type:size]">
       <div className="relative aspect-square overflow-hidden lg:aspect-auto">
         {contain && image.wide ? (
           <Image

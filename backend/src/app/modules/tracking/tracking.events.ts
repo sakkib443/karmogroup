@@ -4,7 +4,8 @@ import { User } from '../user/user.model';
 import { cleanAttribution } from './tracking.attribution';
 import { channelOf, freshFbClick, groupOf, type Group } from './tracking.channel';
 import { configured, sendGa4, sendMeta, sendTiktok, splitName, trackingConfig, type Config, type SendResult, type ShopEvent } from './tracking.send';
-import { TrackingDay, TrackingLog, TrackingProductDay, TrackingVisitor, dhakaDay, noteHealth, type OrderEventKind, type Platform } from './tracking.log';
+import { countDay, countProduct, countVisitor } from './tracking.counts';
+import { TrackingLog, dhakaDay, noteHealth, type OrderEventKind, type Platform } from './tracking.log';
 
 /**
  * What the server tells Meta, GA4 and TikTok.
@@ -248,14 +249,16 @@ export async function sendBrowserEvent(raw: unknown, client: { ip?: string; user
     const clean = cleanBrowserEvent(raw);
     if (!clean) return false;
     const { visitor, group, ...base } = clean;
-    await countSignal(base.name, base.items, visitor, group).catch((e) => console.error('[tracking] count:', e?.message || e));
+    countSignal(base.name, base.items, visitor, group);
     if (base.name === 'PageView') return true;
     // A developer's computer pointed at the live database passes nothing on either.
     if (!COUNTING) return true;
     const cfg = await trackingConfig();
     if (!cfg.secrets.meta && !cfg.secrets.tiktok) return true; // nothing to pass it on to
     const ev: ShopEvent = { ...base, name: base.name, person: { ip: client.ip, userAgent: client.userAgent, externalId: client.userId, visitorId: visitor } };
-    const [meta, tiktok] = await Promise.all([sendMeta(ev, cfg), sendTiktok(ev, cfg)]);
+    if (passing >= MAX_PASSING) return true;
+    passing += 1;
+    const [meta, tiktok] = await Promise.all([sendMeta(ev, cfg), sendTiktok(ev, cfg)]).finally(() => { passing -= 1; });
     const inc: Record<string, number> = {};
     for (const [name, r] of [['meta', meta], ['tiktok', tiktok]] as const) {
         if (r.status === 'skipped') continue;
@@ -263,7 +266,7 @@ export async function sendBrowserEvent(raw: unknown, client: { ip?: string; user
         await noteHealth(name, r).catch(() => undefined);
         if (r.status === 'failed') console.error(`[tracking] ${name} ${ev.name}: ${r.error}`);
     }
-    if (Object.keys(inc).length) await TrackingDay.updateOne({ _id: dhakaDay() }, { $inc: inc }, { upsert: true });
+    countDay(dhakaDay(), inc);
     return true;
 }
 
@@ -274,31 +277,29 @@ const STEP: Record<BrowserName, string> = { PageView: 'pageViews', ViewContent: 
  * and their own clicking must not show up in the shop's numbers.
  */
 export const COUNTING = process.env.NODE_ENV === 'production' || process.env.TRACKING_COUNT_DEV === '1';
-async function countSignal(name: BrowserName, items: ShopEvent['items'], visitor?: string, group?: Group): Promise<void> {
+function countSignal(name: BrowserName, items: ShopEvent['items'], visitor?: string, group?: Group): void {
     if (!COUNTING) return;
     const day = dhakaDay();
-    const jobs: Promise<unknown>[] = [TrackingDay.updateOne(
-        { _id: day }, { $inc: { [STEP[name]]: 1, ...(group ? { [`g.${group}.${STEP[name]}`]: 1 } : {}) } }, { upsert: true },
-    )];
-    if (visitor) {
-        // The day's first known platform sticks to the visitor.
-        jobs.push(TrackingVisitor.updateOne({ day, v: visitor }, { $setOnInsert: { day, v: visitor, at: new Date(), ...(group ? { g: group } : {}) } }, { upsert: true })
-            .then(() => (group ? TrackingVisitor.updateOne({ day, v: visitor, g: { $exists: false } }, { $set: { g: group } }) : undefined)));
-    }
+    countDay(day, { [STEP[name]]: 1, ...(group ? { [`g.${group}.${STEP[name]}`]: 1 } : {}) });
+    if (visitor) countVisitor(day, visitor, group);
     if (name === 'ViewContent' || name === 'AddToCart') {
+        const step = name === 'ViewContent' ? 'views' : 'carts';
         for (const i of (items || []).slice(0, name === 'ViewContent' ? 1 : 10)) {
-            jobs.push(TrackingProductDay.updateOne(
-                { day, product: i.id },
-                { $inc: { [name === 'ViewContent' ? 'views' : 'carts']: 1, ...(group ? { [`g.${group}.${name === 'ViewContent' ? 'views' : 'carts'}`]: 1 } : {}) }, $set: { name: i.name || '' }, $setOnInsert: { at: new Date() } },
-                { upsert: true },
-            ));
+            countProduct(day, i.id, i.name || '', { [step]: 1, ...(group ? { [`g.${group}.${step}`]: 1 } : {}) });
         }
     }
-    await Promise.all(jobs);
 }
+
+/**
+ * How many events are being passed on to Meta / TikTok right now. Above this the rest are only
+ * counted: when their servers answer slowly, waiting calls must not fill up ours. Orders are
+ * sent another way (sendOrderEvent), with retries, and are never skipped.
+ */
+const MAX_PASSING = 40;
+let passing = 0;
 
 /** Counted in place of an event refused as a bot (the route checks the browser). */
 export async function countBot(): Promise<void> {
     if (!COUNTING) return;
-    await TrackingDay.updateOne({ _id: dhakaDay() }, { $inc: { bots: 1 } }, { upsert: true });
+    countDay(dhakaDay(), { bots: 1 });
 }

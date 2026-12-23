@@ -1,3 +1,4 @@
+import { paging } from '../../utils/paging';
 import { Types } from 'mongoose';
 import { Review, syncProductStats, REVIEW_STATUSES, type ReviewStatus } from './review.model';
 import AppError from '../../utils/AppError';
@@ -124,8 +125,7 @@ const ReviewService = {
     // Public: approved reviews of a website (catalogue) product, newest first, with the average.
     async getCatalogueReviews(slug: string, query: Record<string, unknown>) {
         const productSlug = cleanSlug(slug);
-        const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 50);
-        const page = Math.max(Number(query.page) || 1, 1);
+        const { page, limit } = paging(query as Record<string, unknown>, 10, 50);
         const filter = { productSlug, status: 'approved' };
         const [reviews, total, summary] = await Promise.all([
             Review.find(filter).select(PUBLIC_FIELDS).sort({ reviewedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
@@ -233,8 +233,7 @@ const ReviewService = {
 
     // Admin: filtered list + counts per status (counts follow every filter but the status).
     async getAllReviews(query: Record<string, unknown>) {
-        const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
-        const page = Math.max(Number(query.page) || 1, 1);
+        const { page, limit } = paging(query as Record<string, unknown>, 20, 100);
         const filter = adminFilter(query);
         const base = adminFilter(query, false);
         const sortKey = String(query.sort || '-reviewedAt');

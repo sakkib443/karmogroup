@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose';
 
 // ── Variant Schema ─────────────────────────────────────────
-// One variant = one combination of color + size with its own price/stock/images
+// One variant = one combination of color + size with its own price/images
 const variantSchema = new Schema(
     {
         label:         { type: String, default: '' },       // e.g. "Red / XL" — auto-generated or manual
@@ -12,7 +12,6 @@ const variantSchema = new Schema(
         price:         { type: Number, required: true, min: 0 },
         originalPrice: { type: Number, default: null },
         discount:      { type: Number, default: 0, min: 0, max: 100 }, // auto-calculated
-        stock:         { type: Number, default: 0 },
         sku:           { type: String, default: '' },       // variant-specific SKU
         images:        [{ type: String }],                  // variant-specific images (shown when selected)
         note:          { type: String, default: '' },       // short variant description / extra info
@@ -90,12 +89,10 @@ const productSchema = new Schema(
         codAvailable: { type: Boolean, default: true }, // Cash on Delivery available for this product
 
         // ── Variants ──────────────────────────────────────────────
-        // Each variant = unique color+size combo with its own price, stock, images
+        // Each variant = unique color+size combo with its own price, images
         variants: { type: [variantSchema], default: [] },
 
-        // ── Base Stock (used when no variants exist) ───────────────
-        stock: { type: Number, default: 0 },
-        lowStockThreshold: { type: Number, default: 5 },
+        // No stock is counted (order.goods.ts); 'out-of-stock' below is set by hand: not available now.
         unit: { type: String, default: 'piece' }, // piece / kg / liter / pack / pair / box / dozen
 
         // ── Status / Visibility ───────────────────────────────────

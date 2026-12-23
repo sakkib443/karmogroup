@@ -96,7 +96,7 @@ export const fraudApi = baseApi.injectEndpoints({
             query: (params) => ({ url: '/fraud/orders', params }),
             providesTags: ['Fraud', 'Orders'],
         }),
-        // Genuine / fake / '' to take it back. 'fake' also cancels the order, so stock moves.
+        // Genuine / fake / '' to take it back. 'fake' also cancels the order.
         setOrderVerdict: builder.mutation<{ message?: string; data?: unknown }, { id: string; verdict: FraudVerdict; note?: string; blockPhone?: boolean; blockIp?: boolean }>({
             query: ({ id, ...body }) => ({ url: `/fraud/orders/${id}/verdict`, method: 'PATCH', body }),
             invalidatesTags: ['Fraud', 'Orders', 'Products'],

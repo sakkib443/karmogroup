@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 const returnItemValidation = z.object({
-    product: z.string().min(1, 'Product ID required'),
-    quantity: z.number().min(1, 'Quantity must be at least 1'),
-});
+    // The line of the order (its _id). Older pages send the product instead.
+    item: z.string().optional(),
+    product: z.string().optional(),
+    quantity: z.number().int('Quantity must be a whole number').min(1, 'Quantity must be at least 1'),
+}).refine((i) => i.item || i.product, 'Choose the item to return');
 
 export const createReturnValidation = z.object({
     body: z.object({
