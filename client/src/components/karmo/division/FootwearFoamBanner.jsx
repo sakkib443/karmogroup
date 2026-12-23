@@ -19,13 +19,16 @@ const FOUR = [
   { icon: "air", label: "Breathable\nStructure" },
   { icon: "shield", label: "Durable\n& Long-Lasting" },
 ];
-const BANNERS = {
+export const BANNERS = {
   footbeds: {
-    src: `${B}/pu-foam-footbeds-v2.webp`,
+    src: `${B}/pu-foam-footbeds-v5.webp`,
     size: [1600, 900],
     alt: "Five foam footbeds in orange, red, yellow, grey and navy standing in front of rolls of cream and green foam",
     tone: "255,250,241",
     light: true,
+    /* The footbeds are shown whole and with nothing over the picture (client, 22-23 Dec 2026): from 1024px
+       the banner takes the picture's own 16:9 shape, so all of it shows edge to edge, with no fade. */
+    whole: true,
     badge: "PU Foam",
     title: "Footbeds for",
     accent: "all-day comfort",
@@ -95,7 +98,7 @@ const BANNERS = {
   },
 };
 
-function Icon({ name, className }) {
+export function Icon({ name, className }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       {FOAM_ICONS[name]}
@@ -115,11 +118,14 @@ export default function FootwearFoamBanner({ id }) {
     <section
       aria-label={`${b.title} ${b.accent}`}
       style={{ backgroundColor: `rgb(${b.tone})` }}
-      className={`relative mb-1.5 flex w-full flex-col overflow-hidden lg:block lg:aspect-[2.1/1] ${b.light ? "text-ink" : "text-white"}`}
+      className={`group relative mb-1.5 flex w-full flex-col overflow-hidden lg:block ${b.whole ? "lg:aspect-[16/9]" : "lg:aspect-[2.1/1]"} ${b.light ? "text-ink" : "text-white"}`}
     >
       {/* Phone: the right part of the picture under the words. From 1024px: the whole width behind them. */}
       <div className="relative order-2 aspect-[1.06/1] w-full overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
-        <div className="absolute right-0 top-0 h-full lg:inset-x-0 lg:top-1/2 lg:h-auto lg:-translate-y-1/2" style={{ aspectRatio: b.size.join("/") }}>
+        <div
+          className={`absolute right-0 top-0 h-full transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${b.whole ? "lg:inset-0 lg:h-full" : "lg:inset-x-0 lg:top-1/2 lg:h-auto lg:-translate-y-1/2"}`}
+          style={{ aspectRatio: b.size.join("/") }}
+        >
           <Image src={b.src} alt={b.alt} fill sizes="(min-width: 1024px) 100vw, 200vw" className={`object-cover ${b.flip ? "lg:-scale-x-100" : ""}`} />
           {b.dot && <TargetDot className="flex" style={{ left: `${b.dot[0]}%`, top: `${b.dot[1]}%` }} />}
           {b.pill && (
@@ -128,8 +134,8 @@ export default function FootwearFoamBanner({ id }) {
             </span>
           )}
         </div>
-        <span aria-hidden className="absolute inset-x-0 top-0 h-[22%] lg:hidden" style={{ background: `linear-gradient(180deg, rgb(${b.tone}), rgba(${b.tone},0))` }} />
-        <span aria-hidden className="absolute inset-0 hidden lg:block" style={{ background: wash }} />
+        {!b.whole && <span aria-hidden className="absolute inset-x-0 top-0 h-[22%] lg:hidden" style={{ background: `linear-gradient(180deg, rgb(${b.tone}), rgba(${b.tone},0))` }} />}
+        {!b.whole && <span aria-hidden className="absolute inset-0 hidden lg:block" style={{ background: wash }} />}
       </div>
 
       <motion.div

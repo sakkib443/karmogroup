@@ -44,7 +44,8 @@ export default function ProductDetailPage({ product: initial, related }) {
       {/* Each mattress's own exploded layers, from the brochure (client, 23 Nov 2026).
           The earlier shared picture band was <ProductInside product={product} />. */}
       {/* Layers first, then the three-video band (client, 26 Nov 2026). On 24 Nov the videos sat above. */}
-      <MattressLayersExplode product={product} />
+      {/* The topper has no layer band: it is not a mattress (client, 23 Dec 2026). */}
+      {product.slug !== "topper" ? <MattressLayersExplode product={product} /> : null}
       {/* The second, navy "Inside every Karmo …" layers band (numbered labels) taken off (client, 3 Dec 2026):
           <MattressLayersAssemble product={product} /> */}
       <ProductFeatureSlides product={product} />

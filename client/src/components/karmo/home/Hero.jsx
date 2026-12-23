@@ -24,6 +24,11 @@ export default function Hero() {
         titleCard: true,
         /* Centred words sit high, on the wall, clear of the products (14 Dec 2026). */
         ...((s.align || "center") === "center" ? { valign: "top", topPad: "13vh" } : {}),
+        /* Left words: shade only the left, behind the words, so the right of the picture keeps its true
+           colour — the white close view of the foam slide stays white (22 Dec 2026). */
+        ...(s.align === "left"
+          ? { titleOverlay: "linear-gradient(to right, rgba(11,21,40,0.42) 0%, rgba(11,21,40,0.16) 40%, rgba(11,21,40,0) 62%)" }
+          : {}),
         headingLead: s.heading,
         headingScale: s.headingSize,
         overlay: s.overlay,

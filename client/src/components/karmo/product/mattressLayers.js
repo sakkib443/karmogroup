@@ -96,22 +96,26 @@ export const MATTRESS_LAYERS = {
     ],
   },
   "imperial-eurotop": {
-    quilting: `${QUILT_PHOTO}/red-white-flower.webp`,
-    fabric: `${FAB}/red-wf.webp`,
+    /* Close-up taken from the top fabric of the client's own layer picture (client, 23 Dec 2026). */
+    quilting: `${QUILT_PHOTO}/teal-leaf.webp`,
+    fabric: `${FAB}/green-leaf.webp`,
+    /* The client's own layer picture (background cut out), as on King, Prestige and Orthopedic (client, 23 Dec 2026). */
+    layersImage: "/products/mattress/inside/imperial-eurotop-layers-cutout.webp",
     lead: "Our stiffest mattress, inspired by Japanese firm sleeping — a relief for the back.",
+    /* Same parts and names as the client's picture, top first. */
     layers: [
       QUILT,
-      { ...PAD, title: "Quality padding", note: "Standard padding over soft foam and PP non-woven" },
-      PU,
-      FELT,
-      { mat: "pe", t: 38, title: "Polyethylene foam", note: "Hi-density PE for a stiff, back-friendly feel" },
-      { ...FELT, note: "Keeps the build firm and level" },
-      { ...PU, note: "Cushions the reverse side" },
+      { mat: "soft", t: 30, title: "Rubber foam", note: "Springy foam for a firm, even first touch" },
+      { ...FELT, title: "Compressed fibre felt sheet", note: "Heat-pressed fibre that never loses thickness" },
+      { mat: "rebond", t: 38, title: "Rebonded foam", note: "Hi-density chips for stiff, back-friendly support" },
+      { ...FELT, title: "Compressed fibre felt sheet", note: "Keeps the build firm and level" },
       TRAY,
     ],
   },
   "bonnell-spring": {
-    quilting: `${QUILT_PHOTO}/red-gold-peony.webp`,
+    quilting: `${QUILT_PHOTO}/red-white-flower.webp`,
+    /* Built in the same design as the client's King, Prestige and Imperial pictures: their top and base, this mattress's own middle layers (client, 23 Dec 2026). */
+    layersImage: "/products/mattress/inside/bonnell-spring-layers-cutout-v3.webp",
     fabric: `${FAB}/9-9r.webp`,
     lead: "Open-coil springs that answer every pressure point — trusted by hotels and resorts across Bangladesh.",
     layers: [
@@ -125,7 +129,9 @@ export const MATTRESS_LAYERS = {
     ],
   },
   "pillow-top-pocket-spring": {
-    quilting: `${QUILT_PHOTO}/white-blue-flower.webp`,
+    quilting: `${QUILT_PHOTO}/teal-leaf.webp`,
+    /* Built in the same design as the client's King, Prestige and Imperial pictures: their top and base, this mattress's own middle layers (client, 23 Dec 2026). */
+    layersImage: "/products/mattress/inside/pillow-top-pocket-spring-layers-cutout-v3.webp",
     fabric: `${FAB}/off-white.webp`,
     lead: "A fluffy 3-inch pillow top over independent pocket springs that move on their own.",
     layers: [
@@ -135,6 +141,8 @@ export const MATTRESS_LAYERS = {
   },
   "euro-top-pocket-spring": {
     quilting: `${QUILT_PHOTO}/cream-red-rose.webp`,
+    /* Built in the same design as the client's King, Prestige and Imperial pictures: their top and base, this mattress's own middle layers (client, 23 Dec 2026). */
+    layersImage: "/products/mattress/inside/euro-top-pocket-spring-layers-cutout-v3.webp",
     fabric: `${FAB}/off-white-02.webp`,
     lead: "A flush, sewn-in euro top over independent pocket springs for no motion transfer.",
     layers: [

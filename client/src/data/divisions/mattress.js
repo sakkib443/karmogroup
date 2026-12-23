@@ -682,7 +682,7 @@ const mattress = {
         name: "Karmo King Mattress",
         shortName: "King",
         href: "/mattress/karmo-king-mattress",
-        image: "/pages/mattress/divisions/karmo-king-size-luxury-mattress.webp", // was karmo-king-mattress-v3.webp (client, 25 Nov 2026)
+        image: "/pages/mattress/divisions/karmo-king-mattress-sage-green-bedroom.webp", // was karmo-king-size-luxury-mattress.webp (client, 23 Dec 2026)
         imageHover: "/pages/mattress/divisions/karmo-king-mattress-navy-floral-front.webp", // was karmo-king-mattress-hover.webp (client, 25 Nov 2026)
         alt: "Karmo King size luxury bed mattress in Bangladesh",
         hoverAlt: "Karmo King Mattress in navy floral fabric on a cream bed base, seen from the front",

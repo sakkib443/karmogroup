@@ -48,7 +48,9 @@ const page = {
       /* Client, 7 Dec 2026: this red bedroom is now slide 1; bags moved right and flattened locally
          (bagmove.py in the masters folder), heading raised to the top right over the curtains. */
       { id: "comforter-2", bg: HERO, alt: SEO.alt, headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[22vh] lg:max-w-none! lg:pr-[4vw]!" },
-      /* One banner only: the orange comforter slide was dropped (client, 14 Dec 2026). */
+      /* Slide 2 (client, 23 Dec 2026): Autumn Grace from the client's Comforter_2026 folder, the orange comforter on the
+         left and the bright window on the right for the words; cut wide from the square photo. */
+      { id: "comforter-autumn-grace", bg: "/pages/hometex/comforter/hero/karmo-autumn-grace-comforter-window-bedroom.webp", alt: "Karmo Autumn Grace comforter, orange with cream flowers, on a bed by a big window looking out on hills", position: "25% 50%", headline: "Cosy all year round", subtitle: "Light for AC nights, warm for winter: Karmo comforters in prints you will love.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[22vh] lg:max-w-none! lg:pr-[4vw]!" },
     ],
   },
   /* The comforter rolls, the three "Why choose" tiles and the two up-close posters were removed
@@ -68,7 +70,7 @@ const page = {
       { img: "/pages/hometex/comforter/aesthetic/karmo-maple-springveil-comforter-bedroom.webp", title: "Maple Springveil", alt: "Karmo Maple Springveil comforter with orange maple leaves on a wooden bed" },
       { img: "/pages/hometex/comforter/aesthetic/karmo-ivory-mosaic-comforter-top-view.webp", title: "Ivory Mosaic", alt: "Karmo Ivory Mosaic hexagon comforter on a bed, seen from above" },
       { img: "/pages/hometex/comforter/aesthetic/crimson-royale-bedroom.webp", title: "Crimson Royale", alt: "Karmo Crimson Royale comforter in deep red with gold medallions on a bed" },
-      { img: "/pages/hometex/comforter/aesthetic/karmo-azure-bloom-comforter-bedroom.webp", title: "Azure Bloom", alt: "Karmo Azure Bloom comforter, pink roses on aqua, on a bed with white pillows" },
+      { img: "/pages/hometex/comforter/aesthetic/karmo-azure-bloom-comforter-sunlit-bedroom.webp", title: "Azure Bloom", alt: "Karmo Azure Bloom comforter, pink roses on aqua, on a bed in a sunlit bedroom with white pillows" },
     ],
   },
   /* The "Designed to endure" band under the tiles: the left picture alone, full width

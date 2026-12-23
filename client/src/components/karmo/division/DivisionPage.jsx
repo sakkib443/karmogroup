@@ -37,9 +37,11 @@ import FoamGradesAccordion from "@/components/karmo/division/FoamGradesAccordion
 import FoamZoomBand from "@/components/karmo/division/FoamZoomBand";
 import FootwearHero from "@/components/karmo/division/FootwearHero";
 import FootwearDualFoam from "@/components/karmo/division/FootwearDualFoam";
+import FootwearCellsHero from "@/components/karmo/division/FootwearCellsHero";
+import FootwearHeroSlider from "@/components/karmo/division/FootwearHeroSlider";
 import FootwearFoamBanner from "@/components/karmo/division/FootwearFoamBanner";
+import FootwearFoamSections from "@/components/karmo/division/FootwearFoamSections";
 import FootwearRange from "@/components/karmo/division/FootwearRange";
-import FootwearCutaway from "@/components/karmo/division/FootwearCutaway";
 import FootwearDensityChart from "@/components/karmo/division/FootwearDensityChart";
 import FootwearPartners from "@/components/karmo/division/FootwearPartners";
 import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
@@ -161,7 +163,7 @@ export default function DivisionPage({ data }) {
       {data.lounge?.asHero && <DivisionAbout {...data.lounge} />}
       {data.videoHero && <DivisionVideoHero {...data.videoHero} />}
       {!data.banner?.hidden && <DivisionBanner {...data.banner} />}
-      {data.footwearHero && (data.footwearHero === "dual-foam" ? <FootwearDualFoam /> : <FootwearHero />)}
+      {data.footwearHero && (data.footwearHero === "slider" ? <FootwearHeroSlider /> : data.footwearHero === "foam-cells" ? <FootwearCellsHero /> : data.footwearHero === "dual-foam" ? <FootwearDualFoam /> : <FootwearHero />)}
       {data.about?.asHero && !data.footwearHero && !data.bedAutomotiveHero && !data.videoHero && !data.lounge?.asHero && (
         <DivisionAbout {...data.about} />
       )}
@@ -173,10 +175,10 @@ export default function DivisionPage({ data }) {
       {data.quadMosaic && <QuadMosaic {...data.quadMosaic} />}
       {data.furnitureBrands && <FurnitureBrands {...data.furnitureBrands} />}
       {/* The four foams, the cut-open shoe, the density chart and the shoe makers come from the
-          Karmo Foam Catalogue (client, 21 Dec 2026). */}
-      {data.footwearBanners && <FootwearFoamBanner id="footbeds" />}
+          Karmo Foam Catalogue (client, 21 Dec 2026). The four foams sit right under the icon strip,
+          in place of the four "in use" pictures (client, 22 Dec 2026). */}
       {data.footwearCatalogue && <FootwearRange />}
-      {data.footwearCatalogue && <FootwearCutaway />}
+      {data.footwearBanners && <FootwearFoamBanner id="footbeds" />}
       {data.pictureStory && <PictureStory {...data.pictureStory} />}
       {data.furnitureGrades?.accordion && <FoamGradesAccordion set={data.furnitureGrades.set} />}
       {data.rollAccordion && <FoamGradesAccordion {...data.rollAccordion} />}
@@ -199,7 +201,9 @@ export default function DivisionPage({ data }) {
       ) : data.recommended?.columns && (
         <DivisionRecommended {...data.recommended} />
       )}
-      {data.footwearBanners && <FootwearFoamBanner id="closedCell" />}
+      {/* The closed-cell banner moved up into the first banner's slider (client, 22 Dec 2026). */}
+      {/* The four footwear foams of the menu, one section each, from the catalogue (client, 22 Dec 2026). */}
+      {data.footwearCatalogue && <FootwearFoamSections />}
       {data.footwearCatalogue && <FootwearDensityChart />}
       {/* Trial rows under the two tile rows, so the client can compare (Comforter, 9 Dec 2026). */}
       {data.tileRowTrial && <HoverTileRow {...data.tileRowTrial} />}
