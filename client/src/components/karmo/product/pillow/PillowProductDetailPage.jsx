@@ -40,6 +40,21 @@ const BABY = { src: `${P}/why-choose/baby-asleep-on-karmo-pillows.webp`, alt: "A
 const HUG = { src: `${P}/karmo-plush-hug-poster-clean.webp`, alt: "A man asleep on a mattress, hugging a Karmo Plush pillow", label: "A hug you never let go" };
 const RECHARGE = { src: `${P}/why-choose/karmo-relaxtime-pillow-recharge-poster.webp`, alt: "Karmo RelaxTime poster: a head resting on a pillow that charges like a battery", label: "Wake up recharged" };
 
+/* The client's Pillow folder (23 Dec 2026): RelaxTime-style pillows with black piping, so they go on the
+   RelaxTime, side pillow and cushion pages; Plush keeps its own Plush pictures. */
+const D = `${P}/detail`;
+const FEATHER_ROOM = { src: `${D}/karmo-pillow-feather-bedroom-wide.webp`, alt: "Two white Karmo pillows on a bed in a bright bedroom as feathers drift down", position: "object-center" };
+const UNDER_STACK = { src: `${D}/woman-under-pillow-stack.webp`, alt: "A woman sitting on a bed, holding up a stack of white Karmo pillows", label: "Light to lift" };
+const AMONG = { src: `${D}/woman-among-pillows.webp`, alt: "A woman lying among many white Karmo pillows, hugging one", label: "Lost in softness" };
+const FLYING = { src: `${D}/woman-flying-pillows.webp`, alt: "A smiling woman holding a Karmo pillow over her head as more pillows float around her", label: "Joy in every pillow" };
+const FEATHER_FILL = { src: `${D}/pillow-feather-fill-inset.webp`, alt: "A white Karmo pillow on a bed with a close view of its soft fill", label: "Soft fill inside" };
+const AIRFLOW = { src: `${D}/pillow-airflow-cut-open.webp`, alt: "A Karmo pillow cut open to show its fibre balls, with air flowing through", label: "Air flows through" };
+const FIBRE_ROOM = { src: `${D}/pillow-fibre-clouds-bedroom.webp`, alt: "Two white Karmo pillows on a bed among soft fibre clouds", label: "Soft as a cloud" };
+const ARMFUL = { src: `${A}/pillow-armful-stack-smile.webp`, alt: "A smiling woman carrying an armful of white Karmo pillows", label: "Soft enough to smile" };
+const HUG_BED = { src: `${A}/pillow-hug-on-bed-top-view.webp`, alt: "A woman lying on a bed hugging a white Karmo pillow, seen from above", label: "A hug every night" };
+/* A hand pressing a Karmo pillow, from the client's folder; the old film showed a floral comforter cover. */
+const PRESS_FILM = { video: `${P}/videos/karmo-pillow-hand-press-v2.mp4`, poster: `${P}/videos/karmo-pillow-hand-press-v2-poster.webp`, alt: "A hand pressing into a white Karmo pillow on a bed", label: "Feel the softness" };
+
 const STORIES = {
   plush: {
     eyebrow: "Plush", line1: "Soft", line2: "nights", tagline: "Fresh mornings",
@@ -52,26 +67,29 @@ const STORIES = {
   relax: {
     eyebrow: "RelaxTime", line1: "Restful", line2: "nights", tagline: "Easy mornings",
     body: "A springy hollow-fibre pillow that supports first, then gives a little, so your head and neck rest easy all night.",
-    banner: SIDEBOARD,
-    three: [ASLEEP, BABY, RECHARGE],
-    pair: [TERRACOTTA, WINDOW],
-    sides: [PRESS, FIBRE, PILL, RIBBON],
+    banner: FEATHER_ROOM,
+    three: [UNDER_STACK, AMONG, FLYING],
+    pair: [FEATHER_FILL, AIRFLOW],
+    film: PRESS_FILM,
+    sides: [FIBRE_ROOM, ARMFUL, PILL, HUG_BED],
   },
   side: {
     eyebrow: "Karmo", line1: "Hold it", line2: "close", tagline: "Sleep on your side",
     body: "A longer, firmer pillow to hug or to lean on. It holds the shoulder and keeps its round shape through the night.",
-    banner: SIDEBOARD,
-    three: [ASLEEP, BABY, RECHARGE],
-    pair: [{ src: "/products/hometex/pillow/side-pillow.webp", alt: "Two round white Karmo side pillows, one on top of the other" }, RIBBON],
-    sides: [PRESS, FIBRE, PILL, TERRACOTTA],
+    banner: FEATHER_ROOM,
+    three: [AMONG, UNDER_STACK, FLYING],
+    pair: [{ src: "/products/hometex/pillow/side-pillow.webp", alt: "Two round white Karmo side pillows, one on top of the other" }, AIRFLOW],
+    film: PRESS_FILM,
+    sides: [HUG_BED, FIBRE_ROOM, ARMFUL, FEATHER_FILL],
   },
   cushion: {
     eyebrow: "RelaxTime", line1: "Full", line2: "comfort", tagline: "For your sofa",
     body: "A square cushion with springy hollow fibre, filled to sit full in its cover and come back after every use.",
-    banner: { ...SOFA, position: "object-center" },
-    three: [ASLEEP, BABY, RECHARGE],
-    pair: [{ src: "/products/hometex/pillow/karmo-soft-sofa-bed-cushion.webp", alt: "Two plump white square Karmo cushions, one on the other" }, FIBRE],
-    sides: [PRESS, SIDEBOARD, PILL, TERRACOTTA],
+    banner: FEATHER_ROOM,
+    three: [ARMFUL, FLYING, UNDER_STACK],
+    pair: [{ src: "/products/hometex/pillow/karmo-soft-sofa-bed-cushion.webp", alt: "Two plump white square Karmo cushions, one on the other" }, FIBRE_ROOM],
+    film: PRESS_FILM,
+    sides: [AIRFLOW, SIDEBOARD, PILL, FEATHER_FILL],
   },
 };
 
