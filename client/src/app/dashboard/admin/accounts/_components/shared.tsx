@@ -110,7 +110,7 @@ export function SourceTabs({ f, set }: { f: AccountsFilters; set: (patch: Partia
     ];
     const several = f.source !== 'own' && f.vendors.length > 1;
     return (
-        <div className="flex gap-1 overflow-x-auto border-b border-gray-200" role="tablist" aria-label="Sold by">
+        <div className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200" role="tablist" aria-label="Sold by">
             {tabs.map((t) => (
                 <button key={t.key} type="button" role="tab" aria-selected={t.on} onClick={() => set(t.pick)}
                     className={cx('-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2 text-sm font-medium transition',

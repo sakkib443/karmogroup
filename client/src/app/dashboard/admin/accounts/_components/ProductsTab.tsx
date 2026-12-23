@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import OrderLink from '@/components/admin/OrderLink';
 import toast from 'react-hot-toast';
 import { LuArrowDown, LuArrowUp, LuColumns3, LuDownload } from 'react-icons/lu';
 import { Badge, Btn, Pager, cx } from '@/components/admin/ui';
@@ -31,7 +31,7 @@ const COLS: Col[] = [
     { key: 'date', label: 'Date', sort: 'date', cell: (r) => <span className="whitespace-nowrap">{fmtDhakaDate(r.date)}</span> },
     {
         key: 'order', label: 'Order', sort: 'orderNo', cell: (r) => (
-            <Link href={`/dashboard/admin/orders/${r.orderId}`} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{r.orderNo}</Link>
+            <OrderLink id={r.orderId} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{r.orderNo}</OrderLink>
         ),
     },
     {

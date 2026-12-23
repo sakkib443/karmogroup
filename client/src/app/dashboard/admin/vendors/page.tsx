@@ -14,7 +14,7 @@ import { PageHeader, Btn, Modal, cx } from '@/components/admin/ui';
 import {
     useGetVendorsQuery, useCreateVendorMutation, useUpdateVendorMutation, useDeleteVendorMutation, type Vendor, type VendorInput,
 } from '@/redux/api/vendorApi';
-import { BOX, LABEL, MoneyTile, RangePicker, VendorBadge, rangeDays, taka } from '@/components/admin/vendors/vendorUi';
+import { BOX, LABEL, MoneyTile, RangePicker, VendorBadge, VendorTabs, rangeDays, taka } from '@/components/admin/vendors/vendorUi';
 
 const COLORS = ['#4F46E5', '#7C3AED', '#DB2777', '#EA580C', '#16A34A', '#0891B2', '#2563EB', '#475569'];
 const EMPTY: VendorInput = { name: '', color: COLORS[0], contactPerson: '', phone: '', email: '', address: '', defaultCommission: 0, note: '', isActive: true };
@@ -60,6 +60,7 @@ export default function VendorsPage() {
 
     return (
         <div className="space-y-5">
+            <VendorTabs />
             <PageHeader
                 title="Vendors"
                 subtitle="Marketplaces that sell Karmo products, what they sold, their commission and what they owe Karmo. A sale is an order confirmed onwards."

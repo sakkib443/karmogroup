@@ -11,7 +11,7 @@
  * also see whether SSLCommerz and bKash are set up (PaymentSetup).
  */
 import React, { useState } from 'react';
-import Link from 'next/link';
+import OrderLink from '@/components/admin/OrderLink';
 import { LuWallet, LuTruck, LuSmartphone, LuUndo2, LuClock } from 'react-icons/lu';
 import PageGuide from '@/components/admin/PageGuide';
 import { PageHeader, Card, Badge, Pager, SearchInput, SelectPill, taka, cx, fmtDateTime, fmtDate } from '@/components/admin/ui';
@@ -94,7 +94,7 @@ export default function PaymentsPage() {
                             <ul className="mt-2 divide-y divide-rose-100 text-sm">
                                 {r.unrefunded.map((o) => (
                                     <li key={o._id} className="flex items-center gap-3 py-1.5">
-                                        <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{o.orderId}</Link>
+                                        <OrderLink id={o._id} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{o.orderId}</OrderLink>
                                         <Badge tone="amber">{ORDER_STATUS_CONFIG[o.status]?.label || o.status}</Badge>
                                         <span className="min-w-0 flex-1 truncate text-xs text-gray-500">{o.customer || '—'} · {o.phone}</span>
                                         <span className="font-semibold tabular-nums text-rose-700">{taka(o.value)}</span>
@@ -154,7 +154,7 @@ export default function PaymentsPage() {
                             <tr key={`${p._id}-${p.kind}`} className="border-t border-gray-100">
                                 <td className="whitespace-nowrap py-2.5 pr-3 text-gray-500">{fmtDateTime(p.paidAt)}</td>
                                 <td className="py-2.5 pr-3"><span className="font-medium text-gray-900">{p.customer || '—'}</span><span className="block text-xs text-gray-400">{p.phone}</span></td>
-                                <td className="py-2.5 pr-3"><Link href={`/dashboard/admin/orders/${p._id}`} className="font-semibold text-gray-700 hover:text-[var(--color-primary)]">{p.orderId}</Link></td>
+                                <td className="py-2.5 pr-3"><OrderLink id={p._id} className="font-semibold text-gray-700 hover:text-[var(--color-primary)]">{p.orderId}</OrderLink></td>
                                 <td className="py-2.5 pr-3">{paymentMethodLabel(p.paymentMethod)}{p.demoPayment && <span className="ml-1.5"><DemoMark order={p} /></span>}{p.kind === 'advance' && <Badge tone="gray" className="ml-1.5">Advance</Badge>}{p.kind === 'collected' && <Badge tone="gray" className="ml-1.5">Part delivery</Badge>}{p.kind === 'refunded' && <Badge tone="amber" className="ml-1.5">Refunded</Badge>}</td>
                                 <td className={cx('py-2.5 text-right font-semibold tabular-nums', p.kind === 'refunded' ? 'text-amber-600 line-through' : 'text-gray-900')}>{taka(p.total)}</td>
                             </tr>

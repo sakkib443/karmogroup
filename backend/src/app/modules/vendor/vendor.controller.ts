@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import VendorService from './vendor.service';
+import VendorPerformance from './vendor.performance';
 
 const q = (req: Request) => req.query as Record<string, unknown>;
 
@@ -48,6 +49,14 @@ const VendorController = {
     recalculate: catchAsync(async (req: Request, res: Response) => {
         const actor = { id: req.user!.userId, name: req.user!.name, role: req.user!.role };
         sendResponse(res, { statusCode: 200, success: true, message: 'Vendor figures re-calculated', data: await VendorService.recalculate(req.params.orderId, actor) });
+    }),
+    /** GET /api/vendors/performance?from=&to=&vendor= — every vendor side by side (balances for the super admin only). */
+    performance: catchAsync(async (req: Request, res: Response) => {
+        sendResponse(res, { statusCode: 200, success: true, message: 'Vendor performance', data: await VendorPerformance.performance(q(req), req.user?.role === 'superadmin') });
+    }),
+    /** GET /api/vendors/orders?vendor=&status=&from=&to=&search=&page=&limit= — orders sold through vendors, with their figures. */
+    orders: catchAsync(async (req: Request, res: Response) => {
+        sendResponse(res, { statusCode: 200, success: true, message: 'Vendor orders', data: await VendorPerformance.orders(q(req)) });
     }),
     /** GET /api/vendors/check-order-id?vendor=&vendorOrderId=&except= */
     checkOrderId: catchAsync(async (req: Request, res: Response) => {
