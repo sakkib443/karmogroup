@@ -37,8 +37,10 @@ function FoamSection({ foam, index, last }) {
       <div className="mx-auto grid w-full max-w-[1680px] items-center gap-10 px-5 md:px-8 lg:grid-cols-2 lg:gap-16 lg:px-10 xl:gap-24">
         {/* Pictures */}
         <motion.div variants={group} {...reveal} viewport={VIEWPORT} className={`min-w-0 ${flip ? "lg:order-2" : ""}`}>
-          <motion.div variants={rise} className="relative aspect-[4/3] overflow-hidden bg-[#f3efe8]">
-            <Image src={foam.image} alt={foam.alt} fill sizes="(min-width: 1024px) 46vw, 100vw" className="object-cover" />
+          {/* Every picture zooms in slowly under the mouse, like the category tiles; nothing lies over the pictures
+              but the number and the small labels (client, 23 Dec 2026). */}
+          <motion.div variants={rise} className="group relative aspect-[4/3] overflow-hidden bg-[#f3efe8]">
+            <Image src={foam.image} alt={foam.alt} fill sizes="(min-width: 1024px) 46vw, 100vw" className={`object-cover transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]`} />
             <span aria-hidden className="display absolute bottom-3 left-4 text-[clamp(44px,5vw,88px)] font-semibold leading-none text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.35)]">
               {number}
             </span>
@@ -50,9 +52,9 @@ function FoamSection({ foam, index, last }) {
           </motion.div>
           <motion.ul variants={rise} className="mt-1.5 grid grid-cols-2 gap-1.5">
             {foam.gallery.map((g) => (
-              <li key={g.src} className="relative aspect-[4/3] overflow-hidden bg-[#f3efe8]">
-                <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 23vw, 50vw" className="object-cover" />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8 text-[12px] font-semibold text-white sm:text-[13px]">
+              <li key={g.src} className="group relative aspect-[4/3] overflow-hidden bg-[#f3efe8]">
+                <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 23vw, 50vw" className={`object-cover transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]`} />
+                <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-ink shadow-sm sm:text-[12px]">
                   {g.caption}
                 </span>
               </li>

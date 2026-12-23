@@ -21,14 +21,13 @@ const FOUR = [
 ];
 export const BANNERS = {
   footbeds: {
-    src: `${B}/pu-foam-footbeds-v2.webp`,
+    src: `${B}/pu-foam-footbeds-v5.webp`,
     size: [1600, 900],
     alt: "Five foam footbeds in orange, red, yellow, grey and navy standing in front of rolls of cream and green foam",
     tone: "255,250,241",
     light: true,
-    /* The footbeds are shown whole, top to bottom, and with no wash over the picture (client, 22 Dec 2026):
-       from 1024px the picture fills the banner height, stands on the right, and its left edge fades into
-       the cream background. */
+    /* The footbeds are shown whole and with nothing over the picture (client, 22-23 Dec 2026): from 1024px
+       the banner takes the picture's own 16:9 shape, so all of it shows edge to edge, with no fade. */
     whole: true,
     badge: "PU Foam",
     title: "Footbeds for",
@@ -119,12 +118,12 @@ export default function FootwearFoamBanner({ id }) {
     <section
       aria-label={`${b.title} ${b.accent}`}
       style={{ backgroundColor: `rgb(${b.tone})` }}
-      className={`relative mb-1.5 flex w-full flex-col overflow-hidden lg:block lg:aspect-[2.1/1] ${b.light ? "text-ink" : "text-white"}`}
+      className={`group relative mb-1.5 flex w-full flex-col overflow-hidden lg:block ${b.whole ? "lg:aspect-[16/9]" : "lg:aspect-[2.1/1]"} ${b.light ? "text-ink" : "text-white"}`}
     >
       {/* Phone: the right part of the picture under the words. From 1024px: the whole width behind them. */}
       <div className="relative order-2 aspect-[1.06/1] w-full overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
         <div
-          className={`absolute right-0 top-0 h-full ${b.whole ? "lg:[mask-image:linear-gradient(90deg,transparent,#000_14%)]" : "lg:inset-x-0 lg:top-1/2 lg:h-auto lg:-translate-y-1/2"}`}
+          className={`absolute right-0 top-0 h-full transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${b.whole ? "lg:inset-0 lg:h-full" : "lg:inset-x-0 lg:top-1/2 lg:h-auto lg:-translate-y-1/2"}`}
           style={{ aspectRatio: b.size.join("/") }}
         >
           <Image src={b.src} alt={b.alt} fill sizes="(min-width: 1024px) 100vw, 200vw" className={`object-cover ${b.flip ? "lg:-scale-x-100" : ""}`} />
@@ -135,7 +134,7 @@ export default function FootwearFoamBanner({ id }) {
             </span>
           )}
         </div>
-        <span aria-hidden className="absolute inset-x-0 top-0 h-[22%] lg:hidden" style={{ background: `linear-gradient(180deg, rgb(${b.tone}), rgba(${b.tone},0))` }} />
+        {!b.whole && <span aria-hidden className="absolute inset-x-0 top-0 h-[22%] lg:hidden" style={{ background: `linear-gradient(180deg, rgb(${b.tone}), rgba(${b.tone},0))` }} />}
         {!b.whole && <span aria-hidden className="absolute inset-0 hidden lg:block" style={{ background: wash }} />}
       </div>
 

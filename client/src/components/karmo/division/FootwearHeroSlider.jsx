@@ -40,16 +40,7 @@ function ClosedCellSlide({ shown }) {
           </span>
         </div>
       </div>
-      <span
-        aria-hidden
-        className="absolute inset-0 lg:hidden"
-        style={{ background: `linear-gradient(180deg, rgba(${b.tone},0.92) 0%, rgba(${b.tone},0.6) 30%, rgba(${b.tone},0) 50%)` }}
-      />
-      <span
-        aria-hidden
-        className="absolute inset-0 hidden lg:block"
-        style={{ background: `linear-gradient(90deg, rgba(${b.tone},0.94) 0%, rgba(${b.tone},0.82) 26%, rgba(${b.tone},0.42) 42%, rgba(${b.tone},0) 56%)` }}
-      />
+      {/* No wash over the picture (client, 23 Dec 2026). */}
 
       <motion.div variants={group} {...motionProps} className="absolute inset-x-0 top-[7%] z-10 px-6 sm:px-10 lg:inset-y-0 lg:left-[4.5vw] lg:right-auto lg:top-0 lg:flex lg:w-[42vw] lg:flex-col lg:justify-center lg:px-0">
         <motion.p variants={rise} className="flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-white/80">

@@ -93,7 +93,7 @@ export default function DivisionRecommended({
               variants={fade}
               className="flex min-h-0 min-w-0 flex-col"
             >
-              <div className={`relative w-full overflow-hidden ${uncropped ? "aspect-[3/2]" : tall ? "aspect-[4/5] sm:aspect-auto sm:h-[var(--tall-h)]" : "aspect-[4/3] sm:aspect-auto sm:min-h-0 sm:flex-1"}`}>
+              <div className={`group relative w-full overflow-hidden ${uncropped ? "aspect-[3/2]" : tall ? "aspect-[4/5] sm:aspect-auto sm:h-[var(--tall-h)]" : "aspect-[4/3] sm:aspect-auto sm:min-h-0 sm:flex-1"}`}>
                 {/* col.whole: a labelled picture shown whole (no label cut at the sides); any space left
                     above and below is filled by a blurred, darker copy of itself (footwear densities, client, 5 Dec 2026). */}
                 {col.whole ? (
@@ -106,6 +106,8 @@ export default function DivisionRecommended({
                     className="scale-110 object-cover object-center blur-xl brightness-[0.6]"
                   />
                 ) : null}
+                {/* Picture and its shoe labels zoom together on hover, as elsewhere on the site (client, 23 Dec 2026). */}
+                <div className={`absolute inset-0 ${"transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"}`}>
                 <Image
                   src={col.image}
                   alt={col.alt || ""}
@@ -115,6 +117,7 @@ export default function DivisionRecommended({
                   style={{ objectPosition: col.objectPosition || "center" }}
                 />
                 {col.points ? <ShoeCallouts points={col.points} size={col.imageSize} /> : null}
+                </div>
                 {col.whole ? null : imageOverlay ? (
                   <div
                     aria-hidden="true"
