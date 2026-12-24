@@ -24,10 +24,8 @@ export const TRAILS = {
   "/hometex": [HOMETEX],
   "/hometex/comforter": [HOMETEX, ["Comforter"]],
   "/hometex/pillow": [HOMETEX, ["Pillow"]],
-  "/hometex/bed-sheet": [HOMETEX, ["Bed Sheet"]],
   "/hometex/quilts": [HOMETEX, ["Quilts & Bed Spreads"]],
-  "/hometex/mosquito-net": [HOMETEX, ["Airflow Mosquito Net"]],
-  "/hometex/towels": [HOMETEX, ["Towels & Wipes"]],
+  /* Bed sheet, mosquito net and towels are Coming Soon pages that give their own path (24 Dec 2026). */
   "/chemicals": [CHEMICALS],
   "/chemicals/polyurethane": [CHEMICALS, ["Polyurethane / Solvent"]],
   "/chemicals/specialized": [CHEMICALS, ["Specialized Chemicals & Additives"]],

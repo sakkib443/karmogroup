@@ -1,43 +1,27 @@
-import DivisionPage from "@/components/karmo/division/DivisionPage";
+import DivisionFeatures from "@/components/karmo/division/DivisionFeatures";
+import FoamComingSoon from "@/components/karmo/product/foam/FoamComingSoon";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import hometex from "@/data/divisions/hometex";
-import { seoProductForPage } from "@/data/seo/products";
-import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import { getComingSoonHometex } from "@/data/divisions/hometexComingSoon";
+import { breadcrumbSchema } from "@/lib/schema";
 
-const PATH = "/hometex/towels";
-/* Title, description and product name from the client's SEO list. */
-const SEO = seoProductForPage(PATH);
+/* A "Coming Soon" page until this product is ready to sell (client, 24 Dec 2026). Its banner, name and
+   path are in hometexComingSoon.js. */
+const ITEM = getComingSoonHometex("towels");
+const NAME = ITEM.name.join(" ");
 
-export const metadata = pageMetadata({
-  title: SEO.title,
-  description: SEO.description,
-  path: PATH,
-  image: "/pages/hometex/grey-red-floral-comforter-bedroom.webp",
-  imageAlt: "Bright bedroom with a grey and red floral Karmo comforter on the bed",
-});
-
-/* `/hometex/towels` — its own page, opened from the HomeTex menu (client, 6 Dec 2026).
-   Uses the HomeTex division template for now; its own content comes next. */
-const page = {
-  ...hometex,
-  slug: "towels",
-  banner: {
-    ...hometex.banner,
-    slides: [{ id: "towels-1", bg: "/pages/hometex/grey-red-floral-comforter-bedroom.webp", alt: "Bright bedroom with a grey and red floral Karmo comforter on the bed", headline: "Soft towels and wipes for every day", align: "left" }],
-  },
+export const metadata = {
+  ...pageMetadata({ title: `${NAME} – Coming Soon`, description: ITEM.description, path: ITEM.path, image: ITEM.image, imageAlt: ITEM.alt }),
+  /* Out of Google while there is nothing to buy. */
+  robots: { index: false, follow: true },
 };
 
 export default function TowelsRoute() {
   return (
     <>
-      <JsonLd
-        data={[
-          breadcrumbSchema([["HomeTex", "/hometex"], ["Towels & Wipes", PATH]]),
-          collectionSchema({ name: SEO.name, description: SEO.description, path: PATH, items: [{ name: SEO.name, path: PATH }] }),
-        ]}
-      />
-      <DivisionPage data={page} />
+      <JsonLd data={breadcrumbSchema([...ITEM.trail, [NAME, ITEM.path]])} />
+      <FoamComingSoon foam={ITEM} trail={ITEM.trail} afterBanner={<DivisionFeatures items={hometex.features} />} />
     </>
   );
 }

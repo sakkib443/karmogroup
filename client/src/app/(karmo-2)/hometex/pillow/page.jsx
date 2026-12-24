@@ -63,8 +63,8 @@ const RANGE = {
     { label: "Karmo Relax Time Pillow", href: `${PATH}/relaxtime-head-18x24`, image: { src: `${P}/aesthetic/relax-time-terracotta.webp`, alt: "Two white Karmo Relax Time pillows stacked against a warm terracotta wall" } },
     { label: "Karmo Plush Pillow", href: `${PATH}/plush-head-18x24`, image: { src: `${P}/aesthetic/plush-pillows-golden-feathers.webp`, alt: "Two Karmo Plush pillows in golden light with feathers drifting around them" } },
     { label: "Karmo Cushion", href: `${PATH}/cushion-16x16`, image: { src: `${P}/hand-pressing-karmo-pillow.webp`, alt: "A hand pressing a soft white Karmo cushion on a green bed beside an open book", x: 68, y: 50 } },
-    { label: "Karmo Organic Silk Cotton Pillow", href: "#pillow-offers", image: { src: `${P}/aesthetic/pillow-fiber.webp`, alt: "White Karmo pillows with a tuft of soft white filling in front of them" } },
-    { label: "Karmo Orthopedic U-Pillow", href: "#pillow-offers", image: { src: `${P}/detail/woman-asleep-on-pillow.webp`, alt: "A woman asleep with her head resting on a soft Karmo pillow" } },
+    { label: "Karmo Organic Silk Cotton Pillow", href: `${PATH}/organic-silk-cotton-pillow`, image: { src: `${P}/aesthetic/pillow-fiber.webp`, alt: "White Karmo pillows with a tuft of soft white filling in front of them" } },
+    { label: "Karmo Orthopedic U-Pillow", href: `${PATH}/orthopedic-u-pillow`, image: { src: `${P}/detail/woman-asleep-on-pillow.webp`, alt: "A woman asleep with her head resting on a soft Karmo pillow" } },
   ],
 };
 

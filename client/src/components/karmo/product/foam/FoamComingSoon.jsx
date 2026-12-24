@@ -28,8 +28,9 @@ function FoamMark() {
   );
 }
 
-/** A foam whose products are not ready yet: its banner, then its name and a moving "Coming Soon". */
-export default function FoamComingSoon({ foam: initial }) {
+/** A foam whose products are not ready yet: its banner, then its name and a moving "Coming Soon".
+    `trail` lets another division use the same page with its own path (HomeTex, client 24 Dec 2026). */
+export default function FoamComingSoon({ foam: initial, trail, afterBanner }) {
   const foam = useLiveProduct(initial);
   const [lead, accent] = foam.name;
   return (
@@ -37,7 +38,9 @@ export default function FoamComingSoon({ foam: initial }) {
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-200 md:aspect-[2.33/1] lg:aspect-auto lg:h-[56svh] lg:min-h-[380px]">
         <Image src={foam.image} alt={foam.alt} fill priority sizes="100vw" className={`object-cover ${foam.position || "object-center"}`} />
       </div>
-      <PagePath trail={[["Foam", "/foam"], ["Bed & Automotive", "/foam/bed-automotive"], [foam.name.join(" ")]]} className="pt-5" />
+      {/* The HomeTex pages put the six-icon trust strip here (client, 24 Dec 2026). */}
+      {afterBanner}
+      <PagePath trail={[...(trail || [["Foam", "/foam"], ["Bed & Automotive", "/foam/bed-automotive"]]), [foam.name.join(" ")]]} className="pt-5" />
       <section className="shell pb-16 pt-6 text-center lg:pb-20 lg:pt-5">
         <h1 className="text-[13px] font-semibold uppercase tracking-[0.3em] text-ink md:text-[15px]">
           {lead} <span className="text-brand">{accent}</span>

@@ -16,7 +16,7 @@ export const revalidate = 3600;
 const DIVISIONS = ['/foam', '/mattress', '/hometex', '/chemicals'];
 const SECTIONS = [
     '/foam/furniture', '/foam/bed-automotive', '/foam/footwear',
-    '/hometex/comforter', '/hometex/pillow', '/hometex/bed-sheet', '/hometex/quilts', '/hometex/mosquito-net', '/hometex/towels',
+    '/hometex/comforter', '/hometex/pillow', '/hometex/quilts', /* bed-sheet, mosquito-net and towels are Coming Soon pages, kept out until they sell (24 Dec 2026) */
     '/chemicals/polyurethane', '/chemicals/specialized', '/chemicals/karmo-adhesive', '/chemicals/evergain', '/chemicals/sodium-silicate',
 ];
 const COMPANY = ['/about', '/contact', '/price-list', '/bulk-order', '/portfolio', '/career', '/media/news', '/media/ads', '/media/memory', '/privacy', '/terms', '/refund'];
