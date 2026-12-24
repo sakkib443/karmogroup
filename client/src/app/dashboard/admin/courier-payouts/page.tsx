@@ -125,7 +125,7 @@ function AddPayout({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <Field label="Amount received (৳)" required><input type="number" min={0} className={INPUT} value={form.amount} onChange={(e) => set('amount')(e.target.value)} /></Field>
                 </div>
                 <Field label="Reference" hint="Invoice or payment number from the courier"><input className={INPUT} value={form.reference} onChange={(e) => set('reference')(e.target.value)} /></Field>
-                <Field label="Parcels in this payout" hint="Consignment IDs or order numbers, separated by commas or new lines — each is marked paid">
+                <Field label="Parcels in this payout" hint="Consignment IDs or order numbers, separated by commas or new lines — each is marked paid. Without them the money is still counted once (it lowers what the courier owes), but no parcel is marked paid">
                     <textarea rows={3} className={TEXTAREA} value={form.parcels} onChange={(e) => set('parcels')(e.target.value)} />
                 </Field>
                 <Field label="Note"><input className={INPUT} value={form.note} onChange={(e) => set('note')(e.target.value)} /></Field>
@@ -235,6 +235,7 @@ export default function CourierPayoutsPage() {
                         Collected on delivered parcels, less delivery, COD and return charges, not paid out yet.
                         {!!a?.chargesUnknown && ` Charges on ${n(a.chargesUnknown)} parcel(s) are not reported yet, so the real figure is a little lower.`}
                         {!!a?.collectedUnknown && ` ${n(a.collectedUnknown)} partly delivered parcel(s) are left out until the courier reports what it collected.`}
+                        {!!o?.stillToCome.onAccount?.value && ` ${taka(o.stillToCome.onAccount.value)} was paid without parcel numbers (${n(o.stillToCome.onAccount.n)} payout(s)), so its parcels still show here as not paid: in all the courier owes ${taka(o.stillToCome.value)}.`}
                     </p>
                 </div>
                 <div className="rounded-2xl border border-[#def0e7] bg-[#f7fdfa] p-5">

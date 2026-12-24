@@ -19,6 +19,35 @@ import { BOX, LABEL, MoneyTile, RangePicker, VendorBadge, VendorTabs, rangeDays,
 const COLORS = ['#4F46E5', '#7C3AED', '#DB2777', '#EA580C', '#16A34A', '#0891B2', '#2563EB', '#475569'];
 const EMPTY: VendorInput = { name: '', color: COLORS[0], contactPerson: '', phone: '', email: '', address: '', defaultCommission: 0, note: '', isActive: true };
 
+/** The extra details, in the order the form shows them. */
+const DETAILS: { title: string; fields: { key: keyof VendorInput; label: string; wide?: boolean; type?: string; placeholder?: string }[] }[] = [
+    { title: 'Company', fields: [
+        { key: 'legalName', label: 'Registered company name' }, { key: 'website', label: 'Website / shop link' },
+        { key: 'tradeLicense', label: 'Trade licence no.' }, { key: 'bin', label: 'BIN (VAT)' }, { key: 'tin', label: 'TIN' },
+        { key: 'contactRole', label: 'Contact person’s post' }, { key: 'phone2', label: 'Second phone' },
+    ] },
+    { title: 'Accounts & settlement', fields: [
+        { key: 'accountsPerson', label: 'Accounts contact' }, { key: 'accountsPhone', label: 'Accounts phone' }, { key: 'accountsEmail', label: 'Accounts email', type: 'email' },
+        { key: 'settleCycle', label: 'When money is settled', placeholder: 'e.g. every 15 days' },
+        { key: 'bankName', label: 'Bank' }, { key: 'bankBranch', label: 'Branch' }, { key: 'bankAccountName', label: 'Account name' }, { key: 'bankAccountNo', label: 'Account no.' },
+        { key: 'walletNo', label: 'bKash / Nagad / Rocket no.' },
+    ] },
+    { title: 'Agreement', fields: [
+        { key: 'agreementFrom', label: 'Agreement from', type: 'date' }, { key: 'agreementTo', label: 'Agreement to', type: 'date' },
+        { key: 'returnTerms', label: 'Return & damage terms', wide: true },
+    ] },
+];
+const SETTLE_BY: { value: NonNullable<VendorInput['settleBy']>; label: string }[] = [
+    { value: '', label: 'Not set' }, { value: 'bank', label: 'Bank' }, { value: 'bkash', label: 'bKash' }, { value: 'nagad', label: 'Nagad' }, { value: 'rocket', label: 'Rocket' }, { value: 'cash', label: 'Cash' },
+];
+const dayOf = (d?: string | null) => (d ? new Date(new Date(d).getTime() + 6 * 3600e3).toISOString().slice(0, 10) : '');
+/** A vendor as the form edits it (dates as Dhaka days). */
+const formOf = (v: Vendor): VendorInput & { id: string } => {
+    const out: Record<string, unknown> = { id: v._id, name: v.name, color: v.color, contactPerson: v.contactPerson, phone: v.phone, email: v.email, address: v.address, defaultCommission: v.defaultCommission, note: v.note, isActive: v.isActive, settleBy: v.settleBy || '' };
+    for (const g of DETAILS) for (const f of g.fields) out[f.key] = f.type === 'date' ? dayOf(v[f.key] as string | null) : (v[f.key] ?? '');
+    return out as VendorInput & { id: string };
+};
+
 const errText = (e: unknown) => (e as { data?: { message?: string } })?.data?.message || 'Could not save — try again';
 
 export default function VendorsPage() {
@@ -133,7 +162,7 @@ export default function VendorsPage() {
                                     <td className="px-4 py-3 text-right font-semibold text-emerald-700">{taka(v.stats?.karmoGets)}</td>
                                     <td className="px-4 py-3">
                                         <div className="flex items-center justify-end gap-1">
-                                            <button type="button" title="Edit" onClick={() => setForm({ id: v._id, name: v.name, color: v.color, contactPerson: v.contactPerson, phone: v.phone, email: v.email, address: v.address, defaultCommission: v.defaultCommission, note: v.note, isActive: v.isActive })} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800"><LuPencil size={15} /></button>
+                                            <button type="button" title="Edit" onClick={() => setForm(formOf(v))} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800"><LuPencil size={15} /></button>
                                             <button type="button" title="Delete" onClick={() => setToDelete(v)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-red-50 hover:text-red-600"><LuTrash2 size={15} /></button>
                                             <Link href={`/dashboard/admin/vendors/${v._id}`} className="ml-1 inline-flex h-8 items-center gap-1 rounded-md border border-gray-200 px-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
                                                 Prices <LuArrowRight size={13} />
@@ -151,7 +180,7 @@ export default function VendorsPage() {
                 open={!!form}
                 onClose={() => setForm(null)}
                 title={form?.id ? 'Edit vendor' : 'Add vendor'}
-                subtitle="The default commission is used (and flagged) for a product that has no price of its own with this vendor. Changing it or the name never changes orders already taken — they keep the figures and the vendor name they were sold under."
+                subtitle="The default commission is used (and flagged) only on a day with no campaign, for a product that has no price of its own with this vendor. Changing it or the name never changes orders already taken — they keep the figures and the vendor name they were sold under."
                 width="max-w-xl"
                 footer={<>
                     <Btn className="rounded-md!" onClick={() => setForm(null)}>Cancel</Btn>
@@ -198,6 +227,25 @@ export default function VendorsPage() {
                             <span className={LABEL}>Note</span>
                             <textarea rows={2} value={form.note || ''} onChange={(e) => setForm({ ...form, note: e.target.value })} className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm outline-none focus:border-[var(--color-primary)]" />
                         </label>
+                        {DETAILS.map((g) => (
+                            <React.Fragment key={g.title}>
+                                <p className="mt-1 border-t border-gray-100 pt-3 text-xs font-semibold uppercase tracking-wide text-gray-500 sm:col-span-2">{g.title}</p>
+                                {g.title === 'Accounts & settlement' && (
+                                    <label>
+                                        <span className={LABEL}>Money is settled by</span>
+                                        <select value={form.settleBy || ''} onChange={(e) => setForm({ ...form, settleBy: e.target.value as VendorInput['settleBy'] })} className={cx(BOX, 'w-full')}>
+                                            {SETTLE_BY.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                                        </select>
+                                    </label>
+                                )}
+                                {g.fields.map((f) => (
+                                    <label key={f.key} className={f.wide ? 'sm:col-span-2' : undefined}>
+                                        <span className={LABEL}>{f.label}</span>
+                                        <input type={f.type || 'text'} placeholder={f.placeholder} value={String(form[f.key] ?? '')} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} className={cx(BOX, 'w-full')} />
+                                    </label>
+                                ))}
+                            </React.Fragment>
+                        ))}
                         <label className="flex items-center gap-2 text-sm text-gray-700 sm:col-span-2">
                             <input type="checkbox" checked={form.isActive !== false} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
                             Active — offered when adding an order

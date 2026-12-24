@@ -12,6 +12,7 @@ import {
 } from 'react-icons/lu';
 import { useGetProductBySlugQuery, useGetRelatedProductsQuery, useIncrementProductStatMutation } from '@/redux/api/productApi';
 import { useGetSiteContentQuery } from '@/redux/api/siteContentApi';
+import { useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
 import { useGetProductReviewsQuery, useCreateReviewMutation } from '@/redux/api/reviewApi';
 import { useAppDispatch, useAppSelector } from '@/redux';
 import { addToCart, removeFromCart, setPrices } from '@/redux/slices/cartSlice';
@@ -98,6 +99,12 @@ export default function ProductDetailsPage() {
     // Ship-from location for the delivery box — from site-content, so editing it in
     // Settings updates it here too (it used to be a hardcoded address string).
     const { data: siteContentRes } = useGetSiteContentQuery(undefined);
+    // The delivery charge as the checkout charges it (Admin → Shipping), never a number written here.
+    const { data: shipSettings } = useGetShippingSettingsQuery();
+    const deliveryLine = product?.shippingConfig?.freeShipping === true ? 'Free delivery when ordered on its own · Guaranteed in 3-5 days'
+        : !shipSettings ? 'Guaranteed in 3-5 days'
+        : shipSettings.fixedChargeEnabled === false ? 'Charge by weight, shown at checkout · Guaranteed in 3-5 days'
+            : `৳${shipSettings.fixedInsideDhakaRate ?? 200} inside Dhaka · ৳${shipSettings.fixedOutsideDhakaRate ?? 500} outside · Guaranteed in 3-5 days`;
     const shipsFrom: string = siteContentRes?.data?.contact?.address || '';
 
     const { data: reviewsData } = useGetProductReviewsQuery({ productId: product?._id }, { skip: !product?._id });
@@ -610,7 +617,7 @@ export default function ProductDetailsPage() {
                                     <LuTruck size={15} style={{ color: '#6b7280', flexShrink: 0, marginTop: '1px' }} />
                                     <div style={{ flex: 1 }}>
                                         <p style={{ fontSize: '12px', fontWeight: 600, color: '#111', margin: 0 }}>Standard Delivery</p>
-                                        <p style={{ fontSize: '11px', color: '#9ca3af', margin: '2px 0 0' }}>৳60 · Guaranteed in 3-5 days</p>
+                                        <p style={{ fontSize: '11px', color: '#9ca3af', margin: '2px 0 0' }}>{deliveryLine}</p>
                                     </div>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>

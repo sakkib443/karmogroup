@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import config from '../../config';
 import AppError from '../../utils/AppError';
 import { ANY_STATUS, INCOMPLETE, Order } from '../order/order.model';
-import { notifyOrderPayment, placeOrder } from '../order/order.service';
+import { notifyOrderPayment, placeOrder, stillPriced } from '../order/order.service';
 import { CheckoutService } from '../checkout/checkout.service';
 import { type Viewer, actorOf } from '../order/order.desk';
 import { assessAndSave } from '../fraud/fraud.risk';
@@ -187,6 +187,10 @@ const initPayment = async ({ orderId, method, origin }: { orderId: string; metho
         throw new AppError(400, `${LABEL[method] || method} is not available right now. Please choose another way to pay.`);
     }
 
+    // Left at the payment page earlier: it is paid at today's price or not at all (an offer that
+    // ended or a coupon used up meanwhile stops it, and the customer orders again from the cart).
+    // (Not in its first two minutes: it has only just been priced.)
+    if (order.status === INCOMPLETE && Date.now() - +new Date(order.createdAt) > 2 * 60e3) await stillPriced(order);
     // A booked parcel already carries the cash to collect: paying online too would take the money twice.
     if (order.consignmentId) throw new AppError(400, 'This order is already with the courier. Please pay the courier when it arrives.');
     // What is still to pay: an advance already received is not charged again.

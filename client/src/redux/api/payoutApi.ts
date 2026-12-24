@@ -91,7 +91,8 @@ export interface ICourierOverview {
     lastPayout: ICourierPayout | null;
     /** Each parcel's money once: a hand-written payout stops counting parcels a synced one settled again. */
     paidAllTime: { value: number; n: number; overlap?: IPayoutOverlap };
-    stillToCome: { value: number; n: number; returnsToDeduct: number; collectedUnknown: number };
+    /** value = what the parcels add up to, less payouts written in without parcel numbers (onAccount) */
+    stillToCome: { value: number; n: number; returnsToDeduct: number; collectedUnknown: number; onAccount?: { value: number; n: number } };
     mismatch: IPayoutMismatch;
     accounts: {
         owes: number;

@@ -30,7 +30,7 @@ import { VendorBadge } from '@/components/admin/vendors/vendorUi';
 import { can } from '@/components/admin/access';
 import { taka, cx } from '@/components/admin/ui';
 import {
-    type Line, num, productKeyOf, vendorKeyOf, applyVendorPrice, customLine, sizeOf, SMALL, MoneyInput, ProductPicker, LineRow,
+    type Line, num, productKeyOf, vendorKeyOf, applyVendorPrice, lookupMrpOf, mrpForPrice, customLine, sizeOf, SMALL, MoneyInput, ProductPicker, LineRow,
 } from '@/components/admin/orders/new/lines';
 
 const PAYMENT_METHODS = [
@@ -252,7 +252,7 @@ function AddOrder() {
             for (const l of todo) {
                 const key = vendorKeyOf(vendor, l);
                 const fill = (r: VendorPriceLookup | null) => setLines((ls) => ls.map((x) => (x.key === l.key && vendorKeyOf(vendor, x) === key ? applyVendorPrice(x, key, r) : x)));
-                lookupVendorPrice({ id: vendor, product: productKeyOf(l) || undefined, name: l.name.trim(), size: sizeOf(l) || undefined, date: todayDhaka() }).unwrap()
+                lookupVendorPrice({ id: vendor, product: productKeyOf(l) || undefined, name: l.name.trim(), size: sizeOf(l) || undefined, mrp: lookupMrpOf(l) || undefined, date: todayDhaka() }).unwrap()
                     .then(fill).catch(() => fill(null));
             }
         }, 400);
@@ -277,7 +277,7 @@ function AddOrder() {
     /* For the summary only: the chosen vendor, and an estimate of its commission. */
     const vendorObj = vendor ? vendors.find((v) => v._id === vendor) : undefined;
     const vendorLines = vendor ? lines.filter((l) => l.vendorKey?.startsWith(`${vendor}|`)) : [];
-    const noVendorPrice = vendorLines.filter((l) => !l.vendorRow).length;
+    const noVendorPrice = vendorLines.filter((l) => !l.vendorRow && !l.vendorCampaign).length;
     const commissionEst = vendor ? lines.reduce((s, l) => {
         const p = Number.isFinite(num(l.price)) ? Math.max(0, num(l.price)) : 0;
         const row = l.vendorKey?.startsWith(`${vendor}|`) ? l.vendorRow : null;
@@ -294,6 +294,9 @@ function AddOrder() {
         if (!cust.fullName.trim()) { toast.error('Enter the customer’s name'); return; }
         if (!cust.address.trim()) { toast.error('Enter the delivery address'); return; }
         if (!lines.length) { toast.error('Add at least one product'); return; }
+        // A product or size just changed: its vendor price is still being looked up.
+        if (vendor && lines.some((l) => l.name.trim() && l.vendorKey !== vendorKeyOf(vendor, l))) { toast.error('Checking the vendor’s prices — try again in a moment'); return; }
+        if (vendor && !['superadmin', 'admin'].includes(String(role)) && (couponCode.trim() || extraOff > 0)) { toast.error('A vendor’s order follows the vendor’s campaign: only an admin can add a coupon or a discount to it'); return; }
         for (const l of lines) {
             if (!l.name.trim()) { toast.error('Every line needs a product name'); return; }
             if (l.kind === 'catalogue' && !(num(l.w) > 0 && num(l.l) > 0 && num(l.h) > 0)) { toast.error(`Enter the size of “${l.name}”`); return; }
@@ -309,7 +312,9 @@ function AddOrder() {
                 name: l.name.trim(),
                 quantity: l.qty,
                 price: Math.round(num(l.price)),
-                ...(l.mrp > num(l.price) ? { originalPrice: Math.round(l.mrp) } : {}),
+                // A typed product under a vendor's campaign: the MRP its price stands for.
+                ...(vendor && l.kind === 'custom' && l.vendorPct && l.vendorKey?.startsWith(`${vendor}|`) ? (mrpForPrice(num(l.price), l.vendorPct) ? { originalPrice: mrpForPrice(num(l.price), l.vendorPct) } : {})
+                    : l.mrp > num(l.price) ? { originalPrice: Math.round(l.mrp) } : {}),
                 division: l.division,
                 size: sizeOf(l) || undefined,
                 image: l.image || undefined,
@@ -404,7 +409,7 @@ function AddOrder() {
                                 </div>
                             </div>
                             {vendor && (
-                                <F label="Vendor order ID" hint={`Marketplace order number, if any. Prices follow ${vendorObj?.name || 'the vendor'}'s list for today.`} error={usedOn ? 'Already used on another order' : undefined}>
+                                <F label="Vendor order ID" hint={`Marketplace order number, if any. Prices follow ${vendorObj?.name || 'the vendor'}'s price list or campaign of today.`} error={usedOn ? 'Already used on another order' : undefined}>
                                     <input className={cx(IN, usedOn && 'border-red-400 bg-red-50/40')} placeholder="e.g. 2761115-1" value={vendorOrderId}
                                         onChange={(e) => setVendorOrderId(e.target.value)} />
                                 </F>
@@ -464,7 +469,7 @@ function AddOrder() {
                         aside={lines.length > 0 ? <span className="shrink-0 text-xs text-gray-500">{lines.length} item{lines.length === 1 ? '' : 's'} · {pieces} pc{pieces === 1 ? '' : 's'} · <span className="font-semibold text-gray-900">{taka(subtotal)}</span></span> : undefined}>
                         {lines.length > 0 && (
                             <ul className="mb-3 space-y-2.5">
-                                {lines.map((l, i) => <LineRow key={l.key} line={l} index={i} vendor={vendor} onChange={changeLine} onRemove={() => removeLine(l.key)} />)}
+                                {lines.map((l, i) => <LineRow key={l.key} line={l} index={i} vendor={vendor} lockVendorPrice={!['superadmin', 'admin'].includes(String(role))} onChange={changeLine} onRemove={() => removeLine(l.key)} />)}
                             </ul>
                         )}
                         <ProductPicker empty={!lines.length} onPick={addLine} onCustom={() => addLine(customLine())} />

@@ -130,15 +130,14 @@ const CheckoutPage = () => {
         return () => clearTimeout(t);
     }, [formData.city]);
 
-    // Inside / outside Dhaka follows the district; the customer is never asked.
-    const typedCity = debouncedCity.toLowerCase();
-    const deliveryArea: DeliveryArea | '' = !typedCity ? ''
-        : findDistrict(typedCity)?.key === 'dhaka' || typedCity.includes('dhaka') || typedCity.includes('ঢাকা') ? 'inside_dhaka' : 'outside_dhaka';
-
+    // Inside / outside Dhaka follows the district; the customer is never asked. The order server
+    // decides it (the quote carries the district), by the very rule the order is charged with,
+    // so the charge shown here is the charge of the order.
     const { data: shippingQuote } = useGetCartDeliveryQuoteQuery(
-        { items, subtotal: totalPrice, area: deliveryArea || undefined },
+        { items, subtotal: totalPrice, city: debouncedCity || undefined },
         { skip: totalPrice <= 0 || items.length === 0 },
     );
+    const deliveryArea: DeliveryArea | '' = !debouncedCity ? '' : shippingQuote?.area || '';
 
     // A free-shipping coupon overrides the quote (the server applies the same rule).
     const freeShipping = couponFreeShipping || Boolean(shippingQuote?.freeShipping);
@@ -325,7 +324,8 @@ const CheckoutPage = () => {
                 transactionId: paymentDetails.transactionId,
                 paymentTime: paymentDetails.paymentTime,
             } : {},
-            shippingCost,
+            // Only once the charge is known (while it loads the page shows "…", not ৳0).
+            ...(shippingQuote || freeShipping ? { shippingCost } : {}),
             ...(usedCoupons.length > 0
                 ? { couponCodes: usedCoupons.map((c) => c.code), discount: couponDiscount }
                 : {}),
@@ -334,7 +334,7 @@ const CheckoutPage = () => {
         // Not the payment method: pressing again with another one must not make a second order.
         const checkoutKey = checkoutKeyFor(JSON.stringify([
             orderPayload.items.map((i) => [i.product, i.quantity, i.color, i.size, i.dims, i.option, i.price]),
-            orderPayload.shippingAddress, orderPayload.deliveryArea, usedCoupons.map((c) => c.code),
+            orderPayload.shippingAddress, usedCoupons.map((c) => c.code),
         ]));
         // `tracking`: which ad the customer came from (click IDs, UTM tags, the ad networks'
         // cookies), so our server can report the sale to Meta, GA4 and TikTok itself.

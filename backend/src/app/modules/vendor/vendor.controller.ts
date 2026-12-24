@@ -41,6 +41,19 @@ const VendorController = {
         await VendorService.removePrice(req.params.id, req.params.rowId);
         sendResponse(res, { statusCode: 200, success: true, message: 'Price deleted' });
     }),
+    campaigns: catchAsync(async (req: Request, res: Response) => {
+        sendResponse(res, { statusCode: 200, success: true, message: 'Campaigns', data: await VendorService.campaigns(req.params.id) });
+    }),
+    addCampaign: catchAsync(async (req: Request, res: Response) => {
+        sendResponse(res, { statusCode: 201, success: true, message: 'Campaign added', data: await VendorService.addCampaign(req.params.id, req.body || {}) });
+    }),
+    updateCampaign: catchAsync(async (req: Request, res: Response) => {
+        sendResponse(res, { statusCode: 200, success: true, message: 'Campaign saved', data: await VendorService.updateCampaign(req.params.id, req.params.campaignId, req.body || {}) });
+    }),
+    removeCampaign: catchAsync(async (req: Request, res: Response) => {
+        await VendorService.removeCampaign(req.params.id, req.params.campaignId);
+        sendResponse(res, { statusCode: 200, success: true, message: 'Campaign deleted' });
+    }),
     /** GET /api/vendors/:id/price?product=&name=&size=&date= — the vendor's price row for an order line. */
     priceFor: catchAsync(async (req: Request, res: Response) => {
         sendResponse(res, { statusCode: 200, success: true, message: 'Vendor price', data: await VendorService.priceFor(req.params.id, q(req)) });

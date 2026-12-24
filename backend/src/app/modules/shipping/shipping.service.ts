@@ -1,6 +1,6 @@
 import { memo } from '../../utils/memo';
 import AppError from '../../utils/AppError';
-import { DISTRICT_NAMES } from '../order/order.places';
+import { DISTRICT_NAMES, DHAKA_AREAS } from '../order/order.places';
 import { ShippingZone, ShippingRate, ShippingSettings, IShippingSettings } from './shipping.model';
 
 export type FreeReason = 'product' | 'coupon' | 'threshold' | 'quantity' | null;
@@ -49,13 +49,34 @@ function lastDistrict(city: string): string {
     return name;
 }
 
+const lettersOf = (s: string) => s.toLowerCase().replace(/[^a-z\u0980-\u09ff]/g, '');
+const DHAKA_AREA_SET = new Set(DHAKA_AREAS.map(lettersOf));
+
 /**
  * The area of a website order: always read from its own address, never from what the browser
- * says, so nobody outside Dhaka can pay the Dhaka charge.
+ * says, so nobody outside Dhaka can pay the Dhaka charge. This is the ONE place that decides
+ * inside / outside Dhaka: the checkout page asks it too (POST /shipping/quote with the city),
+ * so the charge the customer sees is the charge of the order.
+ *   1. a district named in the district box (of several, the last one);
+ *   2. else a part of Dhaka written there on its own ("Mirpur", "Uttara");
+ *   3. else whatever is written there; nothing there: the thana and the address.
  */
 export function areaOfAddress(a: { city?: string; area?: string; address?: string } | undefined): DeliveryArea {
     const city = String(a?.city || '').trim();
-    return resolveArea(undefined, lastDistrict(city) || city || `${a?.area || ''} ${a?.address || ''}`.trim());
+    const district = lastDistrict(city);
+    if (!district && DHAKA_AREA_SET.has(lettersOf(city))) return 'inside_dhaka';
+    return resolveArea(undefined, district || city || `${a?.area || ''} ${a?.address || ''}`.trim());
+}
+
+/**
+ * The district box says Dhaka, but the thana or the address names another district: the charge
+ * follows the district box, so staff are told to ask on the confirmation call. Null when nothing
+ * looks wrong. ("Mymensingh Road" in a Dhaka address is a false alarm, and harmless.)
+ */
+export function otherDistrictIn(a: { city?: string; area?: string; address?: string } | undefined): string | null {
+    if (areaOfAddress(a) !== 'inside_dhaka') return null;
+    const named = lastDistrict(`${a?.area || ''} ${a?.address || ''}`);
+    return named && !['dhaka', 'ঢাকা'].includes(named.toLowerCase()) ? named : null;
 }
 
 /** The picked area, else read from the city typed; nothing typed yet counts as inside Dhaka. */

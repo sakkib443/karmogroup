@@ -20,6 +20,7 @@ import {
 } from '@/redux/api/vendorApi';
 import { useGetProductsQuery } from '@/redux/api/productApi';
 import { karmoCatalogue } from '@/components/admin/orders/karmoCatalogue';
+import VendorCampaigns from '@/components/admin/vendors/VendorCampaigns';
 import { BOX, LABEL, MoneyTile, PERF_RANGES, RangePicker, VendorBadge, VendorTabs, fmtDay, rangeDays, taka, toDayInput, todayDhaka } from '@/components/admin/vendors/vendorUi';
 
 const STATES = [
@@ -205,11 +206,13 @@ export default function VendorDetailPage() {
                 <p className="text-xs text-gray-500">{vendor.stats.unsaved} older order{vendor.stats.unsaved > 1 ? 's have' : ' has'} no saved vendor figures and {vendor.stats.unsaved > 1 ? 'are' : 'is'} worked out from the price list as it is today.</p>
             )}
 
+            <VendorCampaigns vendorId={id} vendorName={vendor?.name} />
+
             <div className="rounded-md border border-gray-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                 <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-100 px-4 py-3.5">
                     <div>
                         <h2 className="text-[15px] font-semibold text-gray-900">Price list, date by date</h2>
-                        <p className="mt-0.5 text-xs text-gray-500">Each line is one product&apos;s terms for a stretch of days. Pick dates to see the prices that were running then.</p>
+                        <p className="mt-0.5 text-xs text-gray-500">One product&apos;s own terms for a stretch of days; they come before the campaign of the day. Pick dates to see the prices that were running then.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <div className="relative">

@@ -5,7 +5,7 @@ const orderItemValidation = z.object({
     // A product _id, or the slug of a Karmo catalogue item (then name, price, division and,
     // when priced by size, dims come with it; the server re-quotes the price from dims).
     product: z.string().min(1, 'Product ID required'),
-    quantity: z.number().int('Quantity must be a whole number').min(1, 'Quantity must be at least 1'),
+    quantity: z.number().int('Quantity must be a whole number').min(1, 'Quantity must be at least 1').max(99, 'At most 99 of one item can be ordered online. Please call us for a bigger order.'),
     name: z.string().optional(),
     price: z.number().optional(),
     image: z.string().optional(),

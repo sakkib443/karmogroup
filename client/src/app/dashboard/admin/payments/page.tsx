@@ -63,7 +63,7 @@ export default function PaymentsPage() {
 
     return (
         <div className={cx('transition-opacity', isFetching && !isLoading && 'opacity-70')}>
-            <PageHeader title="Payments" subtitle={r ? `Money received from customers · ${fmtPeriod(r.from, r.to)}` : 'Money received from customers'} actions={<PageGuide page="payments" />} />
+            <PageHeader title="Payments" subtitle={r ? `Money received from customers, by the day it came in · ${fmtPeriod(r.from, r.to)}` : 'Money received from customers, by the day it came in'} actions={<PageGuide page="payments" />} />
 
             <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-3"><RangeBar value={range} onChange={(v) => { setRange(v); reset(); }} keys={['today', 'yesterday', '7d', '30d', 'month', 'lastMonth', 'year', 'all']} /></div>
 
@@ -76,7 +76,7 @@ export default function PaymentsPage() {
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <Card title="What the received money is for" description="The parts add up to Received. On sold orders = Analytics' Received for the same orders.">
+                <Card title="What the received money is for" description="The parts add up to Received, which is Analytics' &quot;Money that came in&quot; for the same dates.">
                     <ul className="divide-y divide-gray-100">
                         <Part label="On sold orders" hint={orders(s?.parts.sold.n)} value={s?.parts.sold.value} tone="text-emerald-600" />
                         <Part label="On returned orders — refund not recorded" hint={orders(s?.parts.unrefunded.n)} value={s?.parts.unrefunded.value} tone={s?.parts.unrefunded.value ? 'text-rose-600' : undefined} />

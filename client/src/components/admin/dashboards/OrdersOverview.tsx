@@ -292,6 +292,7 @@ export function OrdersTrend() {
     const o = data?.data;
     const daily = useMemo(() => o?.daily || [], [o]);
     const p: Partial<NonNullable<typeof o>['period']> = o?.period || {};
+    const vendors = o?.vendors;
     const range = o ? `${dayLabel(p.from || '')} → ${dayLabel(p.to || '')}` : '';
 
     return (
@@ -323,6 +324,8 @@ export function OrdersTrend() {
                     <Row label="Received" value={taka(p.earned)} tone="text-emerald-600" dot="#10b981" />
                     <Row label="Still to collect" value={taka(p.toCollect)} tone="text-amber-600" dot="#f59e0b" />
                     <Row label="Delivery charge (in sold)" value={taka(p.delivery)} dot="#0ea5e9" />
+                    {!!vendors?.orders && <Row label={`Through vendors (in sold) · ${n(vendors.orders)}`} value={taka(vendors.value)} dot="#4f46e5" />}
+                    {!!vendors?.orders && <Row label="Vendors’ commission" value={`−${taka(vendors.commission)}`} tone="text-gray-500" dot="#4f46e5" />}
                     <Row label="Average order" value={taka(p.average)} dot="#8b5cf6" />
                     <Row label="Cancelled" value={n(p.cancelled)} tone="text-gray-500" dot="#475569" />
                     <Row label="Returned / refunded" value={n(p.returned)} tone="text-gray-500" dot="#475569" />

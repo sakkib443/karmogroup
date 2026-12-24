@@ -25,6 +25,15 @@ export interface Vendor {
     defaultCommission: number;
     note: string;
     isActive: boolean;
+    // Who they are, how money is settled, the agreement (none of it changes any money).
+    legalName?: string; website?: string; tradeLicense?: string; bin?: string; tin?: string;
+    contactRole?: string; phone2?: string;
+    accountsPerson?: string; accountsPhone?: string; accountsEmail?: string;
+    settleBy?: '' | 'bank' | 'bkash' | 'nagad' | 'rocket' | 'cash';
+    bankName?: string; bankBranch?: string; bankAccountName?: string; bankAccountNo?: string; walletNo?: string;
+    settleCycle?: string;
+    agreementFrom?: string | null; agreementTo?: string | null;
+    returnTerms?: string;
     /** Removed, but kept because old orders name it (only in lists asked withDeleted). */
     isDeleted?: boolean;
     createdAt: string;
@@ -33,7 +42,28 @@ export interface Vendor {
     products?: number;
 }
 
-export type VendorInput = Partial<Pick<Vendor, 'name' | 'color' | 'contactPerson' | 'phone' | 'email' | 'address' | 'defaultCommission' | 'note' | 'isActive'>>;
+export type VendorInput = Partial<Omit<Vendor, '_id' | 'isDeleted' | 'createdAt' | 'stats' | 'priceRows' | 'products'>>;
+
+/**
+ * A vendor's terms for a stretch of days, under a name: how many percent below MRP it sells,
+ * and the commission it keeps. Covers every product without a price row of its own that day.
+ */
+export interface VendorCampaign {
+    _id: string;
+    vendor: string;
+    name: string;
+    validFrom: string;
+    validTo: string | null;
+    discountPct: number;
+    commissionType: 'percent' | 'fixed';
+    commissionValue: number;
+    note: string;
+    state: 'running' | 'upcoming' | 'ended';
+    /** Orders sold under it. */
+    orders?: number;
+}
+/** Dates are Dhaka calendar days, YYYY-MM-DD; validTo '' = until another campaign starts. */
+export type VendorCampaignInput = { name?: string; validFrom?: string; validTo?: string; discountPct?: number; commissionType?: 'percent' | 'fixed'; commissionValue?: number; note?: string };
 
 export interface VendorPrice {
     _id: string;
@@ -66,8 +96,14 @@ export type VendorPriceInput = Omit<Partial<VendorPrice>, '_id' | 'vendor' | 'di
 export interface VendorLine {
     name: string; size: string; sku: string; quantity: number;
     priceRow: string | null; rowSize: string;
+    /** Where the terms came from (older orders have none). */
+    terms?: 'row' | 'campaign' | 'default' | ''; campaignName?: string; discountPct?: number;
+    /** The vendor's price by its terms (0 = none); salePrice differs only when an admin changed it. */
+    listPrice?: number;
+    /** Pieces still sold, when some came back. */
+    soldQuantity?: number;
     mrp: number;
-    /** The vendor's price per piece from the price row (the order's price when there is no row). */
+    /** What it sold for per piece: the order line's price. */
     salePrice: number;
     /** The order line's own price per piece. */
     linePrice: number;
@@ -102,7 +138,12 @@ export interface VendorChallan {
     notes: string[];
 }
 
-export interface VendorPriceLookup { date: string; row: VendorPrice | null; exactSize: boolean; many: boolean }
+export interface VendorPriceLookup {
+    date: string; row: VendorPrice | null; exactSize: boolean; many: boolean;
+    campaign?: VendorCampaign | null;
+    /** The terms an order line gets: price = what the line must sell for (null = no vendor price that day). */
+    terms?: { source: 'row' | 'campaign' | 'default'; mrp: number; price: number | null; discountPct: number; commissionType: 'percent' | 'fixed' | 'default'; commissionValue: number };
+}
 
 /* ─── Vendors › Performance and Vendor orders (vendor.performance.ts) ─── */
 
@@ -204,7 +245,24 @@ export const vendorApi = baseApi.injectEndpoints({
             invalidatesTags: ['Vendors'],
         }),
         /** The vendor's price for one product (and size) on a day (default today). */
-        getVendorPriceFor: builder.query<VendorPriceLookup, { id: string; product?: string; name?: string; size?: string; date?: string }>({
+        getVendorCampaigns: builder.query<VendorCampaign[], string>({
+            query: (id) => `/vendors/${id}/campaigns`,
+            transformResponse: (r: { data: VendorCampaign[] }) => r.data || [],
+            providesTags: ['Vendors'],
+        }),
+        addVendorCampaign: builder.mutation<{ data: VendorCampaign }, VendorCampaignInput & { id: string }>({
+            query: ({ id, ...body }) => ({ url: `/vendors/${id}/campaigns`, method: 'POST', body }),
+            invalidatesTags: ['Vendors'],
+        }),
+        updateVendorCampaign: builder.mutation<{ data: VendorCampaign }, VendorCampaignInput & { id: string; campaignId: string }>({
+            query: ({ id, campaignId, ...body }) => ({ url: `/vendors/${id}/campaigns/${campaignId}`, method: 'PATCH', body }),
+            invalidatesTags: ['Vendors'],
+        }),
+        deleteVendorCampaign: builder.mutation<{ message: string }, { id: string; campaignId: string }>({
+            query: ({ id, campaignId }) => ({ url: `/vendors/${id}/campaigns/${campaignId}`, method: 'DELETE' }),
+            invalidatesTags: ['Vendors'],
+        }),
+        getVendorPriceFor: builder.query<VendorPriceLookup, { id: string; product?: string; name?: string; size?: string; mrp?: number; date?: string }>({
             query: ({ id, ...p }) => ({ url: `/vendors/${id}/price`, params: clean(p) }),
             transformResponse: (r: { data: VendorPriceLookup }) => r.data,
             keepUnusedDataFor: 0,
@@ -259,6 +317,10 @@ export const {
     useAddVendorPriceMutation,
     useUpdateVendorPriceMutation,
     useDeleteVendorPriceMutation,
+    useGetVendorCampaignsQuery,
+    useAddVendorCampaignMutation,
+    useUpdateVendorCampaignMutation,
+    useDeleteVendorCampaignMutation,
     useLazyCheckVendorOrderIdQuery,
     useLazyGetVendorPriceForQuery,
     useRecalculateOrderVendorMutation,

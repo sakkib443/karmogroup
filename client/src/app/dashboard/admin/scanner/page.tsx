@@ -28,7 +28,7 @@ const ApiScannerPage = () => {
         { id: 'categories', name: 'Category Module', icon: <LuSearch />, endpoint: '/categories', operations: ['READ'], status: 'idle' },
         { id: 'users', name: 'User Management', icon: <LuUsers />, endpoint: '/users/admin/all', operations: ['READ'], status: 'idle' },
         { id: 'orders', name: 'Order Management', icon: <LuShoppingBag />, endpoint: '/orders/admin/all', operations: ['READ'], status: 'idle' },
-        { id: 'analytics', name: 'Analytics System', icon: <LuActivity />, endpoint: '/analytics/dashboard', operations: ['READ'], status: 'idle' },
+        { id: 'analytics', name: 'Analytics System', icon: <LuActivity />, endpoint: '/reports/overview', operations: ['READ'], status: 'idle' },
     ]);
 
     const runSingleTest = async (testId: string) => {

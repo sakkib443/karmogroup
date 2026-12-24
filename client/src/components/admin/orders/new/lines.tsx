@@ -11,6 +11,7 @@ import { LuPlus, LuMinus, LuX, LuSearch, LuPackagePlus, LuPenLine, LuChevronDown
 import { useGetProductsQuery } from '@/redux/api/productApi';
 import type { VendorPriceLookup } from '@/redux/api/vendorApi';
 import { taka, cx } from '@/components/admin/ui';
+import { getDisplayPrice } from '@/utils/offerPrice';
 import { karmoCatalogue, quoteItem, heightRule, referenceSize, type CatalogueItem } from '@/components/admin/orders/karmoCatalogue';
 
 /* ─── Lines ──────────────────────────────────────────────── */
@@ -34,7 +35,10 @@ export type Line = {
     /** Vendor + product + size whose vendor price was last looked up for this line. */
     vendorKey?: string;
     /** That vendor's price row for today (null = none), and the price the line had before it was filled in. */
-    vendorRow?: { mrp: number; salePrice: number; discount: number; commission?: number; karmoGets?: number; exactSize: boolean; was: string; wasMrp: number } | null;
+    vendorRow?: { mrp: number; salePrice: number; discount: number; commission?: number; karmoGets?: number; exactSize: boolean; was: string; wasMrp: number; campaign?: string; pct?: number } | null;
+    /** A typed product under a campaign: the campaign's percent off MRP and its name (the system has no MRP for it). */
+    vendorPct?: number;
+    vendorCampaign?: string;
 };
 
 export const num = (v: string) => (v.trim() === '' ? NaN : Number(v));
@@ -46,23 +50,55 @@ const newKey = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 export const productKeyOf = (l: Line) => (l.kind === 'catalogue' ? l.item?.slug || '' : l.kind === 'product' ? l.productId || '' : '');
 export const vendorKeyOf = (vendor: string, l: Line) => `${vendor}|${productKeyOf(l)}|${l.name.trim().toLowerCase()}|${sizeOf(l)}`;
 
+/** The line's own price and MRP, as they are without any vendor: what a campaign takes its percent off. */
+export function ownPriceOf(l: Line): { price: string; mrp: number } {
+    if (l.kind === 'catalogue') {
+        const q = requote({ ...l, priceEdited: false });
+        return { price: q.price, mrp: q.mrp };
+    }
+    return l.vendorRow ? { price: l.vendorRow.was, mrp: l.vendorRow.wasMrp } : { price: l.price, mrp: l.mrp };
+}
+/** The MRP sent with the vendor price lookup (0 for a typed product: it has none). */
+export const lookupMrpOf = (l: Line) => {
+    if (l.kind === 'custom') return 0;
+    const own = ownPriceOf(l);
+    return Math.round(own.mrp > 0 ? own.mrp : num(own.price) || 0);
+};
+/** A typed product under a campaign: the MRP that gives this price (price = MRP less the percent, in whole taka). */
+export function mrpForPrice(price: number, pct: number) {
+    if (!(pct > 0) || !(price > 0)) return 0;
+    const at = (m: number) => Math.round((m * (100 - pct)) / 100);
+    const guess = Math.round((price * 100) / (100 - pct));
+    for (let d = 0; d <= 3; d += 1) for (const m of [guess + d, guess - d]) if (m > 0 && at(m) === Math.round(price)) return m;
+    return 0;
+}
+
 /**
- * A vendor order line takes the vendor's selling price from its price row for today; staff
- * may still type another price. No row: the line goes back to the price it had.
+ * A vendor order line takes the vendor's price of today: from the product's own price row,
+ * else from the vendor's campaign (the MRP less its percent). The order desk cannot change it
+ * (the server refuses another price); an admin can. No terms today: the line goes back to the
+ * price it had. A typed product has no MRP of its own, so under a campaign staff type the
+ * vendor's price and the line only remembers the campaign.
  */
 export function applyVendorPrice(l: Line, key: string, r: VendorPriceLookup | null): Line {
     const row = r?.row;
-    if (row) {
-        const was = l.vendorRow ? l.vendorRow.was : l.price;
-        const wasMrp = l.vendorRow ? l.vendorRow.wasMrp : l.mrp;
-        return { ...l, vendorKey: key, price: String(row.salePrice), mrp: row.mrp, priceEdited: true,
-            vendorRow: { mrp: row.mrp, salePrice: row.salePrice, discount: row.discount, commission: row.commission, karmoGets: row.karmoGets, exactSize: r.exactSize, was, wasMrp } };
+    const t = r?.terms || (row ? { source: 'row' as const, mrp: row.mrp, price: row.salePrice as number | null, discountPct: row.discountPercent, commissionType: row.commissionType, commissionValue: row.commissionValue } : null);
+    const campaign = t?.source === 'campaign' ? r?.campaign?.name || 'Campaign' : '';
+    if (l.kind === 'custom' && !row) {
+        const back = l.vendorRow ? { ...l, price: l.vendorRow.was, mrp: l.vendorRow.wasMrp } : l;
+        return { ...back, vendorKey: key, vendorRow: null, vendorPct: campaign ? t!.discountPct : 0, vendorCampaign: campaign };
+    }
+    if (t && t.price !== null) {
+        const own = ownPriceOf(l);
+        const commission = row ? row.commission : t.commissionType === 'fixed' ? Math.min(t.price, Math.round(t.commissionValue)) : Math.round((t.price * t.commissionValue) / 100);
+        return { ...l, vendorKey: key, price: String(t.price), mrp: t.mrp, priceEdited: true, vendorPct: 0, vendorCampaign: campaign,
+            vendorRow: { mrp: t.mrp, salePrice: t.price, discount: Math.max(0, t.mrp - t.price), commission, karmoGets: t.price - commission, exactSize: row ? !!r?.exactSize : true, was: own.price, wasMrp: own.mrp, campaign, pct: t.discountPct } };
     }
     if (l.vendorRow) {
         const back = { ...l, price: l.vendorRow.was, mrp: l.vendorRow.wasMrp, priceEdited: l.kind !== 'catalogue' };
-        return { ...requote(back), vendorKey: key, vendorRow: null };
+        return { ...requote(back), vendorKey: key, vendorRow: null, vendorPct: 0, vendorCampaign: '' };
     }
-    return { ...l, vendorKey: key, vendorRow: null };
+    return { ...l, vendorKey: key, vendorRow: null, vendorPct: 0, vendorCampaign: '' };
 }
 
 export const DIVISIONS = [
@@ -91,7 +127,8 @@ function catalogueLine(item: CatalogueItem): Line {
 }
 
 function productLine(p: any): Line {
-    const price = Number(p.price) || 0;
+    // The price of today, as the website and the order server have it: the offer price only inside the offer's dates.
+    const price = getDisplayPrice(p).currentPrice;
     return {
         key: newKey(), kind: 'product', productId: p._id, image: p.thumbnail || '', name: p.name,
         division: String(p.division || p.category?.name || '').toLowerCase().replace(/[\s-]+/g, '_'),
@@ -149,7 +186,7 @@ export function ProductPicker({ onPick, onCustom, empty }: { onPick: (l: Line) =
     const groups = [
         { title: 'Mattress', rows: catalogue.filter((c) => c.division === 'mattress' && match(c.name)).map((c) => ({ id: c.key, name: c.name, image: c.image, hint: `from ${taka(c.price)}`, line: () => catalogueLine(c) })) },
         { title: 'Foam', rows: catalogue.filter((c) => c.division === 'foam' && match(c.name)).map((c) => ({ id: c.key, name: c.name, image: c.image, hint: `from ${taka(c.price)}`, line: () => catalogueLine(c) })) },
-        { title: 'Other products', rows: products.filter((p) => match(p.name || '')).map((p) => ({ id: p._id, name: p.name, image: p.thumbnail, hint: taka(p.price), line: () => productLine(p) })) },
+        { title: 'Other products', rows: products.filter((p) => match(p.name || '')).map((p) => ({ id: p._id, name: p.name, image: p.thumbnail, hint: taka(getDisplayPrice(p).currentPrice), line: () => productLine(p) })) },
     ].filter((g) => g.rows.length);
 
     const buttons = (
@@ -213,7 +250,9 @@ export function ProductPicker({ onPick, onCustom, empty }: { onPick: (l: Line) =
 
 const MINI_LABEL = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400';
 
-export function LineRow({ line, index, onChange, onRemove, vendor = '' }: { line: Line; index: number; onChange: (l: Line) => void; onRemove: () => void; vendor?: string }) {
+export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVendorPrice = false }: { line: Line; index: number; onChange: (l: Line) => void; onRemove: () => void; vendor?: string; lockVendorPrice?: boolean }) {
+    // The vendor's price is filled in by itself; only an admin can type another one.
+    const locked = lockVendorPrice && !!vendor && !!line.vendorRow && !!line.vendorKey?.startsWith(`${vendor}|`);
     const set = (patch: Partial<Line>) => onChange(requote({ ...line, ...patch }));
     const price = num(line.price);
     const total = Number.isFinite(price) ? price * line.qty : 0;
@@ -334,11 +373,12 @@ export function LineRow({ line, index, onChange, onRemove, vendor = '' }: { line
                         <label className="relative">
                             <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">৳</span>
                             <input className={cx(SMALL, 'w-28 pl-6 tabular-nums', (priceBad || line.price === '') && 'border-red-300')} inputMode="numeric"
-                                aria-label="Unit price" placeholder="Price" value={line.price}
-                                onChange={(e) => onChange({ ...line, price: e.target.value.replace(/[^\d.]/g, ''), priceEdited: true })} />
+                                aria-label="Unit price" placeholder="Price" value={line.price} readOnly={locked}
+                                title={locked ? 'The vendor’s price: only an admin can change it' : undefined}
+                                onChange={(e) => { if (!locked) onChange({ ...line, price: e.target.value.replace(/[^\d.]/g, ''), priceEdited: true }); }} />
                         </label>
                         {line.mrp > price && Number.isFinite(price) && <span className="text-xs tabular-nums text-gray-400 line-through">{taka(line.mrp)}</span>}
-                        {line.priceEdited && line.kind === 'catalogue' && (
+                        {line.priceEdited && line.kind === 'catalogue' && !(vendor && line.vendorRow) && (
                             <button type="button" onClick={() => onChange(requote({ ...line, priceEdited: false }))}
                                 className="text-xs font-medium text-[var(--color-primary)] hover:underline">Website price</button>
                         )}
@@ -352,10 +392,15 @@ export function LineRow({ line, index, onChange, onRemove, vendor = '' }: { line
                     <p className={cx('w-full rounded-md border px-2.5 py-1.5 text-xs',
                         Math.round(price) === line.vendorRow.salePrice ? 'border-gray-200 bg-white text-gray-600' : 'border-amber-200 bg-amber-50 font-medium text-amber-800')}>
                         Vendor price {taka(line.vendorRow.salePrice)} · MRP {taka(line.vendorRow.mrp)} · discount {taka(line.vendorRow.discount)}
-                        {!line.vendorRow.exactSize && ' (row for every size)'}
-                        {Math.round(price) !== line.vendorRow.salePrice && ' — this price differs'}
+                        {line.vendorRow.campaign ? ` (${line.vendorRow.campaign}: ${line.vendorRow.pct}% off MRP)` : !line.vendorRow.exactSize && ' (row for every size)'}
+                        {Math.round(price) !== line.vendorRow.salePrice ? ' — this price differs' : locked && ' · set by the vendor’s terms'}
                     </p>
-                ) : <p className="w-full rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700">No vendor price for this product{sizeOf(line) ? ' / size' : ''} today</p>)}
+                ) : line.vendorCampaign ? (
+                    <p className="w-full rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-600">
+                        {line.vendorCampaign}: {line.vendorPct}% off MRP. This product is typed by hand, so enter the vendor&apos;s price
+                        {Number.isFinite(price) && price > 0 && !!line.vendorPct && ` (MRP taken as ${taka(mrpForPrice(price, line.vendorPct))})`}.
+                    </p>
+                ) : <p className="w-full rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700">No vendor price or campaign for this product{sizeOf(line) ? ' / size' : ''} today</p>)}
             </div>
         </li>
     );

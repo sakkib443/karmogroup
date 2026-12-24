@@ -381,12 +381,24 @@ export default function OrderDetailsPage() {
             note = window.prompt('Why is the money given back? (a refunded order no longer counts as a sale)')?.trim();
             if (!note || note.length < 3) { toast.error('Write the reason for the refund (at least 3 letters)'); return; }
         }
-        try {
-            await updatePayment({ id, paymentStatus: selectedPaymentStatus, note }).unwrap();
-            toast.success('Payment status updated');
-            setSelectedPaymentStatus('');
-        } catch (error) {
-            toast.error(apiError(error, 'Failed to update payment'));
+        for (let asked = false; ; asked = true) {
+            try {
+                await updatePayment({ id, paymentStatus: selectedPaymentStatus, note }).unwrap();
+                toast.success('Payment status updated');
+                setSelectedPaymentStatus('');
+                return;
+            } catch (error) {
+                const said = apiError(error, 'Failed to update payment');
+                // The parcel is with a courier that will still ask for cash: the server wants to know how the money came.
+                if (!asked && selectedPaymentStatus === 'paid' && said.startsWith('This parcel is with ')) {
+                    const r = window.prompt(said)?.trim();
+                    if (r && r.length >= 3) { note = r; continue; }
+                    if (r !== undefined) toast.error('Write how the money came (at least 3 letters)');
+                    return;
+                }
+                toast.error(said);
+                return;
+            }
         }
     };
 

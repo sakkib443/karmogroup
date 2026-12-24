@@ -285,6 +285,63 @@ function BySource({ b }: { b: AccountsBalance }) {
     );
 }
 
+/**
+ * The real cross-check. The two sides above come from the same book, so they always agree; this
+ * puts every order's own figures (money that came in, less money given back) next to the customer
+ * money the cash book holds for that order, and names the orders that differ.
+ */
+function OrdersCheck({ b }: { b: AccountsBalance }) {
+    const c = b.orders;
+    if (!c) return null;
+    const TD = 'py-2 pl-3 text-right tabular-nums';
+    return (
+        <Panel title="Orders against the cash book" description="Each order's own money (what came in, less what was given back) against what the cash book holds for it — every order, as of now">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="rounded-md border border-gray-200/80 bg-gray-50/80 p-3.5">
+                    <p className="text-xs font-medium text-gray-600">The orders say Karmo holds</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums text-gray-900">{money(c.held)}</p>
+                    <p className="text-[11px] text-gray-500">came in − given back</p>
+                </div>
+                <div className="rounded-md border border-gray-200/80 bg-gray-50/80 p-3.5">
+                    <p className="text-xs font-medium text-gray-600">The cash book has for them</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums text-gray-900">{money(c.inBook)}</p>
+                    <p className="text-[11px] text-gray-500">customer money in − refunds</p>
+                </div>
+                <div className={cx('rounded-md border border-gray-200/80 p-3.5', c.match ? 'bg-emerald-50/60' : 'bg-red-50/70')}>
+                    <p className="text-xs font-medium text-gray-600">Difference</p>
+                    <p className={cx('mt-1 text-lg font-semibold tabular-nums', c.match ? 'text-emerald-700' : 'text-red-600')}>{c.match ? '৳0' : `${c.difference > 0 ? '+' : ''}${money(c.difference)}`}</p>
+                    <p className="text-[11px] text-gray-500">{c.match ? 'every order matches' : `${c.count} ${c.count === 1 ? 'order differs' : 'orders differ'} — listed below`}</p>
+                </div>
+            </div>
+            {!c.match && (
+                <div className="mt-3 overflow-x-auto">
+                    <table className="w-full text-sm text-gray-700">
+                        <thead>
+                            <tr className="border-b border-gray-200 text-xs font-medium text-gray-500">
+                                <th className="pb-2 text-left font-medium">Order</th>
+                                <th className="pb-2 pl-3 text-right font-medium">The order says</th>
+                                <th className="pb-2 pl-3 text-right font-medium">The cash book has</th>
+                                <th className="pb-2 pl-3 text-right font-medium">Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {c.rows.map((r) => (
+                                <tr key={r.orderId} className="border-b border-gray-100 last:border-0">
+                                    <td className="py-2 text-left"><Link href={`/dashboard/admin/orders/${r.orderId}`} className="font-medium text-gray-900 hover:text-[var(--color-primary)]">{r.orderNo}</Link></td>
+                                    <td className={TD}>{money(r.held)}</td>
+                                    <td className={TD}>{money(r.inBook)}</td>
+                                    <td className={cx(TD, 'font-semibold text-red-600')}>{r.inBook - r.held > 0 ? '+' : ''}{money(r.inBook - r.held)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {c.count > c.rows.length && <p className="pt-2 text-[11px] text-gray-400">The {c.rows.length} biggest of {c.count}.</p>}
+                </div>
+            )}
+        </Panel>
+    );
+}
+
 export default function BalanceTab() {
     const [date, setDate] = useState(dhakaToday());
     const { data: b, isLoading, isFetching, isError, error, refetch } = useGetAccountsBalanceQuery({ date });
@@ -309,6 +366,7 @@ export default function BalanceTab() {
                         <p className="-mt-2 text-xs text-amber-700">Not checked yet: {b.unchecked.map((k) => ACCOUNT_LABEL[k] || k).join(', ')}.</p>
                     )}
                     <TAccount b={b} />
+                    <OrdersCheck b={b} />
                     <BySource b={b} />
                     <ChecksForm key={b.date} b={b} />
                     <Panel title="Owed to Karmo, not yet in hand" description="Money Karmo will get but has not received — not counted on either side above">

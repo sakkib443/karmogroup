@@ -147,6 +147,7 @@ function CourierDashboard() {
                         <p className="flex items-center gap-1.5 text-xs text-gray-500"><LuWallet size={14} /> {only ? CARRIER_NAME[only] : 'Courier'} owes you</p>
                         <p className="mb-3 mt-1 text-[26px] font-semibold leading-none tracking-tight text-amber-600">{o ? taka(o.stillToCome.value) : '…'}</p>
                         <Row label="Delivered, not paid yet" value={taka(o?.last30.notPaid.value)} />
+                        {!!o?.stillToCome.onAccount?.value && <Row label="Paid without parcel numbers" value={`−${taka(o.stillToCome.onAccount.value)}`} tone="text-gray-500" />}
                         <Row label="On parcels still on the way" value={taka(o?.accounts.stillWithCourier)} />
                         <Row label="Paid to you so far" value={taka(o?.paidAllTime.value)} tone="text-emerald-600" />
                         <Row label="Last payout" value={o?.lastPayout ? `${taka(o.lastPayout.amount)}, ${fmtDate(o.lastPayout.paidAt)}` : 'None yet'} tone="text-gray-500" />

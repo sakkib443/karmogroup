@@ -73,7 +73,7 @@ const VendorPerformance = {
         const base: any = { vendor: { $in: vids } };
         if (p.createdAt) base.createdAt = p.createdAt;
         const [orders, rows] = await Promise.all([
-            Order.find(base).select('orderId vendor vendorName items createdAt status paymentStatus paymentMethod total advancePaid courierCollected courierOutcome consignmentId transactionId paymentDetails.transactionId vendorCollects +vendorSnapshot').lean() as Promise<any[]>,
+            Order.find(base).select('orderId vendor vendorName items createdAt status paymentStatus paymentMethod total advancePaid courierCollected courierOutcome consignmentId transactionId paymentDetails.transactionId vendorCollects returnedAmount +vendorSnapshot').lean() as Promise<any[]>,
             VendorPrice.find({ vendor: { $in: vids } }).lean() as Promise<any[]>,
         ]);
         const rowsOf = new Map<string, any[]>();
@@ -120,7 +120,7 @@ const VendorPerformance = {
             r.due += r0(dueOf(o));
             if (vendorCollectsOf(o)) r.vendorCollectedOrders += 1; else r.karmoCollectedOrders += 1;
             if (f.source !== 'saved') r.unsaved += 1;
-            if ((f.flags || []).some((k: string) => k !== 'price_differs') || f.source === 'stale') r.flagged += 1;
+            if ((f.flags || []).some((k: string) => k !== 'part_sold') || f.source === 'stale') r.flagged += 1;
         }
 
         let ledger: Map<string, any> | null = null;
@@ -204,7 +204,7 @@ const VendorPerformance = {
         const pages = Math.max(1, Math.ceil(total / limit));
         const page = Math.min(pages, Math.max(1, Math.floor(n0(q.page)) || 1));
         const orders: any[] = await Order.find(list)
-            .select('orderId vendor vendorName vendorOrderId items createdAt status paymentStatus paymentMethod total advancePaid courierCollected courierOutcome consignmentId transactionId paymentDetails.transactionId vendorCollects shippingAddress.fullName shippingAddress.phone +vendorSnapshot')
+            .select('orderId vendor vendorName vendorOrderId items createdAt status paymentStatus paymentMethod total advancePaid courierCollected courierOutcome consignmentId transactionId paymentDetails.transactionId vendorCollects returnedAmount shippingAddress.fullName shippingAddress.phone +vendorSnapshot')
             .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
 
         const vids = [...new Set(orders.map((o) => String(o.vendor)))];

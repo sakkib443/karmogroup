@@ -207,7 +207,13 @@ const canCopy = (o: any) => (o.status || 'pending') !== 'pending';
 
 /** What has come in and what is still owed on an order — as the server works it out (report/sales.ts receivedOf / dueOf). */
 function money(o: any) {
-    return { paid: Number(o.received) || 0, due: Number(o.due) || 0, refunded: o.paymentStatus === 'refunded' };
+    const short = Number(o.short) || 0;
+    return {
+        paid: Number(o.received) || 0, due: Number(o.due) || 0, refunded: o.paymentStatus === 'refunded',
+        // Money that will not come though the order stands: a partial delivery, or goods that came back.
+        short,
+        shortNote: !short ? '' : o.courierOutcome === 'partial' && o.paymentStatus !== 'paid' ? `Got ${taka(Number(o.received) || 0)} only` : `${taka(short)} returned`,
+    };
 }
 
 const fmtDay = (d?: string) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -534,13 +540,25 @@ function OrdersPageInner() {
         return r;
     };
     const setPayment = async (o: any, to: string) => {
-        const note = refundReason(to);
+        let note = refundReason(to);
         if (note === null) return;
-        try {
-            await updatePayment({ id: o._id, paymentStatus: to, note }).unwrap();
-            toast.success(`${o.orderId} marked ${PAYMENT[to]?.label || to}`);
-        } catch (err) {
-            toast.error(apiError(err, 'Failed to update payment'));
+        for (let asked = false; ; asked = true) {
+            try {
+                await updatePayment({ id: o._id, paymentStatus: to, note }).unwrap();
+                toast.success(`${o.orderId} marked ${PAYMENT[to]?.label || to}`);
+                return;
+            } catch (err) {
+                const said = apiError(err, 'Failed to update payment');
+                // The parcel is with a courier that will still ask for cash: the server wants to know how the money came.
+                if (!asked && to === 'paid' && said.startsWith('This parcel is with ')) {
+                    const r = window.prompt(said)?.trim();
+                    if (r && r.length >= 3) { note = r; continue; }
+                    if (r !== undefined) toast.error('Write how the money came (at least 3 letters)');
+                    return;
+                }
+                toast.error(said);
+                return;
+            }
         }
     };
 
@@ -644,7 +662,7 @@ function OrdersPageInner() {
         if (ok > 0) toast.success(`${ok} order${ok > 1 ? 's' : ''} ${label}${failed ? ` · ${failed} failed` : ''}`, { id: tId });
         else toast.error('Could not update the selected orders', { id: tId });
         // Say which ones did not move and why, and leave them ticked.
-        const why = results.flatMap((r, i) => (r.status === 'rejected' ? [{ id: ids[i], text: (r.reason as { data?: { message?: string } })?.data?.message || 'No answer from the server' }] : []));
+        const why = results.flatMap((r, i) => (r.status === 'rejected' ? [{ id: ids[i], text: ((m: string) => (m.startsWith('This parcel is with ') ? `${m.split('. ')[0]}. Mark this one paid on its own, to say how the money came.` : m))((r.reason as { data?: { message?: string } })?.data?.message || 'No answer from the server') }] : []));
         if (why.length) {
             const nameOf = (id: string) => orders.find((o: { _id: string; orderId?: string }) => o._id === id)?.orderId || id.slice(-6);
             toast.error(why.slice(0, 4).map((w) => `${nameOf(w.id)}: ${w.text}`).join('\n') + (why.length > 4 ? `\n+ ${why.length - 4} more` : ''), { duration: 9000, style: { whiteSpace: 'pre-line' } });
@@ -1401,7 +1419,8 @@ function OrdersPageInner() {
                                             <p className="mt-0.5 text-xs">
                                                 {m.refunded ? <span className="text-gray-400">Refunded</span>
                                                     : m.due > 0 ? <span className="text-amber-600">Due {taka(m.due)}</span>
-                                                        : <span className="text-gray-400">Settled</span>}
+                                                        : m.short > 0 ? <span className="text-amber-600">{m.shortNote}</span>
+                                                            : <span className="text-gray-400">Settled</span>}
                                             </p>
                                             {o.paymentStatus !== 'paid' && Number(o.advancePaid) > 0 && (
                                                 <p className="mt-0.5 text-xs font-medium text-emerald-700">Adv. {taka(o.advancePaid)}</p>
@@ -1472,7 +1491,7 @@ function OrdersPageInner() {
                                     {seeMoney && (
                                         <div className="shrink-0 text-right">
                                             <p className="font-semibold text-gray-900">{taka(o.total)}</p>
-                                            {!m.refunded && <p className={cx('text-xs', m.due > 0 ? 'text-amber-600' : 'text-gray-400')}>{m.due > 0 ? `Due ${taka(m.due)}` : 'Settled'}</p>}
+                                            {!m.refunded && <p className={cx('text-xs', m.due > 0 || m.short > 0 ? 'text-amber-600' : 'text-gray-400')}>{m.due > 0 ? `Due ${taka(m.due)}` : m.short > 0 ? m.shortNote : 'Settled'}</p>}
                                         </div>
                                     )}
                                 </div>

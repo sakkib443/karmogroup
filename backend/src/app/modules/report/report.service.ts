@@ -5,7 +5,8 @@ import { User } from '../user/user.model';
 import { Inquiry } from '../inquiry/inquiry.model';
 import { divisionOf, STAFF_ROLES } from '../../constants/roles';
 import { PHONE_KEY, placeMatch, thanaMatch } from '../order/order.service';
-import { DAY, TZ, NOT_PLACED, CLOSED_UNSOLD, soldExpr, partialExpr, receivedExpr, dueExpr, saleExpr, dhakaDay, ymd } from './sales';
+import { soldThroughVendors } from '../vendor/vendor.service';
+import { DAY, TZ, NOT_PLACED, CLOSED_UNSOLD, soldExpr, partialExpr, receivedExpr, dueExpr, saleExpr, keptTotal, dhakaDay, ymd } from './sales';
 
 /**
  * Sales reports and staff activity, worked out from the orders for a date range (Dhaka
@@ -17,7 +18,11 @@ import { DAY, TZ, NOT_PLACED, CLOSED_UNSOLD, soldExpr, partialExpr, receivedExpr
 
 /** "2026-10-24" (Dhaka) → that day's start; a range of at most `cap` days (two years). */
 export function rangeOf(q: Record<string, unknown>, cap = 730) {
-    const day = (s: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${s}T00:00:00+06:00`) : null);
+    // A real calendar day only: "2026-13-01" is no date (and would read as 1970 in the database).
+    const day = (s: unknown) => {
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${s}T00:00:00+06:00`) : null;
+        return d && !Number.isNaN(d.getTime()) ? d : null;
+    };
     const todayStart = dhakaDay();
     const to = day(q.to) || todayStart;
     let from = day(q.from) || new Date(to.getTime() - 29 * DAY);
@@ -57,46 +62,66 @@ function partOf(line: Line, parts: Part[] = []): string {
 
 /** One order line as a key the database can compare: division, slug and name. */
 const LINE_KEY = (item: string) => ({ $concat: [{ $ifNull: [`${item}.division`, ''] }, '|', { $ifNull: [`${item}.slug`, ''] }, '|', { $ifNull: [`${item}.name`, ''] }] });
-/** Pieces of a line that stayed with the customer, and their money (part returns taken off). */
+/** Pieces of a line that stayed with the customer (part returns taken off). */
 const KEPT_QTY = (item: string) => ({ $max: [0, { $subtract: [{ $ifNull: [`${item}.quantity`, 0] }, { $ifNull: [`${item}.returnedQty`, 0] }] }] });
-const KEPT_VALUE = (item: string) => ({ $cond: [{ $gt: [{ $ifNull: [`${item}.returnedQty`, 0] }, 0] }, { $round: [{ $divide: [{ $multiply: [LINE_VALUE(item), KEPT_QTY(item)] }, { $max: [1, `${item}.quantity`] }] }, 0] }, LINE_VALUE(item)] });
 const LINE_VALUE = (item: string) => ({ $ifNull: [`${item}.total`, { $multiply: [`${item}.price`, `${item}.quantity`] }] });
+/**
+ * A product's sales for one line (report/sales.ts): the pieces that stayed (once the money for the
+ * ones that came back is given back), less the line's part
+ * of the order's discount (`_discountShare`, set by SHARE_STAGES); for a partial delivery, the
+ * same part of it as of the whole order (`_goodsScale`). Needs SHARE_STAGES before it.
+ */
+const NET_VALUE = (item: string) => ({
+    $round: [{
+        $multiply: [
+            // Pieces that came back leave the sale when their money is given back (order.returnedAmount),
+            // not before: until then the order's sale stands in full, and so do its lines.
+            {
+                $cond: [
+                    { $gt: [{ $ifNull: ['$returnedAmount', 0] }, 0] },
+                    { $divide: [{ $multiply: [{ $subtract: [LINE_VALUE(item), { $ifNull: [`${item}._discountShare`, 0] }] }, KEPT_QTY(item)] }, { $max: [1, { $ifNull: [`${item}.quantity`, 1] }] }] },
+                    { $subtract: [LINE_VALUE(item), { $ifNull: [`${item}._discountShare`, 0] }] },
+                ],
+            },
+            { $ifNull: ['$_goodsScale', 1] },
+        ],
+    }, 0],
+});
+const NET_LINES = { $sum: { $map: { input: { $ifNull: ['$items', []] }, as: 'i', in: NET_VALUE('$$i') } } };
 
 /**
  * Sets `amount`, the money an order counts for. With a product picked, only that product's
  * lines are kept, so `amount` is their money and not the whole order's.
  */
 async function productStages(q: Record<string, unknown>, from: Date, end: Date, parts: Record<string, Part[]>): Promise<any[]> {
-    return [...await lineStages(q, from, end, parts), ...SALE_STAGES];
+    return lineStages(q, from, end, parts);
 }
 
 /**
- * `_part` = the share of the order's total that counts (1 for the whole order). A partial
- * delivery is a sale for what came in (report/sales.ts saleExpr), so its `amount` is that
- * money's share, and so is an order part of whose goods came back; received and due are shared out by `_part` too (see `share`).
+ * The whole order: `_part` = 1, and `amount` its total, or what it is worth as a sale when it
+ * was delivered in part or part of its goods came back (report/sales.ts saleExpr). With a
+ * product picked (lineStages) `amount` is that product's sales and `_part` their share of the
+ * order's sale; received and due are shared out by `_part` (see `share`).
  */
 const SALE_STAGES = [
     { $addFields: { _part: { $cond: [{ $gt: ['$total', 0] }, { $divide: ['$amount', '$total'] }, 0] } } },
     { $addFields: { amount: { $cond: [{ $or: [partialExpr(), { $gt: [{ $ifNull: ['$returnedAmount', 0] }, 0] }] }, { $multiply: [saleExpr(), '$_part'] }, '$amount'] } } },
 ];
 
-async function lineStages(q: Record<string, unknown>, from: Date, end: Date, parts: Record<string, Part[]>): Promise<any[]> {
-    if (!q.division || q.division === 'all') return [{ $addFields: { amount: '$total' } }];
-    const division = divisionOf(q.division);
-    const part = String(q.part || '');
-    const lines = await Order.aggregate([
-        { $match: { createdAt: { $gte: from, $lt: end } } }, { $unwind: '$items' },
-        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' } } },
-    ]);
-    const keys = lines.map((x: any) => x._id as Line)
-        .filter((l) => divisionOf(l.division) === division && (!part || partOf(l, parts[division]) === part))
-        .map((l) => `${l.division || ''}|${l.slug || ''}|${l.name || ''}`);
-    // The order discount is shared out over ALL its lines in proportion to their money, before
-    // the other products' lines are dropped, so a product's sales are after its part of the
-    // discount. Shares are rounded on the running sum, so the parts add up to the discount exactly.
+/**
+ * The order discount shared out over ALL its lines in proportion to their money (each line gets
+ * `_discountShare`), so a product's sales are after its part of the discount. Shares are rounded
+ * on the running sum, so the parts add up to the discount exactly.
+ */
+const SHARE_STAGES = (() => {
     const disc = { $ifNull: ['$discount', 0] };
     return [
-        { $addFields: { _lines: { $sum: { $map: { input: { $ifNull: ['$items', []] }, as: 'i', in: LINE_VALUE('$$i') } } } } },
+        {
+            $addFields: {
+                _lines: { $sum: { $map: { input: { $ifNull: ['$items', []] }, as: 'i', in: LINE_VALUE('$$i') } } },
+                _goodsScale: { $cond: [{ $and: [partialExpr(), { $gt: [keptTotal(), 0] }] }, { $divide: [saleExpr(), keptTotal()] }, 1] },
+            },
+        },
         {
             $addFields: {
                 items: {
@@ -123,14 +148,34 @@ async function lineStages(q: Record<string, unknown>, from: Date, end: Date, par
                                 },
                             },
                         },
-                        in: { $filter: { input: '$$shared.out', as: 'i', cond: { $in: [LINE_KEY('$$i'), keys] } } },
+                        in: '$$shared.out',
                     },
                 },
             },
         },
-        { $match: { 'items.0': { $exists: true } } },
-        { $addFields: { amount: { $sum: { $map: { input: '$items', as: 'i', in: { $subtract: [LINE_VALUE('$$i'), { $ifNull: ['$$i._discountShare', 0] }] } } } } } },
         { $project: { _lines: 0 } },
+    ];
+})();
+
+async function lineStages(q: Record<string, unknown>, from: Date, end: Date, parts: Record<string, Part[]>): Promise<any[]> {
+    if (!q.division || q.division === 'all') return [...SHARE_STAGES, { $addFields: { amount: '$total' } }, ...SALE_STAGES];
+    const division = divisionOf(q.division);
+    const part = String(q.part || '');
+    const lines = await Order.aggregate([
+        { $match: { createdAt: { $gte: from, $lt: end } } }, { $unwind: '$items' },
+        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' } } },
+    ]);
+    const keys = lines.map((x: any) => x._id as Line)
+        .filter((l) => divisionOf(l.division) === division && (!part || partOf(l, parts[division]) === part))
+        .map((l) => `${l.division || ''}|${l.slug || ''}|${l.name || ''}`);
+    return [
+        ...SHARE_STAGES,
+        // Only that product's lines are kept (after the discount was shared out over all of them).
+        { $addFields: { items: { $filter: { input: '$items', as: 'i', cond: { $in: [LINE_KEY('$$i'), keys] } } } } },
+        { $match: { 'items.0': { $exists: true } } },
+        // Its sales, and the part of the whole order's sale they are (for received and due).
+        { $addFields: { amount: NET_LINES } },
+        { $addFields: { _part: { $cond: [{ $gt: [saleExpr(), 0] }, { $divide: ['$amount', saleExpr()] }, 0] } } },
     ];
 }
 
@@ -161,13 +206,104 @@ const BACK = { $or: [{ $in: ['$status', ['returned', 'refunded']] }, { $and: [{ 
 const moneyIf = (cond: unknown, field: unknown = '$amount') => ({ $sum: { $cond: [cond, field, 0] } });
 const countIf = (cond: unknown) => ({ $sum: { $cond: [cond, 1, 0] } });
 
+/**
+ * Money by the day it came in or went back ("on these dates", report/sales.ts): one row per
+ * payment of an order, as `events` = { kind: advance | paid | collected | refunded, amount, at }.
+ * An advance is dated by when it was entered; the rest when the order is paid (the delivery day
+ * for cash the courier collects, the payment day for bKash / Nagad / card); cash from a partial
+ * delivery on the delivery day; a refund on the day it was recorded. `and` narrows the orders.
+ * Payments lists these rows; Analytics adds them up as "came in on these dates".
+ */
+function paymentEvents(from: Date, end: Date, and: Record<string, any>[] = []): any[] {
+    const total = { $max: [0, { $subtract: [{ $ifNull: ['$total', 0] }, { $ifNull: ['$returnedAmount', 0] }] }] };
+    // Each part capped so they add up to receivedExpr: advance ≤ total, the rest ≤ what is left.
+    const advance = { $min: [{ $ifNull: ['$advancePaid', 0] }, total] };
+    const rest = { $max: [0, { $subtract: [total, advance] }] };
+    const lastAt = (kinds: string[]) => ({ $last: { $map: { input: { $filter: { input: { $ifNull: ['$timeline', []] }, cond: { $in: ['$$this.status', kinds] } } }, in: '$$this.createdAt' } } });
+    // A refunded order: what had come in before, and what its refund step says went back.
+    const cameIn = { $cond: ['$wasPaid', total, { $min: [total, { $add: [{ $ifNull: ['$advancePaid', 0] }, { $ifNull: ['$courierCollected', 0] }] }] }] };
+    const saidBack = { $last: { $map: { input: { $filter: { input: { $ifNull: ['$timeline', []] }, cond: { $and: [{ $in: ['$$this.status', ['refunded', 'payment_refunded']] }, { $gt: ['$$this.amount', 0] }] } } }, in: '$$this.amount' } } };
+
+    return [
+        { $match: { $and: [{ $or: [{ paymentStatus: { $in: ['paid', 'refunded'] } }, { advancePaid: { $gt: 0 } }, { courierCollected: { $gt: 0 } }] }, ...and] } },
+        {
+            $addFields: {
+                paidAt: {
+                    $cond: [
+                        { $eq: ['$paymentMethod', 'cod'] },
+                        { $ifNull: [lastAt(['delivered']), { $ifNull: ['$paidAt', '$updatedAt'] }] },
+                        { $ifNull: ['$paidAt', '$createdAt'] },
+                    ],
+                },
+                advanceAt: { $ifNull: [lastAt(['payment_advance']), '$createdAt'] },
+                // Cash from a partial delivery: the day the courier delivered.
+                collectedAt: { $ifNull: [lastAt(['delivered']), '$updatedAt'] },
+                // Was it paid in full before the refund? (paidAt is set only when it was.)
+                wasPaid: { $gt: ['$paidAt', null] },
+                // A refund: the day it was recorded.
+                refundedAt: { $ifNull: [lastAt(['refunded', 'payment_refunded']), '$updatedAt'] },
+                // Which part of Received the money belongs to (see above).
+                part: { $cond: [SOLD, 'sold', { $cond: [{ $in: ['$status', CLOSED_UNSOLD] }, 'unrefunded', 'unconfirmed'] }] },
+            },
+        },
+        {
+            $addFields: {
+                events: {
+                    $concatArrays: [
+                        { $cond: [{ $and: [{ $gt: [advance, 0] }, { $ne: ['$paymentStatus', 'refunded'] }] }, [{ kind: 'advance', amount: advance, at: '$advanceAt' }], []] },
+                        { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, [{ kind: 'paid', amount: rest, at: '$paidAt' }], []] },
+                        // Delivered in part: the cash the courier reports, on the delivery day; the order stays unpaid.
+                        { $cond: [{ $and: [{ $not: [{ $in: ['$paymentStatus', ['paid', 'refunded']] }] }, { $gt: [{ $ifNull: ['$courierCollected', 0] }, 0] }] }, [{ kind: 'collected', amount: { $min: ['$courierCollected', rest] }, at: '$collectedAt' }], []] },
+                        // Given back: the figure written on the refund step (a whole return gives back the
+                        // goods, not the delivery charge — report/sales.ts givenBackOf, the cash book's own
+                        // rule); older steps without one: what had come in — the whole total if it was paid,
+                        // else the advance and courier cash. Never more than had come in.
+                        {
+                            $cond: [{ $eq: ['$paymentStatus', 'refunded'] }, [{
+                                kind: 'refunded', at: '$refundedAt',
+                                amount: { $min: [cameIn, { $max: [0, { $ifNull: [saidBack, cameIn] }] }] },
+                            }], []],
+                        },
+                    ],
+                },
+            },
+        },
+        { $unwind: '$events' },
+        { $match: { 'events.at': { $gte: from, $lt: end }, 'events.amount': { $gt: 0 } } },
+    ];
+}
+const RECEIVED_KINDS = ['advance', 'paid', 'collected'];
+
+/**
+ * Parcels delivered "on these dates" (report/sales.ts): the last "delivered" step falls in the
+ * dates and the order still stands delivered, whatever day it was ordered. One rule for the
+ * dashboard's "Delivered today" and Analytics' "delivered on these dates".
+ */
+async function deliveredOn(from: Date, end: Date, and: Record<string, any>[] = []) {
+    const [d] = await Order.aggregate([
+        { $match: { $and: [{ status: 'delivered', timeline: { $elemMatch: { status: 'delivered', createdAt: { $gte: from, $lt: end } } } }, ...and] } },
+        { $addFields: { _at: { $last: { $map: { input: { $filter: { input: '$timeline', cond: { $eq: ['$$this.status', 'delivered'] } } }, in: '$$this.createdAt' } } } } },
+        { $match: { _at: { $gte: from, $lt: end } } },
+        { $group: { _id: null, n: { $sum: 1 }, value: { $sum: saleExpr() } } },
+    ]);
+    return { n: d?.n || 0, value: d?.value || 0 };
+}
+
 const ReportService = {
-    async sales(q: Record<string, unknown>) {
+    async sales(q: Record<string, unknown>, opts: { onDates?: boolean } = {}) {
         const { from, end, days } = await analyticsRange(q);
         const filters = salesFilter(q);
         const [sold, money, count] = [SOLD, moneyIf, countIf];
         const parts = partsOf(q);
-        const prevFrom = new Date(from.getTime() - days * DAY);
+        // The dates to compare with: the ones the page asks for (Analytics sends periodBefore, the
+        // rule Compare's "the time before" uses: the same days of last month for "This month"…),
+        // else the same number of days just before. Never dates that are not before the ones
+        // shown, nor further back than two years and a bit.
+        const dayRx = /^\d{4}-\d{2}-\d{2}$/;
+        const asked = dayRx.test(String(q.beforeFrom)) && dayRx.test(String(q.beforeTo)) ? rangeOf({ from: q.beforeFrom, to: q.beforeTo }) : null;
+        const before = asked && asked.end <= from && from.getTime() - asked.from.getTime() <= 800 * DAY && String(q.beforeFrom) === ymd(asked.from)
+            ? asked : { from: new Date(from.getTime() - days * DAY), end: from };
+        const prevFrom = before.from;
         const [product, sellable] = await Promise.all([productStages(q, prevFrom, end, parts), Order.distinct('items.division')]);
 
         const [r] = await Order.aggregate([
@@ -191,7 +327,10 @@ const ReportService = {
                             due: money(sold, share(dueExpr())),
                             pieces: money(sold, { $subtract: [{ $sum: '$items.quantity' }, { $sum: '$items.returnedQty' }] }),
                             discount: money(sold, { $ifNull: ['$discount', 0] }),
-                            shipping: money(sold, { $ifNull: ['$shippingCost', 0] }),
+                            // The delivery charge in these sales (for a partial delivery, the same part of it as of the order): goods + shipping = soldValue.
+                            shipping: money(sold, { $round: [{ $multiply: [{ $ifNull: ['$shippingCost', 0] }, { $ifNull: ['$_goodsScale', 1] }] }, 0] }),
+                            // The products in these sales (after discount, no delivery): what "By product type" adds up to.
+                            goods: money(sold, NET_LINES),
                         },
                     }],
                     daily: [{
@@ -204,12 +343,12 @@ const ReportService = {
                     divisions: [
                         { $match: { $expr: sold } },
                         { $unwind: '$items' },
-                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: KEPT_VALUE('$items') } } },
+                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: NET_VALUE('$items') } } },
                     ],
                     products: [
                         { $match: { $expr: sold } },
                         { $unwind: '$items' },
-                        { $group: { _id: '$items.name', pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: KEPT_VALUE('$items') } } },
+                        { $group: { _id: '$items.name', pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: NET_VALUE('$items') } } },
                         { $sort: { value: -1 } }, { $limit: 10 },
                     ],
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, orders: { $sum: 1 }, value: money(sold) } }],
@@ -223,17 +362,34 @@ const ReportService = {
                         { $match: { 'confirmedBy.id': { $exists: true } } },
                         { $group: { _id: '$confirmedBy.id', name: { $last: '$confirmedBy.name' }, role: { $last: '$confirmedBy.role' }, orders: { $sum: 1 }, value: money(sold), delivered: count({ $eq: ['$status', 'delivered'] }) } },
                     ],
+                    // Each order ONCE for each staff member who had a hand in it: a phone order taken
+                    // and confirmed by the same person is one sale of theirs, not two.
+                    hands: [
+                        {
+                            $project: {
+                                amount: 1, status: 1, paymentStatus: 1,
+                                who: {
+                                    $setUnion: [
+                                        { $cond: [{ $and: [{ $eq: ['$source', 'manual'] }, { $gt: ['$createdBy.id', null] }] }, [{ $toString: '$createdBy.id' }], []] },
+                                        { $cond: [{ $gt: ['$confirmedBy.id', null] }, [{ $toString: '$confirmedBy.id' }], []] },
+                                    ],
+                                },
+                            },
+                        },
+                        { $unwind: '$who' },
+                        { $group: { _id: '$who', orders: { $sum: 1 }, value: money(sold), delivered: count({ $eq: ['$status', 'delivered'] }) } },
+                    ],
                 },
             },
         ]);
 
-        const t = r.totals[0] || { orders: 0, sold: 0, soldValue: 0, delivered: 0, deliveredValue: 0, cancelled: 0, cancelledValue: 0, returned: 0, returnedValue: 0, pending: 0, pendingValue: 0, hold: 0, holdValue: 0, earned: 0, due: 0, pieces: 0, discount: 0, shipping: 0 };
+        const t = r.totals[0] || { orders: 0, sold: 0, soldValue: 0, delivered: 0, deliveredValue: 0, cancelled: 0, cancelledValue: 0, returned: 0, returnedValue: 0, pending: 0, pendingValue: 0, hold: 0, holdValue: 0, earned: 0, due: 0, pieces: 0, discount: 0, shipping: 0, goods: 0 };
         // Shares of an order's money can leave paisa; whole taka, with received + due = sales.
         t.earned = Math.round(t.earned); t.due = t.soldValue - t.earned;
 
         // The same length of time just before, with the same filters — for the ▲ / ▼ on each number.
         const [p] = await Order.aggregate([
-            { $match: { createdAt: { $gte: prevFrom, $lt: from }, ...(filters.length ? { $and: filters } : {}) } },
+            { $match: { createdAt: { $gte: before.from, $lt: before.end }, ...(filters.length ? { $and: filters } : {}) } },
             ...product,
             {
                 $group: {
@@ -243,6 +399,17 @@ const ReportService = {
                 },
             },
         ]);
+        // "On these dates" (report/sales.ts): by the day it happened, whatever day it was ordered,
+        // with the same filters. Not with a product picked: a delivery or a payment is the whole order's.
+        const whole = opts.onDates !== false && (!q.division || q.division === 'all');
+        const [deliveredNow, cash] = whole ? await Promise.all([
+            deliveredOn(from, end, filters),
+            Order.aggregate([...paymentEvents(from, end, filters), { $group: { _id: { $in: ['$events.kind', RECEIVED_KINDS] }, n: { $sum: 1 }, value: { $sum: '$events.amount' } } }]),
+        ]) : [null, null];
+        // Sold through marketplaces: part of the totals above (a vendor's order is an order like any
+        // other), shown apart with the vendors' commission. null with a product picked.
+        const vendors = whole ? await soldThroughVendors({ createdAt: { $gte: from, $lt: end }, ...(filters.length ? { $and: filters } : {}) }) : null;
+        const cashOf = (isReceived: boolean) => Math.round((cash as any[] | null)?.find((x) => x._id === isReceived)?.value || 0);
         const previous = p ? { ...p, _id: undefined, average: p.sold ? Math.round(p.soldValue / p.sold) : 0 } : { orders: 0, sold: 0, soldValue: 0, delivered: 0, deliveredValue: 0, cancelled: 0, returned: 0, average: 0 };
         delete t._id;
         const byDay = new Map(r.daily.map((d: any) => [d._id, d]));
@@ -256,11 +423,13 @@ const ReportService = {
         const staff = new Map<string, any>();
         const row = (x: any) => {
             const id = String(x._id);
-            if (!staff.has(id)) staff.set(id, { id, name: x.name || '', role: x.role || '', taken: 0, takenValue: 0, confirmed: 0, confirmedValue: 0, delivered: 0 });
+            if (!staff.has(id)) staff.set(id, { id, name: x.name || '', role: x.role || '', taken: 0, takenValue: 0, confirmed: 0, confirmedValue: 0, delivered: 0, orders: 0, value: 0 });
             return staff.get(id);
         };
-        for (const x of r.taken) { const s = row(x); s.taken = x.orders; s.takenValue = x.value; s.delivered += x.delivered; }
-        for (const x of r.confirmed) { const s = row(x); s.confirmed = x.orders; s.confirmedValue = x.value; s.delivered = Math.max(s.delivered, x.delivered); }
+        for (const x of r.taken) { const s = row(x); s.taken = x.orders; s.takenValue = x.value; }
+        for (const x of r.confirmed) { const s = row(x); s.confirmed = x.orders; s.confirmedValue = x.value; }
+        // `orders`, `value`, `delivered`: each order once (taken + confirmed by the same person is one order).
+        for (const x of r.hands) { const s = staff.get(String(x._id)); if (s) { s.orders = x.orders; s.value = x.value; s.delivered = x.delivered; } }
 
         // Sales by division, and by part inside it.
         type Sum = { pieces: number; value: number };
@@ -278,15 +447,18 @@ const ReportService = {
         return {
             from: ymd(from), to: ymd(new Date(end.getTime() - DAY)), days,
             totals: { ...t, average: t.sold ? Math.round(t.soldValue / t.sold) : 0 },
-            previous: { from: ymd(prevFrom), to: ymd(new Date(from.getTime() - DAY)), ...previous },
+            // null with a product picked.
+            onDates: whole ? { delivered: deliveredNow!.n, deliveredValue: deliveredNow!.value, received: cashOf(true), refunded: cashOf(false) } : null,
+            previous: { from: ymd(before.from), to: ymd(new Date(before.end.getTime() - DAY)), ...previous },
             daily,
             divisions: [...divMap.entries()].map(([division, v]) => ({ division, pieces: v.pieces, value: v.value, parts: [...v.parts.entries()].map(([part, x]) => ({ part, ...x })).sort(byValue) })).sort(byValue),
             // Every division that was ever ordered, for the product filter.
             sellable: [...new Set(sellable.map((d: unknown) => divisionOf(d)))],
             products: r.products.map((p: any) => ({ name: p._id, pieces: p.pieces, value: p.value })),
             sources: r.sources.map((s: any) => ({ source: s._id, orders: s.orders, value: s.value })),
+            vendors,
             payments: r.payments.map((s: any) => ({ method: s._id || 'cod', orders: s.orders, value: s.value })),
-            staff: [...staff.values()].sort((a, b) => (b.takenValue + b.confirmedValue) - (a.takenValue + a.confirmedValue)),
+            staff: [...staff.values()].sort((a, b) => b.value - a.value || b.orders - a.orders),
         };
     },
 
@@ -352,7 +524,7 @@ const ReportService = {
                     ],
                     products: [
                         { $match: { $expr: SOLD } }, { $unwind: '$items' },
-                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, orders: { $addToSet: '$_id' }, pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: KEPT_VALUE('$items') } } },
+                        { $group: { _id: { division: '$items.division', slug: '$items.slug', name: '$items.name' }, orders: { $addToSet: '$_id' }, pieces: { $sum: KEPT_QTY('$items') }, value: { $sum: NET_VALUE('$items') } } },
                         { $project: { orders: 1, pieces: 1, value: 1 } },
                     ],
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, ...counts } }],
@@ -430,63 +602,12 @@ const ReportService = {
         const method = q.method && q.method !== 'all' ? String(q.method) : '';
         const search = String(q.search || '').trim();
         const rx = search ? new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
-        const total = { $max: [0, { $subtract: [{ $ifNull: ['$total', 0] }, { $ifNull: ['$returnedAmount', 0] }] }] };
-        // Each part capped so they add up to receivedExpr: advance ≤ total, the rest ≤ what is left.
-        const advance = { $min: [{ $ifNull: ['$advancePaid', 0] }, total] };
-        const rest = { $max: [0, { $subtract: [total, advance] }] };
-        const lastAt = (kinds: string[]) => ({ $last: { $map: { input: { $filter: { input: { $ifNull: ['$timeline', []] }, cond: { $in: ['$$this.status', kinds] } } }, in: '$$this.createdAt' } } });
-
-        const base: any[] = [
-            {
-                $match: {
-                    $or: [{ paymentStatus: { $in: ['paid', 'refunded'] } }, { advancePaid: { $gt: 0 } }, { courierCollected: { $gt: 0 } }],
-                    ...(method ? { paymentMethod: method } : {}),
-                    ...(rx ? { $and: [{ $or: [{ orderId: rx }, { 'shippingAddress.fullName': rx }, { 'shippingAddress.phone': rx }] }] } : {}),
-                },
-            },
-            {
-                $addFields: {
-                    paidAt: {
-                        $cond: [
-                            { $eq: ['$paymentMethod', 'cod'] },
-                            { $ifNull: [lastAt(['delivered']), { $ifNull: ['$paidAt', '$updatedAt'] }] },
-                            { $ifNull: ['$paidAt', '$createdAt'] },
-                        ],
-                    },
-                    advanceAt: { $ifNull: [lastAt(['payment_advance']), '$createdAt'] },
-                    // Cash from a partial delivery: the day the courier delivered.
-                    collectedAt: { $ifNull: [lastAt(['delivered']), '$updatedAt'] },
-                    // Was it paid in full before the refund? (paidAt is set only when it was.)
-                    wasPaid: { $gt: ['$paidAt', null] },
-                    // A refund: the day it was recorded.
-                    refundedAt: { $ifNull: [lastAt(['refunded', 'payment_refunded']), '$updatedAt'] },
-                    // Which part of Received the money belongs to (see above).
-                    part: { $cond: [SOLD, 'sold', { $cond: [{ $in: ['$status', CLOSED_UNSOLD] }, 'unrefunded', 'unconfirmed'] }] },
-                },
-            },
-            {
-                $addFields: {
-                    events: {
-                        $concatArrays: [
-                            { $cond: [{ $and: [{ $gt: [advance, 0] }, { $ne: ['$paymentStatus', 'refunded'] }] }, [{ kind: 'advance', amount: advance, at: '$advanceAt' }], []] },
-                            { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, [{ kind: 'paid', amount: rest, at: '$paidAt' }], []] },
-                            // Delivered in part: the cash the courier reports, on the delivery day; the order stays unpaid.
-                            { $cond: [{ $and: [{ $not: [{ $in: ['$paymentStatus', ['paid', 'refunded']] }] }, { $gt: [{ $ifNull: ['$courierCollected', 0] }, 0] }] }, [{ kind: 'collected', amount: { $min: ['$courierCollected', rest] }, at: '$collectedAt' }], []] },
-                            // Given back: what had come in — the whole total if it was paid, else the advance and courier cash.
-                            {
-                                $cond: [{ $eq: ['$paymentStatus', 'refunded'] }, [{
-                                    kind: 'refunded', at: '$refundedAt',
-                                    amount: { $cond: ['$wasPaid', total, { $min: [total, { $add: [{ $ifNull: ['$advancePaid', 0] }, { $ifNull: ['$courierCollected', 0] }] }] }] },
-                                }], []],
-                            },
-                        ],
-                    },
-                },
-            },
-            { $unwind: '$events' },
-            { $match: { 'events.at': { $gte: from, $lt: end }, 'events.amount': { $gt: 0 } } },
+        const and: Record<string, any>[] = [
+            ...(method ? [{ paymentMethod: method }] : []),
+            ...(rx ? [{ $or: [{ orderId: rx }, { 'shippingAddress.fullName': rx }, { 'shippingAddress.phone': rx }] }] : []),
         ];
-        const received = { 'events.kind': { $in: ['advance', 'paid', 'collected'] } };
+        const base = paymentEvents(from, end, and);
+        const received = { 'events.kind': { $in: RECEIVED_KINDS } };
         const [r] = await Order.aggregate([
             ...base,
             {
@@ -556,8 +677,10 @@ const ReportService = {
     async overview(q: Record<string, unknown>) {
         const days = Number(q.days) === 7 ? 7 : 30;
         const today = dhakaDay();
-        const r = await this.sales({ from: ymd(new Date(today.getTime() - (days - 1) * DAY)), to: ymd(today) });
+        const periodFrom = new Date(today.getTime() - (days - 1) * DAY);
+        const r = await this.sales({ from: ymd(periodFrom), to: ymd(today) }, { onDates: false });
         const t = r.totals;
+        const vendorsSold = await soldThroughVendors({ createdAt: { $gte: periodFrom, $lt: new Date(today.getTime() + DAY) } });
         const IN_PROCESS = ['confirmed', 'factory', 'challan_ready', 'courier_entry', 'processing'];
         const ON_THE_WAY = ['shipped', 'on_the_way', 'out_for_delivery', 'delivery_attempt'];
         const [placedToday, statusCounts, deliveredToday, cancelledToday] = await Promise.all([
@@ -567,17 +690,14 @@ const ReportService = {
             ]),
             Order.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
             // Delivered today: the last "delivered" step is today and it still stands delivered.
-            Order.aggregate([
-                { $match: { status: 'delivered', timeline: { $elemMatch: { status: 'delivered', createdAt: { $gte: today } } } } },
-                { $group: { _id: null, n: { $sum: 1 }, value: { $sum: saleExpr() } } },
-            ]),
+            deliveredOn(today, new Date(today.getTime() + DAY)),
             Order.countDocuments({ status: 'cancelled', cancelledAt: { $gte: today } }),
         ]);
         const count: Record<string, number> = {};
         for (const c of statusCounts as any[]) count[c._id] = c.n;
         const sum = (keys: string[]) => keys.reduce((n, k) => n + (count[k] || 0), 0);
         const pt = (placedToday as any[])[0] || { n: 0, value: 0 };
-        const dl = (deliveredToday as any[])[0] || { n: 0, value: 0 };
+        const dl = deliveredToday;
         return {
             days,
             today: {
@@ -596,6 +716,8 @@ const ReportService = {
                 delivery: t.shipping, discount: t.discount, average: t.average,
                 collectedPct: t.soldValue ? Math.round((t.earned / t.soldValue) * 100) : 0,
             },
+            // Sold through vendors in the same days (inside the figures above), and their commission.
+            vendors: vendorsSold ? { orders: vendorsSold.orders, value: vendorsSold.value, commission: vendorsSold.commission, karmoGets: vendorsSold.karmoGets, collectedByVendors: vendorsSold.collectedByVendors } : null,
         };
     },
 

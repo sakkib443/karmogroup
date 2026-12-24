@@ -74,34 +74,10 @@ export const dashboardApi = baseApi.injectEndpoints({
             providesTags: ['Dashboard', 'Orders', 'Products', 'Reviews', 'Returns'],
         }),
 
-        // ── Older /analytics endpoints, still used by the Reports, Health, Payments
-        //    and Scanner pages ──
+        // A light call the Health and Scanner pages use to see that the reports answer.
         getDashboardSummary: builder.query({
-            query: () => '/analytics/dashboard',
+            query: () => '/reports/overview',
             providesTags: ['Analytics'],
-        }),
-        getRevenueStats: builder.query({
-            query: ({ startDate, endDate }) => ({
-                url: `/analytics/revenue`,
-                params: { startDate, endDate },
-            }),
-            providesTags: ['Analytics'],
-        }),
-        getMonthlyRevenue: builder.query({
-            query: () => '/analytics/monthly-revenue',
-            providesTags: ['Analytics'],
-        }),
-        getRecentOrders: builder.query({
-            query: (limit = 10) => `/analytics/recent-orders?limit=${limit}`,
-            providesTags: ['Orders'],
-        }),
-        getTopProducts: builder.query({
-            query: (limit = 10) => `/analytics/top-products?limit=${limit}`,
-            providesTags: ['Products'],
-        }),
-        getSalesByCategory: builder.query({
-            query: () => '/analytics/sales-by-category',
-            providesTags: ['Analytics', 'Products'],
         }),
         getApiHealth: builder.query({
             query: () => '/health',
@@ -113,10 +89,5 @@ export const dashboardApi = baseApi.injectEndpoints({
 export const {
     useGetAdminDashboardQuery,
     useGetDashboardSummaryQuery,
-    useGetRevenueStatsQuery,
-    useGetMonthlyRevenueQuery,
-    useGetRecentOrdersQuery,
-    useGetTopProductsQuery,
-    useGetSalesByCategoryQuery,
     useGetApiHealthQuery,
 } = dashboardApi;

@@ -2,6 +2,16 @@
  * Every district as it is written in the city box: official, Bangla and old spellings, without
  * city areas. Keep in step with the website's lib/bdGeo.ts.
  */
+/**
+ * Parts of Dhaka city and district that people write in the district box in place of "Dhaka"
+ * (the website's lib/bdGeo.ts lists them as other names of the Dhaka district). Keep in step.
+ */
+export const DHAKA_AREAS = [
+    "Mirpur", "মিরপুর", "Uttara", "উত্তরা", "Dhanmondi", "ধানমন্ডি", "Gulshan", "গুলশান", "Banani", "Mohammadpur",
+    "Badda", "Rampura", "Khilgaon", "Motijheel", "Tejgaon", "Farmgate", "Jatrabari", "Keraniganj", "Savar", "সাভার",
+    "Bashundhara", "Malibagh", "Mohakhali", "Shyamoli", "Lalbagh", "Wari", "Pallabi", "Khilkhet", "Dohar",
+];
+
 export const DISTRICT_NAMES = [
     "Barguna", "বরগুনা", "Barishal", "বরিশাল", "Barisal", "Bhola", "ভোলা", "Jhalokathi",
     "ঝালকাঠি", "Jhalokati", "Jhalakathi", "Patuakhali", "পটুয়াখালী", "Pirojpur", "পিরোজপুর", "Bandarban",

@@ -80,7 +80,7 @@ const expectedCod = (o: any) => (typeof o.courierCod === 'number' ? o.courierCod
 const WALLETS = ['bkash', 'rocket', 'nagad'];
 /** The customer says they sent bKash / Rocket / Nagad money, but nobody has checked it yet. */
 const unverifiedWallet = (o: any) =>
-    WALLETS.includes(o.paymentMethod) && !!(o.transactionId || o.paymentDetails?.transactionId) && o.paymentStatus !== 'paid';
+    WALLETS.includes(o.paymentMethod) && !!(o.transactionId || o.paymentDetails?.transactionId) && !['paid', 'refunded'].includes(o.paymentStatus);
 
 /** The parcel as the board shows it. */
 function parcel(o: any) {
@@ -176,6 +176,7 @@ async function parcelWeight(order: any): Promise<{ kg: number; guessed: string[]
 function blockReason(o: any): string {
     if (o.consignmentId) return `Already sent with ${o.carrier || 'the courier'} (${o.consignmentId})`;
     if (o.status !== 'courier_entry') return 'Move the order to Courier Entry before sending it to the courier';
+    if (o.paymentStatus === 'refunded') return 'The money for this order was given back, so it cannot be sent out. Take a new order if the customer still wants the goods.';
     if (unverifiedWallet(o)) {
         const txn = o.transactionId || o.paymentDetails?.transactionId;
         return `Payment not verified yet: the customer says they paid by ${o.paymentMethod} (transaction ${txn}), but nobody has checked it. Verify the payment on the order first, then send it to the courier.`;

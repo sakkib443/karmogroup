@@ -64,7 +64,9 @@ export function quoteCatalogueLine(line, overrides = {}) {
       const bySize = Boolean(pricingRuleOf(product));
       const dims = sized("wlh");
       const q = quoteMattressUnit(product, dims);
-      if (bySize && q.ok && !dims.height) dims.height = q.billH;
+      // The height that was priced, never the one in the request: a fixed-height mattress asked
+      // for at 12 inch is priced, saved and made at its own height.
+      if (bySize && q.ok) dims.height = q.billH;
       const fabric = (product.fabrics || []).find((f) => f.label && String(line.size || "").startsWith(f.label));
       const size = [fabric?.label, bySize ? `${dims.width} × ${dims.length} × ${dims.height} inch` : product.pack || "Standard"].filter(Boolean).join(" · ");
       return { ok: !!q.ok, unit: q.total || 0, mrp: q.base || q.total || 0, name: product.name, division: product.division, size, dims: bySize ? dims : undefined, mattress: true };
@@ -96,6 +98,8 @@ export function quoteCatalogueLine(line, overrides = {}) {
       const dims = isSet ? foamSetDims(product) : sized("lwh");
       // Every foam is cut to size now (isFoamSet() is always false); the set branch stays for when one returns.
       const q = piece ? quoteFoamPiece(product, part) : part ? quoteFoamPart(product, part) : isFoamSet() ? quoteFoamSetUnit(product) : quoteFoamUnit(product, dims);
+      // The thickness that was priced (kept inside the foam's own limits), never the one in the request.
+      if (!part && !isSet && bySize && q.ok && q.billH) dims.height = q.billH;
       const weightKg = foamWeightKg(product, part ? { option: part } : dims);
       // One page sells the plain set and the combo with free cushions: the order must say which.
       const combo = !part && String(line.size || "").startsWith(COMBO_LABEL);

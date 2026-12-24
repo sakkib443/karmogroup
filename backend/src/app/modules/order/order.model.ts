@@ -189,9 +189,16 @@ const vendorLineSnapshotSchema = new Schema({
     sku: { type: String, default: '' },
     quantity: { type: Number, default: 0 },
     priceRow: { type: Schema.Types.ObjectId, ref: 'VendorPrice', default: null }, // null = no row covered the day
+    // Where the line's terms came from: its own price row, the vendor's campaign of the day, or
+    // (neither) the vendor's default commission. Older orders have none of these four.
+    terms: { type: String, default: '' },                  // row | campaign | default
+    campaign: { type: Schema.Types.ObjectId, ref: 'VendorCampaign', default: null },
+    campaignName: { type: String, default: '' },
+    discountPct: { type: Number, default: 0 },             // the campaign's percent off MRP
+    listPrice: { type: Number, default: 0 },               // the vendor's price by its terms (0 = none); salePrice differs only when an admin changed it
     rowSize: { type: String, default: '' },               // '' = the row was for every size
     mrp: { type: Number, default: 0 },
-    salePrice: { type: Number, default: 0 },               // the vendor's price per piece (the line price when no row)
+    salePrice: { type: Number, default: 0 },               // what it was sold for per piece = the order line's price (older orders: the price row's)
     linePrice: { type: Number, default: 0 },               // the order line's own price per piece
     discount: { type: Number, default: 0 },                // mrp − salePrice, per piece
     commissionType: { type: String, enum: ['percent', 'fixed', 'default'], default: 'percent' },
@@ -206,6 +213,8 @@ const vendorSnapshotSchema = new Schema({
     vendor: { type: Schema.Types.ObjectId, ref: 'Vendor' },
     vendorName: { type: String, default: '' },
     priceDate: { type: String, default: '' },              // Dhaka day whose prices were used, YYYY-MM-DD
+    campaign: { type: Schema.Types.ObjectId, ref: 'VendorCampaign', default: null }, // the campaign running that day, if any
+    campaignName: { type: String, default: '' },
     defaultCommission: { type: Number, default: 0 },
     lines: { type: [vendorLineSnapshotSchema], default: [] },
     saleTotal: { type: Number, default: 0 },
@@ -291,6 +300,10 @@ const orderSchema = new Schema(
         courierFee: { type: Number, default: 0 },        // what the courier charges Karmo for this parcel
         courierBookedAt: { type: Date },
         courierCod: { type: Number },                    // cash the courier was asked to collect, at booking
+        // What it was before staff marked the order paid while the parcel was out (then it is set to 0); put back if "paid" is undone.
+        courierCodBefore: { type: Number },
+        // The courier delivered it and the goods came back afterwards through Returns: for the courier it stays a delivery.
+        returnedByCustomer: { type: Boolean },
         courierReturnFee: { type: Number },  // what the courier charged for bringing it back (empty = not reported yet; 0 = reported free)
         courierPayout: { type: Schema.Types.ObjectId, ref: 'CourierPayout' }, // the payout that settled it
         courierPaidAt: { type: Date },

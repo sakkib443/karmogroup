@@ -10,7 +10,7 @@ import { useViewRole } from '@/components/admin/viewRole';
 import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import { Btn, Field, INPUT, Modal, cx } from '@/components/admin/ui';
 import {
-    useAddMoneyEntryMutation, useDeleteMoneyEntryMutation, useGetMoneyEntriesQuery,
+    useAddMoneyEntryMutation, useDeleteMoneyEntryMutation, useGetAccountsSettingsQuery, useGetMoneyEntriesQuery,
     type EntryKind, type MoneyAccount, type MoneyEntry,
 } from '@/redux/api/accountsApi';
 import { dhakaToday } from '../../analytics/_components/period';
@@ -35,9 +35,14 @@ const needsTo = (k: EntryKind) => k === 'transfer' || k === 'income';
 
 export function EntryForm({ onClose }: { onClose: () => void }) {
     const [add, { isLoading }] = useAddMoneyEntryMutation();
-    const [form, setForm] = useState({ kind: 'expense' as EntryKind, amount: '', date: dhakaToday(), from: 'cash' as MoneyAccount, to: 'bank' as MoneyAccount, category: 'Packaging', note: '' });
+    // Only when Settings keep online money in the gateway's own account is there anything to move out of it.
+    const { data: settings } = useGetAccountsSettingsQuery();
+    const gatewayHolds = settings?.gatewaySettlesTo === 'gateway';
+    const [form, setForm] = useState({ kind: 'expense' as EntryKind, amount: '', date: dhakaToday(), from: 'cash' as MoneyAccount | 'gateway', to: 'bank' as MoneyAccount, category: 'Packaging', note: '' });
     const amount = Number(form.amount);
-    const sameAccount = form.kind === 'transfer' && form.from === form.to;
+    // Money kept with the online gateway can only be moved to an account (a transfer), never spent from there.
+    const from: MoneyAccount | 'gateway' = (form.kind !== 'transfer' || !gatewayHolds) && form.from === 'gateway' ? 'cash' : form.from;
+    const sameAccount = form.kind === 'transfer' && from === form.to;
     const noteOk = form.note.trim().length >= 3;
     const ok = amount > 0 && !!form.date && noteOk && !sameAccount;
     const submit = async () => {
@@ -45,7 +50,7 @@ export function EntryForm({ onClose }: { onClose: () => void }) {
         try {
             await add({
                 kind: form.kind, amount, date: form.date,
-                from: needsFrom(form.kind) ? form.from : undefined,
+                from: needsFrom(form.kind) ? from : undefined,
                 to: needsTo(form.kind) ? form.to : undefined,
                 category: form.kind === 'expense' ? form.category : undefined,
                 note: form.note.trim(),
@@ -56,8 +61,9 @@ export function EntryForm({ onClose }: { onClose: () => void }) {
     };
     const pick = (label: string, key: 'from' | 'to') => (
         <Field label={label} required>
-            <select className={INPUT} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value as MoneyAccount })}>
+            <select className={INPUT} value={key === 'from' ? from : form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value as MoneyAccount })}>
                 {ACCOUNTS.map((a) => <option key={a} value={a}>{ACCOUNT_LABEL[a]}</option>)}
+                {key === 'from' && form.kind === 'transfer' && gatewayHolds && <option value="gateway">{ACCOUNT_LABEL.gateway || 'Online gateway'} (it paid out)</option>}
             </select>
         </Field>
     );
