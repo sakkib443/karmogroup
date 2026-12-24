@@ -12,7 +12,7 @@ import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 
 const PATH = "/hometex/comforter";
 /* One bag only: the big bag taken out, the bag from the client's Crimson Royale photo (Aesthetic With Bag) standing where the big one stood (client, 23 Dec 2026). Was karmo-microfiber-comforter-set.webp. */
-const HERO = "/pages/hometex/comforter/hero/karmo-comforter-set-one-bag-v7.webp";
+const HERO = "/pages/hometex/comforter/hero/karmo-comforter-set-one-bag-v9.webp";
 /* Title, description and picture alt from the client's SEO list. */
 const SEO = seoProductForPage(PATH);
 
