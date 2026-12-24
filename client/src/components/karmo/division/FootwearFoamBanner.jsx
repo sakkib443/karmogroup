@@ -41,7 +41,7 @@ export const BANNERS = {
     ],
   },
   closedCell: {
-    src: `${B}/closed-cell-pink-foam.webp`,
+    src: `${B}/closed-cell-pink-foam-v4.webp`,
     size: [1600, 800],
     alt: "Folds of pink closed-cell foam, a round close view showing the cells inside",
     tone: "46,12,30",

@@ -126,31 +126,32 @@ export const nav = [
     bigRows: true,
     /* The two heading icons (Pillow, HomeTex) without the bordered tile and bigger, as in Chemicals (client, 6 Dec 2026). */
     bareHeadings: true,
-    panelWidth: "44rem",
+    panelWidth: "52rem", // wider for the full product names (24 Dec 2026). Was 44rem
     columns: [
       {
-        label: "Pillow",
+        label: "Pillow & Cushion", // full product names in this menu (client, 24 Dec 2026). Was "Pillow"
         href: "/hometex/pillow",
         icon: `${MENU}/hometex-icons/head-pillow.webp`, /* white square and spare space trimmed off (6 Dec 2026). Was pillow.webp */
         items: [
-          { name: "Relax Time", href: "/hometex/pillow/relaxtime-head-18x24" /* own detail page (client, 23 Dec 2026); was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-relax-time.webp` },
-          { name: "Plush", href: "/hometex/pillow/plush-head-18x24" /* was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-plush.webp` },
-          { name: "Cushion", href: "/hometex/pillow/cushion-16x16" /* was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-cushion.webp` },
-          { name: "Organic Silk Cotton", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-silk-cotton.webp` },
-          { name: "Orthopedic U-Pillow", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-u-shape.webp` },
+          { name: "Karmo Relax Time Pillow", href: "/hometex/pillow/relaxtime-head-18x24" /* own detail page (client, 23 Dec 2026); was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-relax-time.webp` },
+          { name: "Karmo Plush Pillow", href: "/hometex/pillow/plush-head-18x24" /* was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-plush.webp` },
+          { name: "Karmo Cushion", href: "/hometex/pillow/cushion-16x16" /* was /hometex/pillow */, icon: `${MENU}/hometex-icons/pillow-cushion.webp` },
+          { name: "Karmo Organic Silk Cotton Pillow", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-silk-cotton.webp` },
+          { name: "Karmo Orthopedic U-Pillow", href: "/hometex/pillow", icon: `${MENU}/hometex-icons/pillow-u-shape.webp` },
         ],
       },
       {
-        label: "HomeTex",
+        label: "Bedding & Essentials", // was "HomeTex" (client, 24 Dec 2026)
         /* For now every HomeTex link opens the Comforter page (client, 7 Dec 2026); the old targets are kept in the comments. */
         href: "/hometex/comforter", // was /hometex
         icon: `${MENU}/hometex-icons/head-hometex.webp`, /* spare space trimmed so it shows bigger (6 Dec 2026). Was nav-hometex.webp */
         items: [
-          { name: "Bed Sheet", href: "/hometex/comforter" /* was /hometex/bed-sheet */, icon: `${MENU}/hometex-icons/bedsheet.webp` },
-          { name: "Comforter", href: "/hometex/comforter", icon: `${MENU}/hometex-icons/comforter.webp` },
-          { name: "Quilts & Bed Spreads", href: "/hometex/comforter" /* was /hometex/quilts */, icon: `${MENU}/hometex-icons/quilt.webp` },
-          { name: "Airflow Mosquito Net", href: "/hometex/comforter" /* was /hometex/mosquito-net */, icon: `${MENU}/hometex-icons/mosquito-net.webp` },
-          { name: "Wipes / Towels", href: "/hometex/comforter" /* was /hometex/towels */, icon: `${MENU}/hometex-icons/towels.webp` },
+          /* Order and names from the client (24 Dec 2026): Comforter, AC Quilts, Bed Sheet. Was Bed Sheet, Comforter, Quilts & Bed Spreads. */
+          { name: "Karmo Comforter", href: "/hometex/comforter", icon: `${MENU}/hometex-icons/comforter.webp` },
+          { name: "Karmo AC Quilts", href: "/hometex/comforter" /* was /hometex/quilts */, icon: `${MENU}/hometex-icons/quilt.webp` },
+          { name: "Karmo Bed Sheet", href: "/hometex/comforter" /* was /hometex/bed-sheet */, icon: `${MENU}/hometex-icons/bedsheet.webp` },
+          { name: "Karmo Airflow Mosquito Net", href: "/hometex/comforter" /* was /hometex/mosquito-net */, icon: `${MENU}/hometex-icons/mosquito-net.webp` },
+          { name: "Karmo Wipes / Towels", href: "/hometex/comforter" /* was /hometex/towels */, icon: `${MENU}/hometex-icons/towels.webp` },
         ],
       },
     ],
