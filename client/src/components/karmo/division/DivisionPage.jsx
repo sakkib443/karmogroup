@@ -1,53 +1,58 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { FiArrowRight } from "react-icons/fi";
 
 import DivisionBanner from "@/components/karmo/division/DivisionBanner";
-import BedAutomotiveHero from "@/components/karmo/division/BedAutomotiveHero";
+import HeroSearchHeading from "@/components/karmo/chrome/HeroSearchHeading";
 import DivisionVideoHero from "@/components/karmo/division/DivisionVideoHero";
 import DivisionFeatures from "@/components/karmo/division/DivisionFeatures";
 import DivisionAbout from "@/components/karmo/division/DivisionAbout";
-import DivisionCategories from "@/components/karmo/division/DivisionCategories";
-import DivisionPromise from "@/components/karmo/division/DivisionPromise";
-import DivisionSpotlight from "@/components/karmo/division/DivisionSpotlight";
 import DivisionProducts from "@/components/karmo/division/DivisionProducts";
-import ContourProducts from "@/components/karmo/division/ContourProducts";
-import ExploreSplit from "@/components/karmo/home/ExploreSplit";
-import DivisionRecommended from "@/components/karmo/division/DivisionRecommended";
-import DivisionWhyChoose from "@/components/karmo/division/DivisionWhyChoose";
-import HoverTileRow from "@/components/karmo/division/HoverTileRow";
-import DivisionShapeGrid from "@/components/karmo/division/DivisionShapeGrid";
-import FootwearEndureBand from "@/components/karmo/division/FootwearEndureBand";
-import HometexShapeGrid from "@/components/karmo/division/HometexShapeGrid";
-import BedAutomotiveTwoBanners from "@/components/karmo/division/BedAutomotiveTwoBanners";
-import MattressBrands from "@/components/karmo/division/MattressBrands";
-import PhotoFilmSplit from "@/components/karmo/division/PhotoFilmSplit";
-import MattressBrandReels from "@/components/karmo/division/MattressBrandReels";
-import DivisionImagePair from "@/components/karmo/division/DivisionImagePair";
-import MattressLayers from "@/components/karmo/division/MattressLayers";
-import FurnitureBrands from "@/components/karmo/division/FurnitureBrands";
-import PictureStory from "@/components/karmo/division/PictureStory";
-import FurnitureGradesLineup from "@/components/karmo/division/FurnitureGradesLineup";
-import QuadMosaic from "@/components/karmo/division/QuadMosaic";
-import FoamFloorOverlay from "@/components/karmo/division/FoamFloorOverlay";
-import FoamGradesAccordion from "@/components/karmo/division/FoamGradesAccordion";
-import FoamZoomBand from "@/components/karmo/division/FoamZoomBand";
-import FootwearHero from "@/components/karmo/division/FootwearHero";
-import FootwearDualFoam from "@/components/karmo/division/FootwearDualFoam";
-import FootwearCellsHero from "@/components/karmo/division/FootwearCellsHero";
-import FootwearHeroSlider from "@/components/karmo/division/FootwearHeroSlider";
-import FootwearFoamBanner from "@/components/karmo/division/FootwearFoamBanner";
-import FootwearFoamSections from "@/components/karmo/division/FootwearFoamSections";
-import FootwearRange from "@/components/karmo/division/FootwearRange";
-import FootwearDensityChart from "@/components/karmo/division/FootwearDensityChart";
-import FootwearPartners from "@/components/karmo/division/FootwearPartners";
-import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
-import MattressReviews from "@/components/karmo/division/MattressReviews";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import StandardStrip from "@/components/karmo/home/StandardStrip";
+
+/* Sections only some categories have. Each is its own file, so a page downloads just the ones it shows
+   (they used to ship all together, ~36 KB of other pages' code). The server still renders every one, so the
+   HTML and the look are the same. */
+const BedAutomotiveHero = dynamic(() => import("@/components/karmo/division/BedAutomotiveHero"));
+const DivisionPromise = dynamic(() => import("@/components/karmo/division/DivisionPromise"));
+const DivisionSpotlight = dynamic(() => import("@/components/karmo/division/DivisionSpotlight"));
+const ContourProducts = dynamic(() => import("@/components/karmo/division/ContourProducts"));
+const ExploreSplit = dynamic(() => import("@/components/karmo/home/ExploreSplit"));
+const DivisionRecommended = dynamic(() => import("@/components/karmo/division/DivisionRecommended"));
+const DivisionWhyChoose = dynamic(() => import("@/components/karmo/division/DivisionWhyChoose"));
+const HoverTileRow = dynamic(() => import("@/components/karmo/division/HoverTileRow"));
+const DivisionShapeGrid = dynamic(() => import("@/components/karmo/division/DivisionShapeGrid"));
+const FootwearEndureBand = dynamic(() => import("@/components/karmo/division/FootwearEndureBand"));
+const HometexShapeGrid = dynamic(() => import("@/components/karmo/division/HometexShapeGrid"));
+const BedAutomotiveTwoBanners = dynamic(() => import("@/components/karmo/division/BedAutomotiveTwoBanners"));
+const MattressBrands = dynamic(() => import("@/components/karmo/division/MattressBrands"));
+const PhotoFilmSplit = dynamic(() => import("@/components/karmo/division/PhotoFilmSplit"));
+const MattressBrandReels = dynamic(() => import("@/components/karmo/division/MattressBrandReels"));
+const DivisionImagePair = dynamic(() => import("@/components/karmo/division/DivisionImagePair"));
+const MattressLayers = dynamic(() => import("@/components/karmo/division/MattressLayers"));
+const FurnitureBrands = dynamic(() => import("@/components/karmo/division/FurnitureBrands"));
+const PictureStory = dynamic(() => import("@/components/karmo/division/PictureStory"));
+const FurnitureGradesLineup = dynamic(() => import("@/components/karmo/division/FurnitureGradesLineup"));
+const QuadMosaic = dynamic(() => import("@/components/karmo/division/QuadMosaic"));
+const FoamFloorOverlay = dynamic(() => import("@/components/karmo/division/FoamFloorOverlay"));
+const FoamGradesAccordion = dynamic(() => import("@/components/karmo/division/FoamGradesAccordion"));
+const FoamZoomBand = dynamic(() => import("@/components/karmo/division/FoamZoomBand"));
+const FootwearHero = dynamic(() => import("@/components/karmo/division/FootwearHero"));
+const FootwearDualFoam = dynamic(() => import("@/components/karmo/division/FootwearDualFoam"));
+const FootwearCellsHero = dynamic(() => import("@/components/karmo/division/FootwearCellsHero"));
+const FootwearHeroSlider = dynamic(() => import("@/components/karmo/division/FootwearHeroSlider"));
+const FootwearFoamBanner = dynamic(() => import("@/components/karmo/division/FootwearFoamBanner"));
+const FootwearFoamSections = dynamic(() => import("@/components/karmo/division/FootwearFoamSections"));
+const FootwearRange = dynamic(() => import("@/components/karmo/division/FootwearRange"));
+const FootwearDensityChart = dynamic(() => import("@/components/karmo/division/FootwearDensityChart"));
+const FootwearPartners = dynamic(() => import("@/components/karmo/division/FootwearPartners"));
+const MattressFilmStage = dynamic(() => import("@/components/karmo/division/MattressFilmStage"));
+const MattressReviews = dynamic(() => import("@/components/karmo/division/MattressReviews"));
 
 /* Hover on the lounge band: picture and foam stack swell 3 %, the home page's gentle zoom. */
 const LOUNGE_HOVER_ZOOM =
@@ -158,6 +163,8 @@ export default function DivisionPage({ data }) {
 
   return (
     <>
+      <div className="relative">
+      <HeroSearchHeading />
       {data.bedAutomotiveHero && <BedAutomotiveHero />}
       {/* A page may lift its lounge band (full-width photo + heading) to the top as the hero. */}
       {data.lounge?.asHero && <DivisionAbout {...data.lounge} />}
@@ -167,6 +174,7 @@ export default function DivisionPage({ data }) {
       {data.about?.asHero && !data.footwearHero && !data.bedAutomotiveHero && !data.videoHero && !data.lounge?.asHero && (
         <DivisionAbout {...data.about} />
       )}
+      </div>
       {data.useHomeTrustStrip ? (
         <StandardStrip />
       ) : (

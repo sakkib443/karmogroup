@@ -96,6 +96,7 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
 // ── Indexes ──────────────────────────────────────
 userSchema.index({ email: 1 });
 userSchema.index({ role: 1, status: 1 });
+userSchema.index({ phone: 1 });
 
 // ── Virtuals ─────────────────────────────────────
 userSchema.virtual('fullName').get(function () {

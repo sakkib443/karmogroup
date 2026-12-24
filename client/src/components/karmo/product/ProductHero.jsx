@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -21,7 +21,7 @@ import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getPricingRule } from "@/components/karmo/product/mattressPricing";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
-import { offerPctOf, quoteMattressUnit } from "@/components/karmo/product/catalogueQuote";
+import { heightOffered, offerPctOf, quoteMattressUnit } from "@/components/karmo/product/catalogueQuote";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { useTrackViewItem } from "@/lib/useTrackViewItem";
 
@@ -95,6 +95,9 @@ function ThumbButton({ src, active, onClick, label, alt = "", className = "" }) 
  * a square arrow shows at whichever end still has pictures to reveal.
  */
 /** `fill`: a fixed short set (the five K-A-R-M-O letters) — equal tiles that share the full width, no scrolling. */
+/* How wide the big picture is drawn. */
+const MAIN_SIZES = "(min-width: 1024px) 48vw, 100vw";
+
 function ThumbStrip({ items, mainSrc, onPick, labelFor, altFor = () => "", filmLabel = "Play product video", film, className = "", itemClassName = "w-[68px] xl:w-[76px]", fill = false }) {
   const ref = useRef(null);
   const [edges, setEdges] = useState({ prev: false, next: false });
@@ -228,23 +231,26 @@ export default function ProductHero({ product }) {
   const [sizeId, setSizeId] = useState(defaultSize?.id || "queen");
   const [width, setWidth] = useState(String(defaultSize?.w || 60));
   const [length, setLength] = useState(String(defaultSize?.l || 80));
-  const [height, setHeight] = useState(
-    String(defaultSize?.h || product.defaultHeight || 8)
-  );
+  /* A size's own height, or the nearest one this mattress is made in (the admin can change those). */
+  const heightOf = (h) => String(pricingRule ? heightOffered(pricingRule, h) : h);
+  const [height, setHeight] = useState(() => heightOf(defaultSize?.h || product.defaultHeight || 8));
   const [qty, setQty] = useState(1);
 
-  /* Warm the browser cache with every fabric photo so a swatch click shows at once. */
-  useEffect(() => {
-    const scenes = [...new Set((product.fabrics || []).map((f) => f.scene).filter(Boolean))];
-    const t = setTimeout(() => {
-      scenes.forEach((src) => {
-        const img = new window.Image();
-        img.decoding = "async";
-        img.src = src;
-      });
-    }, 400);
-    return () => clearTimeout(t);
-  }, [product.fabrics]);
+  /* Warm the browser cache with the fabric photos so a swatch click shows at once: when the visitor
+     reaches the swatches, and in the very sizes the big picture uses. */
+  const warmed = useRef(null);
+  const warmFabrics = () => {
+    if (warmed.current === product.fabrics) return;
+    warmed.current = product.fabrics;
+    [...new Set((product.fabrics || []).map((f) => f.scene).filter(Boolean))].forEach((src) => {
+      const { props } = getImageProps({ src, alt: "", fill: true, quality: 90, sizes: MAIN_SIZES });
+      const img = new window.Image();
+      img.decoding = "async";
+      img.sizes = props.sizes || "";
+      if (props.srcSet) img.srcset = props.srcSet;
+      img.src = props.src;
+    });
+  };
 
   useEffect(() => {
     const next = product.sizes?.find((s) => s.id === "queen") || product.sizes?.[0];
@@ -256,7 +262,7 @@ export default function ProductHero({ product }) {
     setSizeId(next?.id || "queen");
     setWidth(String(next?.w || 60));
     setLength(String(next?.l || 80));
-    setHeight(String(next?.h || product.defaultHeight || 8));
+    setHeight(heightOf(next?.h || product.defaultHeight || 8));
     setQty(1);
   }, [product.slug, product.cover, product.defaultHeight, cover]);
 
@@ -267,7 +273,7 @@ export default function ProductHero({ product }) {
     if (s.id !== "custom") {
       setWidth(String(s.w));
       setLength(String(s.l));
-      setHeight(String(s.h));
+      setHeight(heightOf(s.h));
     }
   };
 
@@ -447,7 +453,7 @@ export default function ProductHero({ product }) {
                             fill
                             priority
                             quality={90}
-                            sizes="(min-width: 1024px) 48vw, 100vw"
+                            sizes={MAIN_SIZES}
                             className={`object-contain object-center ${
                               letterGallery.includes(mainSrc) || FULL_FRAME_SHOTS.has(mainSrc) ? "" : "scale-[1.12]"
                             }`}
@@ -459,6 +465,8 @@ export default function ProductHero({ product }) {
 
                   {product.fabrics?.length ? (
                     <ul
+                      onPointerEnter={warmFabrics}
+                      onFocus={warmFabrics}
                       className="order-1 mt-3 grid gap-2 lg:hidden"
                       style={{
                         gridTemplateColumns: `repeat(${product.fabricGrid ? 7 : product.fabrics.length}, minmax(0, 1fr))`,
@@ -578,6 +586,8 @@ export default function ProductHero({ product }) {
               {product.fabrics?.length ? (
                 <OptionBlock title={fabricTitle}>
                   <ul
+                    onPointerEnter={warmFabrics}
+                    onFocus={warmFabrics}
                     className={
                       product.fabricGrid
                         ? "grid max-w-[40rem] grid-cols-7 gap-2"
@@ -775,7 +785,7 @@ export default function ProductHero({ product }) {
                   </p>
                 ) : (
                   <p className="mt-1 text-[13px] text-[#555]">
-                    Enter length and width to see price
+                    {Number(width) > 0 && Number(length) > 0 ? "This size is not in our price list. Please check the length, width and height, or call us." : "Enter length and width to see price"}
                   </p>
                 )}
               </div>

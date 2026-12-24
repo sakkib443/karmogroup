@@ -1,22 +1,24 @@
 "use client";
 
 /**
- * Searchable dropdown for a product's colours / sizes, fed by the global attributes
- * (GET /api/attributes → the Color / Size attribute).
+ * Searchable dropdown for a product's colours / sizes.
  *
- * - Lists the attribute's values not yet on the product; typing filters them.
- * - A value that isn't in the list can still be typed and added. It is saved to the
- *   attribute straight away (PATCH addValues) so it is offered next time; if that call
- *   fails, the server's product → attribute merge picks it up once the product is saved.
+ * - Lists the usual values not yet on the product; typing filters them.
+ * - A value that isn't in the list can still be typed and added.
  * - Colours: the swatch next to the input previews the hex that will be stored. It comes
- *   from the colour picker if the admin touched it, else the hex products already use for
- *   that name, else the CSS colour of that name, else the picker's value.
+ *   from the colour picker if the admin touched it, else the CSS colour of that name,
+ *   else the picker's value.
  */
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
-import { LuPlus, LuSettings2 } from 'react-icons/lu';
-import { useGetAttributesQuery, useUpdateAttributeMutation, type AttributeValueInfo } from '@/redux/api/attributeApi';
+import { LuPlus } from 'react-icons/lu';
+
+type AttributeValueInfo = { value: string; hex?: string };
+
+const USUAL: Record<'color' | 'size', AttributeValueInfo[]> = {
+    color: ['White', 'Ivory', 'Beige', 'Grey', 'Black', 'Navy', 'Blue', 'Sky Blue', 'Green', 'Olive', 'Yellow', 'Orange', 'Red', 'Maroon', 'Pink', 'Purple', 'Brown'].map((value) => ({ value })),
+    size: ['Single', 'Semi Double', 'Double', 'Queen', 'King', 'Free Size', 'S', 'M', 'L', 'XL'].map((value) => ({ value })),
+};
 
 const keyOf = (s: string) => (s || '').trim().toLowerCase();
 
@@ -52,15 +54,7 @@ export default function AttributeValuePicker({ kind, selected, onAdd, placeholde
     onAdd: (value: string, hex?: string) => void;
     placeholder?: string;
 }) {
-    const { data, isLoading, isFetching, fulfilledTimeStamp, refetch } = useGetAttributesQuery();
-    // Values added on the Attributes page (e.g. in the "Manage" tab) show up on the next focus.
-    const refreshIfStale = () => {
-        if (!isFetching && fulfilledTimeStamp && Date.now() - fulfilledTimeStamp > 15000) refetch();
-    };
-    const [updateAttribute] = useUpdateAttributeMutation();
-    const attr = data?.data?.find((a) => a.linkedTo === kind);
-    const options: AttributeValueInfo[] = attr && attr.isActive ? attr.valueInfo || [] : [];
-    const known = new Set((attr?.values || []).map(keyOf));
+    const options = USUAL[kind];
 
     const [text, setText] = useState('');
     const [open, setOpen] = useState(false);
@@ -114,10 +108,6 @@ export default function AttributeValuePicker({ kind, selected, onAdd, placeholde
         const value = match?.value || typed;
         if (selectedKeys.has(keyOf(value))) { setText(''); return; }
         onAdd(value, kind === 'color' ? hexFor(value, match) : undefined);
-        // Brand-new value → save it to the attribute now (best effort; the server merge is the backstop).
-        if (attr && !known.has(keyOf(value))) {
-            updateAttribute({ id: attr._id, addValues: [value] }).unwrap().catch(() => { /* merged after the product is saved */ });
-        }
         setText('');
         setCursor(-1);
         setHexTouched(false);
@@ -146,7 +136,7 @@ export default function AttributeValuePicker({ kind, selected, onAdd, placeholde
     };
 
     const noun = kind === 'color' ? 'colour' : 'size';
-    const showList = open && (items.length > 0 || isLoading || !!q || options.length === 0);
+    const showList = open && (items.length > 0 || !!q);
 
     return (
         <div ref={wrapRef} className="relative">
@@ -172,7 +162,7 @@ export default function AttributeValuePicker({ kind, selected, onAdd, placeholde
                     placeholder={placeholder || `Search or type a ${noun}`}
                     value={text}
                     onChange={(e) => { setText(e.target.value); setCursor(-1); setOpen(true); }}
-                    onFocus={() => { setOpen(true); refreshIfStale(); }}
+                    onFocus={() => { setOpen(true); }}
                     onClick={() => setOpen(true)}
                     onKeyDown={onKeyDown}
                     className="flex-1 min-w-0 px-4 py-2.5 bg-white border border-gray-200 rounded-md text-sm outline-none focus:border-[var(--color-primary)]"
@@ -182,14 +172,11 @@ export default function AttributeValuePicker({ kind, selected, onAdd, placeholde
 
             {showList && (
                 <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg">
-                    <ul id={listId} role="listbox" aria-label={`${attr?.name || noun} values`} className="max-h-64 overflow-y-auto py-1">
-                        {isLoading && <li className="px-3 py-2 text-sm text-gray-400">Loading {noun}s…</li>}
-                        {!isLoading && items.length === 0 && (
+                    <ul id={listId} role="listbox" aria-label={`${noun} values`} className="max-h-64 overflow-y-auto py-1">
+                        {items.length === 0 && (
                             <li className="px-3 py-2 text-sm text-gray-400">
                                 {alreadyOnProduct ? `"${text.trim()}" is already added.`
-                                    : attr && !attr.isActive ? `${attr.name} suggestions are turned off — type a ${noun} to add it.`
-                                    : options.length === 0 ? `No saved ${noun}s yet — type one to add it.`
-                                    : `Every saved ${noun} is already added.`}
+                                    : `Every usual ${noun} is already added.`}
                             </li>
                         )}
                         {items.map((it, i) => {
@@ -218,21 +205,10 @@ export default function AttributeValuePicker({ kind, selected, onAdd, placeholde
                                             style={{ background: sw || 'repeating-linear-gradient(45deg,#e5e7eb 0 3px,#fff 3px 6px)' }} />
                                     )}
                                     <span className="min-w-0 flex-1 truncate">{it.info.value}</span>
-                                    {!!it.info.products && (
-                                        <span className="shrink-0 text-xs text-gray-400">{it.info.products} product{it.info.products === 1 ? '' : 's'}</span>
-                                    )}
                                 </li>
                             );
                         })}
                     </ul>
-                    <div className="flex items-center justify-between gap-2 border-t border-gray-100 bg-gray-50 px-3 py-1.5 text-[11px] text-gray-500">
-                        <span>New {noun}s are saved to {attr?.name || (kind === 'color' ? 'Color' : 'Size')} for next time.</span>
-                        {/* New tab, so the product being edited isn't lost. */}
-                        <Link href="/dashboard/admin/attributes" target="_blank" rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--color-primary)] hover:underline">
-                            <LuSettings2 size={12} /> Manage
-                        </Link>
-                    </div>
                 </div>
             )}
         </div>

@@ -12,6 +12,8 @@ import { toast } from 'react-hot-toast';
 import { useValidateCouponMutation } from '@/redux/api/couponApi';
 import { useGetCartDeliveryQuoteQuery, useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
 import { useGetProductByIdQuery } from '@/redux/api/productApi';
+import { getDisplayPrice } from '@/utils/offerPrice';
+import { useFreshPrices } from '@/components/payment/useFreshPrices';
 import { couponDiscountTotal, couponHasFreeShipping } from '@/lib/coupons';
 import { type LiveCoupon, useLiveCoupons } from '@/components/payment/useLiveCoupons';
 
@@ -115,9 +117,9 @@ const CartItemVariants = ({
         if (hasVariants) {
             const v = variants.find((vv: any) => (!color || vv.color === color) && (!nextSize || vv.size === nextSize));
             if (v) {
-                const vd = v.discount || 0;
-                price = vd > 0 ? v.price - (v.price * vd) / 100 : v.price;
-                mrp = v.originalPrice || v.price;
+                const now = getDisplayPrice({ price: v.price, originalPrice: v.originalPrice, offerStartDate: product.offerStartDate, offerEndDate: product.offerEndDate });
+                price = now.currentPrice;
+                mrp = now.originalPrice || now.currentPrice;
                 if (v.colorHex) colorHex = resolveHex(v.colorHex);
                 if (v.images?.[0]) image = v.images[0];
             }
@@ -218,6 +220,7 @@ const CartItemVariants = ({
 };
 
 const CartPage = () => {
+    useFreshPrices();
     const { items, totalPrice, totalQuantity } = useAppSelector((state) => state.cart);
     const savedItems = useAppSelector((state) => state.savedForLater.items);
     const dispatch = useAppDispatch();

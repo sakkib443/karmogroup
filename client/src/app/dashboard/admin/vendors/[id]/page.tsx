@@ -13,14 +13,15 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { LuPlus, LuPencil, LuTrash2, LuCalendarPlus, LuSearch, LuTag } from 'react-icons/lu';
-import { PageHeader, Btn, Modal, cx } from '@/components/admin/ui';
+import { PageHeader, LoadFailed, Btn, Modal, cx } from '@/components/admin/ui';
 import {
-    useGetVendorQuery, useGetVendorPricesQuery, useAddVendorPriceMutation, useUpdateVendorPriceMutation, useDeleteVendorPriceMutation,
+    useGetVendorQuery, useGetVendorPerformanceQuery, useGetVendorPricesQuery, useAddVendorPriceMutation, useUpdateVendorPriceMutation, useDeleteVendorPriceMutation,
     type VendorPrice, type VendorPriceInput,
 } from '@/redux/api/vendorApi';
 import { useGetProductsQuery } from '@/redux/api/productApi';
 import { karmoCatalogue } from '@/components/admin/orders/karmoCatalogue';
-import { BOX, LABEL, MoneyTile, RangePicker, VendorBadge, fmtDay, rangeDays, taka, toDayInput, todayDhaka } from '@/components/admin/vendors/vendorUi';
+import VendorCampaigns from '@/components/admin/vendors/VendorCampaigns';
+import { BOX, LABEL, MoneyTile, PERF_RANGES, RangePicker, VendorBadge, VendorTabs, fmtDay, rangeDays, taka, toDayInput, todayDhaka } from '@/components/admin/vendors/vendorUi';
 
 const STATES = [
     { value: 'all', label: 'All prices' },
@@ -70,7 +71,11 @@ export default function VendorDetailPage() {
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
     const range = rangeDays(preset, from, to);
-    const { data: vendor, isLoading } = useGetVendorQuery({ id, ...range });
+    const { data: vendor, isLoading, isError, refetch } = useGetVendorQuery({ id, ...range });
+    // The performance strip: the same figures as Vendors › Performance for this vendor.
+    const waiting = preset === 'custom' && (!from || !to);
+    const { data: perfData, isFetching: perfLoading } = useGetVendorPerformanceQuery({ ...range, vendor: id }, { skip: waiting });
+    const perf = perfData?.vendors.find((v) => v.vendor === id);
 
     // The price list has its own dates: which prices were running between them.
     const [pPreset, setPPreset] = useState('all');
@@ -151,8 +156,11 @@ export default function VendorDetailPage() {
 
     const matches = form ? choices.filter((c) => !form.productName || c.name.toLowerCase().includes(String(form.productName).toLowerCase())).slice(0, 12) : [];
 
+    if (isError && !vendor) return <div className="py-16 text-center"><LoadFailed onRetry={refetch} /></div>;
+
     return (
         <div className="space-y-5">
+            <VendorTabs />
             <PageHeader
                 back={{ href: '/dashboard/admin/vendors', label: 'Vendors' }}
                 title={isLoading ? 'Vendor' : <span className="inline-flex items-center gap-3">{vendor?.name}<VendorBadge name={vendor?.isActive === false ? 'Paused' : 'Active'} color={vendor?.isActive === false ? '#6B7280' : '#16A34A'} /></span>}
@@ -161,16 +169,26 @@ export default function VendorDetailPage() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-gray-800">Sales</p>
-                <RangePicker preset={preset} from={from} to={to} onPreset={setPreset} onFrom={setFrom} onTo={setTo} />
+                <p className="text-sm font-semibold text-gray-800">Performance</p>
+                <RangePicker ranges={PERF_RANGES} preset={preset} from={from} to={to} onPreset={setPreset} onFrom={setFrom} onTo={setTo} />
             </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-                <MoneyTile label="Orders" value={vendor?.stats?.orders ?? 0} tint="blue" />
-                <MoneyTile label="Pieces" value={vendor?.stats?.pieces ?? 0} tint="gray" />
-                <MoneyTile label="Sales" value={taka(vendor?.stats?.sales)} hint="At the vendor's prices" tint="violet" />
-                <MoneyTile label="Commission" value={taka(vendor?.stats?.commission)} hint="Kept by the vendor" tint="amber" />
-                <MoneyTile label="Karmo gets" value={taka(vendor?.stats?.karmoGets)} hint="What the vendor pays Karmo" tint="green" />
+            <div className={cx('grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6', perfLoading && 'opacity-60')}>
+                <MoneyTile label="Sold orders" value={perf?.orders ?? 0} hint={`${perf?.placed ?? 0} placed · ${perf?.pieces ?? 0} pieces`} tint="blue" />
+                <MoneyTile label="Sale value" value={taka(perf?.saleTotal)} hint={`At the vendor's prices · MRP discount ${taka(perf?.mrpDiscount)}`} tint="violet" />
+                <MoneyTile label="Commission" value={taka(perf?.commission)} hint={`${perf?.commissionRate ?? 0}% of sales, kept by the vendor`} tint="amber" />
+                <MoneyTile label="Karmo gets" value={taka(perf?.karmoGets)} hint={perf?.ledger ? `Vendor owes now ${taka(perf.ledger.closing)}` : 'What the vendor pays Karmo'} tint="green" />
+                <MoneyTile label="Received" value={taka(perf?.received)} hint={`Still to come ${taka(perf?.due)}`} tint="gray" />
+                <MoneyTile label="Cancelled / returned" value={(perf?.cancelled ?? 0) + (perf?.returned ?? 0)} hint={`${perf?.cancelRate ?? 0}% of placed · avg order ${taka(perf?.avgOrder)}`} tint="gray" />
             </div>
+            {!!perf?.topProducts?.length && (
+                <p className="text-xs text-gray-500">
+                    <span className="font-medium text-gray-700">Top products: </span>
+                    {perf.topProducts.map((p) => `${p.name} × ${p.pieces}`).join(' · ')}
+                </p>
+            )}
+            {!!perfData && !perfLoading && (perf?.placed ?? 0) === 0 && (
+                <p className="rounded-md border border-gray-200 bg-white px-4 py-3 text-sm text-gray-500">No orders for this vendor in these days yet.</p>
+            )}
             {!!vendor?.stats?.flagged && (
                 <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     <p className="font-semibold">⚠ {vendor.stats.flagged} order{vendor.stats.flagged > 1 ? 's' : ''} in these dates need a look before settling</p>
@@ -188,11 +206,13 @@ export default function VendorDetailPage() {
                 <p className="text-xs text-gray-500">{vendor.stats.unsaved} older order{vendor.stats.unsaved > 1 ? 's have' : ' has'} no saved vendor figures and {vendor.stats.unsaved > 1 ? 'are' : 'is'} worked out from the price list as it is today.</p>
             )}
 
+            <VendorCampaigns vendorId={id} vendorName={vendor?.name} />
+
             <div className="rounded-md border border-gray-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                 <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-100 px-4 py-3.5">
                     <div>
                         <h2 className="text-[15px] font-semibold text-gray-900">Price list, date by date</h2>
-                        <p className="mt-0.5 text-xs text-gray-500">Each line is one product&apos;s terms for a stretch of days. Pick dates to see the prices that were running then.</p>
+                        <p className="mt-0.5 text-xs text-gray-500">One product&apos;s own terms for a stretch of days; they come before the campaign of the day. Pick dates to see the prices that were running then.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <div className="relative">

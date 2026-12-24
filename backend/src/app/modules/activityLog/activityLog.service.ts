@@ -1,3 +1,4 @@
+import { paging } from '../../utils/paging';
 import { Types } from 'mongoose';
 import { ActivityLog } from './activityLog.model';
 
@@ -33,8 +34,7 @@ const ActivityLogService = {
      * Admin: paginated, newest-first list of activity logs.
      */
     async getAll(query: Record<string, unknown>) {
-        const page = Number(query.page) || 1;
-        const limit = Number(query.limit) || 20;
+        const { page, limit } = paging(query, 20, 200);
         const skip = (page - 1) * limit;
 
         const filter: Record<string, unknown> = {};

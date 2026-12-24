@@ -22,6 +22,7 @@ export const settingsValidation = z.object({
         openingDate: z.union([day, z.literal('')]).optional(),
         openingBalances: z.object({ bank: balance, bkash: balance, nagad: balance, rocket: balance, cash: balance }).partial().optional(),
         gatewaySettlesTo: z.enum(['bank', 'gateway']).optional(),
+        codChargePct: z.object({ pathao: rate, steadfast: rate }).partial().optional(),
     }),
 });
 
@@ -42,13 +43,14 @@ export const entryValidation = z.object({
         kind: z.enum(['expense', 'withdrawal', 'transfer', 'income']),
         amount: z.number().int('Whole taka').min(1, 'Enter the amount'),
         date: day,
-        from: account.optional(),
+        from: z.enum(['bank', 'bkash', 'nagad', 'rocket', 'cash', 'gateway']).optional(),
         to: account.optional(),
         category: z.string().max(60).optional(),
         note: z.string().trim().min(3, 'Write what it was for').max(500),
     }).superRefine((b, ctx) => {
         if (['expense', 'withdrawal', 'transfer'].includes(b.kind) && !b.from) ctx.addIssue({ code: 'custom', path: ['from'], message: 'Pick the account the money left' });
         if (['transfer', 'income'].includes(b.kind) && !b.to) ctx.addIssue({ code: 'custom', path: ['to'], message: 'Pick the account the money went to' });
+        if (b.from === 'gateway' && b.kind !== 'transfer') ctx.addIssue({ code: 'custom', path: ['from'], message: 'Money in the online gateway can only be moved to one of your accounts' });
         if (b.kind === 'transfer' && b.from && b.from === b.to) ctx.addIssue({ code: 'custom', path: ['to'], message: 'Pick two different accounts' });
         if (SALARY_RX.test(String(b.category || ''))) ctx.addIssue({ code: 'custom', path: ['category'], message: 'Salary is not kept in Accounts' });
     }),

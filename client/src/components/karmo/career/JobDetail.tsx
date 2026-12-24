@@ -32,8 +32,8 @@ import {
  *
  * Long copy (`description`, `responsibilities`, …) is HTML written in the admin
  * rich-text editor, so it goes in through `dangerouslySetInnerHTML`. That is
- * safe here in a way it would not be for user-submitted text: only an
- * authenticated admin can ever write these fields.
+ * safe here in a way it would not be for user-submitted text: only staff
+ * (admin or HR) can write these fields, and the server keeps plain formatting only.
  *
  * Every block is conditional. A posting with nothing but a title renders as a
  * clean short page rather than a run of empty headings.

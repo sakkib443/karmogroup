@@ -14,6 +14,7 @@ import toast from 'react-hot-toast';
 import OrderItemsPreview from '@/components/shared/OrderItemsPreview';
 import { LuBanknote, LuCheck, LuClock, LuPackage, LuX } from 'react-icons/lu';
 import CountCard from '@/components/admin/CountCard';
+import { LoadFailed } from '@/components/admin/ui';
 import PageGuide from '@/components/admin/PageGuide';
 import { useViewRole } from '@/components/admin/viewRole';
 import { can } from '@/components/admin/access';
@@ -91,7 +92,7 @@ function AdminReturnsPageInner() {
     const [rejectReason, setRejectReason] = useState('');
 
     // Fetch ALL returns (no server filter) so the stat row can count every status.
-    const { data, isLoading, refetch } = useGetAdminReturnsQuery({});
+    const { data, isLoading, isError, refetch } = useGetAdminReturnsQuery({});
 
     const [approveReturn, { isLoading: isApproving }] = useApproveReturnMutation();
     const [rejectReturn, { isLoading: isRejecting }] = useRejectReturnMutation();
@@ -222,6 +223,8 @@ function AdminReturnsPageInner() {
                     <div className="flex items-center justify-center py-16">
                         <div className="w-7 h-7 border-[3px] border-[var(--color-primary)] border-t-transparent rounded-full animate-spin" />
                     </div>
+                ) : isError && !data ? (
+                    <div className="py-16 text-center"><LoadFailed onRetry={refetch} /></div>
                 ) : filtered.length === 0 ? (
                     <div className="text-center py-16">
                         <LuPackage size={30} className="mx-auto mb-3 text-gray-300" />

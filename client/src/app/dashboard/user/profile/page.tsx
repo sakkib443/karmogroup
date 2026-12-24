@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAppSelector, useAppDispatch } from '@/redux/hooks';
 import { updateUser } from '@/redux/slices/authSlice';
 import { useUpdateProfileMutation, useGetMyAddressesQuery } from '@/redux/api/userApi';
+import { useUpdatePasswordMutation } from '@/redux/api/authApi';
 import { useUploadMyImagesMutation } from '@/redux/api/uploadApi';
 import {
     FiUser, FiSave, FiCamera, FiMail, FiPhone, FiLock, FiMapPin,
@@ -16,6 +17,7 @@ export default function ProfilePage() {
     const { user } = useAppSelector((state) => state.auth);
     const dispatch = useAppDispatch();
     const [updateProfile, { isLoading }] = useUpdateProfileMutation();
+    const [updatePassword] = useUpdatePasswordMutation();
     const [uploadMyImages] = useUploadMyImagesMutation();
     const { data: addrRes } = useGetMyAddressesQuery(undefined);
 
@@ -89,7 +91,8 @@ export default function ProfilePage() {
         if (passwordForm.newPassword !== passwordForm.confirmPassword) { toast.error('Passwords do not match'); return; }
         setIsChangingPw(true);
         try {
-            await updateProfile({ currentPassword: passwordForm.currentPassword, password: passwordForm.newPassword }).unwrap();
+            // Gives a new login for this browser too, so the customer is not signed out by it.
+            await updatePassword({ currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword }).unwrap();
             toast.success('Password changed successfully!');
             setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
             setShowPw(false);

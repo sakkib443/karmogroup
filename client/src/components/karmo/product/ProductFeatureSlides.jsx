@@ -18,7 +18,7 @@ import { bandOf } from "@/components/karmo/product/productBands";
 
 /* Middle part: ball-drop clip (client, 23 Nov 2026). It replaced the three rotating sleeper
    photos: /products/common/lifestyle/karmo-comfort-v3-pose-01.webp, -pose-02d.webp, -pose-03.webp */
-const BALL = { src: "/pages/mattress/ball.mp4", label: "Ball drop test · No motion transfer" };
+const BALL = { src: "/pages/mattress/ball-web.mp4", label: "Ball drop test · No motion transfer" };
 
 /* The model film now lives in the middle of ProductBuildAside (client, 24 Nov 2026). */
 

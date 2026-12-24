@@ -1,3 +1,6 @@
+import { memo } from '../../utils/memo';
+import AppError from '../../utils/AppError';
+import { DISTRICT_NAMES, DHAKA_AREAS } from '../order/order.places';
 import { ShippingZone, ShippingRate, ShippingSettings, IShippingSettings } from './shipping.model';
 
 export type FreeReason = 'product' | 'coupon' | 'threshold' | 'quantity' | null;
@@ -35,6 +38,47 @@ export const fixedCharge = (settings: IShippingSettings | null, area: DeliveryAr
     return Math.max(0, Math.round(area === 'inside_dhaka' ? settings?.fixedInsideDhakaRate ?? 200 : settings?.fixedOutsideDhakaRate ?? 500));
 };
 
+/** "Dhaka Road, Khulna" is Khulna: of several districts named in the city box, the last one. */
+function lastDistrict(city: string): string {
+    const text = city.toLowerCase();
+    let at = -1; let name = '';
+    for (const d of DISTRICT_NAMES) {
+        const i = text.lastIndexOf(d.toLowerCase());
+        if (i > at) { at = i; name = d; }
+    }
+    return name;
+}
+
+const lettersOf = (s: string) => s.toLowerCase().replace(/[^a-z\u0980-\u09ff]/g, '');
+const DHAKA_AREA_SET = new Set(DHAKA_AREAS.map(lettersOf));
+
+/**
+ * The area of a website order: always read from its own address, never from what the browser
+ * says, so nobody outside Dhaka can pay the Dhaka charge. This is the ONE place that decides
+ * inside / outside Dhaka: the checkout page asks it too (POST /shipping/quote with the city),
+ * so the charge the customer sees is the charge of the order.
+ *   1. a district named in the district box (of several, the last one);
+ *   2. else a part of Dhaka written there on its own ("Mirpur", "Uttara");
+ *   3. else whatever is written there; nothing there: the thana and the address.
+ */
+export function areaOfAddress(a: { city?: string; area?: string; address?: string } | undefined): DeliveryArea {
+    const city = String(a?.city || '').trim();
+    const district = lastDistrict(city);
+    if (!district && DHAKA_AREA_SET.has(lettersOf(city))) return 'inside_dhaka';
+    return resolveArea(undefined, district || city || `${a?.area || ''} ${a?.address || ''}`.trim());
+}
+
+/**
+ * The district box says Dhaka, but the thana or the address names another district: the charge
+ * follows the district box, so staff are told to ask on the confirmation call. Null when nothing
+ * looks wrong. ("Mymensingh Road" in a Dhaka address is a false alarm, and harmless.)
+ */
+export function otherDistrictIn(a: { city?: string; area?: string; address?: string } | undefined): string | null {
+    if (areaOfAddress(a) !== 'inside_dhaka') return null;
+    const named = lastDistrict(`${a?.area || ''} ${a?.address || ''}`);
+    return named && !['dhaka', 'ঢাকা'].includes(named.toLowerCase()) ? named : null;
+}
+
 /** The picked area, else read from the city typed; nothing typed yet counts as inside Dhaka. */
 export function resolveArea(area?: string, city?: string): DeliveryArea {
     if (area === 'inside_dhaka' || area === 'outside_dhaka') return area;
@@ -65,14 +109,18 @@ export interface ShippingQuoteResult {
 }
 
 // ── Settings singleton (admin-tunable; self-seeds defaults on first read) ──
-export async function getSettings(): Promise<IShippingSettings> {
+const keptSettings = memo(30_000, async () => {
+    const saved = await ShippingSettings.findOne({ _key: 'main' });
+    if (saved) return saved as IShippingSettings;
     // Upsert keeps a single 'main' doc and applies schema defaults on insert.
     return await ShippingSettings.findOneAndUpdate(
         { _key: 'main' },
         { $setOnInsert: { _key: 'main' } },
         { new: true, upsert: true, setDefaultsOnInsert: true },
     ) as IShippingSettings;
-}
+});
+/** Read for every cart and order, so kept for half a minute; a save shows at once. */
+export const getSettings = (): Promise<IShippingSettings> => keptSettings.get();
 
 export async function updateSettings(payload: Partial<IShippingSettings>): Promise<IShippingSettings> {
     const allowed: (keyof IShippingSettings)[] = [
@@ -83,12 +131,19 @@ export async function updateSettings(payload: Partial<IShippingSettings>): Promi
         'defaultCommissionRate',
     ];
     const $set: any = {};
-    for (const k of allowed) if (payload[k] !== undefined) $set[k] = payload[k];
-    return await ShippingSettings.findOneAndUpdate(
+    for (const k of allowed) {
+        const v: any = payload[k];
+        if (v === undefined) continue;
+        if (typeof v !== 'boolean' && k !== 'defaultEstimatedDays' && !(Number.isFinite(Number(v)) && Number(v) >= 0)) throw new AppError(400, 'A delivery charge cannot be below 0');
+        $set[k] = v;
+    }
+    const saved = await ShippingSettings.findOneAndUpdate(
         { _key: 'main' },
         { $set, $setOnInsert: { _key: 'main' } },
         { new: true, upsert: true, setDefaultsOnInsert: true },
     ) as IShippingSettings;
+    keptSettings.clear();
+    return saved;
 }
 
 /**

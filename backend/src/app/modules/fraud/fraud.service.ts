@@ -1,3 +1,4 @@
+import { phoneVariants } from '../../utils/phone';
 import { isIP } from 'net';
 import { Order } from '../order/order.model';
 import AppError from '../../utils/AppError';
@@ -155,8 +156,7 @@ const FraudService = {
     async lookup(raw: string, exceptOrder?: string) {
         const phone = normPhone(raw);
         if (phone.length < 10) throw new AppError(400, 'Type a full mobile number');
-        const tail = phone.slice(-10);
-        const docs = await Order.find({ 'shippingAddress.phone': new RegExp(tail.split('').join('[\\s-]*') + '$') })
+        const docs = await Order.find({ 'shippingAddress.phone': { $in: phoneVariants(phone) } })
             .select('orderId status total createdAt updatedAt shippingAddress.fullName shippingAddress.phone cancelReason consignmentId courierStatus timeline.status')
             .sort({ createdAt: -1 }).lean();
         const others = docs.filter((o: any) => String(o._id) !== String(exceptOrder || ''));

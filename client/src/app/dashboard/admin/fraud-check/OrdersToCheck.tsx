@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { LuLayers, LuPhone, LuRefreshCw, LuShieldAlert, LuShieldCheck, LuShieldX, LuTriangleAlert } from 'react-icons/lu';
 import { toast } from 'react-hot-toast';
 import CountCard from '@/components/admin/CountCard';
-import { Btn, Pager, SearchInput, cx, fmtDateTime, taka } from '@/components/admin/ui';
+import { Btn, LoadFailed, Pager, SearchInput, cx, fmtDateTime, taka } from '@/components/admin/ui';
 import { getStatusConfig, paymentMethodLabel } from '@/lib/orderStatus';
 import { DemoMark, RiskBadge, RiskReasons, FakeOrderModal, useVerdict } from '@/components/admin/orders/orderRisk';
 import { useCheckOpenOrdersMutation, useGetFraudOrdersQuery, type FraudOrderTab, type IFraudOrder } from '@/redux/api/fraudApi';
@@ -41,7 +41,7 @@ export default function OrdersToCheck() {
     };
     useEffect(() => { const t = setTimeout(() => { setSearch(typed.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [typed]);
 
-    const { data, isLoading, isFetching, isError } = useGetFraudOrdersQuery({ tab, search: search || undefined, page, limit: LIMIT });
+    const { data, isLoading, isFetching, isError, refetch } = useGetFraudOrdersQuery({ tab, search: search || undefined, page, limit: LIMIT });
     const list = data?.data?.list || [];
     const counts = data?.data?.summary;
     const meta = data?.meta || { total: 0, totalPages: 1 };
@@ -72,7 +72,7 @@ export default function OrdersToCheck() {
                 </div>
 
                 {!list.length ? (
-                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : isError ? 'Could not load the orders.' : search ? 'No order matches.' : EMPTY[tab]}</p>
+                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : isError ? <LoadFailed onRetry={refetch} /> : search ? 'No order matches.' : EMPTY[tab]}</p>
                 ) : (
                     <ul className="divide-y divide-gray-100">
                         {list.map((o) => {

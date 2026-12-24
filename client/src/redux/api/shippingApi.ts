@@ -11,6 +11,8 @@ export interface ShippingQuote {
     freeReason: 'product' | 'coupon' | 'threshold' | 'quantity' | null;
     /** What this cart costs in each area — shown before the customer picks one. */
     areaRates: Record<DeliveryArea, number>;
+    /** Inside / outside Dhaka for the district that was sent, as the order server decides it. */
+    area?: DeliveryArea | null;
 }
 
 interface ShippingQuoteArgs {
@@ -48,6 +50,7 @@ const unwrapQuote = (response: { data?: ShippingQuote } | ShippingQuote): Shippi
         estimatedDays: data?.estimatedDays ?? '3-5 days',
         freeShipping: Boolean(data?.freeShipping),
         freeReason: (data?.freeReason ?? null) as ShippingQuote['freeReason'],
+        area: data?.area === 'inside_dhaka' || data?.area === 'outside_dhaka' ? data.area : null,
         areaRates: {
             inside_dhaka: Number(data?.areaRates?.inside_dhaka ?? cost) || 0,
             outside_dhaka: Number(data?.areaRates?.outside_dhaka ?? cost) || 0,

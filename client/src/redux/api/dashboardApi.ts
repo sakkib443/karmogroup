@@ -24,12 +24,7 @@ export interface DashboardSummary {
     deliveryToday: number;
     ordersToday: number;
     pendingOrders: number;
-    /** At moving-average cost — the same figure as Inventory's "Stock value". */
-    stockValue: number;
-    stockUnits: number;
     skuCount: number;
-    /** In-stock products with no cost yet, so missing from stockValue. */
-    stockUncosted: number;
     customers: number;
     newCustomers30d: number;
 
@@ -41,13 +36,9 @@ export interface DashboardSummary {
         pendingOrders: number;
         courierFlagged: number;
         courierFlaggedByStatus: DashboardStatusCount[];
-        outOfStock: number;
-        lowStock: number;
-        lowStockLimit: number;
         pendingReviews: number;
         pendingReturns: number;
     };
-    lowestStock: { _id: string; name: string; sku: string; stock: number; unit: string }[];
 
     todayByStatus: DashboardStatusCount[];
     latestOrders: {
@@ -69,7 +60,6 @@ export interface DashboardSummary {
         thumbnail: string;
         units: number;
         revenue: number;
-        stock: number | null;
     }[];
     salesByCategory: { categoryId: string | null; name: string; revenue: number; units: number }[];
 }
@@ -84,34 +74,10 @@ export const dashboardApi = baseApi.injectEndpoints({
             providesTags: ['Dashboard', 'Orders', 'Products', 'Reviews', 'Returns'],
         }),
 
-        // ── Older /analytics endpoints, still used by the Reports, Health, Payments
-        //    and Scanner pages ──
+        // A light call the Health and Scanner pages use to see that the reports answer.
         getDashboardSummary: builder.query({
-            query: () => '/analytics/dashboard',
+            query: () => '/reports/overview',
             providesTags: ['Analytics'],
-        }),
-        getRevenueStats: builder.query({
-            query: ({ startDate, endDate }) => ({
-                url: `/analytics/revenue`,
-                params: { startDate, endDate },
-            }),
-            providesTags: ['Analytics'],
-        }),
-        getMonthlyRevenue: builder.query({
-            query: () => '/analytics/monthly-revenue',
-            providesTags: ['Analytics'],
-        }),
-        getRecentOrders: builder.query({
-            query: (limit = 10) => `/analytics/recent-orders?limit=${limit}`,
-            providesTags: ['Orders'],
-        }),
-        getTopProducts: builder.query({
-            query: (limit = 10) => `/analytics/top-products?limit=${limit}`,
-            providesTags: ['Products'],
-        }),
-        getSalesByCategory: builder.query({
-            query: () => '/analytics/sales-by-category',
-            providesTags: ['Analytics', 'Products'],
         }),
         getApiHealth: builder.query({
             query: () => '/health',
@@ -123,10 +89,5 @@ export const dashboardApi = baseApi.injectEndpoints({
 export const {
     useGetAdminDashboardQuery,
     useGetDashboardSummaryQuery,
-    useGetRevenueStatsQuery,
-    useGetMonthlyRevenueQuery,
-    useGetRecentOrdersQuery,
-    useGetTopProductsQuery,
-    useGetSalesByCategoryQuery,
     useGetApiHealthQuery,
 } = dashboardApi;

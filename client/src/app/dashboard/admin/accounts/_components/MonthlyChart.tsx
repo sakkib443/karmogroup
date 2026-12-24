@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { Segmented, cx } from '@/components/admin/ui';
 import type { AccountsMonth } from '@/redux/api/accountsApi';
-import { fmtMonth } from '../../expenses/_components/shared';
-import { compactTaka, money } from './format';
+import { compactTaka, fmtMonth, money } from './format';
 import { Panel } from './shared';
 
 const SERIES = [

@@ -7,9 +7,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { IconType } from 'react-icons';
 import {
     LuLayoutDashboard, LuPackage, LuPackageCheck, LuPackagePlus, LuBedDouble, LuLayers, LuCloud, LuShirt, LuFlaskConical,
-    LuUsers, LuHistory, LuShieldCheck, LuShoppingCart, LuShoppingBasket, LuScale, LuChartColumn, LuStar, LuTicketPercent, LuUndo2, LuShieldAlert,
+    LuUsers, LuHistory, LuShoppingCart, LuShoppingBasket, LuScale, LuChartColumn, LuStar, LuTicketPercent, LuUndo2, LuShieldAlert,
     LuStore, LuTruck, LuWallet, LuCreditCard, LuLandmark, LuLayoutTemplate, LuUser, LuUserCog,
-    LuMessageSquare, LuBriefcase, LuFileText,
+    LuMessageSquare, LuBriefcase, LuFileText, LuCalendarClock,
     LuScanBarcode, LuMessageSquareText, LuHouse, LuPalette, LuFiles, LuSlidersHorizontal, LuGlobe,
     LuPanelLeft, LuChevronRight, LuChevronDown, LuLogOut, LuX, LuEye, LuArrowLeft, LuGauge, LuBookOpen,
     LuTarget, LuActivity, LuRadar, LuChartLine, LuBookOpenCheck,
@@ -65,10 +65,21 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             { name: 'Incomplete orders', href: '/dashboard/admin/incomplete-orders', icon: LuShoppingBasket },
             // Factory members scan products out here and issue each challan once.
             { name: 'Factory scan', href: '/dashboard/admin/factory', icon: LuScanBarcode },
-            // Marketplaces that sell Karmo products, their prices date by date and commission.
-            { name: 'Vendors', href: '/dashboard/admin/vendors', icon: LuStore },
             { name: 'Fraud check', href: '/dashboard/admin/fraud-check', icon: LuShieldAlert },
             { name: 'SMS log', href: '/dashboard/admin/sms', icon: LuMessageSquareText },
+        ],
+    },
+    {
+        // Marketplaces that sell Karmo products (Othoba, Daraz…): their prices date by date,
+        // commission, orders and how each is doing. The money side is in Accounts › Vendor accounts.
+        label: 'Vendors',
+        icon: LuStore,
+        dropdown: true,
+        items: [
+            { name: 'All vendors', href: '/dashboard/admin/vendors', icon: LuStore },
+            { name: 'Performance', href: '/dashboard/admin/vendors/performance', icon: LuChartColumn },
+            { name: 'Vendor orders', href: '/dashboard/admin/vendors/orders', icon: LuShoppingCart },
+            { name: 'Vendor accounts', href: '/dashboard/admin/accounts/vendors', icon: LuWallet },
         ],
     },
     {
@@ -82,6 +93,8 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             // Courier money: super admin and admin only (access.ts hides it from the rest).
             { name: 'Courier payouts', href: '/dashboard/admin/courier-payouts', icon: LuWallet },
             { name: 'Returns', href: '/dashboard/admin/returns', icon: LuUndo2 },
+            // Who sent, who took back, who refunded. No stock is counted.
+            { name: 'Sent & returned', href: '/dashboard/admin/sent-returned', icon: LuHistory },
         ],
     },
     {
@@ -132,7 +145,7 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
     },
     {
         // Everyone who works in the dashboard: who they are, what they did, how much
-        // (app/dashboard/admin/staff). Roles is super admin only.
+        // (app/dashboard/admin/staff).
         label: 'Staff',
         icon: LuUserCog,
         dropdown: true,
@@ -140,7 +153,6 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             { name: 'Staff list', href: '/dashboard/admin/staff', icon: LuUsers },
             { name: 'Performance', href: '/dashboard/admin/staff/performance', icon: LuChartColumn },
             { name: 'Activity log', href: '/dashboard/admin/staff/activity', icon: LuHistory },
-            { name: 'Roles', href: '/dashboard/admin/staff/roles', icon: LuShieldCheck },
         ],
     },
     {
@@ -171,10 +183,15 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
         ],
     },
     {
+        // Hiring: job posts and the people who applied (admins and HR).
         label: 'Career',
+        icon: LuBriefcase,
+        dropdown: true,
         items: [
+            { name: 'Hiring overview', href: '/dashboard/admin/jobs/overview', icon: LuLayoutDashboard },
             { name: 'Job posts', href: '/dashboard/admin/jobs', icon: LuBriefcase },
             { name: 'Applications', href: '/dashboard/admin/jobs/applications', icon: LuFileText },
+            { name: 'Interviews', href: '/dashboard/admin/jobs/interviews', icon: LuCalendarClock },
         ],
     },
     {

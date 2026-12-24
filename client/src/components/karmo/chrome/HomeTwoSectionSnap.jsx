@@ -10,7 +10,7 @@ import { useEffect } from "react";
  * wheel notch rarely lands there: one click leaves a sliver of the previous
  * section, the next overshoots into the next. After the shared SmoothScroll
  * ease settles, if we are within a short distance of a marked snap section we
- * pull the page the last few pixels so the band sits flush.
+ * pull the page the last few pixels, in the direction it was going, so the band sits flush.
  *
  * Desktop / fine pointer only. Touch keeps native momentum.
  */
@@ -30,6 +30,9 @@ export default function HomeTwoSectionSnap() {
 
     let timer = 0;
     let snapping = false;
+    // Which way the last scroll went: 1 down, -1 up.
+    let way = 0;
+    let lastY = window.scrollY;
 
     const snaps = () =>
       Array.from(document.querySelectorAll("[data-home-two-snap]")).map(
@@ -48,6 +51,8 @@ export default function HomeTwoSectionSnap() {
 
       for (const p of points) {
         const d = Math.abs(p - y);
+        // Only onwards: pulling back a visitor who has just scrolled past reads as the page sticking.
+        if (way && (p - y) * way < -2) continue;
         if (d < bestDist) {
           bestDist = d;
           best = p;
@@ -64,6 +69,9 @@ export default function HomeTwoSectionSnap() {
     };
 
     const onScroll = () => {
+      const y = window.scrollY;
+      if (y !== lastY) way = y > lastY ? 1 : -1;
+      lastY = y;
       if (snapping) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(settle, SETTLE_MS);

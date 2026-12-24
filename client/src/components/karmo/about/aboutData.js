@@ -157,11 +157,8 @@ export const aboutReach = {
   eyebrow: "Dealers & sales points",
   figure: "747",
   figureLabel: "dealer points across the country",
-  map: {
-    src: "/pages/about/dealer-map-bangladesh.webp",
-    alt: "Map of Bangladesh with Karmo dealer points marked around Dhaka and six other divisions",
-  },
-  divisions: ["Dhaka", "Chittagong", "Rajshahi", "Rangpur", "Khulna", "Sylhet", "Barishal"],
+  /* The map itself is drawn in code (BangladeshZoneMap); these are its eight zones, by id. */
+  zones: ["dhaka", "chattogram", "rajshahi", "rangpur", "khulna", "sylhet", "barishal", "mymensingh"],
   office: {
     label: "Head office",
     lines: ["Ibrahim Chamber, 4th Floor", "95 Motijheel, Dhaka-1000"],

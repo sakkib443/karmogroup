@@ -6,6 +6,8 @@ import AppError from '../../utils/AppError';
 import config from '../../config';
 import SteadfastService from './steadfast.service';
 import { CourierPayout } from './payout.model';
+import { AccountsSettings } from '../accounts/accounts.model';
+import { toCollectOf } from '../report/sales';
 
 /**
  * Courier money: what went out with the couriers, what they collected, what they charged,
@@ -13,16 +15,29 @@ import { CourierPayout } from './payout.model';
  */
 
 const DAY = 864e5;
-const PARCEL_FIELDS = 'orderId status total advancePaid shippingCost paymentMethod paymentStatus carrier consignmentId trackingNumber courierStatus courierFee courierReturnFee courierCod courierCollected courierCodCharge courierOutcome courierBookedAt courierPayout courierPaidAt shippingAddress.fullName shippingAddress.phone shippingAddress.city';
+const PARCEL_FIELDS = 'orderId status total returnedAmount advancePaid shippingCost paymentMethod paymentStatus carrier consignmentId trackingNumber courierStatus courierFee courierReturnFee courierCod courierCollected courierCodCharge courierOutcome courierBookedAt courierPayout courierPaidAt returnedByCustomer shippingAddress.fullName shippingAddress.phone shippingAddress.city';
 
 /**
  * The courier's cash-collection (COD) charge, % of the cash it collected, used until the
- * courier reports the real figure (order.courierCodCharge). Pathao charges 1%.
+ * courier reports the real figure (order.courierCodCharge). Set in Accounts → Settings
+ * (codChargePct). Until someone saves it there: the server's own setting, else Pathao 1%,
+ * Steadfast 0%.
  */
 const envPct = (v: string | undefined, fallback: number) => (v !== undefined && v !== '' && !Number.isNaN(Number(v)) ? Number(v) : fallback);
-const codChargePct = (o: { carrier?: string }) =>
-    /pathao/i.test(o.carrier || '') ? envPct(process.env.PATHAO_COD_CHARGE_PERCENT, 1)
-        : /steadfast/i.test(o.carrier || '') ? envPct(process.env.STEADFAST_COD_CHARGE_PERCENT, 0) : 0;
+export const defaultCodPct = () => ({
+    pathao: envPct(process.env.PATHAO_COD_CHARGE_PERCENT, 1),
+    steadfast: envPct(process.env.STEADFAST_COD_CHARGE_PERCENT, 0),
+});
+let codPct = defaultCodPct();
+/** Reads the saved rates. Every page of courier money (Payouts, Accounts) calls it before it works anything out. */
+export async function loadCodPct() {
+    const s: any = await AccountsSettings.findOne({ key: 'main' }).select('codChargePct').lean();
+    const d = defaultCodPct();
+    const ok = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 20;
+    codPct = { pathao: ok(s?.codChargePct?.pathao) ? s.codChargePct.pathao : d.pathao, steadfast: ok(s?.codChargePct?.steadfast) ? s.codChargePct.steadfast : d.steadfast };
+    return codPct;
+}
+const codChargePct = (o: { carrier?: string }) => (/pathao/i.test(o.carrier || '') ? codPct.pathao : /steadfast/i.test(o.carrier || '') ? codPct.steadfast : 0);
 
 type Q = Record<string, unknown>;
 type Parcel = any;
@@ -67,7 +82,7 @@ function parcelFilter(q: Q, withDates: boolean) {
 }
 
 /** Cash the courier was asked to collect (older parcels: worked out from the order). */
-const codOf = (o: Parcel) => (typeof o.courierCod === 'number' ? o.courierCod : o.paymentStatus === 'paid' ? 0 : Math.max(0, Math.round((o.total || 0) - ((o as any).advancePaid || 0))));
+const codOf = (o: Parcel) => (typeof o.courierCod === 'number' ? o.courierCod : toCollectOf(o as any));
 
 /** Courier words for a parcel the courier never picked up. */
 const PRE_PICKUP = /^(|pending|in_review|order.?created|assigned.?for.?pickup|pickup[ _-]?(requested|pending|failed|cancel\w*))$/i;
@@ -84,12 +99,26 @@ const pickupCancelled = (o: Parcel) => {
     return o.status === 'cancelled' && PRE_PICKUP.test(cs);
 };
 
-/** Where a booked parcel ended up. */
+/**
+ * The courier delivered the parcel and the customer sent the goods back AFTERWARDS: for the
+ * courier it is a delivery. It collected the cash, took its delivery charge and pays it out;
+ * giving the money back is Karmo's own step. Known by: the order stood delivered when it was
+ * returned or refunded (order.returnedByCustomer, set by order.service moveOrder — the same from
+ * Returns and from the status menu), the courier's own word (courierOutcome 'delivered'), or
+ * cash the courier reports having collected. Never when the courier's status speaks of a
+ * return or a cancel: then the courier brought it back.
+ */
+const deliveredFirst = (o: Parcel) => ['returned', 'refunded', 'cancelled'].includes(o.status)
+    && !/cancel|return/i.test(String(o.courierStatus || ''))
+    && (o.returnedByCustomer === true || o.courierOutcome === 'delivered' || (Number(o.courierCollected) || 0) > 0);
+
+/** Where a booked parcel ended up, for the courier. */
 function outcome(o: Parcel): 'delivered' | 'partial' | 'returned' | 'cancelled' | 'progress' {
     const cs = String(o.courierStatus || '').toLowerCase();
     if (o.courierOutcome === 'partial' || /^partial[ _]?deliver/.test(cs)) return 'partial';
     if (o.status === 'delivered') return 'delivered';
     if (pickupCancelled(o)) return 'cancelled';
+    if (deliveredFirst(o)) return 'delivered';
     if (['returned', 'refunded', 'cancelled'].includes(o.status) || /cancel|return/.test(cs)) return 'returned';
     return 'progress';
 }
@@ -156,6 +185,12 @@ const fullySuperseded = (p: any) => (p.parcels || []).length > 0 && (p.parcels |
 const countedAmount = (p: any) => (!counted(p) || fullySuperseded(p) ? 0 : Math.max(0, (p.amount || 0) - (p.supersededNet || 0)));
 /** Payouts that still add money. */
 const live = (p: any) => counted(p) && !fullySuperseded(p);
+/**
+ * A hand-written payout with no parcel numbers settles no parcel, so nobody can say which
+ * parcels it paid for. It is money from the courier "on account": taken off what the courier
+ * still owes as a whole, so the same money is never in the bank AND still to come.
+ */
+const onAccount = (p: any) => live(p) && p.source === 'manual' && !(p.parcels || []).length;
 /** Net of one payout row: cash less every charge on it. */
 const rowNet = (r: any) => (r.cod || 0) - (r.charge || 0) - (r.codCharge || 0) - (r.returnCharge || 0);
 /** Lets the return-charge rule know which parcels an API payout settled. */
@@ -172,6 +207,7 @@ const setup = () => ({
 const PayoutService = {
     /** Everything on the Payouts & accounts page. */
     async overview(q: Q) {
+        await loadCodPct();
         const today = dhakaDayStart();
         const since30 = new Date(today.getTime() - 29 * DAY);
         const rx = carrierRx(q.carrier);
@@ -209,6 +245,7 @@ const PayoutService = {
             returns30: all.filter((o) => outcome(o) === 'returned' && o.courierBookedAt >= since30).length,
         };
         const countedPayouts = payouts.filter(live);
+        const paidOnAccount = payouts.filter(onAccount);
         const countedPeriodPayouts = periodPayouts.filter(live);
         // Hand-written payouts whose parcels a synced payout settled again (the overlap is counted once).
         const overlapOf = (list: any[]) => {
@@ -286,7 +323,9 @@ const PayoutService = {
             lastPayout: countedPayouts[0] || null,
             paidAllTime: { value: sum(countedPayouts, countedAmount), n: countedPayouts.length, overlap: overlapOf(payouts) },
             stillToCome: {
-                value: owedOf(all), n: all.filter((o) => finished(o) && !settled(o)).length,
+                // Less what the courier paid without parcel numbers: that money is in already.
+                value: owedOf(all) - sum(paidOnAccount, countedAmount), n: all.filter((o) => finished(o) && !settled(o)).length,
+                onAccount: { value: sum(paidOnAccount, countedAmount), n: paidOnAccount.length },
                 returnsToDeduct: sum(all.filter((o) => outcome(o) === 'returned' && !settled(o)), chargesOf),
                 collectedUnknown: unknownCollected(all.filter((o) => !settled(o))),
             },
@@ -334,6 +373,7 @@ const PayoutService = {
      * consignment ids or order numbers it settled; each is marked paid.
      */
     async addManual(v: Viewer, body: Q) {
+        await loadCodPct();
         const carrier = body.carrier === 'steadfast' ? 'steadfast' : body.carrier === 'pathao' ? 'pathao' : null;
         if (!carrier) throw new AppError(400, 'Choose the courier: Pathao or Steadfast');
         const amount = Number(body.amount);
@@ -342,6 +382,11 @@ const PayoutService = {
         if (Number.isNaN(paidAt.getTime())) throw new AppError(400, 'The payout date is not valid');
 
         const codes = String(body.parcels || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean).slice(0, 500);
+        // Steadfast's payouts come by "Sync payouts", each with its parcels. One typed in without
+        // parcel numbers could not be matched to the synced one, and the money would count twice.
+        if (!codes.length && carrier === 'steadfast' && setup().steadfast) {
+            throw new AppError(400, 'Steadfast payouts come with "Sync payouts". To write one in by hand, give the parcel numbers it paid for.');
+        }
         const orders: any[] = codes.length
             ? await Order.find({ carrier: carrierRx(carrier)!, $or: [{ consignmentId: { $in: codes } }, { trackingNumber: { $in: codes } }, { orderId: { $in: codes } }] })
             : [];
@@ -424,6 +469,7 @@ const PayoutService = {
      * stops counting that parcel's money, and both stay visible with the overlap shown.
      */
     async syncSteadfast(v: Viewer) {
+        await loadCodPct();
         if (!setup().steadfast) throw new AppError(503, 'Steadfast is not connected — add its API key and secret key to the server first');
         const SYNC_PAGES = 50;
         const SYNC_MAX = 100;
@@ -583,4 +629,4 @@ const PayoutService = {
 export default PayoutService;
 
 /** The parcel rules above, read only, for the Accounts cashbook and profit (modules/accounts). */
-export const ParcelMath = { PARCEL_FIELDS, outcome, collectedOf, chargesOf, codChargeOf, codChargePct, codOf, netOf, finished, settled, delivered, countedAmount, live, markApi, returnFeeEstimated };
+export const ParcelMath = { PARCEL_FIELDS, outcome, collectedOf, chargesOf, codChargeOf, codChargePct, codOf, netOf, finished, settled, delivered, countedAmount, live, onAccount, markApi, returnFeeEstimated, loadCodPct };

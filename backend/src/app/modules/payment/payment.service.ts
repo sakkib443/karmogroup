@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import config from '../../config';
 import AppError from '../../utils/AppError';
 import { ANY_STATUS, INCOMPLETE, Order } from '../order/order.model';
-import { notifyOrderPayment, placeOrder } from '../order/order.service';
+import { notifyOrderPayment, placeOrder, stillPriced } from '../order/order.service';
 import { CheckoutService } from '../checkout/checkout.service';
 import { type Viewer, actorOf } from '../order/order.desk';
 import { assessAndSave } from '../fraud/fraud.risk';
@@ -15,6 +15,7 @@ import {
     bkashCheck, bkashCreate, bkashExecute, bkashReady, bkashRefund,
     sslcommerzCheck, sslcommerzCreate, sslcommerzReady, sslcommerzRefund,
 } from './payment.gateways';
+import { toCollectOf } from '../report/sales';
 
 /**
  * Online payment. One order can have many attempts (Transaction); the order is paid when
@@ -81,18 +82,41 @@ async function settlePaid(txnId: unknown, v: { ref?: string; raw?: unknown; risk
         { $set: { status: 'success', paidAt: now, failReason: '', gatewayResponse: v.raw ?? null, ...(v.ref ? { gatewayTxnId: v.ref } : {}) } },
         { new: true },
     );
-    if (!txn) return;
+    if (txn) await payOrder(txn, v.risky);
+}
+
+/** Put a payment that succeeded on its order. Only the first payment of an order counts; a second is reported. */
+async function payOrder(txn: any, risky = false): Promise<void> {
+    const now = new Date();
     const demo = txn.gateway === DEMO;
     const label = LABEL[txn.method] || txn.method;
 
-    const order: any = await Order.findOneAndUpdate(
-        { _id: txn.order, paymentStatus: { $nin: ['paid', 'refunded'] } },
-        {
-            $set: { paymentStatus: 'paid', paymentMethod: txn.method, transactionId: txn.gatewayTxnId, paidAt: now, demoPayment: demo },
-            $push: { timeline: { status: 'payment_received', note: demo ? `Demo payment by ${label} — no real money` : `Paid by ${label}`, createdAt: now } },
-        },
-        { new: true },
-    );
+    // The order may have been edited while the customer was on the payment page, so what came is
+    // held against what is due now. (Tried again when the total moves in between.)
+    let order: any = null;
+    let over = 0;
+    for (let i = 0; i < 4 && !order; i++) {
+        const was: any = await Order.findOne({ _id: txn.order, status: ANY_STATUS }).select('total advancePaid returnedAmount paymentStatus').lean();
+        if (!was || ['paid', 'refunded'].includes(was.paymentStatus)) break;
+        const same = { _id: txn.order, status: ANY_STATUS, total: was.total, advancePaid: was.advancePaid || { $in: [0, null] }, paymentStatus: { $nin: ['paid', 'refunded'] } };
+        const due = toCollectOf(was);
+        if (txn.amount < due) {
+            const note = `৳${txn.amount} paid by ${label}, but the order was changed meanwhile: ৳${due - txn.amount} is still to collect`;
+            const part: any = await Order.findOneAndUpdate(same, {
+                $set: { advancePaid: (was.advancePaid || 0) + txn.amount, advanceMethod: txn.method, demoPayment: demo },
+                $push: { timeline: { status: 'payment_received', note, createdAt: now } },
+            }, { new: true });
+            if (!part) continue;
+            emitFinanceUpdate('payment_received');
+            tellAdmins('Part of an order was paid', `Order ${part.orderId}: ${note}.`, part);
+            return;
+        }
+        over = txn.amount - due;
+        order = await Order.findOneAndUpdate(same, {
+            $set: { paymentStatus: 'paid', paymentMethod: txn.method, transactionId: txn.gatewayTxnId, paidAt: now, demoPayment: demo, paidOnDelivery: false },
+            $push: { timeline: { status: 'payment_received', note: (demo ? `Demo payment by ${label} — no real money` : `Paid by ${label}`) + (over > 0 ? `. ৳${over} more than the order costs now: send it back` : ''), createdAt: now } },
+        }, { new: true });
+    }
     if (!order) {
         const paid: any = await Order.findByIdAndUpdate(txn.order, {
             $push: { timeline: { status: 'admin_note', note: `A second ${label} payment of ৳${txn.amount} came for this order (${txn.gatewayTxnId}). Send it back.`, createdAt: now } },
@@ -104,9 +128,10 @@ async function settlePaid(txnId: unknown, v: { ref?: string; raw?: unknown; risk
     const placed = order.status === INCOMPLETE && (await placeOrder(order._id, { note: `Order placed after the ${label} payment` })).placed;
     notifyOrderPayment(order, 'paid');
     if (!placed) assessAndSave(order._id);
+    if (over > 0) tellAdmins('A customer paid too much', `Order ${order.orderId} was changed while the customer was paying: ৳${txn.amount} came by ${label}, ৳${over} too much. Send that part back.`, order);
     if (CLOSED.includes(order.status)) {
         tellAdmins('Money came for a cancelled order', `Order ${order.orderId} is ${order.status}, but ৳${txn.amount} was just paid by ${label}. Send it back or open the order again.`, order);
-    } else if (v.risky) {
+    } else if (risky) {
         tellAdmins('SSLCommerz marked a payment as risky', `Order ${order.orderId} (৳${txn.amount}) is paid, but SSLCommerz asks for a closer look. Call the customer before sending it.`, order);
     }
 }
@@ -162,7 +187,15 @@ const initPayment = async ({ orderId, method, origin }: { orderId: string; metho
         throw new AppError(400, `${LABEL[method] || method} is not available right now. Please choose another way to pay.`);
     }
 
-    const amount = Math.round(order.total);
+    // Left at the payment page earlier: it is paid at today's price or not at all (an offer that
+    // ended or a coupon used up meanwhile stops it, and the customer orders again from the cart).
+    // (Not in its first two minutes: it has only just been priced.)
+    if (order.status === INCOMPLETE && Date.now() - +new Date(order.createdAt) > 2 * 60e3) await stillPriced(order);
+    // A booked parcel already carries the cash to collect: paying online too would take the money twice.
+    if (order.consignmentId) throw new AppError(400, 'This order is already with the courier. Please pay the courier when it arrives.');
+    // What is still to pay: an advance already received is not charged again.
+    const amount = toCollectOf(order);
+    if (amount <= 0) throw new AppError(400, 'Nothing is left to pay on this order.');
     const returnBase = returnBaseOf(origin);
     const txn: any = await Transaction.create({
         order: order._id,
@@ -423,6 +456,17 @@ const sweep = async (): Promise<void> => {
     // Paid, but the server stopped before the order was placed: finish it.
     for (const o of await Order.find({ status: INCOMPLETE, paymentStatus: 'paid', updatedAt: { $lte: new Date(now - 60e3) } }).select('_id').limit(50).lean()) {
         await placeOrder(o._id, { note: 'Order placed after the payment' });
+    }
+    // The payment was saved, but the server stopped before the order was marked paid. An order
+    // whose payment staff changed by hand since is left as they put it.
+    const lately = await Transaction.find({ status: 'success', paidAt: { $gte: new Date(now - 7 * 24 * 3600e3), $lte: new Date(now - 60e3) } }).sort({ paidAt: 1 }).lean();
+    for (let i = 0; i < lately.length; i += 200) {
+        const part: any[] = lately.slice(i, i + 200);
+        const unpaid = new Set((await Order.find({
+            _id: { $in: part.map((t) => t.order) }, status: ANY_STATUS, paymentStatus: { $in: ['pending', 'failed'] },
+            'timeline.status': { $nin: ['payment_received', 'payment_paid', 'payment_pending'] },
+        }).select('_id').lean()).map((o: any) => String(o._id)));
+        for (const txn of part) if (unpaid.delete(String(txn.order))) await payOrder(txn);
     }
     const rows: any[] = await Transaction.find({
         status: { $in: ['initiated', 'pending'] },

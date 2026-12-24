@@ -11,6 +11,7 @@ import { PART_RULES } from '@/lib/productTypes';
 import { useGetZonesQuery } from '@/redux/api/shippingApi';
 import type { AnalyticsQuery } from '@/redux/api/reportApi';
 import { startRange, type RangeState } from './RangeBar';
+import { periodBefore } from './period';
 
 export type Filters = { division: string; source: string; paymentMethod: string; zone: string; geoDivision: string; district: string; thana: string };
 export const EMPTY_FILTERS: Filters = { division: 'all', source: 'all', paymentMethod: 'all', zone: 'all', geoDivision: 'all', district: 'all', thana: 'all' };
@@ -33,8 +34,10 @@ export function useReportFilters() {
     const v = !d && f.geoDivision !== 'all' ? getDivision(f.geoDivision) : undefined;
     const zone = zones.find((z) => z._id === f.zone);
     const only = (x: string) => (x !== 'all' ? x : undefined);
+    const before = periodBefore(range);
     const query: AnalyticsQuery = {
         from: range.from, to: range.to,
+        beforeFrom: before?.from, beforeTo: before?.to,
         places: (d ? districtTerms(d) : v ? divisionTerms(v) : []).join('|') || undefined,
         zonePlaces: zone ? zoneTerms(zone).join('|') : undefined,
         thana: only(f.thana),

@@ -39,6 +39,11 @@ const settingsSchema = new Schema({
     },
     /** Where online-gateway money goes once the fee is off: straight to the bank, or kept in the gateway account. */
     gatewaySettlesTo: { type: String, enum: ['bank', 'gateway'], default: 'bank' },
+    /** The couriers' cash-collection (COD) charge, % of the cash collected. Empty = the server's own setting (Pathao 1%, Steadfast 0%). */
+    codChargePct: {
+        pathao: { type: Number },
+        steadfast: { type: Number },
+    },
     updatedBy: { type: actorSchema, default: undefined },
 }, { timestamps: true });
 
@@ -88,7 +93,7 @@ const moneyEntrySchema = new Schema({
     amount: { type: Number, required: true, min: 1 },
     /** The Dhaka day (stored as its first moment). */
     date: { type: Date, required: true },
-    from: { type: String, enum: [...MONEY_ACCOUNTS, ''], default: '' },
+    from: { type: String, enum: [...MONEY_ACCOUNTS, 'gateway', ''], default: '' },   // 'gateway' only on a transfer
     to: { type: String, enum: [...MONEY_ACCOUNTS, ''], default: '' },
     category: { type: String, default: '' },
     note: { type: String, required: true },

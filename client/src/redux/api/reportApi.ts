@@ -13,8 +13,16 @@ export interface ISalesReport {
         pending: number; pendingValue: number; hold: number; holdValue: number;
         /** Money in for the sales (paid in full, or the advance so far); due = soldValue − earned. */
         earned: number; due: number; pieces: number;
+        /** The products in the sales, after discount and without delivery: what the product lists add up to. */
+        goods: number;
     };
-    /** The same length of time just before, same filters. */
+    /**
+     * By the day it happened, whatever day the order was placed: parcels delivered and money
+     * that came in or went back on these dates (= the dashboard's "Delivered today", = Payments).
+     * null with a product picked.
+     */
+    onDates: { delivered: number; deliveredValue: number; received: number; refunded: number } | null;
+    /** The dates the page compares with (periodBefore), same filters. */
     previous: { from: string; to: string; orders: number; sold: number; soldValue: number; average: number; delivered: number; deliveredValue: number; cancelled: number; returned: number };
     daily: { date: string; orders: number; sold: number; revenue: number; delivered: number; cancelled: number }[];
     divisions: { division: string; pieces: number; value: number; parts: { part: string; pieces: number; value: number }[] }[];
@@ -22,13 +30,18 @@ export interface ISalesReport {
     sellable: string[];
     products: { name: string; pieces: number; value: number }[];
     sources: { source: string; orders: number; value: number }[];
+    /** Sold through marketplaces (inside the totals), with the vendors' commission; null with a product picked. */
+    vendors?: IVendorsSold & { rows: { vendor: string; name: string; color: string; orders: number; value: number; goods: number; commission: number; karmoGets: number; collectedByVendor: number }[] } | null;
     payments: { method: string; orders: number; value: number }[];
-    staff: { id: string; name: string; role: string; taken: number; takenValue: number; confirmed: number; confirmedValue: number; delivered: number }[];
+    /** `orders`, `value`, `delivered`: each order once, also when the same person took and confirmed it. */
+    staff: { id: string; name: string; role: string; taken: number; takenValue: number; confirmed: number; confirmedValue: number; delivered: number; orders: number; value: number }[];
 }
 
 export type AnalyticsQuery = Range & {
     division?: string; part?: string; parts?: string; source?: string; paymentMethod?: string;
     places?: string; thana?: string; zonePlaces?: string;
+    /** The dates to compare with (periodBefore): the ▲ / ▼ on Analytics and Compare's "the time before" use the same ones. */
+    beforeFrom?: string; beforeTo?: string;
 };
 
 /** The parts of Analytics beyond the money: who, what, where, when. */
@@ -86,6 +99,13 @@ export interface IPaymentsReport {
     meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
+/**
+ * value = the orders' sale (delivery in, discount off: inside the page's sold total); goods = the products alone;
+ * commission = what the vendors keep; karmoGets = goods − commission (as on the Vendors page);
+ * collectedByVendors = customers' money the vendors took themselves.
+ */
+export interface IVendorsSold { orders: number; value: number; goods: number; commission: number; karmoGets: number; collectedByVendors: number }
+
 /** The dashboard home page (GET /reports/overview): today, and the last 7 / 30 days — the period is the Sales report for those days. */
 export interface IOverview {
     days: number;
@@ -96,6 +116,8 @@ export interface IOverview {
         cancelled: number; returned: number; pieces: number; sold: number; earned: number; toCollect: number; delivery: number; discount: number;
         average: number; collectedPct: number;
     };
+    /** Sold through vendors in the same days (inside `period`), and their commission. */
+    vendors?: IVendorsSold | null;
 }
 
 export const reportApi = baseApi.injectEndpoints({

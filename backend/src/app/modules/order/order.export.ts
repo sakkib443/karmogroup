@@ -148,14 +148,15 @@ export async function buildOrdersXlsx(orders: any[], info: OrdersExportInfo): Pr
 
     if (orders.length) {
         const last = orders.length + 1;
-        ws.autoFilter = { from: 'A1', to: `P${last}` };
+        const letter = (key: string) => ws.getColumn(key).letter;
+        ws.autoFilter = { from: 'A1', to: `${letter('consignment')}${last}` };
         // Totals that follow the filter: SUBTOTAL ignores rows the user hides in Excel.
         const foot = ws.addRow({ customer: 'Totals (visible rows)' });
-        const sub = (col: string, result: number) => ({ formula: `SUBTOTAL(109,${col}2:${col}${last})`, result });
-        foot.getCell('pieces').value = sub('H', pieceSum);
-        foot.getCell('total').value = sub('J', totalSum);
-        foot.getCell('paid').value = sub('K', paidSum);
-        foot.getCell('due').value = sub('L', dueSum);
+        const sub = (key: string, result: number) => ({ formula: `SUBTOTAL(109,${letter(key)}2:${letter(key)}${last})`, result });
+        foot.getCell('pieces').value = sub('pieces', pieceSum);
+        foot.getCell('total').value = sub('total', totalSum);
+        foot.getCell('paid').value = sub('paid', paidSum);
+        foot.getCell('due').value = sub('due', dueSum);
         foot.font = { bold: true };
         foot.eachCell((c) => { c.border = { top: { style: 'thin', color: { argb: 'FF9CA3AF' } } }; });
         for (const k of ['total', 'paid', 'due']) foot.getCell(k).numFmt = '#,##0';

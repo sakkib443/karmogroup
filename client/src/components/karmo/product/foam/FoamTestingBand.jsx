@@ -57,10 +57,10 @@ const LEFT_CLIPS = [
   /* 6 Dec 2026 (client): swapped with the top-right clip; the steel-ball drop sits here now. */
   /* 6 Dec 2026 (client): new labels, printed on the side face of each block as in the client's reference clip,
      kept inside the middle of the picture so no screen cuts them (Other Foam on two lines). */
-  { src: "/pages/foam/detail/foam-ball-drop-face-labels-hd.mp4?v=2", label: "Karmo Foam vs Other Foam", lines: ["Karmo foam", "vs", "others"], stack: ["Karmo Foam", "Vs", "Other Foam"] },
+  { src: "/pages/foam/detail/foam-ball-drop-face-labels-web.mp4", label: "Karmo Foam vs Other Foam", lines: ["Karmo foam", "vs", "others"], stack: ["Karmo Foam", "Vs", "Other Foam"] },
 ];
 /* Middle: the Facebook reel 921228060438784 (already on the site; client, 3 Dec 2026). Was foam-ball-drop.mp4. */
-const MIDDLE = { src: "/pages/foam/videos/acoustic-foam-wall-pan-hd.mp4", label: "Open cells that let the foam breathe", lines: ["Open cells", "that let foam", "breathe"] };
+const MIDDLE = { src: "/pages/foam/videos/acoustic-foam-wall-pan-web.mp4", label: "Open cells that let the foam breathe", lines: ["Open cells", "that let foam", "breathe"] };
 /* -hd files (6 Dec 2026): denoised, upscaled and sharpened with ffmpeg; the originals stay for other pages. */
 const RIGHT_CLIPS = [
   /* Client's own Gemini clip (2 Dec 2026): steel balls dropped on ordinary foam and on Karmo foam. */

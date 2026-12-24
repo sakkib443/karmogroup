@@ -2,10 +2,28 @@ import { Request, Response } from 'express';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import ApplicationService from './application.service';
+import { hiringOverview } from './application.overview';
+import { OUTCOME_LABEL, STAGE_LABEL, interviewLine, type By } from './application.input';
+import { dhakaYmd } from '../job/job.input';
+import { ActivityLogService } from '../activityLog/activityLog.service';
+
+const byOf = (req: Request): By => ({ id: req.user?.userId || null, name: req.user?.name || req.user?.email || 'Staff' });
+
+/** Staff › Activity log: `application.*` actions, counted per person on the Staff pages. Never throws. */
+const log = (req: Request, action: string, app: any, what: string, extra?: Record<string, unknown>) =>
+    ActivityLogService.logActivity({
+        actor: req.user?.userId, actorName: byOf(req).name, action: `application.${action}`,
+        target: app?.fullName || '',
+        meta: { applicationId: String(app?._id || ''), jobId: String(app?.job?._id || app?.job || ''), jobTitle: app?.jobTitle, summary: [app?.fullName, what].filter(Boolean).join(' · '), ...extra },
+    });
+const moveText = (from: string, to: string) => `${STAGE_LABEL[from] || from} to ${STAGE_LABEL[to] || to}`;
+const ok = (res: Response, message: string, data: unknown) => sendResponse(res, { statusCode: 200, success: true, message, data });
 
 /** Escape a value for a CSV cell — quotes doubled, whole field quoted. */
 const csvCell = (value: unknown) => {
-    const text = value === null || value === undefined ? '' : String(value);
+    let text = value === null || value === undefined ? '' : String(value);
+    /* Applicants type these: a cell starting like a formula would run in Excel. Phone numbers stay as they are. */
+    if (/^[=+\-@\t\r]/.test(text) && !/^[+-]?[\d\s-]+$/.test(text)) text = `'${text}`;
     return `"${text.replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
 };
 
@@ -58,23 +76,73 @@ const ApplicationController = {
         });
     }),
 
+    overview: catchAsync(async (_req: Request, res: Response) => ok(res, 'Hiring overview fetched', await hiringOverview())),
+    board: catchAsync(async (req: Request, res: Response) => ok(res, 'Board fetched', await ApplicationService.board(req.query as Record<string, unknown>))),
+    jobOptions: catchAsync(async (_req: Request, res: Response) => ok(res, 'Jobs fetched', await ApplicationService.jobOptions())),
+    interviews: catchAsync(async (req: Request, res: Response) => ok(res, 'Interviews fetched', await ApplicationService.interviews(req.query as Record<string, unknown>))),
+    markSeen: catchAsync(async (req: Request, res: Response) => ok(res, 'Marked as read', await ApplicationService.markSeen(req.params.id))),
+
     update: catchAsync(async (req: Request, res: Response) => {
-        const application = await ApplicationService.update(req.params.id, req.body);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Application updated', data: application });
+        // Older screens sent the stage here too; it goes through the same recorded move.
+        if (req.body?.status !== undefined) {
+            const m = await ApplicationService.updateStatus(req.params.id, req.body.status, byOf(req));
+            if (m.moved) await log(req, 'status', m.application, moveText(m.from, m.application.status), { from: m.from, to: m.application.status });
+        }
+        const { application, before, changed } = await ApplicationService.update(req.params.id, req.body);
+        if (changed.includes('adminNotes')) await log(req, 'note', application, application.adminNotes ? 'note saved' : 'note cleared');
+        if (changed.includes('rating')) await log(req, 'rating', application, `${application.rating} of 5`, { from: before.rating || 0, to: application.rating });
+        if (changed.includes('isStarred')) await log(req, 'star', application, application.isStarred ? 'starred' : 'star removed', { from: !!before.isStarred, to: application.isStarred });
+        ok(res, 'Application updated', application);
     }),
 
     updateStatus: catchAsync(async (req: Request, res: Response) => {
-        const application = await ApplicationService.updateStatus(req.params.id, req.body.status);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Status updated', data: application });
+        const { application, moved, from } = await ApplicationService.updateStatus(req.params.id, req.body?.status, byOf(req));
+        if (moved) await log(req, 'status', application, moveText(from, application.status), { from, to: application.status });
+        ok(res, 'Status updated', application);
     }),
 
+    /* One line in the log for the whole move, with how many people it was. */
     bulkStatus: catchAsync(async (req: Request, res: Response) => {
-        const result = await ApplicationService.bulkStatus(req.body.ids || [], req.body.status);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Applications updated', data: result });
+        const r = await ApplicationService.bulkStatus(req.body?.ids, req.body?.status, byOf(req));
+        if (r.modified) {
+            const to = req.body.status;
+            await ActivityLogService.logActivity({
+                actor: req.user?.userId, actorName: byOf(req).name, action: 'application.status',
+                target: r.names.length === 1 ? r.names[0] : `${r.modified} applicants`,
+                meta: { count: r.modified, to, applicationIds: r.ids, summary: `${r.names.slice(0, 3).join(', ')}${r.names.length > 3 ? ` and ${r.names.length - 3} more` : ''} · to ${STAGE_LABEL[to] || to}` },
+            });
+        }
+        ok(res, 'Applications updated', { modified: r.modified, skipped: r.skipped });
+    }),
+
+    addInterview: catchAsync(async (req: Request, res: Response) => {
+        const { application, moved, from, line, interviewId } = await ApplicationService.addInterview(req.params.id, req.body, byOf(req));
+        await log(req, 'interview', application, line, { interviewId, to: line, ...(moved ? { movedFrom: from } : {}) });
+        sendResponse(res, { statusCode: 201, success: true, message: 'Interview scheduled', data: application });
+    }),
+
+    updateInterview: catchAsync(async (req: Request, res: Response) => {
+        const { application, from, to } = await ApplicationService.updateInterview(req.params.id, req.params.interviewId, req.body);
+        await log(req, 'interview', application, `changed to ${to}`, { interviewId: req.params.interviewId, from, to });
+        ok(res, 'Interview updated', application);
+    }),
+
+    setOutcome: catchAsync(async (req: Request, res: Response) => {
+        const outcome = req.body?.outcome ?? '';
+        const { application, from } = await ApplicationService.setOutcome(req.params.id, req.params.interviewId, outcome);
+        if (from !== outcome) await log(req, 'outcome', application, OUTCOME_LABEL[outcome], { interviewId: req.params.interviewId, from, to: outcome });
+        ok(res, 'Result saved', application);
+    }),
+
+    removeInterview: catchAsync(async (req: Request, res: Response) => {
+        const { application, line } = await ApplicationService.removeInterview(req.params.id, req.params.interviewId);
+        await log(req, 'interview', application, `cancelled ${line}`, { interviewId: req.params.interviewId, from: line, to: '' });
+        ok(res, 'Interview cancelled', application);
     }),
 
     delete: catchAsync(async (req: Request, res: Response) => {
-        await ApplicationService.delete(req.params.id);
+        const app = await ApplicationService.delete(req.params.id);
+        await log(req, 'delete', app, app.jobTitle || '');
         sendResponse(res, { statusCode: 200, success: true, message: 'Application deleted' });
     }),
 
@@ -93,7 +161,7 @@ const ApplicationController = {
             'Date of Birth', 'Gender', 'District', 'Present Address',
             'Current Designation', 'Current Company', 'Experience (yrs)',
             'Current Salary', 'Expected Salary', 'Notice Period', 'Available From',
-            'Skills', 'Education', 'LinkedIn', 'Portfolio', 'CV', 'Rating', 'Notes',
+            'Skills', 'Education', 'LinkedIn', 'Portfolio', 'CV', 'Rating', 'Starred', 'Interviews', 'Notes',
         ];
 
         const lines = [headers.map(csvCell).join(',')];
@@ -101,9 +169,9 @@ const ApplicationController = {
             lines.push(
                 [
                     r.trackingId,
-                    r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : '',
+                    r.createdAt ? dhakaYmd(r.createdAt) : '',
                     r.job?.title || r.jobTitle,
-                    r.status,
+                    STAGE_LABEL[r.status] || r.status,
                     r.fullName,
                     r.email,
                     r.phone,
@@ -125,7 +193,9 @@ const ApplicationController = {
                     r.linkedinUrl,
                     r.portfolioUrl,
                     r.cvUrl,
-                    r.rating,
+                    r.rating || '',
+                    r.isStarred ? 'yes' : '',
+                    (r.interviews || []).map((iv: any) => [interviewLine(iv), iv.outcome ? OUTCOME_LABEL[iv.outcome] : ''].filter(Boolean).join(' - ')).join(' | '),
                     r.adminNotes,
                 ]
                     .map(csvCell)
@@ -133,7 +203,7 @@ const ApplicationController = {
             );
         }
 
-        const stamp = new Date().toISOString().slice(0, 10);
+        const stamp = dhakaYmd(Date.now());
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.setHeader('Content-Disposition', `attachment; filename="karmo-applications-${stamp}.csv"`);
         /* BOM so Excel opens the Bangla/UTF-8 columns correctly. */

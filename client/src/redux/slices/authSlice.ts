@@ -6,7 +6,7 @@ export interface User {
     email: string;
     phone?: string;
     avatar?: string;
-    role: 'user' | 'superadmin' | 'admin' | 'manager' | 'online_sales' | 'agency' | 'factory';
+    role: 'user' | 'superadmin' | 'admin' | 'manager' | 'online_sales' | 'agency' | 'factory' | 'accounts' | 'hr';
     address?: {
         street: string;
         city: string;

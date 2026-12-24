@@ -87,7 +87,7 @@ function StoryTile({ item, index }) {
  * as the cover, then the tabs and the stories as one screen of pictures with
  * 6px gutters (or the reels on Karmo Ads), and its how-to-order + contact band.
  */
-export default function MediaPage({ page }) {
+export default function MediaPage({ page, children }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const reels = page.layout === "reels";
@@ -124,6 +124,9 @@ export default function MediaPage({ page }) {
           </motion.ul>
         </section>
       )}
+
+      {/* News & Blogs puts its buying guides here, under the stories. */}
+      {children}
 
       <div className="mt-1.5">
         <OrderAndContact textureSlides />

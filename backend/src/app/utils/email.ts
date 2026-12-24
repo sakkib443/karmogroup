@@ -39,6 +39,7 @@ const getTransporter = (): nodemailer.Transporter => {
             host: config.email.host,
             port: config.email.port,
             secure: config.email.port === 465, // true for 465, false for 587/others
+            connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000,
             auth: {
                 user: config.email.user,
                 pass: config.email.pass,

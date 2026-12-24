@@ -19,7 +19,7 @@ import { useAppDispatch } from "@/redux";
 import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
-import { FOAM_PIECES, COMBO_LABEL, FOAM_SET_PARTS, foamSetDims, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
+import { FOAM_PIECES, FOAM_SET_PARTS, foamPieceLabel, foamSetDims, foamSetLabel, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
 import FoamCustomOrder from "@/components/karmo/product/foam/FoamCustomOrder";
 import { useTrackViewItem } from "@/lib/useTrackViewItem";
 
@@ -155,6 +155,9 @@ export default function FoamHero({ product }) {
   const lineMrp = single ? piecesTotal : mrpUnit * qty;
   const savePct = !single && quote.ok && mrpUnit > unitPrice ? Math.round(((mrpUnit - unitPrice) / mrpUnit) * 100) : 0;
   const ready = single ? piecesTotal > 0 : quote.ok;
+  /* Single pieces without a price yet are asked for, like a custom size. */
+  const piecesAsk = single && !PIECE_IDS.every((id) => pieceQuotes[id].ok);
+  const wantedPieces = PIECE_IDS.filter((id) => pieces[id] > 0);
 
   const cutOk = (c) => ["length", "width", "height"].every((k) => Number(c[k]) > 0 && Number(c[k]) <= 999);
   const cftOfCut = (c) => (cutOk(c) ? ((Number(c.length) * Number(c.width) * Number(c.height) * c.qty) / 1728).toFixed(2) : null);
@@ -174,7 +177,7 @@ export default function FoamHero({ product }) {
         price: pieceQuotes[id].total,
         mrp: pieceQuotes[id].base,
         quantity: pieces[id],
-        size: `${FOAM_PIECES[id].label} · 1 pc · ${inches(FOAM_PIECES[id])}`,
+        size: foamPieceLabel(id),
         option: id,
       }));
     }
@@ -185,7 +188,7 @@ export default function FoamHero({ product }) {
       price: unitPrice,
       mrp: mrpUnit || unitPrice,
       quantity: qty,
-      size: showOptions ? `${combo ? COMBO_LABEL : "1 Set"} · ${SET_ROWS.map((r) => `${r.name} ${inches(r)} × ${r.pieces}`).join(" + ")}${combo ? " + 5 free cushions" : ""}` : product.pack || "Standard",
+      size: showOptions ? foamSetLabel(combo) : product.pack || "Standard",
       /* The order server re-quotes the price from these (see catalogueQuote). */
       dims: fixedPrice ? undefined : setDims,
     }];
@@ -199,7 +202,7 @@ export default function FoamHero({ product }) {
   /* Order now: straight to checkout with just this product, in exactly this quantity.
      A custom size has no price yet, so it goes to the desk as a request instead. */
   const onOrder = () => {
-    if (custom || ask) { setAsking(true); return; }
+    if (custom || ask || piecesAsk) { setAsking(true); return; }
     const items = cartItems();
     items.forEach((item) => {
       dispatch(removeFromCart(item.id));
@@ -458,7 +461,7 @@ export default function FoamHero({ product }) {
                     </div>
                   ) : null}
 
-                  {ask ? (
+                  {ask || piecesAsk ? (
                     <div className="mt-4">
                       <p className="text-[1.5rem] font-bold leading-none tracking-tight text-brand sm:text-[1.7rem]">Price on call</p>
                       <p lang="bn" className="mt-2 text-[14px] leading-[1.6] text-[#333]" style={{ fontFamily: "var(--font-bangla)" }}>
@@ -495,14 +498,14 @@ export default function FoamHero({ product }) {
 
               <div className="mt-4 flex items-stretch gap-2.5">
                 {single || custom ? null : <Stepper name="quantity" value={qty} onChange={setQty} />}
-                <button type="button" onClick={onOrder} disabled={custom ? !customReady : !ask && !ready}
+                <button type="button" onClick={onOrder} disabled={custom ? !customReady : piecesAsk ? !wantedPieces.length : !ask && !ready}
                   className="inline-flex h-11 flex-1 items-center justify-center bg-brand text-[15px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
                   Order now
                 </button>
               </div>
 
               {/* No cart for a custom size: it has no price until the desk calls. */}
-              {custom || ask ? null : (
+              {custom || ask || piecesAsk ? null : (
                 <button type="button" onClick={onAdd} disabled={!ready}
                   className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-2 border border-[#d1d5db] bg-white text-[14px] font-semibold uppercase tracking-[0.08em] text-[#444] transition-colors hover:border-ink/30 hover:bg-[#fafafa] disabled:cursor-not-allowed disabled:opacity-50">
                   <FiShoppingCart size={14} />
@@ -530,8 +533,8 @@ export default function FoamHero({ product }) {
       {asking ? (
         <FoamCustomOrder
           product={product}
-          cuts={custom ? wantedCuts.map((id) => ({ label: FOAM_PIECES[id].label, ...cuts[id] })) : []}
-          sets={custom ? 0 : qty}
+          cuts={custom ? wantedCuts.map((id) => ({ label: FOAM_PIECES[id].label, ...cuts[id] })) : piecesAsk ? wantedPieces.map((id) => ({ ...FOAM_PIECES[id], qty: pieces[id] })) : []}
+          sets={custom || piecesAsk ? 0 : qty}
           onClose={() => setAsking(false)}
         />
       ) : null}

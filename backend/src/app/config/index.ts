@@ -15,7 +15,7 @@ export default {
         refresh_expires_in: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
     },
 
-    bcrypt_salt_rounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 12,
+    bcrypt_salt_rounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
 
     cloudinary: {
         cloud_name: process.env.CLOUDINARY_CLOUD_NAME || '',

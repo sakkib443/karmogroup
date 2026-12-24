@@ -1,3 +1,4 @@
+import { paging } from '../../utils/paging';
 import { Product } from './product.model';
 import { Category } from '../category/category.model';
 import AppError from '../../utils/AppError';
@@ -39,7 +40,16 @@ const ProductService = {
         // Legacy ?shop= param (multi-vendor) is no longer supported — strip it.
         delete query.shop;
 
-        // ── Extra server-side filters (brand / minRating / inStock) ──────────
+        // The order desk's own word for "as staff see it". It is not a field of a product:
+        // left in, it matched nothing and the desk's product list came back empty.
+        delete query.includeDrafts;
+
+        // ids=a,b,c — exactly these products (an order being edited asks for its own).
+        const ids = typeof query.ids === 'string' ? query.ids.split(',').map((x) => x.trim()).filter((x) => /^[a-f\d]{24}$/i.test(x)).slice(0, 200) : null;
+        delete query.ids;
+        const idsFilter: Record<string, unknown> | undefined = ids ? { _id: { $in: ids } } : undefined;
+
+        // ── Extra server-side filters (brand / minRating) ──────────
         // Normalize empty / "all" so they never leak into Mongoose .find().
         // Each builds a Mongoose condition fragment that is AND-combined with the
         // publicScope + the other filters, and is also re-injected into the
@@ -78,12 +88,7 @@ const ProductService = {
             minRating !== undefined ? { rating: { $gte: minRating } } : undefined;
         delete query.minRating;
 
-        // inStock=true: stock > 0 AND status not 'out-of-stock'.
-        const inStock = query.inStock === 'true' || query.inStock === true;
-        const stockFilter: Record<string, unknown> | undefined = inStock
-            ? { stock: { $gt: 0 }, status: { $ne: 'out-of-stock' } }
-            : undefined;
-        delete query.inStock;
+        delete query.inStock;   // from old links: no stock is counted
 
         // Merchandising flags: ?isFeatured / ?isOnSale / ?isNewProduct / ?isBestSelling
         // = true → the storefront's Featured / On-Sale / New / Top Selling sections
@@ -113,9 +118,9 @@ const ProductService = {
         const extraFilters: Record<string, unknown>[] = [
             brandFilter,
             ratingFilter,
-            stockFilter,
             categoryFilter,
             flagFilter,
+            idsFilter,
         ].filter(Boolean) as Record<string, unknown>[];
         const extraFilterMerge: Record<string, unknown> =
             extraFilters.length > 0 ? { $and: extraFilters } : {};
@@ -273,8 +278,7 @@ const ProductService = {
             const rx = { $regex: escapeRegex(term), $options: 'i' };
             filter.$or = [{ name: rx }, { sku: rx }, { slug: rx }, { brand: rx }];
         }
-        const page = Math.max(1, Number(query.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+        const { page, limit } = paging(query, 20, 100);
         const [products, total] = await Promise.all([
             Product.find(filter).populate('category', 'name slug').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
             Product.countDocuments(filter),
@@ -398,9 +402,21 @@ const ProductService = {
         const product = await Product.findOne({ _id: id, isDeleted: false });
         if (!product) throw new AppError(404, 'Product not found');
 
+        const changes = { ...payload };
+        if (Array.isArray(changes.variants)) {
+            const now = new Map<string, any>((product.variants || []).map((v: any): [string, any] => [String(v._id), v]));
+            changes.variants = changes.variants.map((v: any) => {
+                const old = v._id && now.get(String(v._id));
+                if (!old) { const { _id, ...fresh } = v; return fresh; }
+                return { ...old.toObject(), ...v };
+            });
+        }
+
         const prevCategory = String(product.category);
-        Object.assign(product, payload);
-        await product.save();
+        Object.assign(product, changes);
+        await product.save().catch((e: any) => {
+            throw ['DocumentNotFoundError', 'VersionError'].includes(e?.name) ? new AppError(409, 'Someone else has just changed this product. Please reload the page and save again.') : e;
+        });
 
         // Keep category product counts in sync when the category changes.
         if (payload.category && String(payload.category) !== prevCategory) {
@@ -518,17 +534,6 @@ const ProductService = {
 
         return { created, failed };
     },
-
-    // ── Inventory: low-stock products (admin) ────────────────────────────
-    async getLowStockProducts(threshold = 5) {
-        const safeThreshold = Number.isFinite(threshold) ? threshold : 5;
-        return await Product.find({ isDeleted: false, stock: { $lte: safeThreshold } })
-            .populate('category', 'name slug')
-            .sort({ stock: 1 });
-    },
-
-    // ── Update stock (no longer needed — stock field removed) ───────────
-    // Kept for API compatibility; status can still be set to out-of-stock manually
 
     // ── Featured products ───────────────────────────────────────────────
     // Prefer products the admin explicitly flagged as Featured; if none are

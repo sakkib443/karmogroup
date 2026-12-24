@@ -33,6 +33,46 @@ const refSizeOf = (product) => (product.sizes || []).find((s) => s.id === "queen
 export const isFoamSet = () => false;
 
 /**
+ * Sizes that are really made and can be bought online, in inches. Outside these the buy box shows
+ * no price and the order server refuses the line (the customer calls instead). `side` is the
+ * shorter and the longer side at least, `max` the longest either may be.
+ */
+const SELLABLE = {
+  mattress: { side: [18, 30], max: 120 },
+  foam: { side: [12, 12], max: 120 },
+};
+
+/** The height a rule really prices: a fixed one, one of its choices, or the typed one if in range. Else null. */
+function heightSold(rule, height) {
+  const h = Number(height) || 0;
+  if (rule?.heightFixed != null) return Number(rule.heightFixed);
+  if (rule?.heightOptions?.length) return rule.heightOptions.map(Number).includes(h) ? h : null;
+  if (!h || (rule?.heightMin != null && h < rule.heightMin) || (rule?.heightMax != null && h > rule.heightMax)) return null;
+  return h;
+}
+
+/**
+ * The height to show for a size button: its own when the rule sells it, else the nearest one that
+ * is sold. The admin can change which heights are made without touching every size.
+ */
+export function heightOffered(rule, height) {
+  const h = Number(height) || 0;
+  if (heightSold(rule, h) != null) return heightSold(rule, h);
+  if (rule?.heightOptions?.length) return rule.heightOptions.map(Number).reduce((best, o) => (Math.abs(o - h) < Math.abs(best - h) ? o : best));
+  return Math.min(Math.max(h, rule?.heightMin ?? h), rule?.heightMax ?? Infinity);
+}
+
+/** The size a line is priced at, or null when it is not one we sell. */
+function sizeSold(kind, rule, { width, length, height } = {}) {
+  const w = Number(width) || 0;
+  const l = Number(length) || 0;
+  const h = heightSold(rule, height);
+  const { side, max } = SELLABLE[kind];
+  if (h == null || Math.min(w, l) < side[0] || Math.max(w, l) < side[1] || Math.max(w, l) > max) return null;
+  return { width: w, length: l, height: h };
+}
+
+/**
  * The mattress buy box (ProductHero). A product with no sales-calculator rule is sold
  * by the piece at the catalogue price; the rest are priced by size, anchored to the
  * catalogue was/now at the Queen size.
@@ -57,6 +97,10 @@ export function quoteMattressUnit(product, { width, length, height } = {}) {
     }
     return { ok: true, base, total, discountPct };
   }
+
+  const sold = sizeSold(isFoam ? "foam" : "mattress", rule, { width, length, height });
+  if (!sold) return { ok: false, base: 0, total: 0, discountPct };
+  height = sold.height;
 
   if (listMrp) {
     const ref = refSizeOf(product);
@@ -93,6 +137,9 @@ export function quoteFoamUnit(product, { width, length, height } = {}) {
     const total = listOffer && listMrp > listOffer ? listOffer : Math.round(base * (1 - pct / 100));
     return { ok: true, total, base };
   }
+  const sold = sizeSold("foam", rule, { width, length, height });
+  if (!sold) return { ok: false, total: 0, base: 0 };
+  height = sold.height;
   const ref = refSizeOf(product);
   return listMrp
     ? quoteFoamListPrice(product.slug, {
@@ -118,12 +165,20 @@ export const FOAM_PIECES = {
 
 /**
  * Price of one piece, in taka.
- * PLACEHOLDER: ৳10 until the client sends the real prices (client, 13 Dec 2026). Do not go live
- * with it. A grade can have its own price under its slug; the rest take `default`.
+ * 0 = no price yet: the page then takes the order as a request ("Price on call") and checkout
+ * refuses the line. Waiting for the client's real prices (asked 13 Dec 2026). They can be typed in
+ * Admin → Products → the foam → Price, or here: a grade's own under its slug, else `default`.
  */
 export const FOAM_PIECE_PRICE = {
-  default: { sit_pc: 10, back_pc: 10 },
+  default: { sit_pc: 0, back_pc: 0 },
 };
+
+const inches = (p) => `${p.length}″ × ${p.width}″ × ${p.height}″`;
+const SET_LABEL = `Sit ${inches(FOAM_SET_PARTS.sit)} × ${FOAM_SET_PARTS.sit.pieces} + Back ${inches(FOAM_SET_PARTS.back)} × ${FOAM_SET_PARTS.back.pieces}`;
+
+/** What a foam set or a single piece is called on the cart line and the order. */
+export const foamSetLabel = (combo) => `${combo ? COMBO_LABEL : "1 Set"} · ${SET_LABEL}${combo ? " + 5 free cushions" : ""}`;
+export const foamPieceLabel = (id) => `${FOAM_PIECES[id].label} · 1 pc · ${inches(FOAM_PIECES[id])}`;
 
 const cftOf = ({ length, width, height, pieces = 1 }) => (pieces * length * width * height) / 1728;
 const SET_CFT = cftOf(FOAM_SET_PARTS.sit) + cftOf(FOAM_SET_PARTS.back);

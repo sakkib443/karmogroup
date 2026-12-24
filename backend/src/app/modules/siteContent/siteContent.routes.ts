@@ -21,6 +21,7 @@ router.put('/legal/:slug', authMiddleware, authorizeRoles('admin'), SiteContentC
 
 // Admin — update specific section
 router.put('/marketing', authMiddleware, authorizeRoles('superadmin'), SiteContentController.updateMarketing);
+router.put('/seo', authMiddleware, authorizeRoles('superadmin'), SiteContentController.updateSeo);
 router.put('/payment', authMiddleware, authorizeRoles('admin'), SiteContentController.updatePayment);
 router.patch('/:section', authMiddleware, authorizeRoles('admin'), SiteContentController.updateSection);
 

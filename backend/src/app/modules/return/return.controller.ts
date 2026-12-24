@@ -30,7 +30,7 @@ const ReturnController = {
     }),
 
     adminApprove: catchAsync(async (req: Request, res: Response) => {
-        const doc = await ReturnService.approveReturn(req.params.id, { userId: req.user!.userId }, req.body.note);
+        const doc = await ReturnService.approveReturn(req.params.id, { userId: req.user!.userId, role: req.user!.role, name: req.user!.name }, req.body.note);
         sendResponse(res, { statusCode: 200, success: true, message: 'Return approved', data: doc });
     }),
 
@@ -40,7 +40,7 @@ const ReturnController = {
     }),
 
     adminRefund: catchAsync(async (req: Request, res: Response) => {
-        const doc = await ReturnService.refundReturn(req.params.id, { userId: req.user!.userId }, req.body.note);
+        const doc = await ReturnService.refundReturn(req.params.id, { userId: req.user!.userId, role: req.user!.role, name: req.user!.name }, req.body.note);
         sendResponse(res, { statusCode: 200, success: true, message: 'Refund processed', data: doc });
     }),
 

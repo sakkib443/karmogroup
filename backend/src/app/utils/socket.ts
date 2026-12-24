@@ -127,3 +127,6 @@ export const emitFinanceUpdate = (reason: string): void => {
         // never let a broadcast failure affect the request
     }
 };
+
+/** Ends every live-update connection (the browsers connect again by themselves). */
+export const closeSocket = (): void => { io?.disconnectSockets(true); };

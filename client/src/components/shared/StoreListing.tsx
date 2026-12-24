@@ -49,7 +49,6 @@ const FilterPanel: React.FC<{
     selectedCategory: string;
     priceRange: FilterState;
     minRating: number;
-    inStockOnly: boolean;
     localSearch: string;
     brands: string[];
     selectedBrand: string;
@@ -58,17 +57,16 @@ const FilterPanel: React.FC<{
     onCategorySelect: (id: string) => void;
     onPriceChange: (range: FilterState) => void;
     onRatingChange: (r: number) => void;
-    onInStockChange: (v: boolean) => void;
     onSearchChange: (v: string) => void;
     onSearchSubmit: (e: React.FormEvent) => void;
     onBrandSelect: (b: string) => void;
     onClear: () => void;
     hasActiveFilters: boolean;
 }> = ({
-    categories, selectedCategory, priceRange, minRating, inStockOnly, localSearch,
+    categories, selectedCategory, priceRange, minRating, localSearch,
     brands, selectedBrand,
     showCategoryFilter, showSearch,
-    onCategorySelect, onPriceChange, onRatingChange, onInStockChange, onSearchChange, onSearchSubmit,
+    onCategorySelect, onPriceChange, onRatingChange, onSearchChange, onSearchSubmit,
     onBrandSelect,
     onClear, hasActiveFilters,
 }) => {
@@ -288,33 +286,6 @@ const FilterPanel: React.FC<{
                     </div>
                 )}
 
-                {/* In stock */}
-                <div>
-                    <SectionHeader title="Availability" />
-                    <label className="flex items-center gap-2.5 px-2 py-1.5 rounded-md cursor-pointer transition-colors hover:bg-gray-50">
-                        <span
-                            onClick={() => onInStockChange(!inStockOnly)}
-                            className="shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-all"
-                            style={inStockOnly
-                                ? { background: 'var(--color-primary)', borderColor: 'var(--color-primary)' }
-                                : { background: '#fff', borderColor: '#d1d5db' }}
-                        >
-                            {inStockOnly && (
-                                <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                                    <path d="M1 3.5L3.5 6L8 1" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                            )}
-                        </span>
-                        <span
-                            onClick={() => onInStockChange(!inStockOnly)}
-                            className="text-sm select-none"
-                            style={inStockOnly ? { color: 'var(--color-primary)', fontWeight: 600 } : { color: '#4b5563' }}
-                        >
-                            In stock only
-                        </span>
-                    </label>
-                </div>
-
                 {/* Clear filters */}
                 {hasActiveFilters && (
                     <button
@@ -366,7 +337,6 @@ const StoreListing: React.FC<StoreListingProps> = ({
     const [activeSearch, setActiveSearch] = useState(syncUrl ? searchParam : '');
     const [priceRange, setPriceRange] = useState<FilterState>({ min: '', max: '' });
     const [minRating, setMinRating] = useState(0);
-    const [inStockOnly, setInStockOnly] = useState(false);
     const [selectedBrand, setSelectedBrand] = useState('');
 
     const showCategoryFilter = !lockedCategory && !hideCategoryFilter;
@@ -406,7 +376,7 @@ const StoreListing: React.FC<StoreListingProps> = ({
     /* reset to page 1 when any server-side filter changes */
     useEffect(() => {
         setPage(1);
-    }, [lockedCategory, selectedCategory, activeSearch, priceRange.min, priceRange.max, sortBy, selectedBrand, minRating, inStockOnly]);
+    }, [lockedCategory, selectedCategory, activeSearch, priceRange.min, priceRange.max, sortBy, selectedBrand, minRating]);
 
     const effectiveCategory = lockedCategory || selectedCategory;
 
@@ -421,24 +391,22 @@ const StoreListing: React.FC<StoreListingProps> = ({
         if (priceRange.max) p.maxPrice = priceRange.max;
         if (selectedBrand) p.brand = selectedBrand;
         if (minRating > 0) p.minRating = minRating;
-        if (inStockOnly) p.inStock = 'true';
         return p;
-    }, [page, sortBy, effectiveCategory, activeSearch, priceRange, selectedBrand, minRating, inStockOnly]);
+    }, [page, sortBy, effectiveCategory, activeSearch, priceRange, selectedBrand, minRating]);
 
     const { data, isFetching } = useGetProductsQuery(queryParams);
     const rawProducts = data?.data || [];
     const meta = data?.meta || { total: 0, totalPage: 1 };
     const totalPages = meta.totalPage || meta.totalPages || 1;
 
-    /* Rating + stock are now filtered server-side (correct across pagination).
+    /* Rating is now filtered server-side (correct across pagination).
        Kept here only as a harmless safety net if the API returns extra rows. */
     const products = useMemo(() => {
         return rawProducts.filter((p: any) => {
             if (minRating > 0 && (p.rating || 0) < minRating) return false;
-            if (inStockOnly && (p.stock ?? 0) <= 0) return false;
             return true;
         });
-    }, [rawProducts, minRating, inStockOnly]);
+    }, [rawProducts, minRating]);
 
     const activeCategoryName = categories.find((c: any) => c._id === selectedCategory)?.name || '';
     const hasActiveFilters = !!(
@@ -447,7 +415,6 @@ const StoreListing: React.FC<StoreListingProps> = ({
         priceRange.min ||
         priceRange.max ||
         minRating ||
-        inStockOnly ||
         selectedBrand ||
         false
     );
@@ -479,7 +446,6 @@ const StoreListing: React.FC<StoreListingProps> = ({
         setActiveSearch('');
         setPriceRange({ min: '', max: '' });
         setMinRating(0);
-        setInStockOnly(false);
         setSelectedBrand('');
             if (syncUrl) router.push(window.location.pathname);
         setShowMobileFilter(false);
@@ -499,7 +465,6 @@ const StoreListing: React.FC<StoreListingProps> = ({
         selectedCategory,
         priceRange,
         minRating,
-        inStockOnly,
         localSearch,
         brands,
         selectedBrand,
@@ -508,7 +473,6 @@ const StoreListing: React.FC<StoreListingProps> = ({
         onCategorySelect: handleCategorySelect,
         onPriceChange: setPriceRange,
         onRatingChange: setMinRating,
-        onInStockChange: setInStockOnly,
         onSearchChange: setLocalSearch,
         onSearchSubmit: handleSearchSubmit,
         onBrandSelect: (b: string) => { setSelectedBrand(b); setShowMobileFilter(false); },
@@ -586,15 +550,6 @@ const StoreListing: React.FC<StoreListingProps> = ({
                                     >
                                         {selectedBrand}
                                         <button onClick={() => setSelectedBrand('')} className="hover:opacity-70"><FiX size={11} /></button>
-                                    </span>
-                                )}
-                                {inStockOnly && (
-                                    <span
-                                        className="hidden sm:flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full"
-                                        style={{ background: 'var(--color-primary-lightest, #FEF1EA)', color: 'var(--color-primary)' }}
-                                    >
-                                        In stock
-                                        <button onClick={() => setInStockOnly(false)} className="hover:opacity-70"><FiX size={11} /></button>
                                     </span>
                                 )}
                                 {activeSearch && (

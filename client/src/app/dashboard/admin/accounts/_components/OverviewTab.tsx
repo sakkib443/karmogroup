@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { cx } from '@/components/admin/ui';
-import { useGetAccountsSummaryQuery, type AccountsMoney } from '@/redux/api/accountsApi';
+import { useGetAccountsSummaryQuery, type AccountsMoney, type AccountsSummary } from '@/redux/api/accountsApi';
 import { fmtPeriod } from '../../analytics/_components/period';
 import { AccountsFilterBar, Note, Panel, Tile, errorText, toQuery, type AccountsFilters } from './shared';
 import { count, money, plural } from './format';
@@ -11,7 +11,8 @@ import MonthlyChart from './MonthlyChart';
 type Step = { label: string; value: number; sign: '' | '+' | '−' | '='; off?: boolean; hint?: string };
 
 /** MRP → total value, one step a line. Steps whose checkbox is off are shown struck through. */
-function Waterfall({ s, f }: { s: AccountsMoney; f: AccountsFilters }) {
+function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
+    const back = s.courierReturned;
     const steps: Step[] = [
         { label: 'MRP total', value: s.mrpTotal, sign: '' },
         { label: 'Discount from MRP', value: s.mrpDiscount, sign: '−', hint: 'our price cut, or the vendor\u2019s discount' },
@@ -22,6 +23,11 @@ function Waterfall({ s, f }: { s: AccountsMoney; f: AccountsFilters }) {
         { label: 'Payment gateway cost', value: s.gateway, sign: '−', off: !f.withGateway },
         { label: 'Vendor commission', value: s.commission, sign: '−' },
         { label: 'Total value', value: s.profit, sign: '=', hint: 'what the sales leave for Karmo' },
+        // Parcels that are not sales still cost their courier charge (the cash book has it too).
+        ...(back && back.amount > 0 ? [
+            { label: 'Courier on returned parcels', value: back.amount, sign: '−' as const, off: !f.withCourier, hint: `${plural(back.count, 'parcel')} that ${back.count === 1 ? 'is' : 'are'} not a sale` },
+            { label: 'After returned parcels', value: s.profitAfterReturned ?? s.profit, sign: '=' as const, hint: 'total value less that courier cost' },
+        ] : []),
     ];
     const top = Math.max(1, s.mrpTotal, s.saleTotal + s.deliveryCharged);
     return (
@@ -29,7 +35,7 @@ function Waterfall({ s, f }: { s: AccountsMoney; f: AccountsFilters }) {
             {steps.map((st) => {
                 const total = st.sign === '=' || st.sign === '';
                 const w = `${Math.max(st.value ? 0.8 : 0, (Math.abs(st.value) / top) * 100)}%`;
-                const bar = st.sign === '−' ? 'bg-rose-300' : st.sign === '+' ? 'bg-emerald-300' : st.label === 'Total value' ? (st.value < 0 ? 'bg-red-500' : 'bg-emerald-500') : 'bg-[var(--color-primary)]/70';
+                const bar = st.sign === '−' ? 'bg-rose-300' : st.sign === '+' ? 'bg-emerald-300' : st.label === 'Total value' || st.label === 'After returned parcels' ? (st.value < 0 ? 'bg-red-500' : 'bg-emerald-500') : 'bg-[var(--color-primary)]/70';
                 return (
                     <div key={st.label} className={cx('grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7.5rem] items-center gap-3 rounded px-2 py-1.5', total && 'bg-gray-50', st.off && 'opacity-45')}>
                         <div className="min-w-0">

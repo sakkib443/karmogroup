@@ -7,6 +7,7 @@ import SteadfastService from './steadfast.service';
 import PathaoService from './pathao.service';
 import { actorOf, type Viewer } from '../order/order.desk';
 import { emitFinanceUpdate } from '../../utils/socket';
+import { toCollectOf } from '../report/sales';
 
 /**
  * The courier board. Every order is one parcel (its packageId is the order's own id), sent
@@ -58,7 +59,7 @@ const configured = {
 };
 
 /** What the courier collects at the door: the order total less any advance, unless it is already paid. */
-const codFor = (o: any) => (o.paymentStatus === 'paid' ? 0 : Math.max(0, Math.round((o.total || 0) - (o.advancePaid || 0))));
+const codFor = (o: any) => toCollectOf(o);
 
 const carrierOf = (o: any): Carrier | '' => {
     const c = String(o.carrier || '').toLowerCase();
@@ -79,7 +80,7 @@ const expectedCod = (o: any) => (typeof o.courierCod === 'number' ? o.courierCod
 const WALLETS = ['bkash', 'rocket', 'nagad'];
 /** The customer says they sent bKash / Rocket / Nagad money, but nobody has checked it yet. */
 const unverifiedWallet = (o: any) =>
-    WALLETS.includes(o.paymentMethod) && !!(o.transactionId || o.paymentDetails?.transactionId) && o.paymentStatus !== 'paid';
+    WALLETS.includes(o.paymentMethod) && !!(o.transactionId || o.paymentDetails?.transactionId) && !['paid', 'refunded'].includes(o.paymentStatus);
 
 /** The parcel as the board shows it. */
 function parcel(o: any) {
@@ -175,6 +176,7 @@ async function parcelWeight(order: any): Promise<{ kg: number; guessed: string[]
 function blockReason(o: any): string {
     if (o.consignmentId) return `Already sent with ${o.carrier || 'the courier'} (${o.consignmentId})`;
     if (o.status !== 'courier_entry') return 'Move the order to Courier Entry before sending it to the courier';
+    if (o.paymentStatus === 'refunded') return 'The money for this order was given back, so it cannot be sent out. Take a new order if the customer still wants the goods.';
     if (unverifiedWallet(o)) {
         const txn = o.transactionId || o.paymentDetails?.transactionId;
         return `Payment not verified yet: the customer says they paid by ${o.paymentMethod} (transaction ${txn}), but nobody has checked it. Verify the payment on the order first, then send it to the courier.`;
@@ -295,6 +297,7 @@ function applyCourierStatus(order: any, raw: string, source: string, money: Cour
             if (!partial && order.paymentStatus !== 'paid' && (order.paymentMethod === 'cod' || expected > 0)) {
                 order.paymentStatus = 'paid';
                 order.paidAt = new Date();
+                order.paidOnDelivery = true;
             }
             order.timeline.push({ status: 'delivered', note: `${source}: ${said}`, createdAt: new Date() });
         } else if (partial && order.status === 'delivered') {
@@ -341,7 +344,7 @@ async function readCourier(order: any): Promise<{ raw: string; money: CourierMon
 }
 
 /** What applyCourierStatus may change on an order — the only fields a courier update writes. */
-const COURIER_FIELDS = ['courierStatus', 'courierFee', 'courierReturnFee', 'courierCodCharge', 'courierOutcome', 'courierCollected', 'status', 'paymentStatus', 'paidAt'] as const;
+const COURIER_FIELDS = ['courierStatus', 'courierFee', 'courierReturnFee', 'courierCodCharge', 'courierOutcome', 'courierCollected', 'status', 'paymentStatus', 'paidOnDelivery', 'paidAt'] as const;
 /** Orders a courier status never moves out of: a person closed them. */
 const CLOSED = ['cancelled', 'returned', 'refunded'];
 
@@ -366,6 +369,7 @@ async function applyGuarded(orderId: unknown, raw: string, source: string, money
             copy.status = cur.status;
             copy.paymentStatus = cur.paymentStatus;
             copy.paidAt = cur.paidAt;
+            copy.paidOnDelivery = cur.paidOnDelivery;
             copy.timeline = before;
         }
         const $set: Record<string, unknown> = {};

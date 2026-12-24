@@ -84,13 +84,6 @@ const ProductController = {
         });
     }),
 
-    // ── Inventory: low-stock products (admin) ───────────────────────────
-    getLowStock: catchAsync(async (req: Request, res: Response) => {
-        const threshold = req.query.threshold !== undefined ? Number(req.query.threshold) : 5;
-        const products = await ProductService.getLowStockProducts(threshold);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Low-stock products fetched', data: products });
-    }),
-
     // ── Admin list (drafts, pending and rejected too) ───────────────────
     getAdminList: catchAsync(async (req: Request, res: Response) => {
         const { products, meta } = await ProductService.getAdminProducts(req.query as Record<string, unknown>);

@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { paging } from '../../utils/paging';
+import { phoneVariants } from '../../utils/phone';
 import { Types } from 'mongoose';
 import { Inquiry, INQUIRY_STATUSES, INQUIRY_SOURCES } from './inquiry.model';
 import { Product } from '../product/product.model';
@@ -29,7 +31,6 @@ const dhakaStart = (ymd: unknown) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
     return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) - OFFSET) : null;
 };
-const phoneVariants = (p: string) => (isMobile(p) ? [p, `+88${p}`, `88${p}`, `+880${p.slice(1)}`] : [p]);
 const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 /** The customer account this inquiry's number or email belongs to, if any. */
@@ -95,8 +96,7 @@ const InquiryService = {
      * The summary counts ignore the status filter (they are the tiles).
      */
     getAll: async (query: Record<string, unknown>, actor?: Actor) => {
-        const page = Math.max(1, Number(query.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+        const { page, limit } = paging(query, 20, 100);
         const base: Record<string, any> = {};
         if (query.source && query.source !== 'all' && SOURCES.includes(String(query.source))) base.source = String(query.source);
         if (query.product && Types.ObjectId.isValid(String(query.product))) base.product = new Types.ObjectId(String(query.product));
@@ -148,7 +148,7 @@ const InquiryService = {
         const customer: any = await customerFor(contact);
         let orders = { count: 0, sold: 0, sales: 0, last: null as any };
         if (customer) {
-            const list: any[] = await Order.find({ user: customer._id }).select('orderId status paymentStatus total advancePaid courierCollected courierOutcome createdAt').sort({ createdAt: -1 }).lean();
+            const list: any[] = await Order.find({ user: customer._id }).select('orderId status paymentStatus total advancePaid courierCollected courierOutcome returnedAmount createdAt').sort({ createdAt: -1 }).lean();
             const sold = list.filter((o) => isSoldOf(o));
             orders = { count: list.length, sold: sold.length, sales: Math.round(sold.reduce((s, o) => s + saleOf(o), 0)), last: list[0] || null };
         }

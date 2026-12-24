@@ -54,6 +54,7 @@ import { DemoMark, FakeOrderModal, showsFakeCard, onlinePaymentUnfinished } from
 import { can, nextStatuses, ROLE_LABEL } from '@/components/admin/access';
 import { useViewRole } from '@/components/admin/viewRole';
 import { OrderVendorCard, AdvanceRows } from '@/components/admin/vendors/OrderVendorParts';
+import { LoadFailed } from '@/components/admin/ui';
 
 // Shared status badge built from the canonical 11-state config
 const StatusBadge = ({ status }: { status: string }) => {
@@ -288,7 +289,7 @@ function SendToCourierModal({ order, title, sending, error, onCancel, onConfirm 
 export default function OrderDetailsPage() {
     const { id } = useParams();
     const router = useRouter();
-    const { data: orderResponse, isLoading } = useGetAdminOrderByIdQuery(id);
+    const { data: orderResponse, isLoading, error: orderError, refetch: refetchOrder } = useGetAdminOrderByIdQuery(id);
     const order = orderResponse?.data;
 
     const [updateStatus, { isLoading: isUpdatingStatus }] = useUpdateOrderStatusMutation();
@@ -380,12 +381,24 @@ export default function OrderDetailsPage() {
             note = window.prompt('Why is the money given back? (a refunded order no longer counts as a sale)')?.trim();
             if (!note || note.length < 3) { toast.error('Write the reason for the refund (at least 3 letters)'); return; }
         }
-        try {
-            await updatePayment({ id, paymentStatus: selectedPaymentStatus, note }).unwrap();
-            toast.success('Payment status updated');
-            setSelectedPaymentStatus('');
-        } catch (error) {
-            toast.error(apiError(error, 'Failed to update payment'));
+        for (let asked = false; ; asked = true) {
+            try {
+                await updatePayment({ id, paymentStatus: selectedPaymentStatus, note }).unwrap();
+                toast.success('Payment status updated');
+                setSelectedPaymentStatus('');
+                return;
+            } catch (error) {
+                const said = apiError(error, 'Failed to update payment');
+                // The parcel is with a courier that will still ask for cash: the server wants to know how the money came.
+                if (!asked && selectedPaymentStatus === 'paid' && said.startsWith('This parcel is with ')) {
+                    const r = window.prompt(said)?.trim();
+                    if (r && r.length >= 3) { note = r; continue; }
+                    if (r !== undefined) toast.error('Write how the money came (at least 3 letters)');
+                    return;
+                }
+                toast.error(said);
+                return;
+            }
         }
     };
 
@@ -406,6 +419,10 @@ export default function OrderDetailsPage() {
                 <div className="animate-spin w-10 h-10 border-4 border-[var(--color-primary)] border-t-transparent rounded-full font-medium"></div>
             </div>
         );
+    }
+
+    if (!order && orderError && ![403, 404].includes(Number((orderError as { status?: unknown }).status))) {
+        return <div className="p-8 text-center"><LoadFailed onRetry={refetchOrder} /></div>;
     }
 
     if (!order) {

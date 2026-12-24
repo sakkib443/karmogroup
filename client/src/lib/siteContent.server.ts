@@ -19,6 +19,24 @@ const API_BASE = process.env.INTERNAL_API_URL
 
 export const SITE_CONTENT_REVALIDATE = 60;
 
+/**
+ * The home page's counters, for src/components/karmo/chrome/ApiSeed.jsx: the browser gets them with the
+ * page and does not ask the API again. Null when the API cannot be reached, and then the browser asks.
+ */
+export async function getCounters(): Promise<any[] | null> {
+    try {
+        const res = await fetch(`${API_BASE}/counters`, {
+            next: { revalidate: SITE_CONTENT_REVALIDATE },
+            signal: AbortSignal.timeout(4000),
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        return Array.isArray(json?.data) ? json.data : null;
+    } catch {
+        return null;
+    }
+}
+
 export async function getSiteContent(): Promise<any | null> {
     try {
         const res = await fetch(`${API_BASE}/site-content`, {

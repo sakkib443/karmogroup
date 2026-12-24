@@ -160,7 +160,7 @@ export type FoamProduct = CatalogueRow & {
     quote: (d: { width: number; length: number; height: number }) => Quote;
     /** Sit and back sold one piece at a time. */
     pieces: { id: string; label: string; size: string; price: number }[];
-    /** FOAM_PIECE_PRICE still holds the ৳10 placeholder for this grade. */
+    /** Sit / back has no price yet for this grade (FOAM_PIECE_PRICE): "Price on call" on the page. */
     piecePlaceholder: boolean;
     weightKg: number;
 };

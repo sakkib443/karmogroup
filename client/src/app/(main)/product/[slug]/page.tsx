@@ -12,14 +12,16 @@ import {
 } from 'react-icons/lu';
 import { useGetProductBySlugQuery, useGetRelatedProductsQuery, useIncrementProductStatMutation } from '@/redux/api/productApi';
 import { useGetSiteContentQuery } from '@/redux/api/siteContentApi';
+import { useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
 import { useGetProductReviewsQuery, useCreateReviewMutation } from '@/redux/api/reviewApi';
 import { useAppDispatch, useAppSelector } from '@/redux';
-import { addToCart } from '@/redux/slices/cartSlice';
+import { addToCart, removeFromCart, setPrices } from '@/redux/slices/cartSlice';
 import { useCreateInquiryMutation } from '@/redux/api/inquiryApi';
 import { useWishlist } from '@/hooks/useWishlist';
 import { toast } from 'react-hot-toast';
 import NewProductCard, { CommentsPopup } from '@/components/shared/NewProductCard';
 import { getDisplayPrice } from '@/utils/offerPrice';
+import { plainSpaces } from '@/utils/plainSpaces';
 import {
     FaFacebookF, FaFacebookMessenger, FaWhatsapp, FaTelegramPlane,
     FaLinkedinIn, FaPinterestP, FaEnvelope, FaInstagram
@@ -97,6 +99,12 @@ export default function ProductDetailsPage() {
     // Ship-from location for the delivery box — from site-content, so editing it in
     // Settings updates it here too (it used to be a hardcoded address string).
     const { data: siteContentRes } = useGetSiteContentQuery(undefined);
+    // The delivery charge as the checkout charges it (Admin → Shipping), never a number written here.
+    const { data: shipSettings } = useGetShippingSettingsQuery();
+    const deliveryLine = product?.shippingConfig?.freeShipping === true ? 'Free delivery when ordered on its own · Guaranteed in 3-5 days'
+        : !shipSettings ? 'Guaranteed in 3-5 days'
+        : shipSettings.fixedChargeEnabled === false ? 'Charge by weight, shown at checkout · Guaranteed in 3-5 days'
+            : `৳${shipSettings.fixedInsideDhakaRate ?? 200} inside Dhaka · ৳${shipSettings.fixedOutsideDhakaRate ?? 500} outside · Guaranteed in 3-5 days`;
     const shipsFrom: string = siteContentRes?.data?.contact?.address || '';
 
     const { data: reviewsData } = useGetProductReviewsQuery({ productId: product?._id }, { skip: !product?._id });
@@ -126,7 +134,7 @@ export default function ProductDetailsPage() {
             return;
         }
         const cartId = getCartId();
-        if (isInCart) { setAddedToCart(true); setTimeout(() => setAddedToCart(false), 2000); return; }
+        if (isInCart) { dispatch(setPrices([{ id: cartId, price: discountedPrice, mrp: Math.max(discountedPrice, activeVariant?.originalPrice || product.originalPrice || 0) }])); setAddedToCart(true); setTimeout(() => setAddedToCart(false), 2000); return; }
         const variantImage = activeVariant?.images?.[0] || allImages[selectedImage] || product.thumbnail;
         dispatch(addToCart({ id: cartId, productId: product._id, name: product.name, price: discountedPrice, mrp: activeVariant?.originalPrice || product.originalPrice || product.price, image: variantImage, category: product.category?.name || 'General', quantity, color: selectedColor || undefined, colorHex: activeVariant?.colorHex || undefined, size: selectedSize || undefined }));
         setAddedToCart(true);
@@ -134,7 +142,7 @@ export default function ProductDetailsPage() {
     };
 
     const handleBuyNow = () => {
-        if (!product || displayStock === 0) return;
+        if (!product || product.status === 'out-of-stock') return;
         // Buy Now skips the cart, so enforce the variation choice here too — otherwise
         // an order could be placed without a required color/size.
         if ((colorSwatches.length > 0 && !selectedColor) || (sizeList.length > 0 && !selectedSize)) {
@@ -143,7 +151,9 @@ export default function ProductDetailsPage() {
             return;
         }
         const cartId = getCartId();
-        if (!isInCart) {
+        {
+            // Exactly the quantity chosen here, also when the bag already holds some.
+            if (isInCart) dispatch(removeFromCart(cartId));
             const variantImage = activeVariant?.images?.[0] || allImages[selectedImage] || product.thumbnail;
             dispatch(addToCart({ id: cartId, productId: product._id, name: product.name, price: discountedPrice, mrp: activeVariant?.originalPrice || product.originalPrice || product.price, image: variantImage, category: product.category?.name || 'General', quantity, color: selectedColor || undefined, colorHex: activeVariant?.colorHex || undefined, size: selectedSize || undefined }));
         }
@@ -224,7 +234,7 @@ export default function ProductDetailsPage() {
     })();
 
     // Only resolve a variant AFTER the shopper has made a selection — otherwise the
-    // page would show variant #1's price/stock (and skip the base offer window) before
+    // page would show variant #1's price (and skip the base offer window) before
     // anything is picked, disagreeing with the (empty) swatch/size selection UI.
     const hasVariantSelection = !!selectedColor || !!selectedSize;
     const activeVariant = hasVariants && hasVariantSelection
@@ -251,17 +261,23 @@ export default function ProductDetailsPage() {
 
     // Base-product offer respecting the validity window (offerStartDate/offerEndDate).
     // When the offer has expired or not yet started, the regular price is shown and no
-    // discount applies. Variants carry their own pricing and are not gated by this window.
+    // discount applies. The same dates hold for a variant's own prices.
     const offerDisplay = getDisplayPrice(product);
+    const variantDisplay = activeVariant
+        ? getDisplayPrice({ price: activeVariant.price, originalPrice: activeVariant.originalPrice, discount: activeVariant.discount, offerStartDate: product.offerStartDate, offerEndDate: product.offerEndDate })
+        : null;
 
     const discountedPrice = (() => {
-        if (activeVariant) { const vd = activeVariant.discount || 0; return vd > 0 ? activeVariant.price - (activeVariant.price * vd) / 100 : activeVariant.price; }
+        // A variant's `price` is already its sale price; its discount only says how much is off.
+        // After the offer (or before it) a variant goes back to its own regular price too.
+        if (activeVariant) return variantDisplay!.currentPrice;
         // `price` IS the offer price the customer pays — don't re-apply discount on top of it.
         // Offer active → offer price (product.price); offer inactive → regular (original) price.
         return offerDisplay.currentPrice;
     })();
 
-    const displayStock = activeVariant ? activeVariant.stock : product.stock;
+    // No stock is counted: staff mark a product as not available by hand.
+    const available = product.status !== 'out-of-stock';
 
     const productDetails: { key: string; value: string }[] = [];
     if (product.sku) productDetails.push({ key: 'Model', value: product.sku });
@@ -273,7 +289,7 @@ export default function ProductDetailsPage() {
     if (product.sizes?.length > 0) productDetails.push({ key: 'Size', value: product.sizes.join(', ') });
     if (productDetails.length === 0) {
         productDetails.push({ key: 'Category', value: product.category?.name || 'General' });
-        productDetails.push({ key: 'Stock', value: product.stock > 0 ? `${product.stock} available` : 'Out of Stock' });
+        productDetails.push({ key: 'Availability', value: available ? 'Available' : 'Not available' });
     }
 
     // Daraz-style key specifications (only rows with a value)
@@ -415,11 +431,6 @@ export default function ProductDetailsPage() {
                                             -{offerDisplay.discount}% Off
                                         </div>
                                     )}
-                                    {product.stock <= 5 && product.stock > 0 && (
-                                        <div style={{ position: 'absolute', top: '10px', right: '10px', background: '#f59e0b', color: '#fff', fontSize: '10px', fontWeight: 700, padding: '3px 8px', borderRadius: '9999px', zIndex: 2 }} className="animate-pulse">
-                                            Only {product.stock} left!
-                                        </div>
-                                    )}
                                 </div>
                             </div>
 
@@ -491,7 +502,7 @@ export default function ProductDetailsPage() {
                                 // product price is gated by its offer-validity window.
                                 const showOffer = activeVariant ? true : offerDisplay.offerActive;
                                 const strikePrice = activeVariant?.originalPrice || (showOffer ? product.originalPrice : undefined);
-                                const offerDiscount = activeVariant ? (activeVariant.discount || 0) : (showOffer ? offerDisplay.discount : 0);
+                                const offerDiscount = variantDisplay ? variantDisplay.discount : (showOffer ? offerDisplay.discount : 0);
                                 return (
                             <div style={{ marginBottom: '14px', paddingBottom: '14px', borderBottom: '1px solid #f3f4f6' }}>
                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
@@ -511,11 +522,11 @@ export default function ProductDetailsPage() {
                                         <LuClock size={12} /> Offer valid till {offerDisplay.offerEndDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
                                     </p>
                                 )}
-                                {/* Stock & SKU */}
+                                {/* Availability & SKU */}
                                 <div style={{ display: 'flex', gap: '7px', marginTop: '10px', flexWrap: 'wrap' }}>
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, background: displayStock > 5 ? 'rgba(34,197,94,0.08)' : displayStock > 0 ? '#fffbeb' : '#fef2f2', color: displayStock > 5 ? '#16a34a' : displayStock > 0 ? '#d97706' : '#dc2626', border: `1px solid ${displayStock > 5 ? 'rgba(34,197,94,0.2)' : displayStock > 0 ? '#fde68a' : '#fecaca'}` }}>
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, background: available ? 'rgba(34,197,94,0.08)' : '#fef2f2', color: available ? '#16a34a' : '#dc2626', border: `1px solid ${available ? 'rgba(34,197,94,0.2)' : '#fecaca'}` }}>
                                         <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor', flexShrink: 0 }} />
-                                        {displayStock > 5 ? 'In Stock' : displayStock > 0 ? `Only ${displayStock} left` : 'Out of Stock'}
+                                        {available ? 'Available' : 'Not available'}
                                     </span>
                                     {product.sku && <span style={{ display: 'inline-flex', alignItems: 'center', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: 500, background: '#f3f4f6', color: '#666' }}>SKU: {product.sku}</span>}
                                 </div>
@@ -579,12 +590,12 @@ export default function ProductDetailsPage() {
 
                             {/* Buttons row: Buy Now (solid) + Add to Cart (outline) */}
                             <div style={{ display: 'flex', gap: '10px' }}>
-                                <button onClick={handleBuyNow} disabled={displayStock === 0}
-                                    style={{ flex: 1, height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: displayStock === 0 ? '#9ca3af' : 'var(--color-primary)', border: 'none', color: '#fff', fontWeight: 700, fontSize: '14px', cursor: displayStock === 0 ? 'not-allowed' : 'pointer', borderRadius: '4px', transition: 'all 0.2s' }}>
+                                <button onClick={handleBuyNow} disabled={!available}
+                                    style={{ flex: 1, height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: !available ? '#9ca3af' : 'var(--color-primary)', border: 'none', color: '#fff', fontWeight: 700, fontSize: '14px', cursor: !available ? 'not-allowed' : 'pointer', borderRadius: '4px', transition: 'all 0.2s' }}>
                                     Buy Now
                                 </button>
-                                <button onClick={handleAddToCart} disabled={displayStock === 0}
-                                    style={{ flex: 1, height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: addedToCart ? 'var(--color-primary)' : 'rgba(var(--color-primary-rgb),0.08)', border: '1.5px solid var(--color-primary)', color: addedToCart ? '#fff' : 'var(--color-primary)', fontWeight: 700, fontSize: '14px', cursor: displayStock === 0 ? 'not-allowed' : 'pointer', borderRadius: '4px', transition: 'all 0.2s', opacity: displayStock === 0 ? 0.5 : 1 }}>
+                                <button onClick={handleAddToCart} disabled={!available}
+                                    style={{ flex: 1, height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: addedToCart ? 'var(--color-primary)' : 'rgba(var(--color-primary-rgb),0.08)', border: '1.5px solid var(--color-primary)', color: addedToCart ? '#fff' : 'var(--color-primary)', fontWeight: 700, fontSize: '14px', cursor: !available ? 'not-allowed' : 'pointer', borderRadius: '4px', transition: 'all 0.2s', opacity: !available ? 0.5 : 1 }}>
                                     {addedToCart ? <LuCircleCheck size={15} /> : <LuShoppingCart size={15} />}
                                     {addedToCart ? 'Added!' : isInCart ? '✓ In Cart' : 'Add to Cart'}
                                 </button>
@@ -606,7 +617,7 @@ export default function ProductDetailsPage() {
                                     <LuTruck size={15} style={{ color: '#6b7280', flexShrink: 0, marginTop: '1px' }} />
                                     <div style={{ flex: 1 }}>
                                         <p style={{ fontSize: '12px', fontWeight: 600, color: '#111', margin: 0 }}>Standard Delivery</p>
-                                        <p style={{ fontSize: '11px', color: '#9ca3af', margin: '2px 0 0' }}>৳60 · Guaranteed in 3-5 days</p>
+                                        <p style={{ fontSize: '11px', color: '#9ca3af', margin: '2px 0 0' }}>{deliveryLine}</p>
                                     </div>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
@@ -697,7 +708,7 @@ export default function ProductDetailsPage() {
 
                                 {/* ── Description ── */}
                                 {product.description ? (
-                                    <div style={{ fontSize: '14px', color: '#444', lineHeight: 1.8 }} dangerouslySetInnerHTML={{ __html: product.description }} />
+                                    <div style={{ fontSize: '14px', color: '#444', lineHeight: 1.8 }} dangerouslySetInnerHTML={{ __html: plainSpaces(product.description) }} />
                                 ) : (
                                     !hasSpecsSection && <p style={{ fontSize: '13px', color: '#aaa', textAlign: 'center', padding: '20px 0' }}>No description available.</p>
                                 )}
@@ -863,7 +874,7 @@ export default function ProductDetailsPage() {
                             </div>
                             <div className="pd-related-grid grid grid-cols-4 gap-2 overflow-hidden">
                                 {relatedProducts.slice(0, 4).map((item: any) => (
-                                    <NewProductCard key={item._id} product={{ id: item._id, slug: item.slug, name: item.name, image: item.thumbnail, price: item.discount > 0 ? item.price - (item.price * item.discount) / 100 : item.price, originalPrice: item.originalPrice, mrp: item.originalPrice || item.price, discount: item.discount, offerStartDate: item.offerStartDate, offerEndDate: item.offerEndDate, rating: item.rating, reviews: item.reviewCount, categoryName: item.category?.name || product?.category?.name, priceType: item.priceType, likeCount: item.likeCount || 0, commentCount: item.commentCount || 0, shareCount: item.shareCount || 0, viewCount: item.viewCount || 0, reviewCount: item.reviewCount || 0 }} />
+                                    <NewProductCard key={item._id} product={{ id: item._id, slug: item.slug, name: item.name, image: item.thumbnail, price: item.price, originalPrice: item.originalPrice, mrp: item.originalPrice || item.price, discount: item.discount, offerStartDate: item.offerStartDate, offerEndDate: item.offerEndDate, rating: item.rating, reviews: item.reviewCount, categoryName: item.category?.name || product?.category?.name, priceType: item.priceType, likeCount: item.likeCount || 0, commentCount: item.commentCount || 0, shareCount: item.shareCount || 0, viewCount: item.viewCount || 0, reviewCount: item.reviewCount || 0 }} />
                                 ))}
                             </div>
                         </div>

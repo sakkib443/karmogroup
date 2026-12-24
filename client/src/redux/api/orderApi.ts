@@ -85,8 +85,24 @@ export interface ManualOrderInput {
  * The order's status and payment status are not here — they keep their own controls.
  */
 export type AdminOrderUpdate = Partial<Pick<AdminOrderInput,
-    'items' | 'shippingAddress' | 'paymentMethod' | 'paymentDetails' | 'deliveryArea' | 'zoneId' | 'shipping' | 'note'
->>;
+    'shippingAddress' | 'paymentMethod' | 'paymentDetails' | 'deliveryArea' | 'zoneId' | 'shipping' | 'note'
+>> & {
+    /** The whole new list. `line` is a saved line's own _id: it keeps what it was sold as. */
+    items?: (Partial<AdminOrderInput['items'][number]> & { line?: string; quantity: number })[];
+};
+
+/** One line of "Sent & returned": GET /orders/admin/movements */
+export type MovementKind = 'sent' | 'returned' | 'refunded';
+export interface IMovement {
+    order: string; orderId: string; kind: MovementKind; part: boolean; at: string; note: string; customer: string; phone: string;
+    by: { name: string; role?: string } | null; pieces: number; amount: number; carrier: string; tracking: string;
+    items: { name: string; size: string; quantity: number }[];
+}
+export interface IMovements {
+    rows: IMovement[];
+    totals: Record<MovementKind, { lines: number; pieces: number; amount: number }> & { outNow: number };
+    staff: { id: string; name: string }[];
+}
 
 export interface ISmsRow {
     orderObjectId: string; orderId: string; status: string; customer?: string;
@@ -101,6 +117,17 @@ export interface ISmsMeta {
     /** The SMS gateway's keys are on the server. */
     configured: boolean;
 }
+
+/**
+ * The desk's "Save order" pressed twice, or again after the reply was lost, is one order: the same
+ * form goes with the same key until it is answered, and the server gives back the order it made.
+ */
+let deskForm = { body: '', key: '' };
+const deskKeyFor = (data: ManualOrderInput) => {
+    const body = JSON.stringify(data);
+    if (body !== deskForm.body) deskForm = { body, key: `desk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}` };
+    return deskForm.key;
+};
 
 export const orderApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
@@ -149,7 +176,7 @@ export const orderApi = baseApi.injectEndpoints({
             invalidatesTags: ['Orders'],
         }),
         // Admin: correct an order's details — Backend route: PATCH /api/orders/admin/:id.
-        // Editing the lines moves stock, so Products is invalidated too.
+        // Editing the lines moves the sold counts, so Products is invalidated too.
         updateAdminOrder: builder.mutation<{ data?: unknown }, { id: string } & AdminOrderUpdate>({
             query: ({ id, ...data }) => ({
                 url: `/orders/admin/${id}`,
@@ -183,8 +210,10 @@ export const orderApi = baseApi.injectEndpoints({
             query: (data) => ({
                 url: '/orders/admin',
                 method: 'POST',
-                body: data,
+                body: { ...data, checkoutKey: deskKeyFor(data) },
             }),
+            // Saved: the next order, even one just like it, is a new one.
+            onQueryStarted: (_data, { queryFulfilled }) => { queryFulfilled.then(() => { deskForm = { body: '', key: '' }; }, () => {}); },
             invalidatesTags: ['Orders', 'Products', 'Users'],
         }),
 
@@ -281,6 +310,11 @@ export const orderApi = baseApi.injectEndpoints({
             query: ({ id, kind }) => ({ url: `/orders/admin/${id}/sms`, method: 'POST', body: kind ? { kind } : {} }),
             invalidatesTags: ['Orders'],
         }),
+        // Goods sent, back and refunded, with who did it — GET /api/orders/admin/movements
+        getMovements: builder.query<{ data: IMovements; meta: { page: number; limit: number; total: number; totalPages: number } }, { page?: number; limit?: number; kind?: string; from?: string; to?: string; by?: string; search?: string }>({
+            query: (params) => ({ url: '/orders/admin/movements', method: 'GET', params }),
+            providesTags: ['Orders', 'Returns'],
+        }),
         // Every SMS the desk sent (agency: their own) — GET /api/orders/admin/sms-log
         getSmsLog: builder.query<{ data: ISmsRow[]; meta: ISmsMeta }, { page?: number; limit?: number; status?: string; kind?: string; days?: string; search?: string }>({
             query: (params) => ({ url: '/orders/admin/sms-log', method: 'GET', params }),
@@ -346,6 +380,7 @@ export const {
     // Order desk
     useSendOrderSmsMutation,
     useGetSmsLogQuery,
+    useGetMovementsQuery,
     useGetFactoryQueueQuery,
     useFactoryScanMutation,
     useIssueChallanMutation,

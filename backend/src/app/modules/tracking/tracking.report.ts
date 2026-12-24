@@ -1,6 +1,7 @@
 import { Order } from '../order/order.model';
 import { NOT_SOLD } from '../report/sales';
 import { TrackingSettings } from './tracking.model';
+import { flushSignals } from './tracking.counts';
 import { ALERT_AFTER, PLATFORMS, TrackingDay, TrackingLog, TrackingProductDay, TrackingVisitor, dhakaDay } from './tracking.log';
 import { configured, trackingConfig } from './tracking.send';
 import { CHANNELS, GROUPS, channelOf, freshFbClick, groupOf, type Group } from './tracking.channel';
@@ -79,6 +80,7 @@ function sourceOf(o: any) {
  * its orders, and its platform's sends.
  */
 export async function trackingOverview(daysRaw: unknown, opts: { from?: unknown; to?: unknown; platform?: unknown } = {}) {
+    await flushSignals(); // what is still waiting to be written belongs in the numbers
     const P: Group | null = (GROUPS as readonly string[]).includes(String(opts.platform)) ? (String(opts.platform) as Group) : null;
     const { first: firstDay, last: lastDay, days, period } = await periodRange(daysRaw, opts.from, opts.to);
     const since = midnight(firstDay);

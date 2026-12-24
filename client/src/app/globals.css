@@ -1528,6 +1528,10 @@ svg.app-icon[fill="none"] {
   will-change: opacity;
 }
 
+section:not([data-seen]) .spine-fx {
+  animation-play-state: paused;
+}
+
 .spine-disc {
   animation: karmo-spine-disc var(--spine-trip, 6s) linear infinite;
 }

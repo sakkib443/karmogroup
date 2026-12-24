@@ -157,6 +157,8 @@ const TIMELINE_EVENT_CONFIG: Record<string, OrderStatusConfig> = {
     payment_failed: { label: 'Payment Failed', badgeBg: 'bg-rose-50', badgeText: 'text-rose-700', dot: 'bg-rose-500', icon: FiDollarSign },
     fraud_check: { label: 'Fake-order check', badgeBg: 'bg-gray-100', badgeText: 'text-gray-700', dot: 'bg-gray-400', icon: FiAlertCircle },
     payment_advance: { label: 'Advance Received', badgeBg: 'bg-green-50', badgeText: 'text-green-700', dot: 'bg-green-500', icon: FiDollarSign },
+    part_returned: { label: 'Part Returned', badgeBg: 'bg-rose-50', badgeText: 'text-rose-700', dot: 'bg-rose-500', icon: FiAlertCircle },
+    part_refunded: { label: 'Part Refunded', badgeBg: 'bg-rose-50', badgeText: 'text-rose-700', dot: 'bg-rose-500', icon: FiDollarSign },
     payment_refunded: { label: 'Payment Refunded', badgeBg: 'bg-rose-50', badgeText: 'text-rose-700', dot: 'bg-rose-500', icon: FiDollarSign },
 };
 

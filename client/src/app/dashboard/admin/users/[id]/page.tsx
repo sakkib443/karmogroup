@@ -78,7 +78,8 @@ export default function UserDetailPage() {
     const orders: any[] = ordersData?.data || [];
     const placed = orders.filter((o) => o.status !== 'cancelled');
     const delivered = orders.filter((o) => o.status === 'delivered');
-    const spent = delivered.reduce((s, o) => s + (o.total || 0), 0);
+    // The same rule as the Customers page and Analytics: confirmed orders, less what came back.
+    const spent = orders.reduce((s, o) => s + (o.sale || 0), 0);
     const addresses: any[] = u.shippingAddresses || [];
 
     return (
@@ -147,7 +148,7 @@ export default function UserDetailPage() {
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <StatTile label="Orders placed" value={placed.length.toLocaleString('en-IN')} icon={<LuShoppingBag size={16} />} />
                     <StatTile label="Delivered" value={delivered.length.toLocaleString('en-IN')} icon={<LuPackageCheck size={16} />} />
-                    <StatTile label="Spent" value={taka(spent)} icon={<LuWallet size={16} />} hint="Delivered orders" />
+                    <StatTile label="Spent" value={taka(spent)} icon={<LuWallet size={16} />} hint="Confirmed orders" />
                     <StatTile label="Discount" value={`${u.defaultDiscount || 0}%`} icon={<LuGift size={16} />} />
                 </div>
 

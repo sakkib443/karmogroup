@@ -190,3 +190,18 @@ export const faqSchema = (faqs) => ({
     acceptedAnswer: { "@type": "Answer", text: a },
   })),
 });
+
+/** One blog post. post: { title, description, src, date, path, lang } — written and published by Karmo Group. */
+export const blogPostSchema = ({ title, description, src, date, path, lang = "bn" }) => ({
+  "@context": CONTEXT,
+  "@type": "BlogPosting",
+  headline: title,
+  description,
+  image: [absoluteUrl(src)],
+  datePublished: date,
+  dateModified: date,
+  inLanguage: lang,
+  mainEntityOfPage: absoluteUrl(path),
+  author: { "@type": "Organization", "@id": ORG_ID, name: SITE_NAME, url: SITE_URL },
+  publisher: { "@id": ORG_ID },
+});

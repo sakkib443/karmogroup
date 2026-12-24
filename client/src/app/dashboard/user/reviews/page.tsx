@@ -16,7 +16,16 @@ const Stars = ({ value, size = 14 }: { value: number; size?: number }) => (
     </div>
 );
 
-type Composer = { open: boolean; productId: string; name: string; thumbnail?: string; rating: number; comment: string; editId?: string };
+type Composer = { open: boolean; productId: string; slug?: string; division?: string; name: string; thumbnail?: string; rating: number; comment: string; editId?: string };
+/** Where a product's own page is: the made-to-order ones live under their division. */
+const pageOf = (slug?: string, division?: string) => {
+    if (!slug) return '#';
+    const d = String(division || '').toLowerCase();
+    if (d === 'mattress' || d === 'foam') return `/${d}/${slug}`;
+    if (d === 'pillow') return `/hometex/pillow/${slug}`;
+    if (d === 'comforter') return '/hometex/comforter';
+    return `/product/${slug}`;
+};
 const EMPTY: Composer = { open: false, productId: '', name: '', thumbnail: '', rating: 5, comment: '', editId: undefined };
 
 export default function MyReviewsPage() {
@@ -36,7 +45,7 @@ export default function MyReviewsPage() {
 
     // Products already reviewed (so they drop out of "To Review")
     const reviewedIds = useMemo(
-        () => new Set(myReviews.map(r => (r.product?._id || r.product)?.toString()).filter(Boolean)),
+        () => new Set(myReviews.map(r => (r.product?._id || r.product || r.productSlug)?.toString()).filter(Boolean)),
         [myReviews]
     );
 
@@ -45,24 +54,27 @@ export default function MyReviewsPage() {
         const map = new Map<string, any>();
         (deliveredData?.data || []).forEach((o: any) => {
             (o.items || []).forEach((it: any) => {
-                const pid = (it.product?._id || it.product)?.toString();
+                // A mattress, foam or pillow has no product record: it is known by its page's slug.
+                const own = !(it.product?._id || it.product);
+                const pid = own ? it.slug : (it.product?._id || it.product).toString();
                 if (!pid || reviewedIds.has(pid) || map.has(pid)) return;
                 map.set(pid, {
                     productId: pid,
                     name: it.product?.name || it.name || 'Product',
                     thumbnail: it.product?.thumbnail || it.thumbnail || it.image,
-                    slug: it.product?.slug,
+                    slug: own ? it.slug : it.product?.slug,
+                    division: own ? it.division || 'karmo' : '',
                 });
             });
         });
         return Array.from(map.values());
     }, [deliveredData, reviewedIds]);
 
-    const openWrite = (p: { productId: string; name: string; thumbnail?: string }) =>
-        setComposer({ open: true, productId: p.productId, name: p.name, thumbnail: p.thumbnail, rating: 5, comment: '', editId: undefined });
+    const openWrite = (p: { productId: string; slug?: string; division?: string; name: string; thumbnail?: string }) =>
+        setComposer({ open: true, productId: p.productId, slug: p.slug, division: p.division, name: p.name, thumbnail: p.thumbnail, rating: 5, comment: '', editId: undefined });
 
     const openEdit = (r: any) =>
-        setComposer({ open: true, productId: (r.product?._id || r.product)?.toString(), name: r.product?.name || 'Product', thumbnail: r.product?.thumbnail, rating: r.rating, comment: r.comment || '', editId: r._id });
+        setComposer({ open: true, productId: (r.product?._id || r.product || r.productSlug)?.toString(), name: r.product?.name || r.productName || 'Product', thumbnail: r.product?.thumbnail, rating: r.rating, comment: r.comment || '', editId: r._id });
 
     const submit = async () => {
         if (!composer.comment.trim()) { toast.error('Please write a few words about the product'); return; }
@@ -71,7 +83,10 @@ export default function MyReviewsPage() {
                 await updateReview({ id: composer.editId, rating: composer.rating, comment: composer.comment.trim() }).unwrap();
                 toast.success('Review updated');
             } else {
-                await createReview({ product: composer.productId, rating: composer.rating, comment: composer.comment.trim() }).unwrap();
+                await createReview({
+                    ...(composer.division ? { productSlug: composer.slug, division: composer.division, productName: composer.name } : { product: composer.productId }),
+                    rating: composer.rating, comment: composer.comment.trim(),
+                }).unwrap();
                 toast.success('Thanks for your review!');
             }
             setComposer(EMPTY);
@@ -130,7 +145,7 @@ export default function MyReviewsPage() {
                                     {p.thumbnail ? <img src={p.thumbnail} alt={p.name} className="w-full h-full object-cover" /> : <FiPackage size={20} className="text-gray-300" />}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <Link href={p.slug ? `/product/${p.slug}` : '#'} className="text-sm font-semibold text-gray-800 hover:text-[var(--color-primary)] line-clamp-2">{p.name}</Link>
+                                    <Link href={pageOf(p.slug, p.division)} className="text-sm font-semibold text-gray-800 hover:text-[var(--color-primary)] line-clamp-2">{p.name}</Link>
                                     <p className="text-xs text-emerald-500 font-semibold mt-1">Delivered · ready to review</p>
                                 </div>
                                 <button onClick={() => openWrite(p)} className="px-3 sm:px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm font-semibold hover:brightness-95 transition-all flex items-center gap-1.5 flex-shrink-0">
@@ -157,7 +172,7 @@ export default function MyReviewsPage() {
                                         {r.product?.thumbnail ? <img src={r.product.thumbnail} alt={r.product?.name} className="w-full h-full object-cover" /> : <FiPackage size={18} className="text-gray-300" />}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <Link href={r.product?.slug ? `/product/${r.product.slug}` : '#'} className="text-sm font-semibold text-gray-800 hover:text-[var(--color-primary)] line-clamp-1">{r.product?.name || 'Product'}</Link>
+                                        <Link href={r.product?.slug ? `/product/${r.product.slug}` : pageOf(r.productSlug, r.division)} className="text-sm font-semibold text-gray-800 hover:text-[var(--color-primary)] line-clamp-1">{r.product?.name || r.productName || 'Product'}</Link>
                                         <div className="flex items-center gap-2 mt-1">
                                             <Stars value={r.rating} />
                                             <span className="text-xs text-gray-400">{new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>

@@ -32,7 +32,7 @@ export async function sendSms(to: string, message: string): Promise<SmsResult> {
         const url = `${base_url}/api/smsapi?` + new URLSearchParams({
             api_key, type: 'text', number, senderid: sender_id, message,
         }).toString();
-        const res = await fetch(url, { method: 'GET' });
+        const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(10000) });
         const data: any = await res.json().catch(() => ({}));
         if (Number(data?.response_code) === 202) {
             return { status: 'sent', ref: String(data?.message_id || '') };

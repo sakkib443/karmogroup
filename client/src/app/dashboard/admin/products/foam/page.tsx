@@ -234,7 +234,7 @@ function PieceCell({ r }: { r: FoamProduct }) {
     if (!r.pieces.length) return <span className="text-gray-300">—</span>;
     return (
         <span className="block whitespace-nowrap text-sm">
-            {r.pieces.map((p) => <span key={p.id} className="block">{p.label} {taka(p.price)}</span>)}
+            {r.pieces.map((p) => <span key={p.id} className="block">{p.label} {p.price > 0 ? taka(p.price) : "on call"}</span>)}
             {r.piecePlaceholder && <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700"><LuTriangleAlert size={12} /> Placeholder price</span>}
         </span>
     );
@@ -303,12 +303,12 @@ function FoamDetail({ r, onClose, stat, loading }: { r: FoamProduct; onClose: ()
                         {r.pieces.map((p) => (
                             <div key={p.id} className="flex items-center justify-between rounded-md border border-gray-200 px-3 py-2 text-sm">
                                 <span>{p.label} <span className="text-gray-400">{p.size}</span></span>
-                                <span className="font-semibold text-gray-900">{taka(p.price)}</span>
+                                <span className="font-semibold text-gray-900">{p.price > 0 ? taka(p.price) : "On call"}</span>
                             </div>
                         ))}
                     </div>
                     {r.piecePlaceholder && (
-                        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700"><LuTriangleAlert size={13} className="mt-0.5 shrink-0" /> ৳10 is a placeholder until the client sends the real piece prices (catalogueQuote.js, FOAM_PIECE_PRICE). Do not go live with it.</p>
+                        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700"><LuTriangleAlert size={13} className="mt-0.5 shrink-0" /> No price yet, so the page says &ldquo;Price on call&rdquo; for a single piece. It sells online once the real piece prices are in (catalogueQuote.js, FOAM_PIECE_PRICE).</p>
                     )}
                 </Section>
             )}

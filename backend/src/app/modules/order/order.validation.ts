@@ -5,7 +5,7 @@ const orderItemValidation = z.object({
     // A product _id, or the slug of a Karmo catalogue item (then name, price, division and,
     // when priced by size, dims come with it; the server re-quotes the price from dims).
     product: z.string().min(1, 'Product ID required'),
-    quantity: z.number().int('Quantity must be a whole number').min(1, 'Quantity must be at least 1'),
+    quantity: z.number().int('Quantity must be a whole number').min(1, 'Quantity must be at least 1').max(99, 'At most 99 of one item can be ordered online. Please call us for a bigger order.'),
     name: z.string().optional(),
     price: z.number().optional(),
     image: z.string().optional(),
@@ -93,6 +93,31 @@ export const staffOrderValidation = z.object({
         couponCodes: z.array(z.string().trim().max(20)).max(5).optional(),
         note: z.string().optional(),
         adminNote: z.string().optional(),
+        checkoutKey: z.string().min(8).max(80).optional(), // same key = same order, not a second one
+    }),
+});
+
+/**
+ * Correcting an order before it goes out: only what is sent changes. `items`, when sent, is the
+ * whole new list — a line with its `line` (the saved line's _id) keeps what it was sold as.
+ */
+export const editOrderValidation = z.object({
+    body: z.object({
+        items: z.array(z.object({
+            line: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+            product: z.string().trim().optional(),
+            quantity: z.number().int('Quantity must be a whole number').min(1, 'Quantity must be at least 1').max(999),
+            color: z.string().trim().optional(),
+            size: z.string().trim().optional(),
+            unitPrice: z.number().min(0, 'Price cannot be negative').optional(),
+            originalPrice: z.number().min(0).optional(),
+        }).refine((i) => i.line || i.product, 'Every line needs a product')).min(1, 'An order must keep at least one product').max(100).optional(),
+        shippingAddress: shippingAddressValidation.optional(),
+        paymentMethod: z.enum(['cod', 'bkash', 'rocket', 'nagad', 'bank', 'sslcommerz']).optional(),
+        paymentDetails: paymentDetailsValidation,
+        deliveryArea: z.enum(['inside_dhaka', 'outside_dhaka']).optional(),
+        shipping: z.object({ mode: z.enum(['auto', 'free', 'custom']), amount: z.number().min(0).optional() }).optional(),
+        note: z.string().max(2000).optional(),
     }),
 });
 

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { LuPhone, LuGlobe, LuLockOpen } from 'react-icons/lu';
 import { toast } from 'react-hot-toast';
-import { Btn, Card, Field, INPUT, Modal, Segmented, fmtDateTime } from '@/components/admin/ui';
+import { Btn, Card, Field, INPUT, LoadFailed, Modal, Segmented, fmtDateTime } from '@/components/admin/ui';
 import { useGetFraudBlocksQuery, useAddFraudBlockMutation, useRemoveFraudBlockMutation, type IFraudBlock } from '@/redux/api/fraudApi';
 
 const apiError = (e: unknown, fallback: string) =>
@@ -11,7 +11,7 @@ const apiError = (e: unknown, fallback: string) =>
 
 /** Phones and IPs that cannot place an order: see them, add one, let one back in. */
 export default function BlockedList() {
-    const { data, isLoading, isError } = useGetFraudBlocksQuery();
+    const { data, isLoading, isError, refetch } = useGetFraudBlocksQuery();
     const [addBlock, { isLoading: adding }] = useAddFraudBlockMutation();
     const [removeBlock, { isLoading: removing }] = useRemoveFraudBlockMutation();
     const [type, setType] = useState<'phone' | 'ip'>('phone');
@@ -63,7 +63,7 @@ export default function BlockedList() {
             <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                 <p className="border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-900">Blocked now <span className="ml-1 font-normal tabular-nums text-gray-400">{list.length}</span></p>
                 {!list.length ? (
-                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : isError ? 'Could not load the list.' : 'Nobody is blocked.'}</p>
+                    <p className="px-5 py-12 text-center text-sm text-gray-500">{isLoading ? 'Loading…' : isError ? <LoadFailed onRetry={refetch} /> : 'Nobody is blocked.'}</p>
                 ) : (
                     <ul className="divide-y divide-gray-100">
                         {list.map((b) => (

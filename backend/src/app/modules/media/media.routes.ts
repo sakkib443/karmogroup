@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import mongoose from 'mongoose';
+import { pipeline } from 'stream';
 import multer from 'multer';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
@@ -32,6 +33,9 @@ const upload = multer({
         else cb(new AppError(400, 'Only images (JPG, PNG, WebP, AVIF, GIF, SVG) and videos (MP4, WebM)'));
     },
 });
+
+/** A picture or film on its way out. When the visitor leaves halfway, reading it stops too. */
+const send = (from: NodeJS.ReadableStream, res: Response) => pipeline(from, res, () => undefined);
 
 const bucket = () => {
     const db = mongoose.connection.db;
@@ -129,11 +133,11 @@ router.get('/:id', catchAsync(async (req: Request, res: Response) => {
         res.status(206);
         res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
         res.setHeader('Content-Length', String(end - start + 1));
-        bucket().openDownloadStream(_id, { start, end: end + 1 }).on('error', () => res.end()).pipe(res);
+        send(bucket().openDownloadStream(_id, { start, end: end + 1 }), res);
         return;
     }
     res.setHeader('Content-Length', String(size));
-    bucket().openDownloadStream(_id).on('error', () => res.end()).pipe(res);
+    send(bucket().openDownloadStream(_id), res);
 }));
 
 router.delete('/:id', authMiddleware, authorizeRoles(...R.admin), catchAsync(async (req: Request, res: Response) => {

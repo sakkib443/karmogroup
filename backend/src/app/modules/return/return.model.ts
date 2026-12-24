@@ -1,7 +1,12 @@
 import { Schema, model } from 'mongoose';
+import { Counter, nextInSeries } from '../order/order.model';
 
 const returnItemSchema = new Schema({
-    product: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
+    // The order line that comes back. A mattress, foam or pillow has no product record, only a slug.
+    item: { type: Schema.Types.ObjectId },
+    product: { type: Schema.Types.ObjectId, ref: 'Product' },
+    slug: { type: String, default: '' },
+    size: { type: String, default: '' },
     name: { type: String, required: true },
     thumbnail: { type: String, default: '' },
     price: { type: Number, required: true },
@@ -42,11 +47,17 @@ const returnRequestSchema = new Schema(
     { timestamps: true }
 );
 
-// Auto-generate return ID (RET-XXXX)
+// RET-0001, RET-0002… from a counter, so two requests at the same moment never get the same
+// number. The counter starts after the returns that are already there.
 returnRequestSchema.pre('save', async function (next) {
     if (!this.returnId) {
-        const count = await (this.constructor as any).countDocuments();
-        this.returnId = `RET-${String(count + 1).padStart(4, '0')}`;
+        const All = this.constructor as any;
+        const key = 'return-no';
+        if (!(await Counter.exists({ _id: key }))) {
+            await Counter.updateOne({ _id: key }, { $setOnInsert: { seq: await All.countDocuments() } }, { upsert: true }).catch(() => {});
+        }
+        do this.returnId = `RET-${String(await nextInSeries(key, 1)).padStart(4, '0')}`;
+        while (await All.exists({ returnId: this.returnId }));
     }
     next();
 });

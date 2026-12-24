@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
+import { bdPhone, isBdMobile } from '@/utils/bdPhone';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/redux';
 import { loginSuccess } from '@/redux/slices/authSlice';
@@ -18,6 +19,7 @@ import { BRAND, gatewayTag, deviceId, checkoutKeyFor, NEW_ACCOUNT_FLAG, type Pay
 import { useLiveCoupons } from '@/components/payment/useLiveCoupons';
 import { OrderPlaced } from '@/components/payment/OrderResult';
 import { saveLastOrder } from '@/components/payment/lastOrder';
+import { useFreshPrices } from '@/components/payment/useFreshPrices';
 import { keepBagUntilPaid, useEmptyBag } from '@/components/payment/paidBag';
 import { useCheckoutTrack } from '@/components/payment/useCheckoutTrack';
 import { isStaffRole } from '@/components/admin/access';
@@ -57,6 +59,7 @@ const CheckoutPage = () => {
     const router = useRouter();
     const dispatch = useAppDispatch();
     const emptyBag = useEmptyBag();
+    useFreshPrices();
     const [createOrder, { isLoading: isPlacingOrder }] = useCreateOrderMutation();
     const [guestCheckout, { isLoading: isGuestPlacing }] = useGuestCheckoutMutation();
     const [initPayment, { isLoading: isInitiatingPayment }] = useInitPaymentMutation();
@@ -105,7 +108,7 @@ const CheckoutPage = () => {
         setFormData(prev => ({
             ...prev,
             fullName: a.fullName || prev.fullName,
-            phone: a.phone || prev.phone,
+            phone: bdPhone(a.phone) || prev.phone,
             address: a.address || '',
             area: a.area || '',
             city: a.city || '',
@@ -127,15 +130,14 @@ const CheckoutPage = () => {
         return () => clearTimeout(t);
     }, [formData.city]);
 
-    // Inside / outside Dhaka follows the district; the customer is never asked.
-    const typedCity = debouncedCity.toLowerCase();
-    const deliveryArea: DeliveryArea | '' = !typedCity ? ''
-        : findDistrict(typedCity)?.key === 'dhaka' || typedCity.includes('dhaka') || typedCity.includes('ঢাকা') ? 'inside_dhaka' : 'outside_dhaka';
-
+    // Inside / outside Dhaka follows the district; the customer is never asked. The order server
+    // decides it (the quote carries the district), by the very rule the order is charged with,
+    // so the charge shown here is the charge of the order.
     const { data: shippingQuote } = useGetCartDeliveryQuoteQuery(
-        { items, subtotal: totalPrice, area: deliveryArea || undefined },
+        { items, subtotal: totalPrice, city: debouncedCity || undefined },
         { skip: totalPrice <= 0 || items.length === 0 },
     );
+    const deliveryArea: DeliveryArea | '' = !debouncedCity ? '' : shippingQuote?.area || '';
 
     // A free-shipping coupon overrides the quote (the server applies the same rule).
     const freeShipping = couponFreeShipping || Boolean(shippingQuote?.freeShipping);
@@ -153,7 +155,7 @@ const CheckoutPage = () => {
                 ...prev,
                 fullName: prev.fullName || user.name || '',
                 email: prev.email || user.email || '',
-                phone: prev.phone || user.phone || '',
+                phone: prev.phone || bdPhone(user.phone),
             }));
         }
     }, [isAuthenticated, user]);
@@ -213,7 +215,7 @@ const CheckoutPage = () => {
         const e: Record<string, string> = {};
         if (!formData.fullName.trim()) e.fullName = 'Full name is required';
         if (!formData.phone.trim()) e.phone = 'Phone number is required';
-        else if (!/^01\d{9}$/.test(formData.phone.replace(/[\s-]/g, ''))) e.phone = 'Enter a valid 11-digit number';
+        else if (!isBdMobile(formData.phone)) e.phone = 'Enter a valid 11-digit number';
         if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) e.email = 'Enter a valid email';
         if (!formData.address.trim()) e.address = 'Address is required';
         if (!formData.city.trim()) e.city = 'City is required';
@@ -249,6 +251,8 @@ const CheckoutPage = () => {
         const validationErrors = validate();
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
+            // A saved address that misses something: open the form with it, so it can be put right here.
+            if (!manualForm && ['fullName', 'phone', 'address', 'city', 'area'].some((k) => validationErrors[k])) setSelectedAddressId('new');
             toast.error('Please fix the highlighted fields');
             const firstField = Object.keys(validationErrors)[0];
             document.querySelector<HTMLElement>(`[name="${firstField}"]`)?.focus();
@@ -267,14 +271,14 @@ const CheckoutPage = () => {
             const alreadySaved = savedAddresses.some(a =>
                 norm(a.address) === norm(formData.address) &&
                 norm(a.city) === norm(formData.city) &&
-                norm(a.phone) === norm(formData.phone),
+                bdPhone(a.phone) === bdPhone(formData.phone),
             );
             if (alreadySaved) return;
             try {
                 await addAddress({
                     label: 'Home',
                     fullName: formData.fullName,
-                    phone: formData.phone,
+                    phone: bdPhone(formData.phone),
                     address: formData.address,
                     area: formData.area,
                     city: formData.city,
@@ -305,7 +309,7 @@ const CheckoutPage = () => {
             })),
             shippingAddress: {
                 fullName: formData.fullName,
-                phone: formData.phone,
+                phone: bdPhone(formData.phone),
                 email: formData.email,
                 address: formData.address,
                 area: formData.area,
@@ -320,7 +324,8 @@ const CheckoutPage = () => {
                 transactionId: paymentDetails.transactionId,
                 paymentTime: paymentDetails.paymentTime,
             } : {},
-            shippingCost,
+            // Only once the charge is known (while it loads the page shows "…", not ৳0).
+            ...(shippingQuote || freeShipping ? { shippingCost } : {}),
             ...(usedCoupons.length > 0
                 ? { couponCodes: usedCoupons.map((c) => c.code), discount: couponDiscount }
                 : {}),
@@ -329,7 +334,7 @@ const CheckoutPage = () => {
         // Not the payment method: pressing again with another one must not make a second order.
         const checkoutKey = checkoutKeyFor(JSON.stringify([
             orderPayload.items.map((i) => [i.product, i.quantity, i.color, i.size, i.dims, i.option, i.price]),
-            orderPayload.shippingAddress, orderPayload.deliveryArea, usedCoupons.map((c) => c.code),
+            orderPayload.shippingAddress, usedCoupons.map((c) => c.code),
         ]));
         // `tracking`: which ad the customer came from (click IDs, UTM tags, the ad networks'
         // cookies), so our server can report the sale to Meta, GA4 and TikTok itself.

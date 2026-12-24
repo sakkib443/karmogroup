@@ -1,4 +1,6 @@
 import { SiteContent } from './siteContent.model';
+import { memo } from '../../utils/memo';
+import AppError from '../../utils/AppError';
 import { marketingUpdate } from './siteContent.marketing';
 
 const SiteContentService = {
@@ -159,6 +161,15 @@ const SiteContentService = {
         return SiteContent.findOneAndUpdate({ _key: 'main' }, { $set: set }, { new: true, upsert: true });
     },
 
+    /** The home page's title, description and keywords. Only the ones sent are changed. */
+    async updateSeo(data: any) {
+        const set: Record<string, string> = {};
+        for (const k of ['title', 'description', 'keywords']) if (typeof data?.[k] === 'string') set[`seo.${k}`] = data[k].trim().slice(0, 500);
+        if ('seo.title' in set && !set['seo.title']) throw new AppError(400, 'Title cannot be empty');
+        if (!Object.keys(set).length) return SiteContent.findOne({ _key: 'main' });
+        return SiteContent.findOneAndUpdate({ _key: 'main' }, { $set: set }, { new: true, upsert: true });
+    },
+
     /** bKash / Nagad / Rocket / bank shown at checkout. Only the parts sent are changed. */
     async updatePayment(data: any) {
         const mobile = (m: any) => ({ number: String(m?.number || '').trim(), accountType: m?.accountType === 'Merchant' || m?.accountType === 'Agent' ? m.accountType : 'Personal', active: m?.active !== false });
@@ -235,6 +246,21 @@ const SiteContentService = {
         return content?.legalPages || [];
     },
 };
+
+/** Every page view asks for these settings, so they are kept for a minute, without the long legal texts (those have their own address). */
+const kept = memo(60_000, async () => {
+    const { legalPages: _legal, ...rest } = (await SiteContentService.get())!.toObject() as Record<string, any>;
+    return rest;
+});
+export const publicSiteContent = kept.get;
+
+// Whatever is saved shows at once.
+for (const name of ['update', 'updateMarketing', 'updateSeo', 'updatePayment', 'updateSection', 'updateLegalPage'] as const) {
+    const save = (SiteContentService as any)[name].bind(SiteContentService);
+    (SiteContentService as any)[name] = async (...args: unknown[]) => {
+        try { return await save(...args); } finally { kept.clear(); }
+    };
+}
 
 export default SiteContentService;
 

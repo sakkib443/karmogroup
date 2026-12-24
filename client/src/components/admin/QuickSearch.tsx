@@ -48,7 +48,7 @@ const readRecent = (): Recent[] => {
 };
 const writeRecent = (list: Recent[]) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX))); } catch { /* storage full or off */ } };
 
-const ROLE_NAME: Record<string, string> = { superadmin: 'Super Admin', admin: 'Admin', manager: 'Manager', online_sales: 'Online Sales', agency: 'Agency', factory: 'Factory' };
+const ROLE_NAME: Record<string, string> = { superadmin: 'Super Admin', admin: 'Admin', manager: 'Manager', online_sales: 'Online Sales', agency: 'Agency', factory: 'Factory', accounts: 'Accounts', hr: 'HR' };
 const taka = (n?: number) => (n === undefined ? '' : `৳${Math.round(n).toLocaleString('en-IN')}`);
 
 /** Things to do, found by their words too. */
@@ -68,7 +68,8 @@ export default function QuickSearch({ menu, role }: { menu: { name: string; href
     const boxRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 220); return () => clearTimeout(t); }, [q]);
-    const { data, isFetching } = searchApi.useQuickSearchQuery(debounced, { skip: debounced.length < 2 });
+    // HR and accounts have no orders or customers to look up: for them the box finds pages only.
+    const { data, isFetching } = searchApi.useQuickSearchQuery(debounced, { skip: debounced.length < 2 || role === 'hr' || role === 'accounts' });
 
     // Ctrl+K / ⌘K anywhere, or "/" when not typing in a field.
     useEffect(() => {

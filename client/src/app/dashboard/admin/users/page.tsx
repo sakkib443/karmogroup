@@ -18,7 +18,7 @@ import { ROLE_LABEL, STAFF_ROLES, assignableRoles, canManageUser } from '@/compo
 import { UserFormModal, useUserActions, fullNameOf, ROLE_TONE, STATUS_TONE, DIVISIONS } from '@/components/admin/users/UserForm';
 import {
     PageHeader, Btn, SearchInput, SelectPill, FilterBar, StatTile, Badge, TableCard,
-    TH, TD, TR, EmptyRow, SkeletonRows, Pager, RowMenu, fmtDate, taka,
+    TH, TD, TR, EmptyRow, SkeletonRows, LoadFailed, Pager, RowMenu, fmtDate, taka,
 } from '@/components/admin/ui';
 
 const PAGE_SIZE = 15;
@@ -50,7 +50,7 @@ function UsersPageInner() {
     const [page, setPage] = useState(1);
     const q = useDebounced(search);
 
-    const { data: usersData, isLoading, isFetching } = useGetAdminUsersQuery({
+    const { data: usersData, isLoading, isFetching, isError, refetch } = useGetAdminUsersQuery({
         page,
         limit: PAGE_SIZE,
         role,
@@ -83,6 +83,8 @@ function UsersPageInner() {
         { key: 'online_sales', label: 'Online sales', value: staff.online_sales },
         { key: 'agency', label: 'Agency', value: staff.agency },
         { key: 'factory', label: 'Factory', value: staff.factory },
+        { key: 'accounts', label: 'Accounts', value: staff.accounts },
+        { key: 'hr', label: 'HR', value: staff.hr },
     ];
 
     // New accounts start with the role of the tab you are on, when you may give it.
@@ -133,7 +135,7 @@ function UsersPageInner() {
                         </tr>
                     </thead>
                     <tbody>
-                        {isLoading ? <SkeletonRows cols={COLS} /> : rows.length === 0 ? (
+                        {isLoading ? <SkeletonRows cols={COLS} /> : isError && !rows.length ? <EmptyRow colSpan={COLS}><LoadFailed onRetry={refetch} /></EmptyRow> : rows.length === 0 ? (
                             <EmptyRow colSpan={COLS}>
                                 <LuUsers size={28} className="mx-auto mb-2 text-gray-300" />
                                 {search || status !== 'all' || role !== 'all' ? 'Nobody matches these filters.' : 'No accounts yet.'}

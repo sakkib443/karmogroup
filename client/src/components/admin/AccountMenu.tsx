@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { IconType } from 'react-icons';
 import {
     LuBriefcase, LuCheck, LuChevronDown, LuCrown, LuFactory, LuLogOut, LuPhoneCall,
-    LuShieldCheck, LuShoppingCart, LuUser, LuUserRound,
+    LuShieldCheck, LuShoppingCart, LuUser, LuUserRound, LuLandmark, LuUsers,
 } from 'react-icons/lu';
 import { ADMIN_ROOT, ROLE_LABEL } from './access';
 import { setViewAs, switchableRoles, useViewRole } from './viewRole';
@@ -18,6 +18,8 @@ const ROLE_ICON: Record<string, IconType> = {
     online_sales: LuShoppingCart,
     agency: LuPhoneCall,
     factory: LuFactory,
+    accounts: LuLandmark,
+    hr: LuUsers,
     user: LuUser,
 };
 

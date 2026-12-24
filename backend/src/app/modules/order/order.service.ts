@@ -4,24 +4,26 @@ import CourierService from '../courier/courier.service';
 import { Product } from '../product/product.model';
 import { User } from '../user/user.model';
 import { Coupon } from '../coupon/coupon.model';
-import { type CouponLineItem, checkCoupon, couponUsesBy, findUsableCoupon, isFreeShippingOnly } from '../coupon/coupon.service';
+import { type CouponLineItem, checkCoupon, computeCouponDiscount, couponUsesBy, findUsableCoupon, getEligibleAmount, isFreeShippingOnly } from '../coupon/coupon.service';
 import AppError from '../../utils/AppError';
 import QueryBuilder from '../../utils/QueryBuilder';
 import { notifyOrderToWhatsApp } from '../../utils/whatsappNotify';
 import { emitFinanceUpdate } from '../../utils/socket';
-import { computeShippingCost } from '../shipping/shipping.service';
-import { type Viewer, actorOf, scopeFor, present, publicTimeline, assertVisible, assertTransition, ensureJobs, dhakaDayStart } from './order.desk';
+import { areaOfAddress, computeShippingCost, otherDistrictIn } from '../shipping/shipping.service';
+import { type Viewer, actorOf, scopeFor, present, publicTimeline, assertVisible, assertTransition, ensureJobs, rebuildJobs, assertJobsOpen, dhakaDayStart } from './order.desk';
+import { phoneVariants } from '../../utils/phone';
 import { normPhone, riskFilter } from '../fraud/fraud.service';
 import { type Client, assessAndSave, guardCheckout } from '../fraud/fraud.risk';
 import { type CatalogueQuote, addProductToParcel, addToParcel, isProductId, parcelOfLines, quoteCatalogueLines } from './order.quote';
 import { DISTRICT_NAMES } from './order.places';
+import { countSold, variantOf } from './order.goods';
 import { CheckoutService } from '../checkout/checkout.service';
 import { Vendor } from '../vendor/vendor.model';
 import VendorService from '../vendor/vendor.service';
 import { cleanAttribution } from '../tracking/tracking.attribution';
 import { sendOrderPurchase } from '../tracking/tracking.events';
-import { receivedOf, dueOf } from '../report/sales';
-import { ADVANCE_METHODS as ADVANCE_METHOD_LIST } from '../accounts/accounts.rules';
+import { receivedOf, dueOf, goodsValue, toCollectOf } from '../report/sales';
+import { ADVANCE_METHODS as ADVANCE_METHOD_LIST, hasOnlineTransaction } from '../accounts/accounts.rules';
 
 const ADVANCE_METHODS: readonly unknown[] = ADVANCE_METHOD_LIST;
 
@@ -183,8 +185,12 @@ function catalogueLine(item: any, quote: CatalogueQuote | undefined) {
         cost: 0,
         quantity,
         total: price * quantity,
-        color: item.color || '',
-        size: item.size || '',
+        // A mattress or a foam sheet has no colour to choose; anything sent here is not ours.
+        color: ['mattress', 'foam'].includes(divisionKey(quote.division || item.division)) ? '' : String(item.color || '').slice(0, 60),
+        // The size that was priced, never the text in the request (order.quote.ts).
+        size: quote.size || item.size || '',
+        ...(quote.dims ? { dims: quote.dims } : {}),
+        ...(item.option ? { option: String(item.option) } : {}),
     };
 }
 
@@ -195,7 +201,7 @@ function catalogueLine(item: any, quote: CatalogueQuote | undefined) {
  * still waiting at the payment page holds its coupon too (per-customer limit). The discount is
  * not yet capped at the subtotal.
  */
-async function applyCoupons(rawCodes: unknown[], ctx: { subtotal: number; lines: CouponLineItem[]; userId?: unknown; phone?: string }) {
+async function applyCoupons(rawCodes: unknown[], ctx: { subtotal: number; lines: CouponLineItem[]; userId?: unknown; phone?: string; exceptOrderId?: unknown }) {
     const codes = Array.from(new Set((rawCodes || []).map((c) => String(c || '').toUpperCase().trim()).filter(Boolean)));
     if (codes.length > 2) throw new AppError(400, 'Only one discount coupon can be used on an order, and one free-delivery coupon with it.');
     const found: any[] = [];
@@ -238,15 +244,15 @@ async function perCustomerClash(coupons: any[], orderId: unknown, who: { userId?
     return null;
 }
 
-/* ─── What an order holds: stock, coupon uses, the customer's totals ─────────────────
+/* ─── What an order holds: goods counted as sold, coupon uses, the customer's totals ───
  *
- *   status                 stock off the shelf   coupon uses     customer's totals
+ *   status                 counted as sold       coupon uses     customer's totals
  *   pending … delivered    yes                   counted         counted
  *   cancelled              no (given back)       given back      taken off
  *   returned / refunded    no (came back)        kept (used)     taken off
  *
  * A returned order keeps its coupon use: the customer did use the coupon on a sale that was
- * delivered. Re-opening a cancelled or returned order (admin / manager) takes the stock, the
+ * delivered. Re-opening a cancelled or returned order (admin / manager) counts the goods, the
  * coupon uses and the totals again. Every change is written together with the status in one
  * atomic update (moveOrder), so a double click, two staff or a retry can never give back or
  * take anything twice.
@@ -256,8 +262,8 @@ const holdsAnything = (status: string) => !CLOSED_STATUSES.includes(status) && s
 
 /**
  * What the order holds now. Orders from before these flags are read the way the old code
- * left them: it took stock, coupon uses and the customer's totals when the order was placed,
- * gave the stock back only on cancel, and never gave back a coupon use or the totals.
+ * left them: it counted the goods, coupon uses and the customer's totals when the order was
+ * placed, took the goods off only on cancel, and never gave back a coupon use or the totals.
  */
 function holdsOf(order: any) {
     const placed = order.status !== INCOMPLETE;
@@ -284,10 +290,28 @@ const takeCouponUse = async (code: string): Promise<boolean> => {
 const giveCouponUses = async (codes: string[]) => {
     if (codes.length) await Coupon.updateMany({ code: { $in: codes }, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } });
 };
-const giveStockBack = async (order: any) => {
-    for (const item of order.items || []) {
-        if (item.product) await Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity, totalSold: -item.quantity } });
-    }
+/** Pieces of a line still with the customer: a part return has put the rest back already. */
+const heldQty = (item: any) => Math.max(0, (Number(item.quantity) || 0) - (Number(item.returnedQty) || 0));
+const countGoods = async (order: any, sign: 1 | -1) => {
+    for (const item of order.items || []) await countSold(item, sign * heldQty(item));
+};
+
+/**
+ * What a refund gives back: all that came in. For an order whose goods came back (status
+ * returned) it is the goods' money: a whole return does not give back the delivery charge,
+ * whichever screen the refund is made on.
+ */
+const refundableOf = (order: any) => {
+    const came = receivedOf(order);
+    if (order.status !== 'returned') return came;
+    return Math.min(came, Math.max(0, goodsValue(order, order.subtotal) - (Number(order.returnedAmount) || 0)));
+};
+
+/** What came back with a whole order: the pieces the customer still had, and what they were sold for. */
+const goodsBack = (order: any) => {
+    const pieces = (order.items || []).reduce((n: number, i: any) => n + heldQty(i), 0);
+    const goods = (order.items || []).reduce((n: number, i: any) => n + (Number(i.price) || 0) * heldQty(i), 0);
+    return { pieces, amount: goodsValue(order, goods) };
 };
 
 /** The parcel's weight for the courier: weighed lines plus each mattress at the courier's mattress weight. */
@@ -299,9 +323,9 @@ const parcelKg = (parcel?: { weightKg: number; mattresses: number }): number | u
 
 /**
  * Move an order to another status, and with it what the order holds (see the table above):
- * in one atomic write, only if the status is still what was read. Stock and coupon uses that
- * must be taken again are taken first (and put back if the move loses the race); what must be
- * given back is given after the move has won. `extra` is $set with the move (cancel reason…).
+ * in one atomic write, only if the status is still what was read. Coupon uses that must be
+ * taken again are taken first (and put back if the move loses the race); the rest follows
+ * after the move has won. `extra` is $set with the move (cancel reason…).
  * The in-memory order is brought up to date; the caller still saves its other changes.
  */
 async function moveOrder(order: any, to: string, extra: Record<string, any> = {}): Promise<{ couponsNotCounted: string[] }> {
@@ -310,13 +334,12 @@ async function moveOrder(order: any, to: string, extra: Record<string, any> = {}
     const live = holdsAnything(to);
     // A part-delivered parcel: some of the goods stayed with the customer and that money came
     // in (report/sales.ts: its sale is advance + courier collected, nothing more is due). It
-    // stays delivered — a return would take the sale away. Stock of what came back is counted
-    // by hand.
+    // stays delivered — a return would take the sale away.
     if (order.courierOutcome === 'partial' && to === 'returned' && !CLOSED_STATUSES.includes(from)) {
-        throw new AppError(400, 'Part was delivered — keep it delivered and adjust stock by hand');
+        throw new AppError(400, 'Part of this order was delivered, so it stays delivered');
     }
-    // Refunded after a part delivery: nobody knows here which goods came back, so nothing goes
-    // back on the shelf by itself (staff count it by hand).
+    // Refunded after a part delivery: nobody knows here which goods came back, so they stay
+    // counted as sold.
     const partial = order.courierOutcome === 'partial' && to === 'refunded';
     const wantStock = live || (partial && had.stock);
     const wantCustomer = live;
@@ -325,22 +348,6 @@ async function moveOrder(order: any, to: string, extra: Record<string, any> = {}
     // again. Ordinary steps (pending → confirmed → …) never retry a code that was not counted.
     const takeCoupons = live && from === 'cancelled';
 
-    // ── Take again what a re-opened order needs ──
-    const taken: any[] = [];
-    const putBack = async () => {
-        for (const i of taken) await Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity, totalSold: -i.quantity } });
-    };
-    if (wantStock && !had.stock) {
-        for (const item of order.items || []) {
-            if (!item.product) continue;
-            const r = await Product.updateOne({ _id: item.product, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity, totalSold: item.quantity } });
-            if (!r.modifiedCount) {
-                await putBack();
-                throw new AppError(400, `Not enough ${item.name} in stock to open this order again`);
-            }
-            taken.push(item);
-        }
-    }
     const newlyCounted: string[] = [];
     const notCounted: string[] = [];
     if (takeCoupons) {
@@ -354,12 +361,16 @@ async function moveOrder(order: any, to: string, extra: Record<string, any> = {}
     const total = Number(order.total) || 0;
     let amount = 0;
     if (wantCustomer) {
-        // Re-opened after a return: the whole order counts again.
-        amount = had.customer && !CLOSED_STATUSES.includes(from) ? had.amount : total;
+        // Re-opened after a return: the whole order counts again, less what was given back for part of it.
+        amount = had.customer && !CLOSED_STATUSES.includes(from) ? had.amount : Math.max(0, total - (Number(order.returnedAmount) || 0));
     }
     const set: Record<string, any> = {
         ...extra,
         status: to,
+        // Delivered first, then the goods (or the money) went back: for the courier it stays a
+        // delivery — it collected the cash and pays it out (payout.service deliveredFirst). The
+        // same from Returns and from the status menu. Opened again: no longer so.
+        ...(from === 'delivered' && ['returned', 'refunded'].includes(to) ? { returnedByCustomer: true } : live && order.returnedByCustomer ? { returnedByCustomer: false } : {}),
         stockReserved: wantStock,
         couponsCounted: coupons,
         customerCounted: wantCustomer,
@@ -369,13 +380,12 @@ async function moveOrder(order: any, to: string, extra: Record<string, any> = {}
 
     const r = await Order.updateOne({ _id: order._id, status: order.status }, { $set: set });
     if (!r.modifiedCount) {
-        await putBack();
         await giveCouponUses(newlyCounted);
         throw new AppError(409, 'This order has just been changed. Please reload the page.');
     }
 
     // ── The move has won: give back what the order no longer holds ──
-    if (!wantStock && had.stock) await giveStockBack(order);
+    if (wantStock !== had.stock) await countGoods(order, wantStock ? 1 : -1);
     if (giveCoupons) await giveCouponUses(had.coupons);
     if (order.user) {
         if (wantCustomer && !had.customer) await User.updateOne({ _id: order.user }, { $inc: { totalOrders: 1, totalSpent: amount } });
@@ -386,9 +396,6 @@ async function moveOrder(order: any, to: string, extra: Record<string, any> = {}
     for (const [k, v] of Object.entries(set)) order.set(k, v);
     if (notCounted.length) {
         order.timeline.push({ status: 'admin_note', note: `Coupon ${notCounted.join(', ')} had no uses left when the order was opened again, so this use was not counted. The customer keeps the discount.`, createdAt: new Date() } as any);
-    }
-    if (partial && !CLOSED_STATUSES.includes(from)) {
-        order.timeline.push({ status: 'admin_note', note: 'Partial delivery refunded — adjust stock by hand. Nothing was put back in stock automatically.', createdAt: new Date() } as any);
     }
     return { couponsNotCounted: notCounted };
 }
@@ -472,6 +479,229 @@ async function afterPlaced(order: any): Promise<void> {
 }
 
 /**
+ * Only a way to pay that the website offers right now (Admin → Payment settings): one that is
+ * switched off there cannot be used by sending the request by hand.
+ */
+async function assertOffered(paymentMethod: unknown) {
+    const { PaymentService } = require('../payment/payment.service');
+    const offered: { id: string }[] = (await PaymentService.getAvailableMethods()).methods;
+    if (!offered.some((m) => m.id === paymentMethod)) {
+        throw new AppError(400, paymentMethod === 'cod'
+            ? 'Cash on delivery is not available right now. Please choose another way to pay.'
+            : 'This way to pay is not available right now. Please choose another one.');
+    }
+}
+
+/** Who may sell below a product's own price: the same people who may give a hand discount. */
+const MAY_CUT_PRICE = ['superadmin', 'admin', 'manager'];
+/**
+ * A price typed at the desk (new order, or an edit). Below the product's own price of today it
+ * is for an admin or a manager only; everyone else uses a coupon. `was` is the price already on
+ * the line when editing: a low price an admin agreed earlier may stay or go up. Not checked:
+ * free-text lines (no price of their own), a vendor's order (the vendor's price list), and
+ * mattress / foam lines (the desk form works their price out itself, not yet from the website's
+ * list, so the two can differ).
+ */
+function assertNotBelowPrice(viewer: { role?: string }, name: string, typed: number, own: number, was?: number) {
+    if (MAY_CUT_PRICE.includes(String(viewer.role))) return;
+    if (!(own > 0) || typed >= own - 1) return;
+    if (was !== undefined && typed >= was) return;
+    throw new AppError(403, `${name} sells for ৳${own}. Only an admin or a manager can sell it for less (you entered ৳${typed}). Use a coupon code, or ask a manager.`);
+}
+
+/** A product's MRP: its regular (list) price, whatever offer of Karmo's own is running. */
+const mrpOf = (product: any, variant?: any) => {
+    const own = variant || product;
+    return Math.round(Math.max(Number(own.originalPrice) || 0, Number(own.price) || 0));
+};
+/**
+ * The MRP of order lines for a vendor's terms: read from the product itself (its size's own,
+ * where it has sizes) wherever the line is a product of the catalogue, so a line can never bring
+ * its own. A typed or made-to-size line has no product to ask: `fallback`, or what the line says.
+ */
+async function vendorMrps(lines: any[], fallback?: number[]): Promise<number[]> {
+    const ids = lines.map((l) => l.product).filter((p) => p && isProductId(String(p)));
+    const products: any[] = ids.length ? await Product.find({ _id: { $in: ids } }).lean() : [];
+    return lines.map((l, i) => {
+        const p = l.product ? products.find((x) => String(x._id) === String(l.product)) : null;
+        if (p) return mrpOf(p, variantOf(p, l.color, l.size));
+        return fallback?.[i] ?? Math.max(Number(l.originalPrice) || 0, Number(l.price) || 0);
+    });
+}
+/** Who may put another price on a vendor's line than the vendor's terms of the day, or say who collected the money. */
+const MAY_SET_VENDOR_TERMS = ['superadmin', 'admin'];
+/**
+ * One line of a vendor's order against the vendor's terms (vendor.service termsFor: the
+ * product's price row, else the campaign of the day). The line must carry the vendor's price;
+ * only an admin can enter another one (it stays flagged on the vendor's figures). `was` is the
+ * price already on the line when editing: a line nobody touched is left alone. Sets the MRP on
+ * the line. true = the vendor has a price for it; false = no terms that day, so the caller
+ * applies the product's own lowest price as on one of Karmo's own orders.
+ */
+function vendorPriced(viewer: { role?: string }, line: any, t: any, was?: number): boolean {
+    if (!t || t.price === null) return false;
+    if (line.price !== t.price && !(was !== undefined && line.price === was) && !MAY_SET_VENDOR_TERMS.includes(String(viewer.role))) {
+        const why = t.campaign ? `${t.campaign.name}: ${t.discountPct}% off the MRP ৳${t.mrp}` : 'its price list';
+        throw new AppError(403, `${line.name} sells for ৳${t.price} through this vendor (${why}). Only an admin can change a vendor's price (you entered ৳${line.price}).`);
+    }
+    if (line.price === t.price || was === undefined || line.price !== was) line.originalPrice = t.mrp > line.price ? t.mrp : 0;
+    return true;
+}
+
+/**
+ * What a website order costs, worked out from our own lists: each line's price today (offer
+ * price only inside its dates, a colour / size by its own price, a mattress or foam sheet by
+ * the website's price list), the coupons by the cart's rules, and the delivery charge. Nothing
+ * of the request's money is believed; a `price` on a line is only compared, and a difference
+ * stops the order. Used when the order is made AND again before an order left at the payment
+ * page is placed or paid (stillPriced), so both always follow the same rules.
+ */
+async function priceWebsiteOrder({ items, couponCodes, shippingAddress, userId, phone, exceptOrderId }: {
+    items: any[]; couponCodes: unknown[]; shippingAddress: any; userId?: unknown; phone?: string; exceptOrderId?: unknown;
+}) {
+    let subtotal = 0;
+    const orderItems: any[] = [];
+    const stagedItems: any[] = [];
+
+    // Every catalogue line is priced in one round trip to the website.
+    const catalogueItems = items.filter((item: any) => !isProductId(item.product));
+    const asked = catalogueItems.map((item: any) => ({
+        slug: String(item.product),
+        division: item.division,
+        dims: item.dims,
+        size: item.size,
+        option: item.option,
+    }));
+    let quotes = await quoteCatalogueLines(asked);
+    // A price changed in the last half minute: ask the website once more before refusing.
+    if (catalogueItems.some((item: any, i: number) => item.price != null && !(Math.abs(Number(item.price) - Math.round(quotes[i]?.unit || 0)) <= 1))) {
+        quotes = await quoteCatalogueLines(asked, true);
+    }
+    const parcel = { weightKg: 0, mattresses: 0 };
+
+    for (const item of items) {
+        if (!isProductId(item.product)) {
+            const quote = quotes[catalogueItems.indexOf(item)];
+            const line = catalogueLine(item, quote);
+            subtotal += line.total;
+            orderItems.push(line);
+            // The coupon's division comes from the website's own catalogue, never the request.
+            stagedItems.push({ product: null, division: quote?.division ? divisionKey(quote.division) : '' });
+            addToParcel(parcel, quote, line.quantity);
+            continue;
+        }
+
+        const product = await Product.findOne({ _id: item.product, isDeleted: false, status: 'active' });
+        if (!product) throw new AppError(404, `Product not found: ${item.product}`);
+        // A colour or size has its own price. (`price` is already the sale price.)
+        const variant = variantOf(product, item.color, item.size);
+        if (product.variants?.length && !variant) throw new AppError(400, `Please choose the colour and size of ${product.name} again.`);
+
+        const unitPrice = effectivePrice(product, variant);
+        if (!(unitPrice > 0)) throw new AppError(400, `${product.name} has no price yet. Please call us to order it.`);
+        if (item.price != null && !(Math.abs(Number(item.price) - unitPrice) <= 1)) {
+            throw new AppError(400, `The price of ${product.name} has changed. Please open the product again and add it to your cart afresh.`);
+        }
+        const itemTotal = unitPrice * item.quantity;
+        subtotal += itemTotal;
+        addProductToParcel(parcel, product, item.quantity);
+        // The list (MRP) price, kept when the line sells below it: Accounts' "MRP discount" reads it.
+        const listPrice = Math.round(Number((variant || product).originalPrice) || 0);
+
+        orderItems.push({
+            product: product._id,
+            ...(variant ? { variant: variant._id } : {}),
+            name: product.name,
+            thumbnail: product.thumbnail,
+            price: unitPrice,
+            originalPrice: listPrice > unitPrice ? listPrice : 0,
+            cost: product.costPrice || 0,   // snapshot buying price for COGS/profit
+            quantity: item.quantity,
+            total: itemTotal,
+            color: item.color || '',
+            size: item.size || '',
+            division: divisionKey(item.division),
+        });
+        stagedItems.push({ product });
+    }
+
+    // ── Apply coupons (percentage / fixed / free_shipping) — supports stacking ──
+    // Accepts either couponCodes[] (multiple, stacked) or a single couponCode (legacy).
+    // Each coupon is checked by the same rules as the cart (checkCoupon: started, not
+    // expired, uses left, this customer's own limit, min-order, scope) and its discount
+    // summed; at most one free-shipping coupon takes effect; the total is capped at the
+    // subtotal. A coupon that cannot be used stops the order with the reason — never
+    // dropped quietly, so the customer is never shown a discount they are not given.
+    const { discount: couponDiscount, freeShipping: couponFreeShipping, coupons: appliedCoupons } = await applyCoupons(
+        couponCodes,
+        {
+            subtotal,
+            lines: orderItems.map((oi: any, idx: number) => {
+                const product = stagedItems[idx]?.product;
+                return {
+                    productId: oi.product ? String(oi.product) : null,
+                    slug: product ? product.slug || '' : oi.slug || '',
+                    categoryId: product?.category ? String(product.category) : null,
+                    // A products-collection line is matched by its product and category only:
+                    // the division on it came from the request.
+                    division: product ? '' : stagedItems[idx]?.division || '',
+                    lineTotal: oi.total,
+                };
+            }),
+            userId,
+            phone,
+            exceptOrderId,
+        },
+    );
+    let discount = couponDiscount;
+    const appliedCodes: string[] = appliedCoupons.map((c: any) => c.code);
+
+    // Authoritative server-side shipping charge (never trust a client-sent value).
+    // Free shipping resolves via: all-items-free-delivery → coupon → subtotal
+    // threshold → quantity → the weight table.
+    const { shippingCost, freeReason } = await computeShippingCost({
+        city: shippingAddress?.city || '',
+        area: areaOfAddress(shippingAddress),
+        parcel,
+        subtotal,
+        items: stagedItems.map((s: any) => ({ freeShipping: Boolean(s.product?.shippingConfig?.freeShipping) })),
+        totalQuantity: orderItems.reduce((n: number, oi: any) => n + (oi.quantity || 0), 0),
+        couponFreeShipping,
+    });
+    // Guard: a fixed/large coupon can't discount more than the order subtotal
+    discount = Math.min(discount, subtotal);
+    const total = subtotal - discount + shippingCost;
+    return { orderItems, parcel, subtotal, discount, shippingCost, freeReason, total, appliedCoupons, appliedCodes };
+}
+
+/**
+ * An order left at the payment page keeps the price of the moment it was made. Before it is
+ * placed without money (cash instead, or staff on the phone) or sent to a gateway again, it
+ * is priced afresh: an offer that ended, a changed price, or a coupon that was used up or has
+ * expired meanwhile stops it with the reason, and the customer orders again from the cart.
+ */
+export async function stillPriced(order: any): Promise<void> {
+    const items = (order.items || []).map((l: any) => (l.product
+        ? { product: String(l.product), quantity: l.quantity, color: l.color, size: l.size, division: l.division }
+        : { product: l.slug, name: l.name, quantity: l.quantity, division: l.division, dims: l.dims, size: l.size, option: l.option, color: l.color, image: l.thumbnail }));
+    let now: { total: number };
+    try {
+        now = await priceWebsiteOrder({
+            items, couponCodes: order.couponCodes || [], shippingAddress: order.shippingAddress,
+            userId: order.user, phone: order.shippingAddress?.phone, exceptOrderId: order._id,
+        });
+    } catch (e: any) {
+        // Our own trouble (the price list could not be reached) is said as it is, never as "order again".
+        if (!(e instanceof AppError) || e.statusCode >= 500) throw e;
+        const why = String(e.message || '').replace(/\s*Please remove it and try again\.?$/, '').replace(/\.$/, '');
+        throw new AppError(409, `This order cannot be placed as it was: ${why}. Please go back to your cart and order again.`);
+    }
+    if (Math.abs(now.total - (Number(order.total) || 0)) > 1) {
+        throw new AppError(409, `The price of this order has changed since it was made (it was ৳${order.total}, it is ৳${now.total} now). Please go back to your cart and order again.`);
+    }
+}
+
+/**
  * Turn an incomplete order into a real one: the money came, or the customer (or staff, on
  * the phone) chose cash. Safe to call from two places at once: only the first does anything.
  */
@@ -481,6 +711,9 @@ export async function placeOrder(id: unknown, o: { method?: string; details?: an
     const by = o.by ? { ...o.by, id: new Types.ObjectId(String(o.by.id)) } : undefined;
     const before: any = await Order.findOne({ _id, status: INCOMPLETE }).lean();
     if (!before) return { order: await Order.findById(_id), placed: false };
+    // Placed without money (cash instead, send money, staff on the phone): at today's price only.
+    // (When the money has come, the order is placed as it was paid for: see below.)
+    if (o.method && before.paymentStatus !== 'paid' && before.source !== 'manual') await stillPriced(before);
 
     // Claim the order first: only the call that moves it out of INCOMPLETE goes on, so the call
     // that places the order is the one that counts its coupon uses (a losing call has taken
@@ -488,7 +721,8 @@ export async function placeOrder(id: unknown, o: { method?: string; details?: an
     // discounted price, so a coupon used up meanwhile, or over this customer's own limit, does
     // NOT stop the order and does NOT change its price: that code is not counted and is kept in
     // couponsNotCounted, and staff are told.
-    const r = await Order.collection.updateOne({ _id, status: INCOMPLETE }, {
+    // The money may arrive in this very moment: a paid order is never turned into cash on delivery.
+    const r = await Order.collection.updateOne({ _id, status: INCOMPLETE, ...(o.method ? { paymentStatus: { $ne: 'paid' } } : {}) }, {
         $set: {
             status: 'pending', createdAt: now, updatedAt: now,
             stockReserved: true, couponsCounted: [], couponsNotCounted: [],
@@ -498,7 +732,12 @@ export async function placeOrder(id: unknown, o: { method?: string; details?: an
         },
         $push: { timeline: { status: 'pending', note: o.note || 'Order placed successfully', ...(by ? { by } : {}), createdAt: now } },
     } as any);
-    if (!r.modifiedCount) return { order: await Order.findById(_id), placed: false };
+    if (!r.modifiedCount) {
+        if (o.method && await Order.exists({ _id, status: INCOMPLETE, paymentStatus: 'paid' })) {
+            return placeOrder(_id, { note: 'Order placed after the payment', by: o.by });
+        }
+        return { order: await Order.findById(_id), placed: false };
+    }
 
     // Now each use: this customer's own limit first (their other placed orders with the code),
     // then the coupon's overall limit, each use only while one is left.
@@ -531,22 +770,12 @@ export async function placeOrder(id: unknown, o: { method?: string; details?: an
     }
     const order: any = await Order.findById(_id);
 
-    // The stock is taken now. The customer has paid (or been promised), so a product that ran
-    // out meanwhile does not stop the order; staff are told instead.
-    const short: string[] = [];
-    for (const item of order.items) {
-        if (!item.product) continue;
-        const p: any = await Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity, totalSold: item.quantity } }, { new: true }).select('stock').lean();
-        if (p && p.stock < 0) short.push(item.name);
-    }
-    if (short.length || notCounted.length) {
+    await countGoods(order, 1);
+    if (notCounted.length) {
         const { NotificationService } = require('../notification/notification.service');
-        const what = [
-            short.length ? `not enough left of ${short.join(', ')}. Call the customer.` : '',
-            notCounted.length ? `coupon ${notCounted.join(', ')} was already used up (or by this customer up to its limit); the discount stays on this order.` : '',
-        ].filter(Boolean).join(' Also, ');
+        const what = `coupon ${notCounted.join(', ')} was already used up (or by this customer up to its limit); the discount stays on this order.`;
         NotificationService.notifyAdmins({
-            type: 'payment_alert', title: short.length ? 'Ordered, but out of stock' : 'Coupon used up', message: `Order ${order.orderId}: ${what}`,
+            type: 'payment_alert', title: 'Coupon used up', message: `Order ${order.orderId}: ${what}`,
             link: '/dashboard/admin/orders/' + order._id, meta: { orderId: String(order._id) },
         }).catch(() => {});
     }
@@ -572,8 +801,55 @@ async function vendorOf(vendorId: unknown, vendorOrderId: unknown, exceptOrder?:
     return { vendor: v._id, vendorName: v.name, vendorOrderId: ref };
 }
 
+/**
+ * What a product costs RIGHT NOW. A colour / size has its own prices. `price` is the offer price,
+ * and outside the offer's dates the regular (original) price applies. The website shows the same (client utils/offerPrice.ts).
+ */
+function effectivePrice(product: any, variant?: any): number {
+    const own = variant || product;
+    const at = (v: unknown) => (v ? new Date(v as any).getTime() : NaN);
+    const [now, start, end] = [Date.now(), at(product.offerStartDate), at(product.offerEndDate)];
+    const offerActive = (isNaN(start) || now >= start) && (isNaN(end) || now <= end);
+    return Number(offerActive || !(own.originalPrice > 0) ? own.price : own.originalPrice) || 0;
+}
+
+/** An older order whose "paid" was written by the delivery step itself: no payment of its own, and both at one moment. */
+function paidAtTheDoor(order: any): boolean {
+    if (order.paymentMethod !== 'cod' || order.timeline.some((t: any) => ['payment_received', 'payment_paid'].includes(t.status))) return false;
+    const paidAt = +new Date(order.paidAt || 0);
+    return order.timeline.some((t: any) => t.status === 'delivered' && Math.abs(+new Date(t.createdAt) - paidAt) < 60e3);
+}
+
+/** Someone else saved the order in between (a save guarded by $where, or by the list it changed). */
+const changedMeanwhile = (e: any) => ['DocumentNotFoundError', 'VersionError'].includes(e?.name);
+
+/**
+ * The discount after the goods were changed: each coupon by its own rule on the new goods (nothing
+ * when they fall under its minimum), plus what staff took off by hand. A coupon that is gone or was
+ * changed since cannot be worked out again: its discount follows the goods in proportion.
+ */
+async function discountAfterEdit(order: any, before: any[], after: any[]): Promise<{ discount: number; dropped: string[] }> {
+    const was = Number(order.discount) || 0;
+    const sum = (list: any[]) => list.reduce((n, i) => n + (Number(i.total) || 0), 0);
+    const now = sum(after);
+    if (!was) return { discount: 0, dropped: [] };
+    const codes: string[] = order.couponCodes?.length ? order.couponCodes : order.couponCode ? [order.couponCode] : [];
+    if (!codes.length) return { discount: Math.min(was, now), dropped: [] };
+    const coupons: any[] = (await Coupon.find({ code: { $in: codes } }).lean()).filter((c: any) => !isFreeShippingOnly(c));
+    const ids = [...before, ...after].filter((i) => i.product).map((i) => i.product);
+    const products = new Map((ids.length ? await Product.find({ _id: { $in: ids } }).select('category slug').lean() : []).map((p: any): [string, any] => [String(p._id), p]));
+    const offOf = (c: any, list: any[]) => (sum(list) < (c.minOrderAmount || 0) ? 0 : computeCouponDiscount(c, getEligibleAmount(c, list.map((i) => {
+        const p: any = i.product ? products.get(String(i.product)) : null;
+        return { productId: i.product ? String(i.product) : null, slug: p ? p.slug || '' : i.slug || '', categoryId: p?.category ? String(p.category) : null, division: i.division || '', lineTotal: i.total };
+    }))));
+    const then = coupons.reduce((n, c) => n + offOf(c, before), 0);
+    if (!then || then > was) return { discount: Math.min(Math.round(sum(before) > 0 ? (was * now) / sum(before) : 0), now), dropped: [] };
+    const off = coupons.reduce((n, c) => n + offOf(c, after), 0);
+    return { discount: Math.min(off + (was - then), now), dropped: coupons.filter((c) => !offOf(c, after)).map((c) => c.code) };
+}
+
 const OrderService = {
-    async getAllOrders(query: Record<string, unknown>, viewer: Viewer) {
+    async getAllOrders(query: Record<string, unknown>, viewer: Viewer, most?: number) {
         // The order desk's own filters are pulled out here; everything else (status,
         // paymentStatus, paymentMethod, items.product…) goes to QueryBuilder.filter() as is.
         const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, thana, zonePlaces, risk, view, vendor, ...rest } = query;
@@ -585,7 +861,9 @@ const OrderService = {
         const term = String(searchTerm || search || '').trim();
         if (term) {
             const rx = new RegExp(escapeRx(term), 'i');
+            const phones = /^[+\d\s-]{10,}$/.test(term) ? phoneVariants(term) : [];
             and.push({ $or: [
+                ...(phones.length ? [{ 'shippingAddress.phone': { $in: phones } }] : []),
                 { orderId: rx },
                 { 'shippingAddress.fullName': rx },
                 { 'shippingAddress.phone': rx },
@@ -639,7 +917,8 @@ const OrderService = {
 
         const orderQuery = new QueryBuilder(
             Order.find(where).populate('user', 'firstName lastName email phone').populate('items.product', 'name thumbnail'),
-            rest
+            rest,
+            most,
         )
             .filter()              // status tabs (?status=shipped, etc.)
             .sort()
@@ -706,7 +985,7 @@ const OrderService = {
     },
 
     async createOrder(userId: string, payload: any, client: Client = {}) {
-        const { items, deliveryArea, paymentMethod, paymentDetails, couponCode, couponCodes, note, checkoutKey } = payload;
+        const { items, paymentMethod, paymentDetails, couponCode, couponCodes, note, checkoutKey } = payload;
 
         // Paid through a gateway: nothing is ordered until the money comes. (Cash, and "send
         // money" with its transaction number, are orders at once.)
@@ -718,10 +997,24 @@ const OrderService = {
             if (placed) {
                 if (String(placed.user) !== String(userId)) throw new AppError(409, 'Please reload the page and place the order again.');
                 if (placed.status !== INCOMPLETE) return placed;
-                // Back from the payment page, now with cash or another way to pay.
-                if (!online) return (await placeOrder(placed._id, { method: paymentMethod, details: paymentDetails, note: 'Order placed successfully' })).order;
-                if (placed.paymentMethod !== paymentMethod) await Order.updateOne({ _id: placed._id }, { $set: { paymentMethod } });
-                return Order.findOne({ _id: placed._id, status: ANY_STATUS }) as any;
+                await assertOffered(paymentMethod);
+                // Back from the payment page, now with cash or another way to pay. While the saved
+                // order is still at today's price, it goes on. When it is not (an offer ended, a
+                // coupon was used up, the delivery charge changed), it is let go of and this request
+                // makes a new order below, priced now: the customer is never stuck on the old one.
+                const stale = placed.paymentStatus !== 'paid' && await stillPriced(placed).then(() => false, (e: any) => {
+                    if (e instanceof AppError && e.statusCode === 409) return true;
+                    throw e;
+                });
+                if (!stale) {
+                    if (!online) return (await placeOrder(placed._id, { method: paymentMethod, details: paymentDetails, note: 'Order placed successfully' })).order;
+                    if (placed.paymentMethod !== paymentMethod) await Order.updateOne({ _id: placed._id }, { $set: { paymentMethod } });
+                    return Order.findOne({ _id: placed._id, status: ANY_STATUS }) as any;
+                }
+                await Order.updateOne({ _id: placed._id, status: INCOMPLETE, paymentStatus: { $ne: 'paid' } }, {
+                    $unset: { checkoutKey: 1 },
+                    $push: { timeline: { status: INCOMPLETE, note: 'Its price is no longer right: the customer ordered again at today\'s price', createdAt: new Date() } },
+                } as any);
             }
         }
 
@@ -730,134 +1023,31 @@ const OrderService = {
         const shippingAddress = { ...payload.shippingAddress, phone };
         await guardCheckout(phone, client);
 
+        await assertOffered(paymentMethod);
+
         // Guard: an order must contain at least one item (defense-in-depth —
         // the guest-checkout route also validates, but any caller is protected here).
         if (!Array.isArray(items) || items.length === 0) {
             throw new AppError(400, 'Your order must contain at least one item');
         }
 
-        // Get product details and calculate totals
-        let subtotal = 0;
-        const orderItems: any[] = [];
-        const stagedItems: any[] = [];
-
-        // Resolve the price a customer actually pays RIGHT NOW, honouring the offer
-        // validity window. `price` is the offer price; outside the window the regular
-        // (original) price applies. Server-authoritative — never trust a client price.
-        const resolveEffectivePrice = (product: any): number => {
-            const now = new Date();
-            const start = product.offerStartDate ? new Date(product.offerStartDate) : null;
-            const end = product.offerEndDate ? new Date(product.offerEndDate) : null;
-            const afterStart = !start || isNaN(start.getTime()) || now.getTime() >= start.getTime();
-            const beforeEnd = !end || isNaN(end.getTime()) || now.getTime() <= end.getTime();
-            const offerActive = afterStart && beforeEnd;
-            if (offerActive) return product.price;
-            return product.originalPrice && product.originalPrice > 0 ? product.originalPrice : product.price;
-        };
-
-        // Every catalogue line is priced in one round trip to the website.
-        const catalogueItems = items.filter((item: any) => !isProductId(item.product));
-        const quotes = await quoteCatalogueLines(catalogueItems.map((item: any) => ({
-            slug: String(item.product),
-            division: item.division,
-            dims: item.dims,
-            size: item.size,
-            option: item.option,
-        })));
-        const parcel = { weightKg: 0, mattresses: 0 };
-
-        for (const item of items) {
-            if (!isProductId(item.product)) {
-                const quote = quotes[catalogueItems.indexOf(item)];
-                const line = catalogueLine(item, quote);
-                subtotal += line.total;
-                orderItems.push(line);
-                // The coupon's division comes from the website's own catalogue, never the request.
-                stagedItems.push({ product: null, division: quote?.division ? divisionKey(quote.division) : '' });
-                addToParcel(parcel, quote, line.quantity);
-                continue;
-            }
-
-            const product = await Product.findOne({ _id: item.product, isDeleted: false, status: 'active' });
-            if (!product) throw new AppError(404, `Product not found: ${item.product}`);
-            if (product.stock < item.quantity) throw new AppError(400, `Insufficient stock for: ${product.name}`);
-
-            const unitPrice = resolveEffectivePrice(product);
-            const itemTotal = unitPrice * item.quantity;
-            subtotal += itemTotal;
-            addProductToParcel(parcel, product, item.quantity);
-
-            orderItems.push({
-                product: product._id,
-                name: product.name,
-                thumbnail: product.thumbnail,
-                price: unitPrice,
-                cost: product.costPrice || 0,   // snapshot buying price for COGS/profit
-                quantity: item.quantity,
-                total: itemTotal,
-                color: item.color || '',
-                size: item.size || '',
-                division: divisionKey(item.division),
-            });
-            stagedItems.push({ product });
-        }
-
-        // ── Apply coupons (percentage / fixed / free_shipping) — supports stacking ──
-        // Accepts either couponCodes[] (multiple, stacked) or a single couponCode (legacy).
-        // Each coupon is checked by the same rules as the cart (checkCoupon: started, not
-        // expired, uses left, this customer's own limit, min-order, scope) and its discount
-        // summed; at most one free-shipping coupon takes effect; the total is capped at the
-        // subtotal. A coupon that cannot be used stops the order with the reason — never
-        // dropped quietly, so the customer is never shown a discount they are not given.
-        const { discount: couponDiscount, freeShipping: couponFreeShipping, coupons: appliedCoupons } = await applyCoupons(
-            Array.isArray(couponCodes) && couponCodes.length ? couponCodes : (couponCode ? [couponCode] : []),
-            {
-                subtotal,
-                lines: orderItems.map((oi: any, idx: number) => {
-                    const product = stagedItems[idx]?.product;
-                    return {
-                        productId: oi.product ? String(oi.product) : null,
-                        slug: product ? product.slug || '' : oi.slug || '',
-                        categoryId: product?.category ? String(product.category) : null,
-                        // A products-collection line is matched by its product and category only:
-                        // the division on it came from the request.
-                        division: product ? '' : stagedItems[idx]?.division || '',
-                        lineTotal: oi.total,
-                    };
-                }),
-                userId,
-                phone,
-            },
-        );
-        let discount = couponDiscount;
-        const appliedCodes: string[] = appliedCoupons.map((c: any) => c.code);
-
-        // Authoritative server-side shipping charge (never trust a client-sent value).
-        // Free shipping resolves via: all-items-free-delivery → coupon → subtotal
-        // threshold → quantity → the weight table.
-        const { shippingCost, freeReason } = await computeShippingCost({
-            city: shippingAddress?.city || '',
-            area: deliveryArea,
-            parcel,
-            subtotal,
-            items: stagedItems.map((s: any) => ({ freeShipping: Boolean(s.product?.shippingConfig?.freeShipping) })),
-            totalQuantity: orderItems.reduce((n: number, oi: any) => n + (oi.quantity || 0), 0),
-            couponFreeShipping,
+        // The price of everything: worked out here from our own lists, never taken from the request.
+        const { orderItems, parcel, subtotal, discount, shippingCost, freeReason, total, appliedCoupons, appliedCodes } = await priceWebsiteOrder({
+            items, couponCodes: Array.isArray(couponCodes) && couponCodes.length ? couponCodes : (couponCode ? [couponCode] : []), shippingAddress, userId, phone,
         });
-        // Guard: a fixed/large coupon can't discount more than the order subtotal
-        discount = Math.min(discount, subtotal);
-        const total = subtotal - discount + shippingCost;
 
-        // Take the products off the shelf first, only where enough are left, so two people
-        // buying the last one at the same moment cannot both get it. Put back if anything fails.
-        // (Catalogue lines have no stock record.)
-        const taken: any[] = [];
+        // Things staff should raise on the confirmation call. The order is never stopped for them.
+        const staffNotes: string[] = [];
+        const shownDelivery = Number(payload.shippingCost);
+        if (payload.shippingCost != null && Number.isFinite(shownDelivery) && shippingCost > shownDelivery + 1) {
+            staffNotes.push(`The checkout page showed a delivery charge of ৳${Math.round(shownDelivery)}; this order charges ৳${shippingCost}. Tell the customer on the confirmation call.`);
+        }
+        const elsewhere = otherDistrictIn(shippingAddress);
+        if (elsewhere) staffNotes.push(`The district is Dhaka but the address names ${elsewhere}. Ask where it goes on the confirmation call: outside Dhaka the delivery charge is different.`);
+
         const counted: any[] = [];
-        const putBack = () => Promise.all([
-            ...taken.map((i) => Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity, totalSold: -i.quantity } })),
-            ...counted.map((c) => Coupon.updateOne({ _id: c._id }, { $inc: { usedCount: -1 } })),
-        ]);
-        // The last piece or the last coupon use may have gone to this same checkout, sent twice
+        const putBack = () => Promise.all(counted.map((c) => Coupon.updateOne({ _id: c._id }, { $inc: { usedCount: -1 } })));
+        // The last coupon use may have gone to this same checkout, sent twice
         // at once: then the customer gets that order, not an error.
         const sameCheckout = async () => {
             if (!checkoutKey) return null;
@@ -866,7 +1056,7 @@ const OrderService = {
         };
         // Count every coupon now, and only while it has a use left, so a one-use coupon
         // cannot serve five orders placed at the same moment.
-        // An incomplete order takes neither: that happens when it is placed.
+        // An incomplete order takes none: that happens when it is placed.
         for (const c of online ? [] : appliedCoupons) {
             const r = await Coupon.updateOne(
                 { _id: c._id, ...(c.usageLimit ? { usedCount: { $lt: c.usageLimit } } : {}) },
@@ -879,17 +1069,6 @@ const OrderService = {
                 throw new AppError(400, `Coupon ${c.code} has just been used up. Please remove it and try again.`);
             }
             counted.push(c);
-        }
-        for (const item of online ? [] : orderItems) {
-            if (!item.product) continue;
-            const r = await Product.updateOne({ _id: item.product, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity, totalSold: item.quantity } });
-            if (!r.modifiedCount) {
-                await putBack();
-                const twin = await sameCheckout();
-                if (twin) return twin;
-                throw new AppError(400, `Insufficient stock for: ${item.name}`);
-            }
-            taken.push(item);
         }
 
         // Where the order came from (ad cookies, click IDs, UTM tags), for server-side tracking.
@@ -921,7 +1100,10 @@ const OrderService = {
             transactionId: paymentDetails?.transactionId || '',
             note: note || '',
             ...(online ? { status: INCOMPLETE } : {}),
-            timeline: [online ? { status: INCOMPLETE, note: 'Went to the payment page' } : { status: 'pending', note: 'Order placed successfully' }],
+            timeline: [
+                online ? { status: INCOMPLETE, note: 'Went to the payment page' } : { status: 'pending', note: 'Order placed successfully' },
+                ...staffNotes.map((text) => ({ status: 'admin_note', note: text })),
+            ],
         }).catch(async (e: any) => {
             await putBack();
             // The same checkout arrived twice at once: the other one was saved.
@@ -941,6 +1123,7 @@ const OrderService = {
             await CheckoutService.toPayment(order);
             return order;
         }
+        await countGoods(order, 1);
         await afterPlaced(order);
         return order;
     },
@@ -999,7 +1182,7 @@ const OrderService = {
         }
 
         // Now create order using the existing createOrder method
-        // If the order is refused (price changed, out of stock…), the account just made for it
+        // If the order is refused (price changed, not available…), the account just made for it
         // goes too — else the next try says "you already have an account" to a new customer.
         const order = await this.createOrder(user._id!.toString(), payload, client).catch(async (e: any) => {
             if (isNewUser && !(await Order.exists({ user: user._id }))) await User.deleteOne({ _id: user._id });
@@ -1039,7 +1222,12 @@ const OrderService = {
      * Pending, or straight away Confirmed when the call already confirmed it.
      */
     async createStaffOrder(viewer: Viewer, payload: any) {
-        const { items, shippingAddress, paymentMethod, paymentDetails, note, adminNote } = payload;
+        const { items, shippingAddress, paymentMethod, paymentDetails, note, adminNote, checkoutKey } = payload;
+        // The same form sent twice (double click, a resend after a lost reply) is one order.
+        if (checkoutKey) {
+            const made = await Order.findOne({ checkoutKey, source: 'manual' });
+            if (made) return present(made, viewer);
+        }
         const by = actorOf(viewer);
         const now = new Date();
         const isTop = viewer.role === 'superadmin' || viewer.role === 'admin';
@@ -1062,6 +1250,11 @@ const OrderService = {
                 role: 'user',
                 status: 'active',
                 isEmailVerified: false,
+            }).catch(async (e: any) => {
+                // Pressed twice: the other request has just made this account.
+                const made = e?.code === 11000 ? await User.findOne({ phone, role: 'user' }) : null;
+                if (made) return made;
+                throw e;
             });
         } else if (customer.status === 'blocked') {
             throw new AppError(400, 'This customer is blocked — unblock them in Users first');
@@ -1070,7 +1263,10 @@ const OrderService = {
         // ── The lines ──
         let subtotal = 0;
         const orderItems: any[] = [];
-        const fromStock: { id: any; qty: number }[] = [];
+        const ownOrder = !payload.vendor || payload.vendor === 'website';
+        // For a vendor's order: each line's MRP and the product's own price of today.
+        const mrps: number[] = [];
+        const owns: number[] = [];
         for (const item of items) {
             const quantity = Math.floor(Number(item.quantity));
             const price = Math.round(Number(item.price));
@@ -1091,12 +1287,26 @@ const OrderService = {
             if (isProductId(item.product)) {
                 const product: any = await Product.findOne({ _id: item.product, isDeleted: false });
                 if (!product) throw new AppError(404, `Product not found: ${item.name}`);
-                if (product.stock < quantity) throw new AppError(400, `Only ${product.stock} of ${product.name} in stock`);
-                line = { ...line, product: product._id, name: line.name || product.name, thumbnail: line.thumbnail || product.thumbnail, cost: product.costPrice || 0 };
-                fromStock.push({ id: product._id, qty: quantity });
+                const variant = variantOf(product, item.color, item.size);
+                if (product.variants?.length && !variant) throw new AppError(400, `Choose the colour and size of ${product.name}`);
+                if (ownOrder) assertNotBelowPrice(viewer, product.name, price, effectivePrice(product, variant));
+                line = { ...line, product: product._id, ...(variant ? { variant: variant._id } : {}), name: line.name || product.name, thumbnail: line.thumbnail || product.thumbnail, cost: product.costPrice || 0 };
+                mrps.push(mrpOf(product, variant));
+                owns.push(effectivePrice(product, variant));
+            } else {
+                mrps.push(Math.max(original, price));
+                owns.push(0);
             }
             subtotal += line.total;
             orderItems.push(line);
+        }
+        // A vendor's order sells at the vendor's price of today (its price row, else its campaign);
+        // the desk cannot enter another one. With no terms today, the product's own lowest price holds.
+        if (!ownOrder) {
+            const terms = await VendorService.termsForLines(payload.vendor, orderItems.map((l, i) => ({ ...l, mrp: mrps[i] })));
+            orderItems.forEach((l, i) => {
+                if (!vendorPriced(viewer, l, terms[i]) && owns[i] > 0) assertNotBelowPrice(viewer, l.name, l.price, owns[i]);
+            });
         }
 
         // ── Delivery and discount ──
@@ -1131,6 +1341,10 @@ const OrderService = {
             ? payload.couponCodes : (payload.couponCode ? [payload.couponCode] : []);
         let couponOff = 0;
         let deskCoupons: any[] = [];
+        // A vendor's order follows the vendor's campaign: no coupon and no extra discount on top, unless an admin gives it.
+        if (!ownOrder && !isTop && (deskCodes.length || Math.round(Number(payload.discount) || 0) > 0)) {
+            throw new AppError(403, 'A vendor\'s order follows the vendor\'s campaign. Only an admin can add a coupon or a discount to it.');
+        }
         if (deskCodes.length) {
             const ids = orderItems.filter((oi) => oi.product).map((oi) => oi.product);
             const cats = new Map((ids.length ? await Product.find({ _id: { $in: ids } }).select('category slug').lean() : [])
@@ -1196,11 +1410,12 @@ const OrderService = {
             subtotal,
             shippingCost,
             shippingFreeReason: freeReason,
+            shippingMode: payload.shipping?.mode || 'auto',
             discount,
             total,
             couponCode: deskCoupons[0]?.code || '',
             couponCodes: deskCoupons.map((c) => c.code),
-            // What it holds (see moveOrder): stock and the customer's totals are taken just
+            // What it holds (see moveOrder): coupon uses and the customer's totals are taken just
             // below, the coupon uses just before saving.
             stockReserved: true,
             couponsCounted: deskCoupons.map((c) => c.code),
@@ -1208,11 +1423,13 @@ const OrderService = {
             customerCountedAmount: total,
             paymentMethod: paymentMethod || 'cod',
             paymentStatus: paid ? 'paid' : 'pending',
+            ...(paid ? { paidAt: now, paidOnDelivery: false } : {}),
             paymentDetails: paymentDetails || {},
             transactionId: paymentDetails?.transactionId || '',
             note: note || '',
             adminNote: adminNote || '',
             source: 'manual',
+            ...(checkoutKey ? { checkoutKey } : {}),
             createdBy: by,
             ...sold,
             advancePaid: paid ? 0 : advance,
@@ -1231,14 +1448,11 @@ const OrderService = {
         // (saved, so later price changes never move this order's figures).
         order.parcelWeightKg = parcelKg(await parcelOfLines(items).then((r) => r.parcel).catch(() => undefined));
         if (order.vendor) order.vendorSnapshot = await VendorService.snapshotVendorLines(order);
-        // Each coupon use is counted only while the coupon has one left, and the goods come off
-        // the shelf only where enough are left (the same guarded take as the website checkout):
-        // everything is given back if anything fails before the order is saved.
+        // Each coupon use is counted only while the coupon has one left, and given back if
+        // anything fails before the order is saved.
         const deskCounted: string[] = [];
-        const deskTaken: { id: any; qty: number }[] = [];
         const undo = async () => {
             await giveCouponUses(deskCounted);
-            for (const t of deskTaken) await Product.updateOne({ _id: t.id }, { $inc: { stock: t.qty, totalSold: -t.qty } });
         };
         for (const c of deskCoupons) {
             if (!(await takeCouponUse(c.code))) {
@@ -1247,17 +1461,16 @@ const OrderService = {
             }
             deskCounted.push(c.code);
         }
-        for (const s of fromStock) {
-            const r = await Product.updateOne({ _id: s.id, stock: { $gte: s.qty } }, { $inc: { stock: -s.qty, totalSold: s.qty } });
-            if (!r.modifiedCount) {
-                await undo();
-                const p: any = await Product.findById(s.id).select('name stock').lean();
-                throw new AppError(400, `Only ${Math.max(0, p?.stock ?? 0)} of ${p?.name || 'this product'} in stock — lower the quantity or remove it`);
-            }
-            deskTaken.push(s);
-        }
-        await order.save().catch(async (e: any) => { await undo(); throw e; });
+        const twin: any = await order.save().then(() => null, async (e: any) => {
+            await undo();
+            // Sent twice at the same moment: the other one was saved.
+            const made = checkoutKey && e?.code === 11000 ? await Order.findOne({ checkoutKey, source: 'manual' }) : null;
+            if (!made) throw e;
+            return made;
+        });
+        if (twin) return present(twin, viewer);
 
+        await countGoods(order, 1);
         await User.findByIdAndUpdate(customer._id, { $inc: { totalOrders: 1, totalSpent: total } });
         emitFinanceUpdate('order_placed');
         await CheckoutService.ordered(order, `${order.orderId} · taken by ${viewer.name || 'staff'}`);
@@ -1287,6 +1500,35 @@ const OrderService = {
         const sold = await vendorOf(body?.vendor, body?.vendorOrderId, order._id);
         const before = order.vendorName ? `${order.vendorName}${order.vendorOrderId ? ` ${order.vendorOrderId}` : ''}` : 'Karmo website';
         const vendorChanged = String(order.vendor || '') !== String(sold.vendor || '');
+        const top = MAY_SET_VENDOR_TERMS.includes(String(viewer.role));
+        // Another vendor has other prices: the desk can move an order only when its lines already
+        // carry them (each product's MRP is read from the product, not from the line) and it has no
+        // discount or coupon of Karmo's own.
+        if (vendorChanged && sold.vendor) {
+            const plain = order.items.map((i: any) => i.toObject());
+            const mrps = await vendorMrps(plain);
+            const terms: any[] = await VendorService.termsForLines(sold.vendor, plain.map((l: any, n: number) => ({ ...l, mrp: mrps[n] })), new Date(order.createdAt));
+            if (!top) {
+                const n = order.items.findIndex((i: any, k: number) => terms[k] && terms[k].price !== null && terms[k].price !== i.price);
+                if (n >= 0) throw new AppError(403, `${order.items[n].name} is on this order at ৳${order.items[n].price}; through ${sold.vendorName} it sells for ৳${terms[n].price}. Only an admin can move this order to ${sold.vendorName}; or make a new order.`);
+                if ((Number(order.discount) || 0) > 0 || order.couponCode || order.couponCodes?.length) {
+                    throw new AppError(403, `This order has a discount or a coupon. A vendor's order follows the vendor's campaign: only an admin can move it to ${sold.vendorName}.`);
+                }
+            }
+            // The MRP the vendor's figures are worked out from.
+            order.items.forEach((i: any, k: number) => {
+                if (terms[k] && terms[k].price !== null && i.product) i.originalPrice = terms[k].mrp > i.price ? terms[k].mrp : 0;
+            });
+        }
+        if (body && 'vendorCollects' in body) {
+            const was = typeof order.vendorCollects === 'boolean' ? order.vendorCollects : undefined;
+            const next = typeof body.vendorCollects === 'boolean' && sold.vendor ? body.vendorCollects : undefined;
+            if (was !== next && !top) throw new AppError(403, 'Only an admin can say who collected the money of a vendor order');
+            // Money that demonstrably reached Karmo cannot also be the vendor's to hand over.
+            if (was !== next && next === true && ((Number(order.courierCollected) || 0) > 0 || (Number(order.advancePaid) || 0) > 0 || hasOnlineTransaction(order))) {
+                throw new AppError(400, 'Karmo itself received money for this order (courier cash, an advance or an online payment), so it cannot be marked as collected by the vendor');
+            }
+        }
         order.vendor = sold.vendor || undefined;
         order.vendorName = sold.vendorName;
         order.vendorOrderId = sold.vendorOrderId;
@@ -1342,6 +1584,206 @@ const OrderService = {
         return VendorService.vendorChallan(order);
     },
 
+    /**
+     * Correct an order before it goes out: the address, the goods and their prices, the delivery
+     * charge, the payment reference. Only while it is Pending or Confirmed and not booked with a
+     * courier. The total, the challans, the vendor's figures and the customer's totals
+     * follow. A paid order keeps its total: money already in is never made to disagree.
+     */
+    async editOrder(id: string, body: any, viewer: Viewer) {
+        await assertVisible(id, viewer);
+        const order: any = await Order.findById(id).select('+vendorSnapshot');
+        if (!order) throw new AppError(404, 'Order not found');
+        if (!['pending', 'confirmed'].includes(order.status)) {
+            throw new AppError(400, `An order that is ${(ORDER_STATUS_LABEL[order.status] || order.status).toLowerCase()} can no longer be edited`);
+        }
+        if (order.consignmentId || order.trackingNumber || order.courierBookingAt) {
+            throw new AppError(400, 'This order is already booked with the courier. Change it in the courier panel.');
+        }
+        const readAt = order.updatedAt;
+        const changed: string[] = [];
+        const paid = order.paymentStatus === 'paid';
+
+        // ── Who and where ──
+        let moved = false;
+        if (body.shippingAddress) {
+            const phone = normPhone(body.shippingAddress.phone);
+            if (!/^01\d{9}$/.test(phone)) throw new AppError(400, 'Enter an 11-digit mobile number starting with 01');
+            const was = order.shippingAddress || {};
+            const next: any = { fullName: was.fullName, email: '', area: '', city: '', postalCode: '', ...body.shippingAddress, phone };
+            const differs = (k: string) => String(was[k] || '').trim() !== String(next[k] || '').trim();
+            moved = differs('city') || (!next.city && (differs('area') || differs('address')));
+            if (['fullName', 'phone', 'email'].some(differs)) changed.push('customer');
+            if (['address', 'area', 'city', 'postalCode'].some(differs)) changed.push('address');
+            order.shippingAddress = next;
+        }
+
+        // ── The goods ──
+        const oldItems: any[] = order.items.map((i: any) => i.toObject());
+        let goodsChanged = false;
+        if (body.items) {
+            const lines: any[] = [];
+            const lineMrps: number[] = [];
+            const lineTyped: boolean[] = [];
+            const lineKept: boolean[] = [];      // the saved line, with the same colour and size
+            const seen = new Set<string>();
+            for (const sent of body.items) {
+                const saved = sent.line ? oldItems.find((i) => String(i._id) === String(sent.line)) : undefined;
+                if (sent.line && (!saved || seen.has(String(sent.line)))) throw new AppError(409, 'This order has just been changed. Please reload the page.');
+                if (saved) seen.add(String(sent.line));
+                let line: any = saved ? { ...saved } : null;
+                const otherOption = saved?.product && ((sent.color ?? '') !== (saved.color || '') || (sent.size ?? '') !== (saved.size || ''));
+                if (!saved || otherOption) {
+                    const pid = saved ? String(saved.product) : sent.product;
+                    if (!isProductId(pid)) throw new AppError(400, 'Choose a product from the list');
+                    const product: any = await Product.findOne({ _id: pid, isDeleted: false });
+                    if (!product) throw new AppError(404, 'That product is no longer in the catalogue');
+                    const variant = variantOf(product, sent.color, sent.size);
+                    if (product.variants?.length && !variant) throw new AppError(400, `Choose the colour and size of ${product.name}`);
+                    line = {
+                        ...(saved ? { _id: saved._id } : {}),
+                        product: product._id, variant: variant?._id, name: product.name, thumbnail: variant?.images?.[0] || product.thumbnail,
+                        division: saved?.division || '', slug: '', cost: product.costPrice || 0, color: sent.color || '', size: sent.size || '',
+                        price: effectivePrice(product, variant), originalPrice: 0,
+                    };
+                    const list = Number((variant || product).originalPrice) || 0;
+                    if (list > line.price) line.originalPrice = list;
+                }
+                // The line's MRP before any typed price: a product's list price, or what was saved.
+                lineMrps.push(Math.max(Number(line.originalPrice) || 0, Number(line.price) || 0, line.product ? 0 : Math.round(Number(sent.originalPrice) || 0)));
+                lineTyped.push(sent.unitPrice !== undefined);
+                lineKept.push(Boolean(saved) && !otherOption);
+                if (sent.unitPrice !== undefined) {
+                    const typed = Math.round(sent.unitPrice);
+                    if (!order.vendor && line.product && typed < line.price && !MAY_CUT_PRICE.includes(viewer.role)) {
+                        const kept = Boolean(saved) && !otherOption;
+                        const own: any = kept ? await Product.findOne({ _id: line.product, isDeleted: false }) : null;
+                        assertNotBelowPrice(viewer, line.name, typed, kept ? (own ? effectivePrice(own, variantOf(own, line.color, line.size)) : 0) : line.price, kept ? saved.price : undefined);
+                    }
+                    line.price = typed;
+                    const list = Math.round(sent.originalPrice ?? line.originalPrice ?? 0);
+                    line.originalPrice = list > line.price ? list : 0;
+                }
+                line.quantity = sent.quantity;
+                line.total = line.price * line.quantity;
+                lines.push(line);
+            }
+            // A vendor's order keeps the vendor's prices of the day it was sold (the same day its
+            // saved figures use); the desk cannot enter another one.
+            if (order.vendor) {
+                const mrpsNow = await vendorMrps(lines, lineMrps);
+                const terms = await VendorService.termsForLines(order.vendor, lines.map((l, i) => ({ ...l, mrp: mrpsNow[i] })), new Date(order.createdAt));
+                for (let i = 0; i < lines.length; i += 1) {
+                    const l = lines[i];
+                    const old = oldItems.find((o) => l._id && String(o._id) === String(l._id));
+                    // Only a line whose colour and size did not change may keep the price it had.
+                    const saved = lineKept[i] ? old : undefined;
+                    // A product just added, or one whose colour / size changed (with no price typed, or
+                    // the old size's price carried over by the form), takes the vendor's price.
+                    const t: any = terms[i];
+                    const carried = !lineKept[i] && !!old && old.price === l.price;
+                    if (t && t.price !== null && (!lineTyped[i] || carried) && !(saved && saved.price === l.price)) l.price = t.price;
+                    if (vendorPriced(viewer, l, terms[i], saved?.price)) { l.total = l.price * l.quantity; continue; }
+                    if (!l.product || MAY_CUT_PRICE.includes(viewer.role) || (saved && l.price >= saved.price)) continue;
+                    const own: any = await Product.findOne({ _id: l.product, isDeleted: false });
+                    if (own) assertNotBelowPrice(viewer, l.name, l.price, effectivePrice(own, variantOf(own, l.color, l.size)), saved?.price);
+                }
+            }
+            const brief = (i: any) => [i._id, i.product, i.variant, i.quantity, i.price, i.originalPrice || 0, i.color, i.size].map((x) => String(x ?? '')).join('|');
+            goodsChanged = lines.map(brief).join('\n') !== oldItems.map(brief).join('\n');
+            if (goodsChanged) {
+                assertJobsOpen(order);
+                order.items = lines;
+                changed.push('products');
+            }
+        }
+        const items: any[] = order.items;
+        const subtotal = items.reduce((n: number, i: any) => n + i.total, 0);
+        let discount = Math.min(Number(order.discount) || 0, subtotal);
+        let dropped: string[] = [];
+        if (goodsChanged) ({ discount, dropped } = await discountAfterEdit(order, oldItems, items));
+
+        // ── Delivery ── worked out again only when the goods or the place changed, or staff set it.
+        const modeWas = order.shippingMode || (order.shippingFreeReason === 'staff' ? 'free' : 'auto');
+        const mode = body.shipping?.mode || modeWas;
+        const weighed = () => parcelOfLines(items.map((i: any) => ({
+            product: i.product ? String(i.product) : i.slug || '', slug: i.slug || '', division: i.division, size: i.size, dims: i.dims, option: i.option, quantity: i.quantity,
+        }))).catch(() => undefined);
+        let { shippingCost, shippingFreeReason } = order;
+        if (mode === 'custom') { if (body.shipping?.amount !== undefined) shippingCost = Math.round(Number(body.shipping.amount) || 0); shippingFreeReason = ''; }
+        else if (mode === 'free') { shippingCost = 0; shippingFreeReason = 'staff'; }
+        else if ((goodsChanged || moved || body.deliveryArea || modeWas !== 'auto') && shippingFreeReason !== 'coupon') {
+            const w = await weighed();
+            const quote = await computeShippingCost({
+                city: body.deliveryArea ? '' : order.shippingAddress.city || '',
+                area: body.deliveryArea || areaOfAddress(order.shippingAddress),
+                parcel: w?.parcel, subtotal, items: w?.items || items.map(() => ({ freeShipping: false })),
+                totalQuantity: items.reduce((n: number, i: any) => n + i.quantity, 0),
+            });
+            shippingCost = quote.shippingCost;
+            shippingFreeReason = quote.freeReason || '';
+        }
+        if (shippingCost !== order.shippingCost) changed.push('delivery charge');
+        const wasTotal = Number(order.total) || 0;
+        const total = subtotal - discount + shippingCost;
+        if (paid && total !== wasTotal) {
+            throw new AppError(400, `This order is already paid (৳${wasTotal}), but the new total is ৳${total}. Keep the total the same, or set the payment back to pending first.`);
+        }
+        if ((order.advancePaid || 0) > 0 && total <= order.advancePaid) {
+            throw new AppError(400, `The new total (৳${total}) is not more than the advance already received (৳${order.advancePaid}). Change the advance first.`);
+        }
+        Object.assign(order, { subtotal, discount, shippingCost, shippingFreeReason, total });
+        if (body.shipping) order.shippingMode = mode;
+
+        // ── How it is paid (whether it is paid has its own button) ── "bank" has no place on an order.
+        if (!paid && body.paymentMethod && body.paymentMethod !== 'bank' && body.paymentMethod !== order.paymentMethod) {
+            order.paymentMethod = body.paymentMethod;
+            changed.push('payment method');
+        }
+        if (body.paymentDetails) {
+            const d = body.paymentDetails;
+            const was = order.paymentDetails || {};
+            const next = { senderNumber: d.senderNumber || '', transactionId: d.transactionId || '', paymentTime: d.paymentTime || '' };
+            if ((['senderNumber', 'transactionId', 'paymentTime'] as const).some((k) => (was[k] || '') !== next[k])) {
+                order.paymentDetails = next;
+                // A gateway's own transaction id is never typed over.
+                if (!paid) order.transactionId = next.transactionId;
+                changed.push('payment reference');
+            }
+        }
+        if (body.note !== undefined && body.note !== (order.note || '')) { order.note = body.note; changed.push('note'); }
+        // The way the charge is set may change while its amount stays the same.
+        if (!changed.length && mode !== modeWas) changed.push('how the delivery charge is set');
+        if (!changed.length) return present(order, viewer);
+
+        if (goodsChanged) {
+            await rebuildJobs(order);
+            order.parcelWeightKg = parcelKg((await weighed())?.parcel);
+            if (order.vendor) order.vendorSnapshot = await VendorService.snapshotVendorLines(order, { keepTerms: true });
+        }
+        order.timeline.push({
+            status: 'order_edited',
+            note: `Changed: ${changed.join(', ')}${dropped.length ? ` · coupon ${dropped.join(', ')} no longer applies to these goods` : ''}${total !== wasTotal ? ` · total ৳${wasTotal} → ৳${total}` : ''}`,
+            by: actorOf(viewer), createdAt: new Date(),
+        } as any);
+
+        const held = holdsOf(order);
+        if (held.customer) order.customerCountedAmount = held.amount + (total - wasTotal);
+        // Saved only if nobody else changed the order meanwhile.
+        order.$where = { status: order.status, updatedAt: readAt, consignmentId: { $in: ['', null] } };
+        await order.save().catch((e: any) => {
+            throw changedMeanwhile(e) ? new AppError(409, 'This order has just been changed. Please reload the page.') : e;
+        });
+        if (goodsChanged && held.stock) {
+            for (const i of items) await countSold(i, i.quantity);
+            for (const i of oldItems) await countSold(i, -i.quantity);
+        }
+        if (order.user && held.customer && total !== wasTotal) await User.updateOne({ _id: order.user }, { $inc: { totalSpent: total - wasTotal } });
+        if (total !== wasTotal) emitFinanceUpdate('order_edited');
+        const { vendorSnapshot: _snapshot, ...shown } = present(order, viewer);
+        return shown;
+    },
+
     async updateOrderStatus(id: string, status: string, note: string | undefined, viewer: Viewer) {
         await assertVisible(id, viewer);
         const order: any = await Order.findById(id);
@@ -1359,9 +1801,10 @@ const OrderService = {
             const used: any = await VendorService.findVendorOrderId(order.vendor, order.vendorOrderId, order._id);
             if (used) throw new AppError(409, `This vendor order ID is now used on order ${used.orderId}. Change it before opening this order again.`);
         }
-        // The status moves together with what the order holds: cancelling gives back the stock,
-        // the coupon uses and the customer's totals; a return gives back the stock and the totals;
+        // The status moves together with what the order holds: cancelling gives back
+        // the coupon uses and the customer's totals; a return gives back the totals;
         // re-opening takes them again. Each exactly once (moveOrder).
+        const moneyIn = status === 'refunded' ? refundableOf(order) : receivedOf(order);
         await moveOrder(order, status, status === 'cancelled' ? { cancelReason: reason, cancelledAt: now, cancelledBy: by } : {});
         if (status === 'confirmed' && ['pending', 'hold'].includes(from)) {
             if (!order.confirmedAt) { order.confirmedAt = now; order.confirmedBy = by; }
@@ -1370,7 +1813,7 @@ const OrderService = {
         }
 
         order.status = status as any;
-        order.timeline.push({ status, note: note || '', by, createdAt: now } as any);
+        order.timeline.push({ status, ...(status === 'returned' ? goodsBack(order) : status === 'refunded' ? { amount: moneyIn } : {}), note: note || '', by, createdAt: now } as any);
 
         // Cash collected on delivery — also for an online order whose payment never finished
         // and which went out with cash to collect.
@@ -1379,6 +1822,16 @@ const OrderService = {
             && (order.paymentMethod === 'cod' || order.courierCod > 0)) {
             order.paymentStatus = 'paid';
             order.paidAt = now;
+            order.paidOnDelivery = true;
+        }
+        // Not delivered after all: money that was only assumed at the door is due again, so the
+        // courier is asked to collect it. (Older orders: no payment of their own in the log.)
+        // Also by the long way round: delivered → returned or cancelled → sent out again.
+        if (status !== 'delivered' && !CLOSED_STATUSES.includes(status) && order.paymentStatus === 'paid' && (order.paidOnDelivery ?? paidAtTheDoor(order))) {
+            order.paymentStatus = 'pending';
+            order.paidAt = undefined;
+            order.paidOnDelivery = undefined;
+            order.timeline.push({ status: 'admin_note', note: 'No longer delivered, so the cash is due again', by, createdAt: now } as any);
         }
         // Refund flips the payment status to refunded
         if (status === 'refunded') {
@@ -1412,7 +1865,7 @@ const OrderService = {
             throw new AppError(400, 'This order is already confirmed. Please call us to cancel it.');
         }
 
-        // Gives back the stock, the coupon uses and the customer's totals, once (moveOrder).
+        // Gives back the coupon uses and the customer's totals, once (moveOrder).
         await moveOrder(order, 'cancelled', { cancelReason: 'Cancelled by the customer', cancelledAt: new Date() });
         order.timeline.push({ status: 'cancelled', note: 'Cancelled by the customer', createdAt: new Date() } as any);
 
@@ -1461,17 +1914,36 @@ const OrderService = {
             if (reason.length < 3) throw new AppError(400, 'Say why the money is given back');
             if (receivedOf(order as any) <= 0) throw new AppError(400, 'No money has come in on this order, so there is nothing to refund');
         }
-        const back = to === 'refunded' ? receivedOf(order as any) : 0;
+        const back = to === 'refunded' ? refundableOf(order) : 0;
+        // The parcel is out with a courier that will still ask the customer for cash: the money is
+        // taken twice unless the courier is told. Staff must say how it came, and are reminded.
+        const o: any = order;
+        const withCourier = to === 'paid' && o.consignmentId && !['delivered', 'cancelled', 'returned', 'refunded'].includes(String(o.status))
+            ? Math.round(Number(o.courierCod ?? toCollectOf(o)) || 0) : 0;
+        if (withCourier > 0 && reason.length < 3) {
+            throw new AppError(400, `This parcel is with ${o.carrier || 'the courier'}, who will ask the customer for ৳${withCourier} on delivery. Say how the money came, then set the cash to collect to ৳0 on ${o.carrier || 'the courier'}'s own website.`);
+        }
 
         order.paymentStatus = to as any;
         if (to === 'paid') {
             order.transactionId = order.transactionId || `PAY-${Date.now()}`;
             order.paidAt = order.paidAt || new Date();
+            order.paidOnDelivery = false;
             order.demoPayment = false;   // a person says the money really came
+            // The money came another way, so the courier is to collect nothing now (staff set it to
+            // ৳0 on the courier's website). Without this the books would wait for cash from the
+            // courier that never comes, and the money that did come would be in no account.
+            if (withCourier > 0) { o.courierCodBefore = withCourier; o.courierCod = 0; }
         }
-        if (to === 'pending' && from === 'paid') order.paidAt = undefined as any;
-        const said = to === 'refunded' ? `Payment refunded (৳${back} given back) — ${reason}` : `Payment marked as ${to}${reason ? ` — ${reason}` : ''}`;
-        order.timeline.push({ status: `payment_${to}`, note: said, by: actorOf(viewer), createdAt: new Date() } as any);
+        if (to === 'pending' && from === 'paid') {
+            order.paidAt = undefined as any;
+            order.paidOnDelivery = undefined as any;
+            // "Paid" undone: the cash is due at the door again.
+            if (typeof o.courierCodBefore === 'number') { o.courierCod = o.courierCodBefore; o.courierCodBefore = undefined; }
+        }
+        const said = to === 'refunded' ? `Payment refunded (৳${back} given back) — ${reason}`
+            : `Payment marked as ${to}${reason ? ` — ${reason}` : ''}${withCourier > 0 ? `. The parcel is with ${o.carrier || 'the courier'} to collect ৳${withCourier}: set the cash to collect to ৳0 on the courier's own website` : ''}`;
+        order.timeline.push({ status: `payment_${to}`, ...(back ? { amount: back } : {}), note: said, by: actorOf(viewer), createdAt: new Date() } as any);
         await order.save();
         emitFinanceUpdate('payment_status:' + to);
 
@@ -1497,15 +1969,9 @@ const OrderService = {
     async getOrderStats(viewer: Viewer) {
         const scope = scopeFor(viewer);
         const today = dhakaDayStart();
-        const seesMoney = ['superadmin', 'admin', 'manager'].includes(viewer.role);
-        const [counts, revenueData, confirmedToday, cancelledToday] = await Promise.all([
+        // Counts only. Money is never worked out here: every page takes it from the reports (report/sales.ts).
+        const [counts, confirmedToday, cancelledToday] = await Promise.all([
             Order.aggregate([{ $match: scope }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
-            seesMoney
-                ? Order.aggregate([
-                    { $match: { status: 'delivered' } },
-                    { $group: { _id: null, totalRevenue: { $sum: '$total' } } },
-                ])
-                : Promise.resolve([]),
             Order.countDocuments({ 'confirmedBy.id': viewer.userId, confirmedAt: { $gte: today } }),
             Order.countDocuments({ 'cancelledBy.id': viewer.userId, cancelledAt: { $gte: today } }),
         ]);
@@ -1519,7 +1985,6 @@ const OrderService = {
         }
         return {
             ...stats,
-            ...(seesMoney ? { totalRevenue: (revenueData as any[])[0]?.totalRevenue || 0 } : {}),
             mine: { confirmedToday, cancelledToday },
         };
     },
@@ -1564,7 +2029,7 @@ const OrderService = {
             // Cash the rider collects: what the parcel was booked for, else the total less any advance (0 once paid).
             const cashToCollect = o.consignmentId && typeof o.courierCod === 'number'
                 ? Math.max(0, o.courierCod)
-                : o.paymentStatus === 'paid' || o.paymentStatus === 'refunded' ? 0 : Math.max(0, total - advance);
+                : toCollectOf(o);
             return {
                 _id: String(o._id),
                 orderId: o.orderId,
@@ -1614,30 +2079,84 @@ const OrderService = {
     // ════════════════════════════════════════════════════════════
 
     // Mark an order as returned, then set order status.
-    async markOrderReturned(orderId: any, note?: string) {
+    async markOrderReturned(orderId: any, note?: string, viewer?: Viewer) {
         const order = await Order.findById(orderId);
         if (!order) throw new AppError(404, 'Order not found');
 
         if (order.status !== 'returned' && order.status !== 'refunded') {
-            // The goods come back on the shelf and the order leaves the customer's totals, once.
+            // The goods came back and the order leaves the customer's totals, once.
             await moveOrder(order, 'returned');
-            order.timeline.push({ status: 'returned', note: note || 'Return approved', createdAt: new Date() } as any);
+            order.timeline.push({ status: 'returned', ...goodsBack(order), note: note || 'Return approved', ...(viewer ? { by: actorOf(viewer) } : {}), createdAt: new Date() } as any);
             await order.save();
             emitFinanceUpdate('order_status:returned');
         }
         return order;
     },
 
-    // Mark an order as refunded + flip payment status.
-    async markOrderRefunded(orderId: any, note?: string) {
+    /**
+     * Part of a delivered order came back: the order stands, less those pieces.
+     * Each line only while that many are still with the customer, so nothing comes back twice.
+     */
+    async takeBackLines(orderId: any, lines: { item: unknown; name: string; quantity: number }[], value: number, viewer?: Viewer, note?: string) {
+        const done: { item: any; quantity: number; line: any }[] = [];
+        const undo = async () => {
+            for (const d of done) {
+                await Order.updateOne({ _id: orderId, 'items._id': d.item }, { $inc: { 'items.$.returnedQty': -d.quantity } });
+                await countSold(d.line, d.quantity);
+            }
+        };
+        for (const l of lines) {
+            const item = new Types.ObjectId(String(l.item));
+            const before: any = await Order.findOne({ _id: orderId, status: 'delivered', 'items._id': item }).select('items').lean();
+            const line = before?.items.find((i: any) => String(i._id) === String(item));
+            const r = line && heldQty(line) >= l.quantity
+                ? await Order.updateOne(
+                    { _id: orderId, status: 'delivered', items: { $elemMatch: { _id: item, returnedQty: line.returnedQty ?? null } } },
+                    { $inc: { 'items.$.returnedQty': l.quantity } },
+                ) : null;
+            if (!r?.modifiedCount) {
+                await undo();
+                throw new AppError(409, `${l.name} has already been taken back, or the order has changed. Please reload the page.`);
+            }
+            await countSold(line, -l.quantity);
+            done.push({ item, quantity: l.quantity, line });
+        }
+        await Order.updateOne({ _id: orderId }, {
+            $push: { timeline: { status: 'part_returned', pieces: lines.reduce((n, l) => n + l.quantity, 0), amount: value, note: `Came back: ${lines.map((l) => `${l.quantity} × ${l.name}`).join(', ')}${note ? ` — ${note}` : ''}`, ...(viewer ? { by: actorOf(viewer) } : {}), createdAt: new Date() } },
+        } as any);
+        emitFinanceUpdate('order_part_returned');
+    },
+
+    /**
+     * The money for a part return was given back. The order is worth less by what those goods were sold
+     * for (`value`); the customer gets no more than the money that came in. Returns what was given back.
+     */
+    async refundPart(orderId: any, amount: number, value: number, viewer?: Viewer, note?: string) {
+        const order: any = await Order.findById(orderId);
+        if (!order) throw new AppError(404, 'Order not found');
+        const back = Math.min(Math.max(0, Math.round(amount)), receivedOf(order));
+        const off = Math.min(Math.max(back, Math.round(value)), Math.max(0, order.total - (order.returnedAmount || 0)));
+        const r = await Order.updateOne({ _id: order._id, returnedAmount: order.get('returnedAmount') || { $in: [0, null] } }, {
+            $inc: { returnedAmount: off, ...(order.customerCounted ? { customerCountedAmount: -off } : {}) },
+            $push: { timeline: { status: 'part_refunded', amount: back, note: `৳${back} given back for the returned goods${note ? ` — ${note}` : ''}`, ...(viewer ? { by: actorOf(viewer) } : {}), createdAt: new Date() } },
+        } as any);
+        if (!r.modifiedCount) throw new AppError(409, 'This order has just been changed. Please reload the page.');
+        if (order.user && order.customerCounted) await User.updateOne({ _id: order.user }, { $inc: { totalSpent: -off } });
+        emitFinanceUpdate('order_part_refunded');
+        return back;
+    },
+
+    // Mark an order as refunded + flip payment status. `amount`: what the customer was given back.
+    async markOrderRefunded(orderId: any, note?: string, viewer?: Viewer, amount?: number) {
         const order = await Order.findById(orderId);
         if (!order) throw new AppError(404, 'Order not found');
 
         if (order.status !== 'refunded') {
-            // Normally already returned (nothing more to give back); else the stock and the
+            const back = amount ?? refundableOf(order);
+            // Normally already returned (nothing more to give back); else the
             // customer's totals come back now, once.
             await moveOrder(order, 'refunded');
-            order.timeline.push({ status: 'refunded', note: note || 'Refund processed', createdAt: new Date() } as any);
+            order.timeline.push({ status: 'refunded', amount: back, note: note || 'Refund processed', ...(viewer ? { by: actorOf(viewer) } : {}), createdAt: new Date() } as any);
         }
         order.paymentStatus = 'refunded';
         await order.save();
@@ -1669,8 +2188,7 @@ const OrderService = {
 
     // Public order tracking — matches human orderId (case-insensitive) OR Mongo _id
     async trackOrder(orderId: string): Promise<any> {
-        const escaped = orderId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const or: any[] = [{ orderId: new RegExp('^' + escaped + '$', 'i') }];
+        const or: any[] = [{ orderId: orderId.trim().toUpperCase() }];
         if (Types.ObjectId.isValid(orderId)) or.push({ _id: orderId });
 
         const order = await Order.findOne({ $or: or });

@@ -47,6 +47,13 @@ export function getDisplayPrice(product: OfferPriceProduct): DisplayPrice {
     const beforeEnd = !end || now.getTime() <= end.getTime();
     const offerActive = Boolean(end && afterStart && beforeEnd);
 
+    /* Before it starts or after it ends the regular price applies: the same rule the order server
+       charges by (order.service.ts effectivePrice). No dates = the price as it is. */
+    const outside = !afterStart || !beforeEnd;
+    if (outside && Number(product.originalPrice) > 0) {
+        return { currentPrice: Number(product.originalPrice), discount: 0, offerActive: false, offerEndDate: end };
+    }
+
     const basePrice = Number(product.price) || 0;
     const hasOriginal = product.originalPrice !== null && product.originalPrice !== undefined && Number(product.originalPrice) > basePrice;
     const originalPrice = hasOriginal ? Number(product.originalPrice) : undefined;

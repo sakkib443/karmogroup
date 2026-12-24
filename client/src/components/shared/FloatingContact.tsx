@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { FaWhatsapp, FaRobot } from 'react-icons/fa';
-import { LuX, LuSend, LuMessageCircle, LuArrowUp } from 'react-icons/lu';
+import { LuX, LuSend, LuMessageCircle, LuArrowUp } from '@/components/karmo/icons/lu'; /* a local copy, so public pages do not load the admin panel's icons */
 import { usePathname, useRouter } from 'next/navigation';
 import { useGetSiteContentQuery } from '@/redux/api/siteContentApi';
 import { useAppSelector } from '@/redux';
@@ -77,11 +77,20 @@ const FloatingContact: React.FC = () => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const hintShownRef = useRef(false);
     const [showTop, setShowTop] = useState(false);
+    // Phones only: the buttons step aside while the visitor scrolls down, so they never sit on a
+    // product's price, and come back on the first scroll up.
+    const [aside, setAside] = useState(false);
 
     // Scroll-to-top — show once the page is well below the first screen.
     useEffect(() => {
+        let last = window.scrollY;
         const onScroll = () => {
-            setShowTop(window.scrollY > Math.max(480, window.innerHeight * 0.7));
+            const y = window.scrollY;
+            setShowTop(y > Math.max(480, window.innerHeight * 0.7));
+            if (y < 120) setAside(false);
+            else if (Math.abs(y - last) > 8) setAside(y > last);
+            else return;
+            last = y;
         };
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
@@ -360,7 +369,7 @@ const FloatingContact: React.FC = () => {
 
             {/* ── Floating buttons stack ── */}
             {/* On mobile, sit above the 58px MobileBottomNav so it never covers the Sign In tab; normal position on sm+ */}
-            <div className="fixed bottom-[72px] right-4 z-[9999] flex flex-col items-end gap-3 sm:bottom-5">
+            <div className={`fixed bottom-[72px] right-4 z-[9999] flex flex-col items-end gap-3 transition-[transform,visibility] duration-300 ease-out sm:bottom-5 ${aside && !open ? 'max-sm:invisible max-sm:translate-x-[calc(100%+1rem)]' : ''}`}>
                 {/* Back to top — above chat; fades in after a deep scroll */}
                 <div
                     className={`transition-all duration-300 ease-out ${

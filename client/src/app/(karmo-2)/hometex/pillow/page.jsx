@@ -1,5 +1,6 @@
 import DivisionFeatures from "@/components/karmo/division/DivisionFeatures";
 import { PillowClosingBanner, PillowTiles, PillowWideBanner } from "@/components/karmo/division/pillow/PillowBands";
+import HeroSearchHeading from "@/components/karmo/chrome/HeroSearchHeading";
 import PillowHero from "@/components/karmo/division/PillowHero";
 import PillowProducts from "@/components/karmo/division/pillow/PillowProducts";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
@@ -57,7 +58,10 @@ export default async function PillowRoute() {
         ]}
       />
       {/* The pillow page keeps its own first banner (client, 14 Dec 2026). */}
-      <PillowHero />
+      <div className="relative">
+        <HeroSearchHeading />
+        <PillowHero />
+      </div>
       <DivisionFeatures items={hometex.features} />
       <PillowTiles items={FOUR} label="Karmo pillow designs" />
       <PillowWideBanner image={`${P}/karmo-pillow-cane-sideboard-hero.webp`} alt="White Karmo pillows on a cane sideboard in soft morning light" position="object-right" heading="Made for quiet nights" />

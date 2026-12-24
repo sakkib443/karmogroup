@@ -38,6 +38,8 @@ const orderItemSchema = new Schema({
     // (mattress, foam, pillows…), which live in the website's data and arrive by slug.
     product: { type: Schema.Types.ObjectId, ref: 'Product' },
     slug: { type: String, default: '' },
+    // Its colour / size variant, when the product has them.
+    variant: { type: Schema.Types.ObjectId },
     // Which factory makes it — one challan per division (mattress, foam, fiber_pillow, hometex…).
     division: { type: String, default: '' },
     name: { type: String, required: true },
@@ -52,6 +54,11 @@ const orderItemSchema = new Schema({
     total: { type: Number, required: true },
     color: { type: String, default: '' },
     size: { type: String, default: '' },
+    // Catalogue lines: what the website priced (inches), and the foam part when it is one.
+    dims: { type: new Schema({ width: Number, length: Number, height: Number }, { _id: false }), default: undefined },
+    option: { type: String },
+    // Pieces already taken back in a part return .
+    returnedQty: { type: Number, default: 0, min: 0 },
 }, { _id: true });
 
 /** Who did something — kept as a snapshot so the log still reads right if the account changes. */
@@ -64,6 +71,9 @@ const actorSchema = new Schema({
 const timelineSchema = new Schema({
     status: { type: String },
     note: { type: String, default: '' },
+    // Goods coming back and money given back: how many pieces, how much (order.movements.ts).
+    pieces: { type: Number, default: undefined },
+    amount: { type: Number, default: undefined },
     by: { type: actorSchema, default: undefined },
     createdAt: { type: Date, default: Date.now },
 }, { _id: false });
@@ -179,9 +189,16 @@ const vendorLineSnapshotSchema = new Schema({
     sku: { type: String, default: '' },
     quantity: { type: Number, default: 0 },
     priceRow: { type: Schema.Types.ObjectId, ref: 'VendorPrice', default: null }, // null = no row covered the day
+    // Where the line's terms came from: its own price row, the vendor's campaign of the day, or
+    // (neither) the vendor's default commission. Older orders have none of these four.
+    terms: { type: String, default: '' },                  // row | campaign | default
+    campaign: { type: Schema.Types.ObjectId, ref: 'VendorCampaign', default: null },
+    campaignName: { type: String, default: '' },
+    discountPct: { type: Number, default: 0 },             // the campaign's percent off MRP
+    listPrice: { type: Number, default: 0 },               // the vendor's price by its terms (0 = none); salePrice differs only when an admin changed it
     rowSize: { type: String, default: '' },               // '' = the row was for every size
     mrp: { type: Number, default: 0 },
-    salePrice: { type: Number, default: 0 },               // the vendor's price per piece (the line price when no row)
+    salePrice: { type: Number, default: 0 },               // what it was sold for per piece = the order line's price (older orders: the price row's)
     linePrice: { type: Number, default: 0 },               // the order line's own price per piece
     discount: { type: Number, default: 0 },                // mrp − salePrice, per piece
     commissionType: { type: String, enum: ['percent', 'fixed', 'default'], default: 'percent' },
@@ -196,6 +213,8 @@ const vendorSnapshotSchema = new Schema({
     vendor: { type: Schema.Types.ObjectId, ref: 'Vendor' },
     vendorName: { type: String, default: '' },
     priceDate: { type: String, default: '' },              // Dhaka day whose prices were used, YYYY-MM-DD
+    campaign: { type: Schema.Types.ObjectId, ref: 'VendorCampaign', default: null }, // the campaign running that day, if any
+    campaignName: { type: String, default: '' },
     defaultCommission: { type: Number, default: 0 },
     lines: { type: [vendorLineSnapshotSchema], default: [] },
     saleTotal: { type: Number, default: 0 },
@@ -215,7 +234,8 @@ const orderSchema = new Schema(
         // Pricing
         subtotal: { type: Number, required: true },
         shippingCost: { type: Number, default: 0 },
-        shippingFreeReason: { type: String, default: '' }, // '' | product | coupon | threshold | quantity
+        shippingFreeReason: { type: String, default: '' }, // '' | product | coupon | threshold | quantity | staff
+        shippingMode: { type: String, enum: ['auto', 'free', 'custom'] },   // set by staff at the desk or in Edit order
         discount: { type: Number, default: 0 },
         total: { type: Number, required: true },
         couponCode: { type: String, default: '' },        // primary/first applied coupon (kept for display + back-compat)
@@ -223,10 +243,10 @@ const orderSchema = new Schema(
 
         // ── What this order holds right now (order.service.ts → moveOrder) ──
         // Each is changed only together with the status, in one atomic write, so cancelling,
-        // re-opening or returning an order gives back / takes again stock, coupon uses and the
+        // re-opening or returning an order gives back / takes again coupon uses and the
         // customer's totals exactly once. Orders from before these fields have none of them
         // (undefined): they are read from the status (holdsOf).
-        // Products of the products collection are off the shelf for this order (stock −, totalSold +).
+        // Its goods are counted in the products' totalSold. (The name is from when stock was counted.)
         stockReserved: { type: Boolean },
         // The codes whose use is counted in coupon.usedCount for this order.
         couponsCounted: { type: [String], default: undefined },
@@ -260,6 +280,12 @@ const orderSchema = new Schema(
         },
         transactionId: { type: String, default: '' },
         paidAt: { type: Date },
+        // Given back for part of the goods (Returns); the order itself stands (report/sales.ts).
+        returnedAmount: { type: Number, default: 0, min: 0 },
+        // A return request is being saved at this moment (return.service.ts).
+        returnAskedAt: { type: Date },
+        // "Paid" only because it was marked delivered (cash at the door), so undoing Delivered undoes it.
+        paidOnDelivery: { type: Boolean },
         // "Paid" on the demo screen (no gateway keys yet) — no real money came in.
         demoPayment: { type: Boolean, default: false },
         paymentDetails: {
@@ -274,6 +300,10 @@ const orderSchema = new Schema(
         courierFee: { type: Number, default: 0 },        // what the courier charges Karmo for this parcel
         courierBookedAt: { type: Date },
         courierCod: { type: Number },                    // cash the courier was asked to collect, at booking
+        // What it was before staff marked the order paid while the parcel was out (then it is set to 0); put back if "paid" is undone.
+        courierCodBefore: { type: Number },
+        // The courier delivered it and the goods came back afterwards through Returns: for the courier it stays a delivery.
+        returnedByCustomer: { type: Boolean },
         courierReturnFee: { type: Number },  // what the courier charged for bringing it back (empty = not reported yet; 0 = reported free)
         courierPayout: { type: Schema.Types.ObjectId, ref: 'CourierPayout' }, // the payout that settled it
         courierPaidAt: { type: Date },
@@ -375,6 +405,9 @@ orderSchema.pre('aggregate', function () {
 
 orderSchema.index({ user: 1, status: 1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 });
+orderSchema.index({ 'shippingAddress.phone': 1, createdAt: -1 });
+orderSchema.index({ consignmentId: 1 }, { sparse: true });
 orderSchema.index({ 'jobs.challanNo': 1 });
 orderSchema.index({ 'jobs.units.code': 1 });
 orderSchema.index({ 'risk.level': 1, createdAt: -1 });

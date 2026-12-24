@@ -11,10 +11,10 @@
  * also see whether SSLCommerz and bKash are set up (PaymentSetup).
  */
 import React, { useState } from 'react';
-import Link from 'next/link';
+import OrderLink from '@/components/admin/OrderLink';
 import { LuWallet, LuTruck, LuSmartphone, LuUndo2, LuClock } from 'react-icons/lu';
 import PageGuide from '@/components/admin/PageGuide';
-import { PageHeader, Card, Badge, Pager, SearchInput, SelectPill, taka, cx, fmtDateTime, fmtDate } from '@/components/admin/ui';
+import { PageHeader, Card, Badge, Pager, SearchInput, SelectPill, taka, cx, fmtDateTime, fmtDate, LoadFailed } from '@/components/admin/ui';
 import { paymentMethodLabel, ORDER_STATUS_CONFIG } from '@/lib/orderStatus';
 import { useGetPaymentsQuery } from '@/redux/api/reportApi';
 import RangeBar, { startRange } from '../analytics/_components/RangeBar';
@@ -53,7 +53,7 @@ export default function PaymentsPage() {
     const [method, setMethod] = useState('all');
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const { data, isLoading, isFetching } = useGetPaymentsQuery({
+    const { data, isLoading, isFetching, isError, refetch } = useGetPaymentsQuery({
         from: range.from, to: range.to, method: method !== 'all' ? method : undefined, search: search.trim() || undefined, page,
     });
     const r = data?.data;
@@ -63,7 +63,7 @@ export default function PaymentsPage() {
 
     return (
         <div className={cx('transition-opacity', isFetching && !isLoading && 'opacity-70')}>
-            <PageHeader title="Payments" subtitle={r ? `Money received from customers · ${fmtPeriod(r.from, r.to)}` : 'Money received from customers'} actions={<PageGuide page="payments" />} />
+            <PageHeader title="Payments" subtitle={r ? `Money received from customers, by the day it came in · ${fmtPeriod(r.from, r.to)}` : 'Money received from customers, by the day it came in'} actions={<PageGuide page="payments" />} />
 
             <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-3"><RangeBar value={range} onChange={(v) => { setRange(v); reset(); }} keys={['today', 'yesterday', '7d', '30d', 'month', 'lastMonth', 'year', 'all']} /></div>
 
@@ -76,7 +76,7 @@ export default function PaymentsPage() {
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <Card title="What the received money is for" description="The parts add up to Received. On sold orders = Analytics' Received for the same orders.">
+                <Card title="What the received money is for" description="The parts add up to Received, which is Analytics' &quot;Money that came in&quot; for the same dates.">
                     <ul className="divide-y divide-gray-100">
                         <Part label="On sold orders" hint={orders(s?.parts.sold.n)} value={s?.parts.sold.value} tone="text-emerald-600" />
                         <Part label="On returned orders — refund not recorded" hint={orders(s?.parts.unrefunded.n)} value={s?.parts.unrefunded.value} tone={s?.parts.unrefunded.value ? 'text-rose-600' : undefined} />
@@ -94,7 +94,7 @@ export default function PaymentsPage() {
                             <ul className="mt-2 divide-y divide-rose-100 text-sm">
                                 {r.unrefunded.map((o) => (
                                     <li key={o._id} className="flex items-center gap-3 py-1.5">
-                                        <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{o.orderId}</Link>
+                                        <OrderLink id={o._id} className="font-semibold text-gray-800 hover:text-[var(--color-primary)]">{o.orderId}</OrderLink>
                                         <Badge tone="amber">{ORDER_STATUS_CONFIG[o.status]?.label || o.status}</Badge>
                                         <span className="min-w-0 flex-1 truncate text-xs text-gray-500">{o.customer || '—'} · {o.phone}</span>
                                         <span className="font-semibold tabular-nums text-rose-700">{taka(o.value)}</span>
@@ -154,13 +154,13 @@ export default function PaymentsPage() {
                             <tr key={`${p._id}-${p.kind}`} className="border-t border-gray-100">
                                 <td className="whitespace-nowrap py-2.5 pr-3 text-gray-500">{fmtDateTime(p.paidAt)}</td>
                                 <td className="py-2.5 pr-3"><span className="font-medium text-gray-900">{p.customer || '—'}</span><span className="block text-xs text-gray-400">{p.phone}</span></td>
-                                <td className="py-2.5 pr-3"><Link href={`/dashboard/admin/orders/${p._id}`} className="font-semibold text-gray-700 hover:text-[var(--color-primary)]">{p.orderId}</Link></td>
+                                <td className="py-2.5 pr-3"><OrderLink id={p._id} className="font-semibold text-gray-700 hover:text-[var(--color-primary)]">{p.orderId}</OrderLink></td>
                                 <td className="py-2.5 pr-3">{paymentMethodLabel(p.paymentMethod)}{p.demoPayment && <span className="ml-1.5"><DemoMark order={p} /></span>}{p.kind === 'advance' && <Badge tone="gray" className="ml-1.5">Advance</Badge>}{p.kind === 'collected' && <Badge tone="gray" className="ml-1.5">Part delivery</Badge>}{p.kind === 'refunded' && <Badge tone="amber" className="ml-1.5">Refunded</Badge>}</td>
                                 <td className={cx('py-2.5 text-right font-semibold tabular-nums', p.kind === 'refunded' ? 'text-amber-600 line-through' : 'text-gray-900')}>{taka(p.total)}</td>
                             </tr>
                         ))}</tbody>
                     </table>
-                    {!(r?.rows || []).length && <p className="py-8 text-center text-sm text-gray-400">{isLoading ? 'Loading…' : 'No payments match.'}</p>}
+                    {!(r?.rows || []).length && <p className="py-8 text-center text-sm text-gray-400">{isLoading ? 'Loading…' : isError ? <LoadFailed onRetry={refetch} /> : 'No payments match.'}</p>}
                 </div>
                 {r && r.meta.totalPages > 1 && <div className="mt-3 border-t border-gray-100 pt-3"><Pager page={page} totalPages={r.meta.totalPages} total={r.meta.total} pageSize={r.meta.limit} count={r.rows.length} onPage={setPage} noun="payments" /></div>}
             </Card>

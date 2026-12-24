@@ -122,7 +122,7 @@ export default function AnalyticsPage() {
                 <TodayCard label="In process" value={v(sum(IN_PROCESS))} tone="bg-violet-500" icon={<LuFactory size={18} />} href={link('in_process')}
                     hint={`Confirmed to courier · ${num(sum(ON_THE_WAY))} on the way`} />
                 <TodayCard label="Delivered" value={v(t?.delivered)} tone="bg-emerald-500" icon={<LuPackageCheck size={18} />} href={link('delivered')}
-                    hint={<>{change(t?.delivered, p?.delivered)} {taka(t?.deliveredValue)} delivered</>} />
+                    hint={<>{change(t?.delivered, p?.delivered)} {taka(t?.deliveredValue)} of these orders{r?.onDates ? ` · ${num(r.onDates.delivered)} delivered on these dates` : ''}</>} />
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
@@ -142,11 +142,18 @@ export default function AnalyticsPage() {
                         <Row label="Still to collect" value={taka(t?.due ?? (t?.soldValue || 0) - (t?.earned || 0))} tone="text-amber-600" />
                         <Row label={`Not confirmed yet · ${num(t?.pending)}`} value={taka(t?.pendingValue)} tone="text-gray-500" />
                         <Row label={`On hold · ${num(t?.hold)}`} value={taka(t?.holdValue)} tone="text-gray-500" />
-                        <Row label="Delivery charge (in sales)" value={taka(t?.shipping)} />
+                        <Row label="Delivery charge (in sales)" value={f.division === 'all' ? taka(t?.shipping) : 'Not counted'} />
                         <Row label="Average order" value={taka(t?.average)} />
                         <Row label={`Cancelled · ${num(t?.cancelled)}`} value={taka(t?.cancelledValue)} tone="text-gray-500" />
                         <Row label={`Returned · ${num(t?.returned)}`} value={taka(t?.returnedValue)} tone="text-gray-500" />
                     </div>
+                    {r?.onDates && (
+                        <div className="mt-3 border-t border-gray-100 pt-2">
+                            <p className="text-[11px] text-gray-500">On these dates, whatever day it was ordered:</p>
+                            <Row label={filtered ? 'Money that came in' : 'Money that came in (= Payments)'} value={taka(r.onDates.received)} tone="text-emerald-600" />
+                            <Row label={`Delivered · ${num(r.onDates.delivered)}`} value={taka(r.onDates.deliveredValue)} />
+                        </div>
+                    )}
                     <Collected pct={pct(t?.earned || 0, t?.soldValue || 0)} />
                 </Card>
             </div>
@@ -155,7 +162,7 @@ export default function AnalyticsPage() {
                 description={filtered ? 'Click a step to open those orders. The Orders page opens without the filters above.' : date || allTime ? undefined : 'Click a step to open those orders, for all dates'} />
 
             <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <Card title="By product type" description="Press one to see only that type">
+                <Card title="By product type" description="After discount, without delivery. Press one to see only that type">
                     <Meters empty="No sales with these filters." rows={(r?.divisions || []).map((d) => ({
                         key: d.division, label: typeName(d.division), value: d.value, text: taka(d.value), color: typeColor(d.division),
                         active: f.division.split(':')[0] === d.division, onClick: () => set({ division: f.division === 'all' ? d.division : EMPTY_FILTERS.division }),
@@ -167,6 +174,15 @@ export default function AnalyticsPage() {
                         key: s.source, label: SOURCE_NAME[s.source] || s.source, value: s.value, text: taka(s.value), sub: ordersText(s.orders),
                         active: f.source === s.source, onClick: () => set({ source: f.source === s.source ? 'all' : s.source }),
                     }))} />
+                    {!!r?.vendors?.orders && (
+                        <div className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">
+                            <p className="font-medium text-gray-700">Through vendors: {ordersText(r.vendors.orders)} · {taka(r.vendors.value)}</p>
+                            <p className="mt-0.5">Products {taka(r.vendors.goods)} · vendors&apos; commission {taka(r.vendors.commission)} · Karmo gets {taka(r.vendors.karmoGets)} for the products{r.vendors.collectedByVendors > 0 && ` · ${taka(r.vendors.collectedByVendors)} was collected by the vendors`}</p>
+                            {r.vendors.rows.length > 1 && r.vendors.rows.map((v) => (
+                                <p key={v.vendor} className="mt-0.5">{v.name}: {ordersText(v.orders)} · {taka(v.value)} · commission {taka(v.commission)}</p>
+                            ))}
+                        </div>
+                    )}
                 </Card>
                 <Card title="By payment" description="Press one to see only that payment">
                     <Meters empty="No sales with these filters." rows={[...(r?.payments || [])].sort((x, y) => y.value - x.value).map((s) => ({
@@ -177,7 +193,7 @@ export default function AnalyticsPage() {
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <Card title="Top products" description="The ten that sold most" actions={<Link href="/dashboard/admin/compare" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline">Compare all <LuArrowRight size={13} /></Link>}>
+                <Card title="Top products" description="The ten that sold most, after discount" actions={<Link href="/dashboard/admin/compare" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline">Compare all <LuArrowRight size={13} /></Link>}>
                     {!r?.products.length ? <Empty>Nothing sold with these filters.</Empty> : (
                         <ol className="divide-y divide-gray-100 text-sm">{r.products.map((x, i) => (
                             <li key={x.name} className="flex items-center gap-3 py-2">
@@ -189,7 +205,7 @@ export default function AnalyticsPage() {
                         ))}</ol>
                     )}
                 </Card>
-                <Card title="Sales by staff" description="Orders taken by phone, and orders confirmed">
+                <Card title="Sales by staff" description="Orders taken by phone, and orders confirmed. An order counts once in Sales">
                     {!r?.staff.length ? <Empty>No staff sales with these filters.</Empty> : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[440px] text-sm text-gray-600">
@@ -198,7 +214,7 @@ export default function AnalyticsPage() {
                                     <tr key={s.id} className="border-b border-gray-100 last:border-0">
                                         <td className={TD}><span className="font-medium text-gray-900">{s.name || '—'}</span><span className="block text-xs text-gray-500">{ROLE_LABEL[s.role as keyof typeof ROLE_LABEL] || s.role}</span></td>
                                         <td className={TD}>{num(s.taken)}</td><td className={TD}>{num(s.confirmed)}</td><td className={TD}>{num(s.delivered)}</td>
-                                        <td className={cx(TD, 'font-semibold text-gray-900')}>{taka(s.takenValue + s.confirmedValue)}</td>
+                                        <td className={cx(TD, 'font-semibold text-gray-900')}>{taka(s.value)}</td>
                                     </tr>
                                 ))}</tbody>
                             </table>

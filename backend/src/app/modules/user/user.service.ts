@@ -1,8 +1,9 @@
+import { paging } from '../../utils/paging';
 import crypto from 'crypto';
 import { User } from './user.model';
 import { Product } from '../product/product.model';
 import { Order } from '../order/order.model';
-import { placedExpr, dhakaMonth } from '../report/sales';
+import { placedExpr, soldExpr, saleExpr, dhakaMonth } from '../report/sales';
 import AppError from '../../utils/AppError';
 import QueryBuilder from '../../utils/QueryBuilder';
 import { STAFF_ROLES, ROLE_LABEL, canAssignRole, canManageUser, type Role } from '../../constants/roles';
@@ -61,8 +62,8 @@ const UserService = {
         const found = await userQuery.modelQuery;
         const meta = await userQuery.countTotal();
 
-        // Orders that stand (not cancelled, returned, refunded or on hold — report/sales.ts) and
-        // money from delivered orders, for this page of people.
+        // Orders that stand (not cancelled, returned, refunded or on hold) and their sales, for this
+        // page of people: the same rule as the Customers page and Analytics (report/sales.ts).
         const ids = found.map((u: any) => u._id);
         const totals = ids.length ? await Order.aggregate([
             { $match: { user: { $in: ids } } },
@@ -70,7 +71,7 @@ const UserService = {
                 $group: {
                     _id: '$user',
                     orderCount: { $sum: { $cond: [placedExpr(), 1, 0] } },
-                    spent: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, '$total', 0] } },
+                    spent: { $sum: { $cond: [soldExpr(), saleExpr(), 0] } },
                 },
             },
         ]) : [];
@@ -90,8 +91,7 @@ const UserService = {
      *   sort: recent | orders | spent | last
      */
     async getCustomers(query: Record<string, unknown>) {
-        const page = Math.max(1, Number(query.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+        const { page, limit } = paging(query, 20, 100);
         const match: Record<string, any> = { role: 'user' };
         if (query.status && query.status !== 'all') match.status = String(query.status);
         if (query.search) {
@@ -124,7 +124,7 @@ const UserService = {
                     placed: { $size: { $filter: { input: '$o', cond: placedExpr('$$this.status') } } },
                     delivered: { $size: { $filter: { input: '$o', cond: { $eq: ['$$this.status', 'delivered'] } } } },
                     cancelled: { $size: { $filter: { input: '$o', cond: { $eq: ['$$this.status', 'cancelled'] } } } },
-                    spent: { $sum: { $map: { input: { $filter: { input: '$o', cond: { $eq: ['$$this.status', 'delivered'] } } }, in: '$$this.total' } } },
+                    spent: { $sum: { $map: { input: { $filter: { input: '$o', cond: soldExpr('$$this.') } }, in: saleExpr('$$this.') } } },
                     firstOrderAt: { $min: '$o.createdAt' },
                     lastOrderAt: { $max: '$o.createdAt' },
                 },
@@ -419,7 +419,7 @@ const UserService = {
             path: 'wishlist',
             // Use the real Product field names (thumbnail/originalPrice/rating/reviewCount)
             // so the wishlist page can render image, price + rating correctly.
-            select: 'name slug thumbnail images price originalPrice discount stock rating reviewCount',
+            select: 'name slug thumbnail images status price originalPrice discount rating reviewCount variants offerStartDate offerEndDate',
             match: { isDeleted: false },
         });
         if (!user) throw new AppError(404, 'User not found');
@@ -448,7 +448,7 @@ const UserService = {
             .populate({
                 path: 'wishlist',
                 // Real Product field names (thumbnail/originalPrice/rating/reviewCount).
-                select: 'name slug thumbnail images price originalPrice discount stock rating reviewCount',
+                select: 'name slug thumbnail images status price originalPrice discount rating reviewCount variants offerStartDate offerEndDate',
                 match: { isDeleted: false },
             });
         if (!user) throw new AppError(404, 'Wishlist not found');

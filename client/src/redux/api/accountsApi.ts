@@ -60,6 +60,10 @@ export interface AccountsSummary extends AccountsMoney {
     own: Partial<AccountsMoney>;
     vendor: Partial<AccountsMoney>;
     monthly: AccountsMonth[];
+    /** courier charges on the period's parcels that are not sales (the courier brought it back, or it was delivered and sent back) */
+    courierReturned?: { amount: number; count: number; estimatedCount: number };
+    /** profit less courierReturned (when the courier checkbox is on) */
+    profitAfterReturned?: number;
 }
 
 export interface AccountsLine {
@@ -234,6 +238,8 @@ export interface AccountsSettings {
     openingDate: string;
     openingBalances: { bank: number; bkash: number; nagad: number; rocket: number; cash: number };
     gatewaySettlesTo: 'bank' | 'gateway';
+    /** the couriers' cash-collection (COD) charge, % of the cash collected */
+    codChargePct?: { pathao: number; steadfast: number };
 }
 
 
@@ -280,8 +286,10 @@ export interface AccountsPeriod {
     totals: AccountsPeriodTotals;
     /** biggest sale first */
     products: AccountsProductRow[];
-    /** cash-book movements dated in this period */
-    money: { in: number; out: number; byAccount: { account: CashAccountKey; in: number; out: number }[] };
+    /** courier charges on this period's parcels that are not sales (returns) */
+    courierReturned?: number;
+    /** cash-book movements dated in this period: real money in and out; `moved` = between own accounts */
+    money: { in: number; out: number; moved?: number; byAccount: { account: CashAccountKey; in: number; out: number }[] };
 }
 
 export interface AccountsDaily {
@@ -292,6 +300,8 @@ export interface AccountsDaily {
     periods: AccountsPeriod[];
     totals: AccountsPeriodTotals;
     money: { in: number; out: number };
+    courierReturned?: number;
+    profitAfterReturned?: number;
     deliveryLeftOut?: boolean;
 }
 
@@ -310,7 +320,8 @@ export interface MoneyEntryInput {
     kind: EntryKind;
     amount: number;
     date: string;
-    from?: MoneyAccount;
+    /** 'gateway' only on a transfer: the online gateway paying out to one of the accounts */
+    from?: MoneyAccount | 'gateway';
     to?: MoneyAccount;
     category?: string;
     note: string;
@@ -335,6 +346,8 @@ export interface AccountsBalance {
     difference: number;
     unchecked: string[];
     notInCash: { vendorOwes: number; stillToCollect: number };
+    /** every order's own money (came in − given back) against the customer money the book holds for it */
+    orders?: { held: number; inBook: number; difference: number; match: boolean; count: number; rows: { orderId: string; orderNo: string; held: number; inBook: number }[] };
 }
 
 const flag = (v: boolean | undefined) => (v === undefined ? undefined : v ? '1' : '0');

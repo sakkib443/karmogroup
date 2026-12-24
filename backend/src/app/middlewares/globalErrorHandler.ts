@@ -54,6 +54,10 @@ const globalErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
     } else if (err.name === 'ValidationError') {
         const e = handleValidationError(err);
         statusCode = e.statusCode; message = e.message; errorMessages = e.errorMessages;
+    } else if (err.name === 'VersionError' || err.name === 'DocumentNotFoundError') {
+        // Two people saved the same thing at the same moment: the first one stands.
+        statusCode = 409; message = 'This has just been changed by someone else. Please reload the page and try again.';
+        errorMessages = [{ path: '', message }];
     } else if (err.name === 'JsonWebTokenError') {
         statusCode = 401; message = 'Invalid token. Please login again.';
         errorMessages = [{ path: '', message }];

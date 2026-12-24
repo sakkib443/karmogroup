@@ -183,8 +183,14 @@ function PeriodCard({ p, group, open, toggle, offCourier, offGateway }: {
                                     {a.out ? <span className="ml-1.5 text-rose-700">−{money(a.out)}</span> : null}
                                 </span>
                             ))}
+                            {p.money?.moved ? <span className="text-gray-500">· {money(p.money.moved)} only moved between your own accounts (courier payout, gateway, transfer), so it is not in Money in / out</span> : null}
                         </div>
                     )}
+                    {p.courierReturned ? (
+                        <p className="border-t border-gray-100 px-4 py-2.5 text-xs text-gray-600">
+                            Courier charge on this {group === 'day' ? 'day' : 'month'}&rsquo;s parcels that came back (not sales): <span className="font-medium tabular-nums text-rose-700">−{money(p.courierReturned)}</span>
+                        </p>
+                    ) : null}
                 </div>
             )}
         </section>
@@ -219,7 +225,7 @@ export default function SalesDaily({ f, set, range, setRange }: {
                 <Tile loading={L} label="Total value" value={t?.profit} tone="green" strong />
                 <Tile loading={L} label="Received" value={t?.received} tone="teal" />
                 <Tile loading={L} label="Still to collect" value={t?.due} tone="amber" />
-                <Tile loading={L} label="Money in" value={data?.money?.in} tone="sky" hint="every account, from the cash book" />
+                <Tile loading={L} label="Money in" value={data?.money?.in} tone="sky" hint="new money only, from the cash book" />
                 <Tile loading={L} label="Money out" value={data?.money?.out} tone="red" hint="charges, refunds, expenses…" />
             </div>
 

@@ -24,7 +24,11 @@ import { Badge, taka, cx } from '@/components/admin/ui';
  * discount (re-applied when the customer changes) from staff's own edits (kept).
  */
 export type Pricing = { original: string; sale: string; by: 'customer' | 'admin' };
-export type Line = { key: string; product: any; color: string; size: string; qty: number; pricing: Pricing | null };
+export type Line = {
+    key: string; product: any; color: string; size: string; qty: number; pricing: Pricing | null;
+    /** A line the order already has: its _id, kept so the server updates that line. */
+    line?: string;
+};
 export type ShipMode = 'auto' | 'free' | 'custom';
 
 export const PAYMENT_METHODS: ReadonlyArray<{ id: OrderPaymentMethod; label: string; color: string }> = [
@@ -52,13 +56,13 @@ export function findVariant(p: any, color: string, size: string): any | undefine
  */
 export function unitPrice(p: any, color: string, size: string): number {
     const v = findVariant(p, color, size);
-    if (v) return Number(v.price) || 0;
+    const from = v || p;
     const now = Date.now();
     const start = p.offerStartDate ? new Date(p.offerStartDate).getTime() : NaN;
     const end = p.offerEndDate ? new Date(p.offerEndDate).getTime() : NaN;
     const offerActive = (isNaN(start) || now >= start) && (isNaN(end) || now <= end);
-    if (offerActive) return p.price;
-    return p.originalPrice > 0 ? p.originalPrice : p.price;
+    if (offerActive || !(Number(from.originalPrice) > 0)) return Number(from.price) || 0;
+    return Number(from.originalPrice);
 }
 
 /** The list ("was") price of the product, or of the chosen variant. */
@@ -134,7 +138,8 @@ export const SKU_BADGE = 'inline-flex items-center rounded bg-gray-100 px-1.5 py
 
 /* ─── Product picker ────────────────────────────────────────────────────── */
 
-export const inStock = (p: any) => (Number(p.stock) || 0) > 0;
+/** Staff mark a product as not available by hand; no stock is counted. */
+export const canSell = (p: any) => !p.status || p.status === 'active';
 
 /**
  * Search box with a dropdown of every active product (opens on focus, no typing needed),
@@ -172,7 +177,7 @@ export function ProductPicker({ onPick }: { onPick: (p: any) => void }) {
         return [...local, ...extra].slice(0, 50);
     })();
 
-    const current = active >= 0 && active < results.length && inStock(results[active]) ? active : results.findIndex(inStock);
+    const current = active >= 0 && active < results.length && canSell(results[active]) ? active : results.findIndex(canSell);
 
     // Keep the highlighted row in view while moving with the keyboard (not on hover).
     const keyMoved = useRef(false);
@@ -191,7 +196,7 @@ export function ProductPicker({ onPick }: { onPick: (p: any) => void }) {
     }, [open]);
 
     const pick = (p: any) => {
-        if (!inStock(p)) return;
+        if (!canSell(p)) return;
         onPick(p);
         setSearch('');
         setActive(-1);
@@ -200,7 +205,7 @@ export function ProductPicker({ onPick }: { onPick: (p: any) => void }) {
 
     const move = (dir: 1 | -1) => {
         for (let i = current + dir; i >= 0 && i < results.length; i += dir) {
-            if (inStock(results[i])) { keyMoved.current = true; setActive(i); return; }
+            if (canSell(results[i])) { keyMoved.current = true; setActive(i); return; }
         }
     };
 
@@ -254,7 +259,7 @@ export function ProductPicker({ onPick }: { onPick: (p: any) => void }) {
                             const sale = unitPrice(p, '', '');
                             const original = listPrice(p, '', '');
                             const options = (p.variants || []).length;
-                            const ok = inStock(p);
+                            const ok = canSell(p);
                             return (
                                 <button
                                     key={p._id}
@@ -279,7 +284,7 @@ export function ProductPicker({ onPick }: { onPick: (p: any) => void }) {
                                         <p className="truncate text-sm text-gray-900">{p.name}</p>
                                         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400">
                                             {p.sku ? <span className={SKU_BADGE}>{p.sku}</span> : <span>No SKU</span>}
-                                            <span className={ok ? undefined : 'text-red-500'}>{ok ? `${p.stock} in stock` : 'Out of stock'}</span>
+                                            <span className={ok ? undefined : 'text-red-500'}>{ok ? 'Available' : 'Not available'}</span>
                                             {options > 0 && <span>{options} option{options === 1 ? '' : 's'}</span>}
                                         </p>
                                     </div>
@@ -325,8 +330,7 @@ export function OrderLineRow({ line, priced, editedLabel = 'Edited', onPatch, on
     const sizes = uniq(vs.filter((v) => !line.color || same(v.color, line.color)).map((v) => v.size));
     // A line can outlive its product: an order being edited may hold one that has since
     // been deleted or hidden, and then all that is known is what the order itself saved.
-    const stockKnown = Number.isFinite(Number(p.stock));
-    const over = stockKnown && line.qty > Number(p.stock);
+    const known = !!p._id && p.known !== false;
     const off = valid ? pctOff(original, sale) : 0;
     const origText = line.pricing ? line.pricing.original : String(original);
     const saleText = line.pricing ? line.pricing.sale : String(sale);
@@ -345,10 +349,11 @@ export function OrderLineRow({ line, priced, editedLabel = 'Edited', onPatch, on
                         {p.sku && <span className={SKU_BADGE}>{p.sku}</span>}
                         {edited && <Badge tone="blue">{editedLabel}</Badge>}
                     </div>
-                    <p className={cx('mt-0.5 text-xs', over ? 'text-red-600' : 'text-gray-400')}>
-                        {!stockKnown ? 'This product is no longer in the catalogue'
-                            : over ? `Only ${p.stock} in stock` : `${p.stock} in stock`}
-                    </p>
+                    {!known && (
+                        <p className="mt-0.5 text-xs text-gray-400">
+                            {line.line && !p._id ? [line.size, 'made to order'].filter(Boolean).join(' · ') : 'This product is no longer in the catalogue'}
+                        </p>
+                    )}
                     {(colors.length > 0 || sizes.length > 0) && (
                         <div className="mt-1.5 flex flex-wrap gap-2">
                             {colors.length > 0 && (

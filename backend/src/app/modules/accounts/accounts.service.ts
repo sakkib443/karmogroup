@@ -6,7 +6,7 @@ import { figuresOf, vendorChallan } from '../vendor/vendor.service';
 import { CourierPayout } from '../courier/payout.model';
 import { ParcelMath as P } from '../courier/payout.service';
 import { rangeOf } from '../report/report.service';
-import { SOLD_MATCH, DAY, saleOf, receivedOf, dueOf, isPartialOf, ymd, dhakaDay } from '../report/sales';
+import { SOLD_MATCH, NOT_SOLD, DAY, saleOf, receivedOf, dueOf, isPartialOf, cameInOf, givenBackOf, heldOf, ymd, dhakaDay, vendorLedgerOf } from '../report/sales';
 import { divisionOf } from '../../constants/roles';
 import { ADVANCE_METHODS, hasOnlineTransaction, vendorCollectsOf } from './accounts.rules';
 import { AccountsSettings, VendorPayment, BalanceCheck, MoneyEntry, CASHBOOK_ACCOUNTS, MONEY_ACCOUNTS, ACCOUNT_LABEL } from './accounts.model';
@@ -33,6 +33,8 @@ type Settings = {
     openingDate: string;
     openingBalances: { bank: number; bkash: number; nagad: number; rocket: number; cash: number };
     gatewaySettlesTo: 'bank' | 'gateway';
+    /** The couriers' cash-collection (COD) charge, % of the cash collected (payout.service codChargePct). */
+    codChargePct: { pathao: number; steadfast: number };
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
     openingDate: '',
     openingBalances: { bank: 0, bkash: 0, nagad: 0, rocket: 0, cash: 0 },
     gatewaySettlesTo: 'bank',
+    codChargePct: { pathao: 1, steadfast: 0 },
 };
 
 const ONLINE = ['sslcommerz', 'bkash', 'nagad', 'rocket'] as const;
@@ -100,14 +103,16 @@ const lineValueOf = (it: any) => (it.total === undefined || it.total === null ? 
 /* ─── Settings ──────────────────────────────────────────────────────────── */
 
 async function settingsOf(): Promise<Settings> {
-    const s: any = await AccountsSettings.findOne({ key: 'main' }).lean();
-    if (!s) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    // The couriers' COD rates: read here so every Accounts figure uses the saved ones.
+    const [s, codChargePct]: [any, Settings['codChargePct']] = await Promise.all([AccountsSettings.findOne({ key: 'main' }).lean(), P.loadCodPct()]);
+    if (!s) return { ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), codChargePct };
     const pick = (o: any, d: any) => Object.fromEntries(Object.keys(d).map((k) => [k, typeof o?.[k] === 'number' ? o[k] : d[k]]));
     return {
         gatewayRates: pick(s.gatewayRates, DEFAULT_SETTINGS.gatewayRates) as Settings['gatewayRates'],
         openingDate: DAY_RX.test(String(s.openingDate || '')) ? s.openingDate : '',
         openingBalances: pick(s.openingBalances, DEFAULT_SETTINGS.openingBalances) as Settings['openingBalances'],
         gatewaySettlesTo: s.gatewaySettlesTo === 'gateway' ? 'gateway' : 'bank',
+        codChargePct,
     };
 }
 
@@ -123,7 +128,10 @@ const periodOut = (p: { from: Date; end: Date }) => ({ from: ymd(p.from), to: ym
 
 /* ─── One order's money ─────────────────────────────────────────────────── */
 
-const ORDER_FIELDS = 'orderId createdAt updatedAt status paymentStatus paymentMethod total subtotal discount shippingCost advancePaid courierCollected courierOutcome items vendor vendorName vendorOrderId demoPayment paidAt consignmentId carrier courierStatus courierFee courierReturnFee courierCod courierCodCharge courierPayout courierPaidAt courierBookedAt transactionId paymentDetails.transactionId vendorCollects advanceMethod';
+const ORDER_FIELDS = 'orderId createdAt updatedAt status paymentStatus paymentMethod total subtotal discount shippingCost advancePaid courierCollected courierOutcome returnedAmount items vendor vendorName vendorOrderId demoPayment paidAt consignmentId carrier courierStatus courierFee courierReturnFee courierCod courierCodCharge courierPayout courierPaidAt courierBookedAt transactionId paymentDetails.transactionId vendorCollects advanceMethod returnedByCustomer courierCodBefore';
+
+/** The timeline fields the money trail reads (report/sales.ts givenBackOf, lastTl). */
+const TRAIL_FIELDS = 'timeline.status timeline.note timeline.amount timeline.createdAt';
 
 /** What the courier cost on a sold order: as reported, else an estimate (flagged). Not sent by courier → 0. */
 function courierCostOf(o: any): { cost: number; estimated: boolean } {
@@ -143,53 +151,73 @@ function courierCostOf(o: any): { cost: number; estimated: boolean } {
 /** Cash the courier collected on the order (0 when it was not sent by courier or nothing is known). */
 const courierPartOf = (o: any) => (o.consignmentId ? Math.max(0, P.collectedOf(o) ?? 0) : 0);
 
-/** The amount given back on a refund: the figure in the timeline when written there. */
-function refundedAmount(o: any): number | null {
-    const tl = (o.timeline || []).filter((t: any) => ['payment_refunded', 'refunded'].includes(t.status));
-    for (const t of tl.reverse()) {
-        const m = String(t.note || '').match(/৳\s?([\d,]+)\s+given back/);
-        if (m) return Number(m[1].replace(/,/g, ''));
-    }
-    return null;
-}
+/** Money that came in on an order, whether or not it was given back later (report/sales.ts), in whole taka. */
+const cameIn0 = (o: any) => r0(cameInOf(o));
 
-/** Money that came in on an order, whether or not it was given back later. */
-function cameInOf(o: any): number {
-    if (o.paymentStatus !== 'refunded') return receivedOf(o);
-    const said = refundedAmount(o);
-    if (said !== null) return said;
-    if (o.paidAt) return r0(o.total);
-    return Math.min(r0(o.total), n0(o.advancePaid) + n0(o.courierCollected));
-}
+/** One piece of money that reached Karmo without a courier, and the account it went to. */
+type DirectPart = { amount: number; account: string; kind: 'advance' | 'gateway' | 'wallet' | 'cash'; method: string; fee: number; at: Date; note: string };
 
 /**
  * Money that came in NOT through the courier: an online payment, a verified send-money, an
- * advance, or cash at the desk; where it went; and the gateway's fee on it.
- * An advance goes to the account of its advanceMethod when recorded (fee only for an online
- * way with a rate), else as before by the order's payment method (COD → cash).
+ * advance, or cash at the desk; where it went; and the gateway's fee on it. Two parts at most:
+ *   the advance — to the account of its advanceMethod when recorded (fee only for an online way
+ *                 with a rate), else by the order's payment method (COD → cash), on the day the
+ *                 advance was taken;
+ *   the rest    — by the order's payment method (online → that wallet / the gateway, else cash),
+ *                 on the day it was paid.
+ * So ৳5,000 by bKash in advance and ৳20,000 in cash later are ৳5,000 in bKash and ৳20,000 in cash.
  * A vendor-collected marketplace order (accounts.rules) brought Karmo nothing directly: the
  * marketplace has the money, and the vendor pays Karmo the payable (vendor payments).
  */
-function directMoneyOf(o: any, settings: Settings, cameIn = cameInOf(o)) {
+function directMoneyOf(o: any, settings: Settings, cameIn = cameIn0(o)) {
     const demo = !!o.demoPayment;
-    if (vendorCollectsOf(o)) return { direct: 0, account: 'cash', method: '', fee: 0, demo, advance: false, vendorCollected: true };
-    let direct = Math.max(0, cameIn - courierPartOf(o));
-    // The courier was asked to collect cash: only the advance came another way.
-    const viaCourier = !!o.consignmentId && n0(o.courierCod) > 0;
+    if (vendorCollectsOf(o)) return { direct: 0, parts: [] as DirectPart[], method: '', fee: 0, demo, vendorCollected: true };
+    // Marked paid by hand while the parcel was out (order.service keeps courierCodBefore): that
+    // money came on its own, whatever the courier collects afterwards. Cash the courier took all
+    // the same is a second payment: it is in the book too, and the orders check names the order.
+    const paidApart = typeof o.courierCodBefore === 'number';
+    let direct = Math.max(0, cameIn - (paidApart ? 0 : courierPartOf(o)));
+    // The courier was asked to collect cash: only the advance came another way. (Not after a
+    // partial delivery that was paid in full later: that rest did come another way.)
+    const viaCourier = !!o.consignmentId && n0(o.courierCod) > 0 && P.outcome(o) !== 'partial';
     if (viaCourier) direct = Math.min(direct, r0(o.advancePaid));
-    const paid = o.paymentStatus === 'paid' || o.paymentStatus === 'refunded';
-    const advance = r0(o.advancePaid) > 0 && (!paid || viaCourier);
-    const am = advance && (ADVANCE_METHODS as readonly string[]).includes(o.advanceMethod) ? String(o.advanceMethod) : '';
-    const method = am || String(o.paymentMethod || 'cod');
-    const online = (ONLINE as readonly string[]).includes(method);
-    const account = method === 'sslcommerz' ? 'gateway' : online || am ? method : 'cash';
+    const isOnline = (m: string) => (ONLINE as readonly string[]).includes(m);
     // A fee only on real online money: an advance recorded with its online way, or a real
     // gateway / send-money transaction id (accounts.rules hasOnlineTransaction — not the id
     // staff's "mark paid" makes up), so the same order is charged the same however it got paid.
-    const proven = am ? online : hasOnlineTransaction(o);
-    const rate = online && proven ? n0((settings.gatewayRates as any)[method]) : 0;
-    const fee = rate && !demo ? Math.round((direct * rate) / 100) : 0;
-    return { direct, account, method: online ? method : am, fee, demo, advance, vendorCollected: false };
+    const feeOn = (amount: number, method: string, proven: boolean) => {
+        const rate = isOnline(method) && proven ? n0((settings.gatewayRates as any)[method]) : 0;
+        return rate && !demo ? Math.round((amount * rate) / 100) : 0;
+    };
+    const pay = String(o.paymentMethod || 'cod');
+    const parts: DirectPart[] = [];
+
+    const advance = Math.min(direct, Math.max(0, r0(o.advancePaid)));
+    if (advance > 0) {
+        const am = (ADVANCE_METHODS as readonly string[]).includes(o.advanceMethod) ? String(o.advanceMethod) : '';
+        const method = am || pay;
+        parts.push({
+            amount: advance, kind: 'advance', method: isOnline(method) ? method : am,
+            account: method === 'sslcommerz' ? 'gateway' : isOnline(method) || am ? method : 'cash',
+            fee: feeOn(advance, method, am ? true : hasOnlineTransaction(o)),
+            at: lastTl(o, ['payment_advance']) || new Date(o.createdAt),
+            note: isOnline(method) || am ? `Advance by ${method}` : 'Advance (way not recorded)',
+        });
+    }
+    const rest = direct - advance;
+    if (rest > 0) {
+        const online = isOnline(pay);
+        const paid = o.paymentStatus === 'paid' || o.paymentStatus === 'refunded';
+        parts.push({
+            amount: rest, kind: pay === 'sslcommerz' ? 'gateway' : online ? 'wallet' : 'cash', method: online ? pay : '',
+            account: pay === 'sslcommerz' ? 'gateway' : online ? pay : 'cash',
+            fee: feeOn(rest, pay, hasOnlineTransaction(o)),
+            at: paid && o.paidAt ? new Date(o.paidAt) : lastTl(o, ['payment_paid']) || new Date(o.paidAt || o.createdAt),
+            note: online ? `Paid by ${pay}` : 'Cash',
+        });
+    }
+    const charged = parts.find((p) => p.fee > 0);
+    return { direct, parts, method: charged ? charged.method : '', fee: parts.reduce((a, p) => a + p.fee, 0), demo, vendorCollected: false };
 }
 
 type LineRow = {
@@ -199,8 +227,8 @@ type LineRow = {
     gatewayShare: number; gatewayEstimated: boolean; gatewayMethod: string; commission: number; goodsCost: number; costMissing: boolean; profit: number; flags: string[];
     /** Order-level money shared to the line, for received / due: (netSale + deliveryShare) / sale. */
     _share: number;
-    /** Analytics' money of the line: line value − its share of the order discount. */
-    _pre: number;
+    /** The line's sales as Analytics counts a product's (report.service NET_VALUE). */
+    _an: number;
 };
 type OrderCalc = {
     o: any; sale: number; received: number; due: number; delivery: number; courier: number; courierEstimated: boolean; gateway: number;
@@ -257,12 +285,26 @@ async function calcOrder(o: any, ctx: Ctx): Promise<OrderCalc> {
     const part = partial ? (n0(o.total) > 0 ? sale / n0(o.total) : 0) : 1;
     const delivery = Math.round(n0(o.shippingCost) * part);
     const orderNet = sale - delivery;
-    const preSum = pre.reduce((a, b) => a + b, 0);
-    const net = preSum === orderNet ? pre : spread(orderNet, pre.map((x) => Math.max(0, x)));
+    // A product's sales exactly as Analytics counts them (report.service NET_VALUE): the line's
+    // money after its part of the discount; pieces that came back leave THEIR line once their
+    // money is given back (order.returnedAmount), not every line; a partial delivery counts for
+    // the same part of each line as of the whole order.
+    const backPaid = n0(o.returnedAmount) > 0;
+    const keptTotal = Math.max(0, n0(o.total) - n0(o.returnedAmount));
+    const goodsScale = partial && keptTotal > 0 ? sale / keptTotal : 1;
+    const likeAnalytics = items.map((it, i) => {
+        const v = lineValue[i] - coupon[i];
+        const q = n0(it.quantity);
+        return roundEven((backPaid ? (v * Math.max(0, q - n0(it.returnedQty))) / Math.max(1, q) : v) * goodsScale);
+    });
+    // The lines must add up to the order's sale without delivery, to the taka.
+    const base = backPaid || partial ? likeAnalytics : pre;
+    const preSum = base.reduce((a, b) => a + b, 0);
+    const net = preSum === orderNet ? base : spread(orderNet, base.map((x) => Math.max(0, x)));
     const deliveryShare = spread(delivery, lineSale);
     const { cost: courier, estimated: courierEstimated } = courierCostOf(o);
     const courierShare = spread(courier, lineSale);
-    const dm = directMoneyOf(o, ctx.settings, receivedOf(o));
+    const dm = directMoneyOf(o, ctx.settings, r0(receivedOf(o)));
     const gatewayShare = spread(dm.fee, lineSale);
 
     let vendorFig: any = null;
@@ -272,7 +314,7 @@ async function calcOrder(o: any, ctx: Ctx): Promise<OrderCalc> {
     }
     const orderFlags: string[] = [];
     if (partial) orderFlags.push('partial');
-    else if (preSum !== orderNet) orderFlags.push('adjusted');
+    else if (backPaid || preSum !== orderNet) orderFlags.push('adjusted');
     if (courierEstimated) orderFlags.push('courierEstimated');
     if (dm.fee > 0) orderFlags.push('gatewayEstimated');
     if (dm.demo) orderFlags.push('demoPayment');
@@ -286,7 +328,8 @@ async function calcOrder(o: any, ctx: Ctx): Promise<OrderCalc> {
         const vl = vendorFig?.lines?.[i];
         const mrp = vl ? r0(vl.mrp) : Math.max(r0(it.originalPrice), r0(unitPrice));
         const mrpDiscount = vl ? Math.max(0, r0(vl.discount) * n0(vl.quantity)) : Math.max(0, r0((mrp - unitPrice) * qty));
-        const goodsCost = r0(n0(it.cost) * qty);
+        // Pieces that came back are on the shelf again: they cost nothing on this sale.
+        const goodsCost = r0(n0(it.cost) * Math.max(0, qty - n0(it.returnedQty)));
         const flags = [...orderFlags, ...((vl?.flags as string[]) || [])];
         const costMissing = !(n0(it.cost) > 0);
         if (costMissing) flags.push('costMissing');
@@ -298,7 +341,7 @@ async function calcOrder(o: any, ctx: Ctx): Promise<OrderCalc> {
             courierShare: courierShare[i], courierEstimated, gatewayShare: gatewayShare[i], gatewayEstimated: gatewayShare[i] > 0, gatewayMethod: dm.fee > 0 ? dm.method : '',
             commission: vl ? r0(vl.commission) : 0, goodsCost, costMissing, profit: 0, flags,
             _share: sale > 0 ? (net[i] + deliveryShare[i]) / sale : 0,
-            _pre: lineValue[i] - coupon[i],
+            _an: likeAnalytics[i],
         };
         row.profit = profitOf(row, ctx.flags);
         return row;
@@ -310,8 +353,8 @@ async function calcOrder(o: any, ctx: Ctx): Promise<OrderCalc> {
 }
 
 /** Sold orders of the period with the filters that the database can do (source, vendor, product name). */
-async function soldOrders(q: Q, p: { from: Date; end: Date }) {
-    const match: Record<string, any> = { createdAt: { $gte: p.from, $lt: p.end }, ...SOLD_MATCH };
+/** The filters the database can do on an order: sold by (own / vendor), the vendors, the product name. */
+function orderFilters(q: Q) {
     const and: Record<string, any>[] = [];
     if (q.source === 'own') and.push({ vendor: null });
     if (q.source === 'vendor') and.push({ vendor: { $ne: null } });
@@ -319,8 +362,49 @@ async function soldOrders(q: Q, p: { from: Date; end: Date }) {
     if (vids.length) and.push({ vendor: { $in: vids.map((s) => new Types.ObjectId(s)) } });
     const name = String(q.q || '').trim();
     if (name) and.push({ 'items.name': new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') });
+    return and;
+}
+async function soldOrders(q: Q, p: { from: Date; end: Date }) {
+    const match: Record<string, any> = { createdAt: { $gte: p.from, $lt: p.end }, ...SOLD_MATCH };
+    const and = orderFilters(q);
     if (and.length) match.$and = and;
     return Order.find(match).select(`${ORDER_FIELDS} +vendorSnapshot`).sort({ createdAt: -1 }).lean();
+}
+
+/**
+ * Courier charges on parcels of the period that are NOT sales: the courier brought the parcel
+ * back (its return charge), or it was delivered and the customer sent the goods back later (the
+ * delivery and COD charge were paid all the same). The cash book has them (courier charges);
+ * here they stand beside the courier cost of the sales, so both pages name the same courier
+ * money. By order date, like everything else on the sales pages. With a division / product
+ * filter a parcel counts for the part of its lines the filter keeps.
+ */
+async function unsoldCourier(q: Q, p: { from: Date; end: Date }) {
+    const [orders, apiIds] = await Promise.all([
+        Order.find({
+            createdAt: { $gte: p.from, $lt: p.end }, consignmentId: { $nin: ['', null] },
+            $and: [{ $or: [{ status: { $in: NOT_SOLD } }, { paymentStatus: 'refunded' }] }, ...orderFilters(q)],
+        }).select(ORDER_FIELDS).lean(),
+        CourierPayout.find({ source: 'api' }).select('_id').lean(),
+    ]);
+    P.markApi(orders as any[], new Set(apiIds.map((x: any) => String(x._id))));
+    const division = q.division && q.division !== 'all' ? divisionOf(q.division) : '';
+    const name = String(q.q || '').trim().toLowerCase();
+    const rows: { at: Date; cost: number; estimated: boolean }[] = [];
+    for (const o of orders as any[]) {
+        if (!P.finished(o)) continue;
+        let cost = P.chargesOf(o);
+        if (division || name) {
+            const items: any[] = o.items || [];
+            const w = items.map((i) => r0(n0(i.price) * n0(i.quantity)));
+            const kept = items.map((i) => (!division || divisionOf(i.division) === division) && (!name || String(i.name || '').toLowerCase().includes(name)));
+            cost = spread(cost, w).reduce((a, x, i) => a + (kept[i] ? x : 0), 0);
+        }
+        if (!cost) continue;
+        const estimated = P.outcome(o) === 'returned' ? P.returnFeeEstimated(o) : !o.courierFee || typeof o.courierCodCharge !== 'number';
+        rows.push({ at: o.createdAt, cost, estimated });
+    }
+    return rows;
 }
 
 /** Lines the filters keep: division and product name (the order filters are already applied). */
@@ -333,23 +417,18 @@ const lineFilterOn = (q: Q) => !!(q.division && q.division !== 'all') || !!Strin
 
 /**
  * A division / product filter keeps only some lines of an order. Then, exactly as Analytics
- * with a division picked (report.service lineStages + SALE_STAGES), the order counts for its
- * kept lines' money after their discount share, WITHOUT delivery; a partial delivery for that
- * share of what came in; received is shared by the same part (kept money / order total).
+ * with a product picked (report.service lineStages): the order counts for its kept lines' own
+ * sales (NET_VALUE: after their discount share, less their own pieces that came back, a partial
+ * delivery scaled), WITHOUT delivery; received is shared by that part of the order's sale.
  */
 function keepLinesLikeAnalytics(c: OrderCalc, f: Ctx['flags']) {
-    const o = c.o;
-    const total = n0(o.total);
-    const keptPre = c.lines.reduce((a, l) => a + l._pre, 0);
-    const part = total > 0 ? keptPre / total : 0;
-    const amount = isPartialOf(o) ? saleOf(o) * part : keptPre;
-    const net = spread(Math.round(amount), c.lines.map((l) => Math.max(0, l._pre)));
-    c.lines.forEach((l, i) => {
-        l.netSale = net[i];
+    const amount = c.lines.reduce((a, l) => a + l._an, 0);
+    c.lines.forEach((l) => {
+        l.netSale = l._an;
         l.deliveryShare = 0;
         l.profit = profitOf(l, f);
     });
-    c.receivedPart = receivedOf(o) * part;
+    c.receivedPart = c.sale > 0 ? (receivedOf(c.o) * amount) / c.sale : 0;
 }
 
 async function computeLines(q: Q, p: { from: Date; end: Date }) {
@@ -436,28 +515,23 @@ function closeTot(t: Tot) {
 
 /**
  * One vendor order in the ledger (who collected: accounts.rules vendorCollectsOf).
- *   Vendor collected → the vendor owes Karmo the payable (sale − commission).
+ *   Vendor collected → the vendor owes Karmo the order's sale (goods + delivery − discount) less its commission.
  *   Karmo collected  → Karmo owes the vendor its commission, on the money actually received
  *                      (receivedOf / sale of the order); the rest is pendingCommission, owed
  *                      neither way until the money comes in.
  */
 function ledgerOf(fig: any, o: any) {
-    const saleTotal = r0(fig.saleTotal);
-    const commission = r0(fig.commissionTotal);
-    const payable = r0(fig.payableTotal);
-    const collectedAuto = typeof o.vendorCollects !== 'boolean';
-    if (vendorCollectsOf(o)) {
-        return { saleTotal, commission, payable, collectedBy: 'vendor' as const, collectedAuto, karmoCollected: 0, owedToVendor: 0, owedByVendor: payable, pendingCommission: 0 };
-    }
-    const received = receivedOf(o);
-    const sale = saleOf(o);
-    const owed = received <= 0 ? 0 : sale > 0 && received < sale ? Math.round((commission * received) / sale) : commission;
-    return { saleTotal, commission, payable, collectedBy: 'karmo' as const, collectedAuto, karmoCollected: received, owedToVendor: owed, owedByVendor: 0, pendingCommission: commission - owed };
+    // The one rule (report/sales.ts vendorLedgerOf), on the figures for the part still sold.
+    const l = vendorLedgerOf(o, { sale: r0(fig.saleTotal), commission: r0(fig.commissionTotal), karmoGets: r0(fig.payableTotal) }, vendorCollectsOf(o));
+    return { ...l, collectedAuto: typeof o.vendorCollects !== 'boolean' };
 }
 
 const activePayments = (where: Record<string, any>) => VendorPayment.find({ ...where, deletedAt: null }).sort({ date: 1, createdAt: 1 }).lean();
 
 /* ─── Cashbook ──────────────────────────────────────────────────────────── */
+
+/** Customer money in the book: cash the courier collected, online and wallet payments, advances, cash, and refunds (out). */
+const CUSTOMER_KINDS = new Set(['cod', 'gateway', 'wallet', 'advance', 'cash', 'refund']);
 
 type Move = { at: Date; account: string; kind: string; ref: string; note: string; in: number; out: number; category?: string; entryId?: string };
 
@@ -476,7 +550,7 @@ async function allMoves(settings: Settings) {
     const [orders, payouts, payments, apiIds, entries] = await Promise.all([
         Order.find({
             $or: [{ consignmentId: { $nin: ['', null] } }, { paymentStatus: { $in: ['paid', 'refunded'] } }, { advancePaid: { $gt: 0 } }, { status: 'refunded' }],
-        }).select(`${ORDER_FIELDS} timeline.status timeline.note timeline.createdAt`).lean(),
+        }).select(`${ORDER_FIELDS} ${TRAIL_FIELDS}`).lean(),
         CourierPayout.find({}).lean(),
         activePayments({}),
         CourierPayout.find({ source: 'api' }).select('_id').lean(),
@@ -488,9 +562,12 @@ async function allMoves(settings: Settings) {
     );
     let demoSkipped = 0;
     const settledNet = new Map<string, number>();
+    // The order's own figures against what the book took in for it (balance: orders).
+    const orderCheck = { held: 0, inBook: 0, rows: [] as { orderId: string; orderNo: string; held: number; inBook: number }[] };
 
     for (const o of orders as any[]) {
         const ref = o.orderId || String(o._id);
+        const firstMove = moves.length;
         // ── With the courier: cash collected in, its charges out (payout.service rules) ──
         if (o.consignmentId && P.finished(o)) {
             const out = P.outcome(o);
@@ -505,29 +582,49 @@ async function allMoves(settings: Settings) {
             settledNet.set(k, (settledNet.get(k) || 0) + P.netOf(o));
         }
         // ── Not through the courier: online payment, send-money, advance, cash at the desk ──
-        const cameIn = cameInOf(o);
+        const cameIn = cameIn0(o);
         const dm = directMoneyOf(o, settings, cameIn);
-        if (dm.direct > 0) {
-            if (dm.demo) { demoSkipped += 1; continue; }
-            const at = (o.paymentStatus === 'paid' || o.paymentStatus === 'refunded') && o.paidAt && !(o.consignmentId && n0(o.courierCod) > 0)
-                ? new Date(o.paidAt)
-                : lastTl(o, ['payment_advance', 'payment_paid']) || new Date(o.paidAt || o.createdAt);
-            const kind = dm.advance ? 'advance' : dm.method === 'sslcommerz' ? 'gateway' : dm.method ? 'wallet' : 'cash';
-            const note = dm.advance ? (dm.method ? `Advance by ${dm.method}` : 'Advance (way not recorded)') : dm.method ? `Paid by ${dm.method}` : 'Cash';
-            push({ at, account: dm.account, kind, ref, note, in: dm.direct });
-            push({ at, account: dm.account, kind: 'gateway_fee', ref, note: `${dm.method} fee (estimated)`, out: dm.fee });
-            if (dm.account === 'gateway' && settings.gatewaySettlesTo === 'bank') {
-                push({ at, account: 'gateway', kind: 'settlement', ref, note: 'Settled to the bank', out: dm.direct - dm.fee });
-                push({ at, account: 'bank', kind: 'settlement', ref, note: 'From the online gateway', in: dm.direct - dm.fee });
+        const bankFor = (account: string) => (account === 'gateway' && settings.gatewaySettlesTo === 'bank' ? 'bank' : account);
+        if (dm.direct > 0 && dm.demo) demoSkipped += 1;
+        // A demo payment is not real money: it is left out of the book, and so is giving it back.
+        const inBook = dm.demo ? [] : dm.parts;
+        for (const p of inBook) {
+            push({ at: p.at, account: p.account, kind: p.kind, ref, note: p.note, in: p.amount });
+            push({ at: p.at, account: p.account, kind: 'gateway_fee', ref, note: `${p.method} fee (estimated)`, out: p.fee });
+            if (p.account === 'gateway' && settings.gatewaySettlesTo === 'bank') {
+                push({ at: p.at, account: 'gateway', kind: 'settlement', ref, note: 'Settled to the bank', out: p.amount - p.fee });
+                push({ at: p.at, account: 'bank', kind: 'settlement', ref, note: 'From the online gateway', in: p.amount - p.fee });
             }
         }
-        // ── Refunds: out of the account the money came in ──
-        if (o.paymentStatus === 'refunded' && cameIn > 0) {
-            const at = lastTl(o, ['payment_refunded', 'refunded']) || new Date(o.updatedAt);
-            const direct = dm.demo ? 0 : Math.min(cameIn, dm.direct);
-            const fromAccount = dm.account === 'gateway' && settings.gatewaySettlesTo === 'bank' ? 'bank' : dm.account;
-            push({ at, account: fromAccount, kind: 'refund', ref, note: 'Refund to the customer', out: direct });
-            push({ at, account: 'bank', kind: 'refund', ref, note: 'Refund to the customer (courier money)', out: Math.min(cameIn - direct, courierPartOf(o)) });
+        // ── Money given back (report/sales.ts givenBackOf): each time on its own day, for the
+        // amount that really went back — a whole return gives back the goods, not the delivery
+        // charge. Out of the account it came in, the last money in first; what the courier
+        // brought is in the bank. Never more than the book took in on this order. ──
+        const pool = inBook.map((p) => ({ account: bankFor(p.account), left: p.amount, at: p.at.getTime(), courier: false }));
+        const courierCash = courierPartOf(o);
+        if (courierCash > 0) pool.push({ account: 'bank', left: courierCash, at: (lastTl(o, ['delivered']) || new Date(o.updatedAt)).getTime(), courier: true });
+        pool.sort((a, b) => b.at - a.at);
+        for (const g of givenBackOf(o)) {
+            const at = g.at || new Date(o.updatedAt);
+            const note = g.whole ? 'Refund to the customer' : 'Part refund to the customer';
+            let need = g.amount;
+            for (const p of pool) {
+                const take = Math.min(need, p.left);
+                if (take <= 0) continue;
+                push({ at, account: p.account, kind: 'refund', ref, note: p.courier ? `${note} (courier money)` : note, out: take });
+                p.left -= take;
+                need -= take;
+            }
+        }
+        // ── The check: what the order itself says Karmo holds (came in − given back, by the one
+        // money rule) against the customer money the book has for it. A demo payment and a
+        // vendor-collected order bring no money into the book, so they are not compared. ──
+        if (!dm.demo && !dm.vendorCollected) {
+            const held = r0(heldOf(o));
+            const inBook = moves.slice(firstMove).reduce((a, m) => a + (CUSTOMER_KINDS.has(m.kind) ? m.in - m.out : 0), 0);
+            orderCheck.held += held;
+            orderCheck.inBook += inBook;
+            if (held !== inBook) orderCheck.rows.push({ orderId: String(o._id), orderNo: ref, held, inBook });
         }
     }
 
@@ -540,7 +637,9 @@ async function allMoves(settings: Settings) {
         push({ at: new Date(p.paidAt), account: 'courier', kind: 'payout', ref, note: 'Paid to Karmo', out: amount });
         push({ at: new Date(p.paidAt), account: 'bank', kind: 'payout', ref, note: `${p.carrier} payout`, in: amount });
         // What the payout paid against what its parcels add up to: the courier's book closes on what is still owed.
-        const diff = amount - (settledNet.get(String(p._id)) || 0);
+        // A hand-written payout with no parcel numbers is money on account (payout.service onAccount):
+        // it simply lowers what the courier still owes, so it is not also "more than its parcels".
+        const diff = P.onAccount(p) ? 0 : amount - (settledNet.get(String(p._id)) || 0);
         if (diff) push({ at: new Date(p.paidAt), account: 'courier', kind: 'payout_difference', ref, note: diff > 0 ? 'The courier paid more than its parcels add up to' : 'The courier paid less than its parcels add up to', in: diff > 0 ? diff : 0, out: diff < 0 ? -diff : 0 });
     }
     // Parcels marked settled by a payout that is no longer there: not owed any more, per the payouts page.
@@ -568,7 +667,7 @@ async function allMoves(settings: Settings) {
 
     // Stable: same moment keeps the order pushed (a transfer's out before its in).
     moves.sort((a, b) => a.at.getTime() - b.at.getTime());
-    return { moves, demoSkipped };
+    return { moves, demoSkipped, orderCheck };
 }
 
 const ENTRY_LABEL: Record<string, string> = { expense: 'Expense', withdrawal: 'Owner withdrawal', transfer: 'Transfer', income: 'Other income' };
@@ -581,7 +680,7 @@ const ENTRY_LABEL: Record<string, string> = { expense: 'Expense', withdrawal: 'O
  * fees − settlements), so the courier's closing is always the Payouts page's "still to come".
  */
 async function bookOf(settings: Settings) {
-    const { moves: raw, demoSkipped } = await allMoves(settings);
+    const { moves: raw, demoSkipped, orderCheck } = await allMoves(settings);
     const openAt = settings.openingDate ? dayStart(settings.openingDate) : new Date(0);
     const openings: Move[] = MONEY_ACCOUNTS.map((k) => n0((settings.openingBalances as any)[k]))
         .map((v, i) => ({ at: settings.openingDate ? openAt : (raw[0]?.at || dhakaDay()), account: MONEY_ACCOUNTS[i], kind: 'opening', ref: settings.openingDate || '', note: 'Opening balance', in: v > 0 ? v : 0, out: v < 0 ? -v : 0 }))
@@ -592,7 +691,7 @@ async function bookOf(settings: Settings) {
             if (v) openings.push({ at: openAt, account: k, kind: 'opening', ref: settings.openingDate, note: 'Opening (worked out: money in before the opening date − money out)', in: v > 0 ? v : 0, out: v < 0 ? -v : 0 });
         }
     }
-    return { moves: [...openings, ...raw.filter((m) => m.at >= openAt)], demoSkipped, openAt };
+    return { moves: [...openings, ...raw.filter((m) => m.at >= openAt)], demoSkipped, openAt, orderCheck };
 }
 
 /** Money moving between Karmo's own accounts: it changes where the money is, not how much there is. */
@@ -682,8 +781,8 @@ const sortValue = (key: string, l: LineRow): string | number => {
 const LINE_MONEY = ['mrpDiscount', 'lineSale', 'couponShare', 'netSale', 'deliveryShare', 'courierShare', 'gatewayShare', 'commission', 'goodsCost', 'profit'] as const;
 
 function presentLine(l: LineRow) {
-    const { _share, createdAt, division, ...rest } = l;
-    void _share; void createdAt;
+    const { _share, _an, createdAt, division, ...rest } = l;
+    void _share; void _an; void createdAt;
     return { ...rest, division };
 }
 
@@ -711,8 +810,13 @@ const AccountsService = {
                 m.profit += l.profit;
             }
         }
+        const back = await unsoldCourier(q, p);
+        const backCost = back.reduce((a, r) => a + r.cost, 0);
         return {
             ...periodOut(p), ...closeTot(all), own: closeTot(own), vendor: closeTot(vendor),
+            // Courier charges on parcels that are not sales (returns), and the profit once they are off.
+            courierReturned: { amount: backCost, count: back.length, estimatedCount: back.filter((r) => r.estimated).length },
+            profitAfterReturned: all.profit - (ctx.flags.withCourier ? backCost : 0),
             monthly: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),
             flags: ctx.flags, gatewayRates: ctx.settings.gatewayRates, deliveryLeftOut: ctx.filtered,
         };
@@ -1020,6 +1124,10 @@ const AccountsService = {
         for (const c of calcs) { get(keyOf(c.o.createdAt)).calcs.push(c); addOrder(all, c, ctx.flags); }
         for (const m of moves) if (m.kind !== 'opening' && m.at >= p.from && m.at < p.end) get(keyOf(m.at)).moves.push(m);
         closeTot(all);
+        // Courier charges on returned parcels, on the day they were ordered (summary's courierReturned).
+        const backBy = new Map<string, number>();
+        for (const r of await unsoldCourier(qq, p)) { const k = keyOf(r.at); get(k); backBy.set(k, (backBy.get(k) || 0) + r.cost); }
+        const backCost = [...backBy.values()].reduce((a, b) => a + b, 0);
 
         const keys = [...per.keys()].sort();
         const tots = new Map<string, Tot>();
@@ -1037,17 +1145,28 @@ const AccountsService = {
             const ms = per.get(k)!.moves;
             const byAccount = CASHBOOK_ACCOUNTS.map((a) => ({ account: a, label: ACCOUNT_LABEL[a], in: 0, out: 0 }));
             for (const m of ms) { const b = byAccount.find((x) => x.account === m.account)!; b.in += m.in; b.out += m.out; }
-            const money = { in: ms.reduce((a, m) => a + m.in, 0), out: ms.reduce((a, m) => a + m.out, 0), count: ms.length, byAccount: byAccount.filter((b) => b.in || b.out) };
+            // Money that came in and went out for real. Moves between Karmo's own accounts (a courier
+            // payout into the bank, the gateway settling, a transfer) are not new money: one payment
+            // of ৳1,000 is ৳1,000 in, not ৳1,975. They are shown on their own (`moved`) and stay in
+            // each account's own in and out.
+            const real = ms.filter((m) => !INTERNAL_KINDS.has(m.kind));
+            const money = {
+                in: real.reduce((a, m) => a + m.in, 0), out: real.reduce((a, m) => a + m.out, 0),
+                moved: ms.reduce((a, m) => a + (INTERNAL_KINDS.has(m.kind) ? m.in : 0), 0),
+                count: ms.length, byAccount: byAccount.filter((b) => b.in || b.out),
+            };
             moneyIn += money.in;
             moneyOut += money.out;
             return {
                 key: k, label: periodLabel(k), orders: t.orders, pieces: t.pieces, totals: pickTot(t),
                 products: finishProducts(rows, t.received),
+                courierReturned: backBy.get(k) || 0,
                 money,
             };
         });
         return {
             ...periodOut(p), group, periods, totals: { orders: all.orders, pieces: all.pieces, ...pickTot(all) }, money: { in: moneyIn, out: moneyOut },
+            courierReturned: backCost, profitAfterReturned: all.profit - (ctx.flags.withCourier ? backCost : 0),
             flags: ctx.flags, deliveryLeftOut: ctx.filtered,
         };
     },
@@ -1085,7 +1204,16 @@ const AccountsService = {
         const to = String(body.to || '');
         const isAcc = (a: string) => (MONEY_ACCOUNTS as readonly string[]).includes(a);
         if (!['expense', 'withdrawal', 'transfer', 'income'].includes(kind)) throw new AppError(400, 'Pick what kind of entry it is');
-        if (['expense', 'withdrawal', 'transfer'].includes(kind) && !isAcc(from)) throw new AppError(400, 'Pick the account the money left');
+        // Money kept in the online gateway's account (Settings: "stays in the gateway account") can
+        // be moved to one of Karmo's accounts when the gateway pays it out — nothing else leaves it.
+        const fromGateway = kind === 'transfer' && from === 'gateway';
+        if (fromGateway) {
+            const settings = await settingsOf();
+            if (settings.gatewaySettlesTo !== 'gateway') throw new AppError(400, 'Online payments go straight to the bank (Settings), so there is nothing in the gateway account to move');
+            const held = (await bookOf(settings)).moves.reduce((a, m) => a + (m.account === 'gateway' ? m.in - m.out : 0), 0);
+            if (Math.round(Number(body.amount)) > held) throw new AppError(400, `Only ৳${Math.max(0, held).toLocaleString('en-IN')} is in the gateway account`);
+        }
+        if (['expense', 'withdrawal', 'transfer'].includes(kind) && !isAcc(from) && !fromGateway) throw new AppError(400, 'Pick the account the money left');
         if (['transfer', 'income'].includes(kind) && !isAcc(to)) throw new AppError(400, 'Pick the account the money went to');
         if (kind === 'transfer' && from === to) throw new AppError(400, 'Pick two different accounts');
         if (SALARY_RX.test(String(body.category || ''))) throw new AppError(400, 'Salary is not kept in Accounts');
@@ -1137,7 +1265,7 @@ const AccountsService = {
         const date = DAY_RX.test(String(q.date || '')) ? String(q.date) : today;
         const end = new Date(dayStart(date).getTime() + DAY);
         const settings = await settingsOf();
-        const { moves } = await bookOf(settings);
+        const { moves, orderCheck } = await bookOf(settings);
         const upTo = moves.filter((m) => m.at < end);
 
         let opening = 0;
@@ -1203,6 +1331,15 @@ const AccountsService = {
             left: { opening, lines: leftLines, less: leftLess, total: leftTotal },
             right: { accounts, pending, total: rightTotal },
             balanced: leftTotal === rightTotal,
+            // The real cross-check (the two sides above come from the same book, so they always
+            // agree): every order's own figures — money that came in less money given back, by the
+            // one money rule — against the customer money the book holds for that order. All
+            // orders, whatever the date or the opening date. `rows` = the orders that differ.
+            orders: {
+                held: orderCheck.held, inBook: orderCheck.inBook, difference: orderCheck.inBook - orderCheck.held,
+                match: orderCheck.rows.length === 0, count: orderCheck.rows.length,
+                rows: [...orderCheck.rows].sort((a, b) => Math.abs(b.inBook - b.held) - Math.abs(a.inBook - a.held)).slice(0, 50),
+            },
             difference: accounts.reduce((a, x) => a + (x.difference ?? 0), 0),
             unchecked: accounts.filter((x) => x.actual === null).map((x) => x.account),
             notInCash: { vendorOwes: vendors.reduce((a: number, v: any) => a + v.closing, 0), stillToCollect: sum.due },
@@ -1231,8 +1368,18 @@ const AccountsService = {
             openingDate: body.openingDate !== undefined ? String(body.openingDate || '') : cur.openingDate,
             openingBalances: { ...cur.openingBalances, ...(body.openingBalances || {}) },
             gatewaySettlesTo: body.gatewaySettlesTo || cur.gatewaySettlesTo,
+            codChargePct: { ...cur.codChargePct, ...(body.codChargePct || {}) },
         };
         for (const k of MONEY_ACCOUNTS) next.openingBalances[k] = Math.round(n0(next.openingBalances[k]));
+        // An opening balance is the money in the account on ONE day. Without that day it would be
+        // added on top of every movement since the first order, and the book would show it twice.
+        // Money already moved out of the gateway's own account by hand would be settled to the bank a second time.
+        if (next.gatewaySettlesTo === 'bank' && cur.gatewaySettlesTo === 'gateway' && await MoneyEntry.exists({ from: 'gateway', deletedAt: null })) {
+            throw new AppError(400, 'Money was moved out of the gateway account by hand (Cash & bank entries). Delete those transfers before sending online payments straight to the bank');
+        }
+        if (!next.openingDate && MONEY_ACCOUNTS.some((k) => next.openingBalances[k] !== 0)) {
+            throw new AppError(400, 'Choose the opening date: the day these opening balances were in the accounts');
+        }
         await AccountsSettings.updateOne({ key: 'main' }, { $set: { ...next, updatedBy: by } }, { upsert: true });
         return settingsOf();
     },

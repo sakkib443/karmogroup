@@ -8,12 +8,13 @@
  *   manager       the whole flow except refunds and payments
  *   admin / superadmin  everything
  */
+import { paging } from '../../utils/paging';
 import { Order, nextInSeries, ORDER_STATUS_LABEL } from './order.model';
 import AppError from '../../utils/AppError';
 import config from '../../config';
 import { ROLE_LABEL, divisionOf, divisionMeta, DIVISIONS, type Role } from '../../constants/roles';
 import { sendSms, intlPhone, isSmsConfigured } from '../../utils/sms';
-import { receivedOf, dueOf } from '../report/sales';
+import { shortOf, receivedOf, dueOf, saleOf } from '../report/sales';
 import { collectedByOf } from '../accounts/accounts.rules';
 
 export type Viewer = { userId: string; role: Role; name?: string; divisions?: string[] };
@@ -106,6 +107,9 @@ export function present(order: any, v: Viewer) {
     // The order's money as every page shows it (report/sales.ts): what came in and what is still to come.
     o.received = receivedOf(o);
     o.due = dueOf(o);
+    o.short = shortOf(o);
+    // What it counts for as a sale (0 until it is confirmed, and once it is cancelled, returned or refunded).
+    o.sale = saleOf(o);
     // Marketplace orders: who took the customer's money (Accounts rule, or staff's choice).
     o.collectedBy = collectedByOf(o);
 
@@ -121,7 +125,7 @@ export function present(order: any, v: Viewer) {
         o.jobs = o.jobs.filter((j: any) => mayFactorySee(v, j.division));
         for (const k of ['subtotal', 'shippingCost', 'discount', 'total', 'couponCode', 'couponCodes', 'paymentDetails',
             'transactionId', 'paymentStatus', 'paymentMethod', 'shippingFreeReason', 'courierFee', 'sms', 'memo', 'risk', 'demoPayment', 'paidAt',
-            'received', 'due', 'collectedBy', 'advanceMethod', 'vendorCollects']) delete o[k];
+            'received', 'due', 'short', 'sale', 'collectedBy', 'advanceMethod', 'vendorCollects']) delete o[k];
         const a = o.shippingAddress || {};
         o.shippingAddress = { fullName: a.fullName, phone: a.phone };
         if (o.user && typeof o.user === 'object') o.user = { _id: o.user._id, firstName: o.user.firstName, lastName: o.user.lastName };
@@ -188,7 +192,9 @@ export function assertTransition(v: Viewer, order: any, to: string) {
 
 /**
  * Reserve one challan per division and one code per piece (M1000-1, M1000-2…).
- * Runs when the order is confirmed; harmless to call again.
+ * Runs when the order is confirmed; harmless to call again. On a saved order the challans are
+ * written at once and only if it still has none, so two people opening the same order at the
+ * same moment never print two sets of numbers for it.
  */
 export async function ensureJobs(order: any): Promise<boolean> {
     if (order.jobs?.length) return false;
@@ -197,6 +203,7 @@ export async function ensureJobs(order: any): Promise<boolean> {
         const d = divisionOf(it.division);
         groups.set(d, [...(groups.get(d) || []), i]);
     });
+    const jobs: any[] = [];
     const ordered = [...DIVISIONS.map((d) => d.key), ...[...groups.keys()].filter((k) => !DIVISIONS.some((d) => d.key === k))];
     for (const key of ordered) {
         const idx = groups.get(key);
@@ -208,9 +215,47 @@ export async function ensureJobs(order: any): Promise<boolean> {
             const qty = Math.max(1, Number(order.items[i].quantity) || 1);
             for (let q = 0; q < qty; q++) units.push({ code: `${challanNo}-${units.length + 1}`, itemIndex: i });
         }
-        order.jobs.push({ division: key, challanNo, units });
+        jobs.push({ division: key, challanNo, units });
     }
-    return true;
+    if (!jobs.length) return false;
+    if (order.isNew) {
+        order.jobs.push(...jobs);
+        return true;
+    }
+    const won = await Order.updateOne({ _id: order._id, 'jobs.0': { $exists: false } }, { $set: { jobs } });
+    const saved: any = await Order.findById(order._id).select('jobs').lean();
+    order.jobs = saved?.jobs || [];
+    order.unmarkModified?.('jobs');   // written above; the caller's save must not write it again
+    return won.modifiedCount > 0;
+}
+
+/**
+ * The goods of a confirmed order were corrected: its challans are written again, each division
+ * keeping the number it already has. Refused once a piece was scanned or a challan printed.
+ */
+export async function rebuildJobs(order: any): Promise<void> {
+    if (!order.jobs?.length) return;
+    assertJobsOpen(order);
+    const had = new Map<string, string>((order.jobs as any[]).map((j): [string, string] => [j.division, j.challanNo]));
+    const groups = new Map<string, number[]>();
+    (order.items || []).forEach((it: any, i: number) => {
+        const d = divisionOf(it.division);
+        groups.set(d, [...(groups.get(d) || []), i]);
+    });
+    const jobs: any[] = [];
+    for (const [key, idx] of groups) {
+        const prefix = divisionMeta(key).prefix;
+        const challanNo = had.get(key) || `${prefix}${await nextInSeries(`challan-${prefix}`, 1000)}`;
+        const units: any[] = [];
+        for (const i of idx) for (let q = 0; q < Math.max(1, Number(order.items[i].quantity) || 1); q++) units.push({ code: `${challanNo}-${units.length + 1}`, itemIndex: i });
+        jobs.push({ division: key, challanNo, units });
+    }
+    order.jobs = jobs;
+}
+export function assertJobsOpen(order: any): void {
+    if ((order.jobs || []).some((j: any) => j.issuedAt || (j.units || []).some((u: any) => u.scannedAt))) {
+        throw new AppError(400, 'The factory has already started on this order, so its products cannot be changed. The address and the payment still can.');
+    }
 }
 
 /** Tell the admins about something that looks wrong. Never blocks the desk. */
@@ -414,8 +459,7 @@ export const OrderDesk = {
 
     /** Every SMS the desk has sent, newest first, with how many went. Agency staff see their own. */
     async smsLog(v: Viewer, query: Record<string, unknown>) {
-        const page = Math.max(1, Number(query.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(query.limit) || 25));
+        const { page, limit } = paging(query, 25, 100);
         const and: Record<string, any>[] = [{ 'sms.0': { $exists: true } }];
         const term = String(query.search || '').trim();
         if (term) {

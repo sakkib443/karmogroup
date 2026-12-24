@@ -41,7 +41,7 @@ import PageGuide from '@/components/admin/PageGuide';
 import { StepTile } from '@/components/admin/dashboards/OrdersOverview';
 import { PARCEL_COLOR } from '@/components/admin/tones';
 import {
-    Btn, SearchInput, FilterBar, Badge, TableCard, TH, TD, TR, EmptyRow, SkeletonRows, Pager, cx, taka,
+    Btn, SearchInput, FilterBar, Badge, TableCard, TH, TD, TR, EmptyRow, SkeletonRows, LoadFailed, Pager, cx, taka,
 } from '@/components/admin/ui';
 
 const PAGE_SIZE = 20;
@@ -100,7 +100,7 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<Record<string, ICourierPackage>>({});
 
-    const { data, isLoading, isFetching, refetch } = useGetCourierPackagesQuery({
+    const { data, isLoading, isFetching, isError, refetch } = useGetCourierPackagesQuery({
         tab: tab !== 'all' ? tab : undefined,
         carrier: only,
         search: search || undefined,
@@ -411,7 +411,7 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
                         </tr>
                     </thead>
                     <tbody>
-                        {isLoading ? <SkeletonRows cols={COLS} /> : rows.length === 0 ? (
+                        {isLoading ? <SkeletonRows cols={COLS} /> : isError && !rows.length ? <EmptyRow colSpan={COLS}><LoadFailed onRetry={refetch} /></EmptyRow> : rows.length === 0 ? (
                             <EmptyRow colSpan={COLS}>
                                 <LuTruck size={28} className="mx-auto mb-2 text-gray-300" />
                                 {search ? 'No parcel matches this search.' : 'Nothing here right now.'}
@@ -454,6 +454,8 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
                     )}
                     {isLoading ? (
                         [...Array(4)].map((_, i) => <div key={i} className="p-4"><div className="h-24 animate-pulse rounded-xl bg-gray-100" /></div>)
+                    ) : isError && !rows.length ? (
+                        <div className="px-6 py-12 text-center"><LoadFailed onRetry={refetch} /></div>
                     ) : rows.length === 0 ? (
                         <div className="px-6 py-12 text-center text-sm text-gray-500">
                             <LuTruck size={28} className="mx-auto mb-2 text-gray-300" />

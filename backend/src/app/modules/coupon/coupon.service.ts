@@ -1,3 +1,4 @@
+import { phoneVariants } from '../../utils/phone';
 import { Types } from 'mongoose';
 import { Coupon } from './coupon.model';
 import { Product } from '../product/product.model';
@@ -133,7 +134,7 @@ export async function couponUsesBy(
 ): Promise<number> {
     const or: Record<string, any>[] = [];
     if (who.userId && isObjectId(who.userId)) or.push({ user: new Types.ObjectId(String(who.userId)) });
-    if (who.phone) or.push({ 'shippingAddress.phone': who.phone });
+    if (who.phone) or.push({ 'shippingAddress.phone': { $in: phoneVariants(who.phone) } });
     if (!or.length) return 0;
     const status = opts.pendingPayments
         ? { $or: [
@@ -155,7 +156,7 @@ export async function couponUsesBy(
  */
 export async function checkCoupon(
     coupon: any,
-    ctx: { subtotal: number; lines: CouponLineItem[]; userId?: unknown; phone?: string; scoped?: boolean; pendingPayments?: boolean },
+    ctx: { subtotal: number; lines: CouponLineItem[]; userId?: unknown; phone?: string; scoped?: boolean; pendingPayments?: boolean; exceptOrderId?: unknown },
 ): Promise<{ discount: number; freeShipping: boolean; eligibleAmount: number }> {
     const now = new Date();
     const code = coupon.code;
@@ -163,10 +164,10 @@ export async function checkCoupon(
     if (!notExpired(coupon, now)) throw new AppError(400, `Coupon ${code} has expired`);
     if (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit) throw new AppError(400, `Coupon ${code} has been fully used`);
     if (coupon.perUserLimit && coupon.perUserLimit > 0) {
-        const used = await couponUsesBy(code, { userId: ctx.userId, phone: ctx.phone }, undefined, { pendingPayments: ctx.pendingPayments });
+        const used = await couponUsesBy(code, { userId: ctx.userId, phone: ctx.phone }, ctx.exceptOrderId, { pendingPayments: ctx.pendingPayments });
         if (used >= coupon.perUserLimit) {
             if (ctx.pendingPayments) {
-                const placed = await couponUsesBy(code, { userId: ctx.userId, phone: ctx.phone });
+                const placed = await couponUsesBy(code, { userId: ctx.userId, phone: ctx.phone }, ctx.exceptOrderId);
                 if (placed < coupon.perUserLimit) {
                     throw new AppError(400, `Coupon ${code} is already on an order of this customer that is waiting for payment. Finish that payment, or try again in 2 hours`);
                 }

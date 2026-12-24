@@ -14,9 +14,32 @@ const vendorSchema = new Schema(
         phone: { type: String, default: '', trim: true },
         email: { type: String, default: '', trim: true },
         address: { type: String, default: '', trim: true },
-        // Used when a product has no price row of its own for the order's date.
+        // Used when neither a price row nor a campaign covers the order's date.
         defaultCommission: { type: Number, default: 0, min: 0, max: 100 },
         note: { type: String, default: '' },
+        // ── Who they are (for the agreement and the accounts; none of it changes any money) ──
+        legalName: { type: String, default: '', trim: true },        // the company's registered name
+        website: { type: String, default: '', trim: true },
+        tradeLicense: { type: String, default: '', trim: true },
+        bin: { type: String, default: '', trim: true },              // VAT registration
+        tin: { type: String, default: '', trim: true },
+        contactRole: { type: String, default: '', trim: true },      // the contact person's post
+        phone2: { type: String, default: '', trim: true },
+        accountsPerson: { type: String, default: '', trim: true },   // who settles the money on their side
+        accountsPhone: { type: String, default: '', trim: true },
+        accountsEmail: { type: String, default: '', trim: true },
+        // ── How money is settled with them ──
+        settleBy: { type: String, enum: ['', 'bank', 'bkash', 'nagad', 'rocket', 'cash'], default: '' },
+        bankName: { type: String, default: '', trim: true },
+        bankBranch: { type: String, default: '', trim: true },
+        bankAccountName: { type: String, default: '', trim: true },
+        bankAccountNo: { type: String, default: '', trim: true },
+        walletNo: { type: String, default: '', trim: true },
+        settleCycle: { type: String, default: '', trim: true },      // e.g. "Every 15 days", "Monthly, by the 10th"
+        // ── The agreement ──
+        agreementFrom: { type: Date, default: null },
+        agreementTo: { type: Date, default: null },
+        returnTerms: { type: String, default: '' },
         isActive: { type: Boolean, default: true },
         // A vendor with orders is never removed for real, so old orders keep their vendor.
         isDeleted: { type: Boolean, default: false },
@@ -56,6 +79,34 @@ const vendorPriceSchema = new Schema(
 vendorPriceSchema.index({ vendor: 1, productKey: 1, productName: 1, validFrom: -1 });
 
 export const VendorPrice = model('VendorPrice', vendorPriceSchema);
+
+/**
+ * A vendor's terms for a stretch of days, under a name ("Eid sale", "Regular 2027"): how many
+ * percent below MRP the vendor sells, and the commission it keeps. It covers every product
+ * that has no price row of its own on the day; two campaigns of one vendor never run on the
+ * same day. An order keeps the campaign it was sold under (order.vendorSnapshot), so changing
+ * a campaign later never changes an old order.
+ */
+const vendorCampaignSchema = new Schema(
+    {
+        vendor: { type: Schema.Types.ObjectId, ref: 'Vendor', required: true },
+        name: { type: String, required: true, trim: true },
+        validFrom: { type: Date, required: true },
+        validTo: { type: Date, default: null },                // null = until another campaign starts
+        discountPct: { type: Number, default: 0, min: 0, max: 100 },   // off the MRP
+        commissionType: { type: String, enum: ['percent', 'fixed'], default: 'percent' },
+        commissionValue: { type: Number, default: 0, min: 0 },  // percent of the selling price, or taka per piece
+        note: { type: String, default: '' },
+    },
+    { timestamps: true }
+);
+vendorCampaignSchema.index({ vendor: 1, validFrom: -1 });
+
+export const VendorCampaign = model('VendorCampaign', vendorCampaignSchema);
+
+/** The vendor's price of a product under a campaign: the MRP less the campaign's percent, in whole taka. */
+export const campaignPrice = (mrp: unknown, discountPct: unknown) =>
+    Math.round((Math.round(Number(mrp) || 0) * (100 - Math.min(100, Math.max(0, Number(discountPct) || 0)))) / 100);
 
 /** What one piece earns at this row: discount, commission, and what Karmo gets. */
 export function priceMath(p: { mrp: number; salePrice: number; commissionType?: string; commissionValue?: number }) {

@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import AppError from '../../utils/AppError';
-import { Order } from '../order/order.model';
+import { Order, INCOMPLETE } from '../order/order.model';
 import { type Viewer, actorOf, dhakaDayStart } from '../order/order.desk';
 import { normPhone } from '../fraud/fraud.service';
 import { CheckoutVisit } from './checkout.model';
@@ -177,8 +177,26 @@ async function makeOrder(id: string, viewer: Viewer) {
     if (!v) throw new AppError(404, 'Not found. It may have been removed.');
     if (v.status !== 'open') throw new AppError(400, `This customer has already ordered (${v.orderedNo}).`);
     if (!v.order) throw new AppError(400, 'There is no saved order here. Take it as a new order.');
+    // The page shows the bag the browser reported last; "Place order" places the order that was
+    // saved for the payment page. When the customer has changed the bag since, the two differ:
+    // the saved one is then not what staff see, so it is not placed.
+    const saved: any = await Order.findOne({ _id: v.order, status: INCOMPLETE }).select('items total orderId').lean();
+    if (saved) {
+        // Only the goods are compared (the page's total may lack the delivery charge until the district
+        // is typed again): the first 40 lines, as the page keeps them, with ৳1 of rounding allowed.
+        const bag = (lines: any[]) => (lines || []).slice(0, 40).map((i: any) => [Math.round(Number(i.quantity) || 0), Math.round(Number(i.price) || 0)]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+        const was = bag(saved.items);
+        const now = bag(v.items);
+        if (now.length && (was.length !== now.length || was.some((x, i) => x[0] !== now[i][0] || Math.abs(x[1] - now[i][1]) > 1))) {
+            throw new AppError(409, `The customer changed the bag after the order was saved: the saved order (${saved.orderId || 'not numbered'}) is ৳${saved.total}, the page now shows ৳${v.total || 0}. Take it as a new order with what the customer wants now.`);
+        }
+    }
     const { placeOrder } = require('../order/order.service');
-    const { order, placed } = await placeOrder(v.order, { method: 'cod', by: actorOf(viewer), note: `Placed by ${viewer.name || 'staff'} on the phone, to be paid on delivery` });
+    const { order, placed } = await placeOrder(v.order, { method: 'cod', by: actorOf(viewer), note: `Placed by ${viewer.name || 'staff'} on the phone, to be paid on delivery` }).catch((e: any) => {
+        // Said for staff, not for the customer's screen.
+        if (e instanceof AppError && e.statusCode === 409) throw new AppError(409, String(e.message).replace('Please go back to your cart and order again.', 'Take it as a new order instead.'));
+        throw e;
+    });
     if (!placed) throw new AppError(409, 'This order has just been placed. Please reload the page.');
     // It came from a call, so it counts among those who came back.
     if (!v.followUp?.state) await CheckoutVisit.updateOne({ _id: v._id }, { $set: { followUp: { state: 'called', note: '', by: actorOf(viewer), at: new Date() } } });

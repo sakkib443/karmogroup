@@ -189,8 +189,10 @@ export default function HometexLoungeSlider({
                   fill
                   sizes="100vw"
                   quality={90}
-                  priority={i === 0}
-                  loading={i === 0 ? undefined : "lazy"}
+                  /* Only the page's opening picture is fetched ahead; as a band further down it waits until it is near. */
+                  preload={asHero && i === 0}
+                  fetchPriority={asHero && i === 0 ? "high" : undefined}
+                  loading={asHero && i === 0 ? undefined : "lazy"}
                   unoptimized={Boolean(s.image.unoptimized)}
                   className={`${s.image.fit === "contain" ? "object-contain" : "object-cover"} ${
                     s.image.position || "object-center"

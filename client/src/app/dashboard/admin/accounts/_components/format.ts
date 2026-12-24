@@ -31,3 +31,7 @@ export const fmtDhakaDate = (d?: string | Date | null) =>
 /** 4:51 pm, in Bangladesh time */
 export const fmtDhakaTime = (d?: string | Date | null) =>
     d ? new Date(d).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Dhaka' }) : '—';
+
+/** "Mar" or "Mar 2026" for a YYYY-MM key */
+export const fmtMonth = (key: string, withYear = false) =>
+    new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });

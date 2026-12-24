@@ -19,15 +19,27 @@ import Hero from "@/components/karmo/home/Hero";
 import { CmsScope } from "@/cms/CmsProvider";
 import { getPageContent, CmsAnchor } from "@/cms/server";
 import { pageMetadata } from "@/config/site";
+import { getCounters, getSiteContent } from "@/lib/siteContent.server";
+import ApiSeed from "@/components/karmo/chrome/ApiSeed";
 import JsonLd from "@/components/seo/JsonLd";
 import { organizationSchema, websiteSchema } from "@/lib/schema";
 
-export const metadata = pageMetadata({
-  title: "Karmo Group | Foam, Mattress & Bedding in Bangladesh",
-  description:
-    "Karmo Group: Bangladesh's foam, mattress, pillow and comforter maker since 1965. See Karmo foam and mattress prices, then order online with home delivery.",
-  path: "/",
-});
+const TITLE = "Karmo Group | Foam, Mattress & Bedding in Bangladesh";
+const DESCRIPTION =
+  "Karmo Group: Bangladesh's foam, mattress, pillow and comforter maker since 1965. See Karmo foam and mattress prices, then order online with home delivery.";
+
+/**
+ * Admin → Marketing → SEO can write the home page's own title and description. The
+ * sentences the database was first filled with are not a choice anyone made, so they
+ * are passed over.
+ */
+const FIRST_FILL = /^(Karmo Group - Your trusted online marketplace|Shop the latest products with amazing deals)/;
+const written = (text) => (typeof text === "string" && text.trim() && !FIRST_FILL.test(text.trim()) ? text.trim() : "");
+
+export async function generateMetadata() {
+  const seo = (await getSiteContent())?.seo || {};
+  return pageMetadata({ title: written(seo.title) || TITLE, description: written(seo.description) || DESCRIPTION, path: "/", exact: Boolean(written(seo.title)) });
+}
 
 /**
  * The homepage — sections live under `components/karmo/home/`.
@@ -39,10 +51,12 @@ export const metadata = pageMetadata({
  * section starts, so the editor's preview can scroll to it.
  */
 export default async function HomePage() {
-  const content = await getPageContent("home");
+  /* The counters band's figures come with the page, so the browser does not ask the API for them (ApiSeed). */
+  const [content, counters] = await Promise.all([getPageContent("home"), getCounters()]);
 
   return (
     <CmsScope page="home" content={content}>
+      <ApiSeed counters={counters} />
       <JsonLd data={[organizationSchema(), websiteSchema()]} />
       <CmsAnchor section="hero" />
       {/* Photo slider hero (client, 9 Dec 2026). Hidden: the colour-changing showcase <HeroShowcase />

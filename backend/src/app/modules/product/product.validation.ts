@@ -27,7 +27,7 @@ const productCreateShape = z.object({
 
     // Category
     category:    z.string({ required_error: 'Category is required', invalid_type_error: 'Category is required' }).min(1, 'Category is required'),
-    subCategory: z.string().optional(),
+    subCategory: z.string().optional().nullable(),
 
     // Specifications
     brand:        z.string().optional(),
@@ -73,9 +73,6 @@ const productCreateShape = z.object({
     isOnSale:     z.boolean().optional(),
     isBestSelling: z.boolean().optional(),
 
-    // Base stock (used when no variants)
-    stock: z.number().min(0).optional(),
-    lowStockThreshold: z.number().min(0).optional(),
     unit: z.string().optional(),
 
     // Image Search / Filter
@@ -85,9 +82,10 @@ const productCreateShape = z.object({
     sizes:    z.array(z.string()).optional(),
     aiLabels: z.array(z.string()).optional(),
 
-    // Variants — each color+size combo with its own price/stock/images
+    // Variants — each color+size combo with its own price/images
     variants: z.array(
         z.object({
+            _id:           z.string().optional(),   // an existing variant: kept, so its orders still find it
             label:         z.string().optional(),
             color:         z.string().optional(),
             colorHex:      z.string().optional(),
@@ -95,7 +93,6 @@ const productCreateShape = z.object({
             description:   z.string().optional(),   // variant-specific description (was silently dropped)
             price:         z.number().min(0, 'Variant price required'),
             originalPrice: z.number().min(0).optional().nullable(),
-            stock:         z.number().min(0).optional(),
             sku:           z.string().optional(),
             images:        z.array(z.string()).optional(),
             note:          z.string().optional(),

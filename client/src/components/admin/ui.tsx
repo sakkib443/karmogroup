@@ -241,6 +241,18 @@ export function EmptyRow({ colSpan, children }: { colSpan: number; children: Rea
     );
 }
 
+/** In place of an empty list when the list could not be read: "nothing here" would be a lie. */
+export function LoadFailed({ onRetry }: { onRetry?: () => unknown }) {
+    return (
+        <span role="alert" className="inline-flex flex-wrap items-center justify-center gap-3 text-sm text-red-600">
+            Could not load this list. Check the connection and try again.
+            {onRetry && (
+                <button type="button" onClick={() => onRetry()} className="rounded-md border border-gray-200 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">Try again</button>
+            )}
+        </span>
+    );
+}
+
 export function SkeletonRows({ rows = 5, cols }: { rows?: number; cols: number }) {
     return (
         <>

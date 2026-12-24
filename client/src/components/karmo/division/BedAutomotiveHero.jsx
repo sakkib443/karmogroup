@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import HeroImage from "@/components/karmo/HeroImage";
+import { focusX } from "@/lib/phoneCrop";
 import { motion, useReducedMotion } from "framer-motion";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
@@ -26,11 +27,12 @@ export default function BedAutomotiveHero() {
       aria-label="Karmo bed and automotive foam"
       className="relative isolate h-[calc(100vh-112px)] overflow-hidden bg-[#f7f8f8] text-[#17191c]"
     >
-      <Image
+      {/* Fetched first; a phone gets only the slice it shows (HeroImage). */}
+      <HeroImage
         src={SLIDE.image}
         alt={SLIDE.alt}
-        fill
-        priority
+        first
+        x={focusX({ style: { objectPosition: SLIDE.objectPosition } })}
         sizes="100vw"
         className="object-cover"
         style={{ objectPosition: SLIDE.objectPosition }}

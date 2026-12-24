@@ -32,6 +32,7 @@ async function sendWhatsAppMessage(phone: string, message: string, config: Whats
     try {
         const response = await fetch(`${WHATSAPP_API_URL}/${config.phoneNumberId}/messages`, {
             method: 'POST',
+            signal: AbortSignal.timeout(10000),
             headers: {
                 'Authorization': `Bearer ${config.token}`,
                 'Content-Type': 'application/json',
