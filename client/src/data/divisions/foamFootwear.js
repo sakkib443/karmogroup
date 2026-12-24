@@ -88,6 +88,9 @@ export const footwearPartners = [
  * Facts from the Karmo Foam Catalogue: page 18 (peeling roll foam and foam lamination), page 19
  * (load bearing high density foam) and page 22 (visco-elastic foam). The words are set again in the
  * site's own type; the pictures are the catalogue's.
+ * Each foam opens with its name in the middle, then one of the client's wide foam banners (`banner`: a key
+ * of BANNERS in FootwearFoamBanner), then the pictures and the tables (client, 24 Dec 2026).
+ * `rows` and `chips` carry the rest of the catalogue page: the shoe parts, every thickness, the footbed layers.
  */
 const SIZES = [
   { grade: "D13 – D60", width: "60″" },
@@ -97,20 +100,21 @@ const SIZES = [
 export const footwearFoams = [
   {
     id: "peeling-roll",
+    banner: "footbeds",
     lead: "Peeling roll",
     accent: "foam",
     image: `${R}/karmo-peeling-roll-foam.webp`,
     alt: "Rolls of cream and white Karmo peeling foam",
     badge: "No filler used",
     intro:
-      "A continuous foam that speeds up the work. Shoe and fabric makers get the full range of grades for home and trade use, and every roll is pure foam, with no filler.",
+      "A continuous foam that speeds up the work and gives comfort. Shoe and fabric makers get the full range of grades for home and trade use, and every roll is pure foam, with no filler.",
     specs: [
       ["Length", "Continuous roll"],
       ["Width", "Up to 60 inch"],
       ["Thickness", "From 1 mm, as you need"],
-      ["Density", "15 – 120 kg/m³"],
+      ["Density (TDS)", "15 – 120 kg/m³"],
     ],
-    listTitle: "Made for",
+    listTitle: "Ideal for",
     list: ["Laminated foam sheet", "Printed foam fabric", "Inner jackets", "Helmets", "Bags", "Interiors"],
     gallery: [
       { src: `${R}/peeling-roll-foam-footbeds.webp`, alt: "Foam footbeds in pink, cream, navy and blue", caption: "Foot beds" },
@@ -119,19 +123,29 @@ export const footwearFoams = [
   },
   {
     id: "load-bearing",
+    banner: "highResilience",
     lead: "Load bearing",
     accent: "high density foam",
     image: `${R}/karmo-load-bearing-high-density-foam.webp`,
     alt: "Folded sheets of purple Karmo high density footwear foam",
     intro:
-      "Our specialty footwear foam for collars, tongues and insoles. It comes in many densities, bears load well, springs back, keeps its shape under pressure and stays firm, so a shoe gives more support, comfort and life.",
+      "Karmo leads in specialty foam for footwear. This foam goes in the collar, the tongue and the insole. It is made in several densities, bears load well, is elastic, has a low compression set and high hardness. It adds support, comfort and durability, with a high support factor.",
     specs: [
       ["Length", "1 metre (39.37″) or 1 yard (36″)"],
       ["Width", "36″, 54″ or 60″, by density"],
       ["Thickness", "1 – 22 mm"],
     ],
     sizes: SIZES,
-    listTitle: "Why it lasts",
+    rows: {
+      title: "Where it goes in a shoe",
+      items: [
+        ["Collar", "Mid density"],
+        ["Tongue", "Low density"],
+        ["Insole", "High density"],
+      ],
+    },
+    chips: { title: "Thickness we make", items: [1, 2, 4, 5, 6, 8, 10, 12, 16, 18, 20, 22].map((t) => `${t} mm`) },
+    listTitle: "Characteristics",
     list: ["High density", "Durable", "Closed cell structure", "Load bearing", "Strong cells"],
     gallery: [
       { src: `${R}/load-bearing-foam-grey-sheet.webp`, alt: "A curved sheet of grey high density foam", caption: "Grey sheet" },
@@ -140,15 +154,17 @@ export const footwearFoams = [
   },
   {
     id: "visco-elastic",
+    banner: "highPerformance",
     lead: "Visco elastic",
     accent: "memory foam",
     image: `${R}/karmo-visco-elastic-memory-foam.webp`,
     alt: "A hand print slowly fading in cream Karmo memory foam",
     intro:
-      "Memory foam takes the shape of the body and slowly comes back. It is adaptive, reactive and hypoallergenic, so it is good for the body and the mind.",
+      "Memory foam takes the shape of the body and slowly comes back. It has many health benefits, for the body and the mind, thanks to its adaptive, reactive and hypoallergenic nature.",
     specs: [["Thickness", "2 – 22 mm, or any size you need"]],
     sizes: SIZES,
-    listTitle: "Why memory foam",
+    chips: { title: "Inside a memory foam footbed", items: ["Spandex layer", "Shaping cloth", "8 mm memory foam"] },
+    listTitle: "Why memory foam?",
     list: [
       "Less movement at night",
       "Eases aches and pains",
@@ -166,12 +182,13 @@ export const footwearFoams = [
   },
   {
     id: "lamination",
+    banner: "lastingComfort",
     lead: "Lamination",
     accent: "foam",
     image: `${R}/karmo-footwear-lamination-roll-foam.webp`,
     alt: "Red fabric bonded to a layer of grey foam, seen from the edge",
     intro:
-      "Lamination bonds a fabric to the face of the foam. It makes the material stronger and better at its job, can make it waterproof, adds a protective coat and joins many materials into one.",
+      "Foam lamination changes the fabric face of the foam. It is often used to make a material stronger or better at its job, to make it waterproof, to add a protective coat, and to join many materials into one composite.",
     specs: [
       ["Base foam", "Karmo peeling roll foam"],
       ["Width", "Up to 60 inch"],

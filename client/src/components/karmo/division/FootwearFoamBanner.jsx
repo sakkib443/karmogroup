@@ -21,7 +21,7 @@ const FOUR = [
 ];
 export const BANNERS = {
   footbeds: {
-    src: `${B}/pu-foam-footbeds-v5.webp`,
+    src: `${B}/pu-foam-footbeds-v7.webp`,
     size: [1600, 900],
     alt: "Five foam footbeds in orange, red, yellow, grey and navy standing in front of rolls of cream and green foam",
     tone: "255,250,241",

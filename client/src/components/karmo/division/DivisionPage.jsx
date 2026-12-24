@@ -46,7 +46,6 @@ const FootwearHero = dynamic(() => import("@/components/karmo/division/FootwearH
 const FootwearDualFoam = dynamic(() => import("@/components/karmo/division/FootwearDualFoam"));
 const FootwearCellsHero = dynamic(() => import("@/components/karmo/division/FootwearCellsHero"));
 const FootwearHeroSlider = dynamic(() => import("@/components/karmo/division/FootwearHeroSlider"));
-const FootwearFoamBanner = dynamic(() => import("@/components/karmo/division/FootwearFoamBanner"));
 const FootwearFoamSections = dynamic(() => import("@/components/karmo/division/FootwearFoamSections"));
 const FootwearRange = dynamic(() => import("@/components/karmo/division/FootwearRange"));
 const FootwearDensityChart = dynamic(() => import("@/components/karmo/division/FootwearDensityChart"));
@@ -186,7 +185,6 @@ export default function DivisionPage({ data }) {
           Karmo Foam Catalogue (client, 21 Dec 2026). The four foams sit right under the icon strip,
           in place of the four "in use" pictures (client, 22 Dec 2026). */}
       {data.footwearCatalogue && <FootwearRange />}
-      {data.footwearBanners && <FootwearFoamBanner id="footbeds" />}
       {data.pictureStory && <PictureStory {...data.pictureStory} />}
       {data.furnitureGrades?.accordion && <FoamGradesAccordion set={data.furnitureGrades.set} />}
       {data.rollAccordion && <FoamGradesAccordion {...data.rollAccordion} />}
@@ -242,11 +240,9 @@ export default function DivisionPage({ data }) {
         ) : (
           <DivisionAbout {...loungeBand} />
         ))}
-      {data.footwearBanners && <FootwearFoamBanner id="highResilience" />}
+      {/* The four foam banners now open the four foam sections, one each (client, 24 Dec 2026). */}
       {/* Footwear: the two-shoe band sits under the comfort banner (client, 5 Dec 2026). */}
       {data.footwearEndureBand && <FootwearEndureBand />}
-      {data.footwearBanners && <FootwearFoamBanner id="highPerformance" />}
-      {data.footwearBanners && <FootwearFoamBanner id="lastingComfort" />}
       {data.footwearCatalogue && <FootwearPartners />}
       {data.about && !data.about.asHero && !data.about.beforeShapeGrid && (
         <DivisionAbout {...data.about} />

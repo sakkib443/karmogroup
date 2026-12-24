@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
+import FootwearFoamBanner from "@/components/karmo/division/FootwearFoamBanner";
 import { group, rise, VIEWPORT } from "@/components/karmo/motion";
 import { footwearFoams } from "@/data/divisions/foamFootwear";
 
@@ -11,6 +12,8 @@ import { footwearFoams } from "@/data/divisions/foamFootwear";
  * Facts, sizes and pictures from the Karmo Foam Catalogue (pages 18, 19 and 22), laid out in the site's
  * own style: big picture and two smaller ones on one side, words, size table and uses on the other.
  * Sections take turns left and right. Each one carries the id the Footwear menu links to.
+ * Each foam opens with its name in the middle of the page, then its wide banner, then the pictures and
+ * tables (client, 24 Dec 2026).
  */
 function Check() {
   return (
@@ -32,9 +35,21 @@ function FoamSection({ foam, index, last }) {
     <section
       id={foam.id}
       aria-labelledby={`${foam.id}-title`}
-      className={`scroll-mt-28 pt-12 sm:pt-14 lg:pt-20 ${last ? "pb-12 sm:pb-14 lg:pb-16" : "mb-1.5 pb-12 sm:pb-14 lg:pb-20"} ${flip ? "bg-white" : "bg-[#faf7f1]"}`}
+      className={`scroll-mt-28 ${last ? "pb-12 sm:pb-14 lg:pb-16" : "mb-1.5 pb-12 sm:pb-14 lg:pb-20"} ${flip ? "bg-white" : "bg-[#faf7f1]"}`}
     >
-      <div className="mx-auto grid w-full max-w-[1680px] items-center gap-10 px-5 md:px-8 lg:grid-cols-2 lg:gap-16 lg:px-10 xl:gap-24">
+      <motion.header variants={group} {...reveal} viewport={VIEWPORT} className="flex flex-col items-center px-5 pb-9 pt-12 text-center sm:pt-14 lg:pb-12 lg:pt-20">
+        <motion.p variants={rise} className="flex items-center gap-4 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">
+          <span aria-hidden className="h-px w-12 bg-brand" />
+          Footwear foam {number}
+          <span aria-hidden className="h-px w-12 bg-brand" />
+        </motion.p>
+        <motion.h2 variants={rise} id={`${foam.id}-title`} className="display section-heading title-card-line mt-4 uppercase text-ink">
+          {foam.lead} <span className="text-brand">{foam.accent}</span>
+        </motion.h2>
+        <motion.span variants={rise} aria-hidden className="mt-5 block h-[3px] w-16 bg-brand" />
+      </motion.header>
+      {foam.banner && <FootwearFoamBanner id={foam.banner} />}
+      <div className="mx-auto grid w-full max-w-[1680px] items-center gap-10 px-5 pt-10 md:px-8 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-16 xl:gap-24">
         {/* Pictures */}
         <motion.div variants={group} {...reveal} viewport={VIEWPORT} className={`min-w-0 ${flip ? "lg:order-2" : ""}`}>
           {/* Every picture zooms in slowly under the mouse, like the category tiles; nothing lies over the pictures
@@ -64,15 +79,7 @@ function FoamSection({ foam, index, last }) {
 
         {/* Words, sizes and uses */}
         <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="min-w-0">
-          <motion.p variants={rise} className="flex items-center gap-4 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">
-            Footwear foam {number}
-            <span aria-hidden className="h-px w-12 bg-brand" />
-          </motion.p>
-          <motion.h2 variants={rise} id={`${foam.id}-title`} className="display section-heading title-card-line mt-4 uppercase text-ink">
-            {foam.lead} <span className="text-brand">{foam.accent}</span>
-          </motion.h2>
-          <motion.span variants={rise} aria-hidden className="mt-5 block h-[3px] w-16 bg-brand" />
-          <motion.p variants={rise} className="body-copy mt-5 max-w-[38rem] text-[15px] leading-[1.7] text-ink/75 lg:text-[16px]">
+          <motion.p variants={rise} className="body-copy max-w-[38rem] text-[15px] leading-[1.7] text-ink/75 lg:text-[16px]">
             {foam.intro}
           </motion.p>
 
@@ -108,6 +115,30 @@ function FoamSection({ foam, index, last }) {
               </div>
             )}
           </motion.div>
+
+          {foam.rows && (
+            <motion.div variants={rise} className="mt-7">
+              <h3 className="text-[17px] font-bold text-ink">{foam.rows.title}</h3>
+              <dl className="mt-3 grid grid-cols-3 bg-white text-center ring-1 ring-ink/[0.08]">
+                {foam.rows.items.map(([k, v]) => (
+                  <div key={k} className="border-r border-ink/10 px-2 py-3.5 last:border-0">
+                    <dt className="display text-[16px] font-semibold uppercase tracking-[0.06em] text-ink">{k}</dt>
+                    <dd className="mt-1 text-[13px] font-semibold text-brand sm:text-[14px]">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </motion.div>
+          )}
+          {foam.chips && (
+            <motion.div variants={rise} className="mt-7">
+              <h3 className="text-[17px] font-bold text-ink">{foam.chips.title}</h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {foam.chips.items.map((c) => (
+                  <li key={c} className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold tabular-nums text-ink ring-1 ring-ink/[0.12]">{c}</li>
+                ))}
+              </ul>
+            </motion.div>
+          )}
 
           <motion.div variants={rise} className="mt-7">
             <h3 className="text-[17px] font-bold text-ink">{foam.listTitle}</h3>
