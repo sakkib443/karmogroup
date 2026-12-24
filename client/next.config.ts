@@ -51,6 +51,12 @@ const nextConfig: NextConfig = {
         source: "/:all*(webp|png|jpg|jpeg|gif|svg|avif|mp4|webm|woff2)",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
       },
+      // The rule above also caught the build's own font files (/_next/static/media/*.woff2) and cut their
+      // life from a year to a week. Their names change whenever their content does, so they keep the year.
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   // Emit .next/standalone so the Docker image ships only the server plus the

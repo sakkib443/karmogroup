@@ -6,6 +6,8 @@ import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
+import HeroImage from "@/components/karmo/HeroImage";
+import { focusX } from "@/lib/phoneCrop";
 
 /**
  * Division hero — the shared carousel for every category page (Foam, HomeTex,
@@ -414,11 +416,13 @@ export default function DivisionBanner({
             transition={{ duration: 0.8, ease: EASE }}
             className="absolute inset-0"
           >
-            <Image
+            {/* The opening slide is fetched first; a phone gets only the slice it shows (HeroImage). */}
+            <HeroImage
               src={slide.bg || bg}
               alt={slide.alt || ""}
-              fill
-              priority
+              first={active === 0}
+              loading="eager"
+              x={focusX({ style: slide.position ? { objectPosition: slide.position } : undefined })}
               sizes="100vw"
               className="object-cover object-center"
               /* A slide may set where its picture is held when a phone crops the sides (Comforter, client 23 Dec 2026). */

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/karmo/HoverLink"; /* a link that fetches its page ahead on hover or touch, not on sight */
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Logo from "@/components/karmo/Logo";
@@ -633,7 +633,9 @@ export default function Navbar({ scrolled = false }) {
                 ? "scale-100 opacity-100"
                 : "pointer-events-none scale-95 opacity-0"
             }`}
-            priority
+            /* Shown only after scrolling: fetched with the page, but not ahead of the hero picture. */
+            loading="eager"
+            fetchPriority="low"
           />
         </Link>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/karmo/HoverLink"; /* a link that fetches its page ahead on hover or touch, not on sight */
 import Image from "next/image";
 import {
   FaFacebookF,

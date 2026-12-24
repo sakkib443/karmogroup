@@ -11,6 +11,8 @@ import { mattressTitleOverlay } from "@/components/karmo/chrome/mattressHeroVeil
 import { overlayStyle } from "@/cms/core";
 import { ProductCycler } from "@/components/karmo/division/DivisionVideoHero";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import HeroImage from "@/components/karmo/HeroImage";
+import { focusX } from "@/lib/phoneCrop";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
 const EASE = [0.33, 1, 0.68, 1];
@@ -566,14 +568,15 @@ export default function OverlayHeroSlider({
                     className="scale-110 object-cover blur-2xl"
                   />
                 ) : null}
-                <Image
+                {/* The page's opening picture is fetched first; a band further down the page waits until it is near.
+                    A phone gets only the slice of a screen-tall hero that it shows (HeroImage). */}
+                <HeroImage
                   src={s.image.src}
                   alt={on ? s.image.alt : ""}
-                  fill
                   sizes={size === "viewport" ? "(min-width: 768px) max(100vw, 210vh), 110vw" : "100vw"} /* a screen-tall frame crops the sides: the picture is drawn wider than the screen */
                   quality={90}
-                  priority={i === 0}
-                  loading={i === 0 ? undefined : "lazy"}
+                  first={asHero && i === 0}
+                  x={size === "viewport" && !frameClassName && !s.image.zoomOut && !s.image.shiftDown && s.image.fit !== "contain" ? focusX(s.image) : undefined}
                   unoptimized={Boolean(s.image.unoptimized)}
                   className={`${s.image.fit === "contain" ? "object-contain" : "object-cover"} ${
                     s.image.position || "object-center"

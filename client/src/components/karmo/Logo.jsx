@@ -33,6 +33,10 @@ export default function Logo({
   sizes = "430px",
   /* Empty when the same logo is already read out beside it (the header's scrolled mark). */
   alt = "Karmo Group logo",
+  /* For a mark that only shows after scrolling: loading "eager" with fetchPriority "low" fetches it with
+     the page, but after the pictures the visitor sees first (React preloads every other eager picture). */
+  loading,
+  fetchPriority,
 }) {
   return (
     <Image
@@ -43,7 +47,9 @@ export default function Logo({
       height={height}
       quality={quality}
       sizes={sizes}
-      priority={priority}
+      preload={priority}
+      loading={priority ? undefined : loading}
+      fetchPriority={priority ? undefined : fetchPriority}
       // object-contain is the safety net: if a parent ever squeezes the box,
       // the artwork letterboxes instead of stretching. A distorted logo is
       // much worse than a slightly smaller one.

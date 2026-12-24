@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { FaWhatsapp, FaRobot } from 'react-icons/fa';
-import { LuX, LuSend, LuMessageCircle, LuArrowUp } from 'react-icons/lu';
+import { LuX, LuSend, LuMessageCircle, LuArrowUp } from '@/components/karmo/icons/lu'; /* a local copy, so public pages do not load the admin panel's icons */
 import { usePathname, useRouter } from 'next/navigation';
 import { useGetSiteContentQuery } from '@/redux/api/siteContentApi';
 import { useAppSelector } from '@/redux';

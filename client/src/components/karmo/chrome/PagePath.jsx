@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
+import Link from "@/components/karmo/HoverLink"; /* a link that fetches its page ahead on hover or touch, not on sight */
 import { usePathname } from "next/navigation";
 
 import { PAGE_HEADINGS } from "@/components/karmo/chrome/pageHeading";
