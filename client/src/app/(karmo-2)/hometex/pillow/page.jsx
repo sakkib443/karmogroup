@@ -64,7 +64,9 @@ const RANGE = {
     { label: "Karmo Plush Pillow", href: `${PATH}/plush-head-18x24`, image: { src: `${P}/aesthetic/plush-pillows-golden-feathers.webp`, alt: "Two Karmo Plush pillows in golden light with feathers drifting around them" } },
     { label: "Karmo Cushion", href: `${PATH}/cushion-16x16`, image: { src: `${P}/hand-pressing-karmo-pillow.webp`, alt: "A hand pressing a soft white Karmo cushion on a green bed beside an open book", x: 68, y: 50 } },
     { label: "Karmo Organic Silk Cotton Pillow", href: `${PATH}/organic-silk-cotton-pillow`, image: { src: `${P}/aesthetic/pillow-fiber.webp`, alt: "White Karmo pillows with a tuft of soft white filling in front of them" } },
-    { label: "Karmo Orthopedic U-Pillow", href: `${PATH}/orthopedic-u-pillow`, image: { src: `${P}/detail/woman-asleep-on-pillow.webp`, alt: "A woman asleep with her head resting on a soft Karmo pillow" } },
+    { label: "Karmo Orthopedic U-Pillow", href: `${PATH}/orthopedic-u-pillow`, image: { src: `${P}/detail/karmo-pillow-feather-bedroom-wide.webp`, alt: "Two white Karmo pillows on a made bed in a sunlit bedroom", x: 42, y: 55 } },
+    /* Six tiles, the same grid as the home page, and no faces in them (client, 24 Dec 2026). */
+    { label: "All Karmo Pillows", href: "#pillow-offers", image: { src: `${P}/karmo-plush-pillows-microfibre-bowl.webp`, alt: "Two Karmo Plush pillows on a bed beside a wooden bowl of soft white microfibre" } },
   ],
 };
 
