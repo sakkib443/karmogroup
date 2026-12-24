@@ -35,7 +35,7 @@ function FoamSection({ foam, index, last }) {
     <section
       id={foam.id}
       aria-labelledby={`${foam.id}-title`}
-      className={`scroll-mt-28 ${last ? "pb-12 sm:pb-14 lg:pb-16" : "mb-1.5 pb-12 sm:pb-14 lg:pb-20"} ${flip ? "bg-white" : "bg-[#faf7f1]"}`}
+      className={`scroll-mt-28 ${last ? "" : "mb-1.5"} ${flip ? "bg-white" : "bg-[#faf7f1]"}`}
     >
       <motion.header variants={group} {...reveal} viewport={VIEWPORT} className="flex flex-col items-center px-5 pb-9 pt-12 text-center sm:pt-14 lg:pb-12 lg:pt-20">
         <motion.p variants={rise} className="flex items-center gap-4 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">
@@ -68,7 +68,7 @@ function FoamSection({ foam, index, last }) {
           <motion.ul variants={rise} className="mt-1.5 grid grid-cols-2 gap-1.5">
             {foam.gallery.map((g) => (
               <li key={g.src} className="group relative aspect-[4/3] overflow-hidden bg-[#f3efe8]">
-                <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 23vw, 50vw" className={`object-cover transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]`} />
+                <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 23vw, 50vw" className={`${g.fit === "contain" ? "object-contain p-[6%]" : "object-cover"} transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]`} />
                 <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-ink shadow-sm sm:text-[12px]">
                   {g.caption}
                 </span>
@@ -153,6 +153,25 @@ function FoamSection({ foam, index, last }) {
           </motion.div>
         </motion.div>
       </div>
+
+      {/* Two of this foam's own catalogue pictures, edge to edge, before the next foam starts (client, 24 Dec 2026). */}
+      <ul className="mt-12 grid grid-cols-1 gap-1.5 bg-white pt-1.5 md:grid-cols-2 lg:mt-16">
+        {foam.pair.map((p) => (
+          <li key={p.src} className={`group relative aspect-[4/3] overflow-hidden ${foam.pairTall ? "md:aspect-[4/3]" : "md:aspect-[16/10]"} ${p.backdrop ? "bg-[#211b17]" : p.fit === "contain" ? "bg-white" : "bg-[#f3efe8]"}`}>
+            {p.backdrop && <Image src={p.backdrop} alt="" aria-hidden fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover brightness-[0.55]" />}
+            <Image
+              src={p.src}
+              alt={p.alt}
+              fill
+              sizes="(min-width: 768px) 50vw, 100vw"
+              className={`transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${p.fit === "contain" ? `object-contain ${p.backdrop ? "p-[5%] drop-shadow-[0_22px_22px_rgba(0,0,0,0.5)]" : "p-[4%]"}` : "object-cover"}`}
+            />
+            <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3.5 py-1.5 text-[12px] font-semibold text-ink shadow-sm sm:bottom-4 sm:left-4 sm:text-[13px]">
+              {p.caption}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

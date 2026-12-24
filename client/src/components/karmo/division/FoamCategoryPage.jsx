@@ -196,10 +196,10 @@ export function buildFoamCategoryData(key) {
           { id: "insole", at: [50, 58], to: [38, 68.5], part: "Insole", density: "High density" },
         ],
       } : c.id === "density" ? {
-        /* The hand and shoe now sit on the client's cream foam, not the orange ground (22 Dec 2026). */
+        /* The insole with its foam layers took the place of the hand bending a shoe (client, 24 Dec 2026). */
         ...c,
-        image: "/pages/foam/furniture/why/flexible-running-shoe-on-cream-foam-v2.webp",
-        alt: "Hand bending a running shoe to show its flexible foam sole, against soft cream Karmo foam",
+        image: "/pages/foam/footwear/tiles/insole-layers.webp",
+        alt: "A foam insole on cream, green and pink Karmo foam, a round close view showing its layers",
       } : c)),
     } : foam.recommended,
 

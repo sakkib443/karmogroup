@@ -90,6 +90,9 @@ export const footwearPartners = [
  * site's own type; the pictures are the catalogue's.
  * Each foam opens with its name in the middle, then one of the client's wide foam banners (`banner`: a key
  * of BANNERS in FootwearFoamBanner), then the pictures and the tables (client, 24 Dec 2026).
+ * `gallery`: two small pictures under the big one, from the site's other footwear pictures, so no picture shows twice.
+ * Under each foam, `pair`: two of that foam's own catalogue pictures side by side, edge to edge, before the
+ * next foam starts (client, 24 Dec 2026). `fit: "contain"` shows a cut-out whole; `backdrop` lies behind it.
  * `rows` and `chips` carry the rest of the catalogue page: the shoe parts, every thickness, the footbed layers.
  */
 const SIZES = [
@@ -117,7 +120,11 @@ export const footwearFoams = [
     listTitle: "Ideal for",
     list: ["Laminated foam sheet", "Printed foam fabric", "Inner jackets", "Helmets", "Bags", "Interiors"],
     gallery: [
-      { src: `${R}/peeling-roll-foam-footbeds.webp`, alt: "Foam footbeds in pink, cream, navy and blue", caption: "Foot beds" },
+      { src: "/pages/foam/footwear/tiles/cream-foam-rolls.webp", alt: "Soft folds of cream and yellow Karmo foam", caption: "Soft foam rolls" },
+      { src: "/pages/foam/footwear/banners/white-foam-cells.webp", alt: "Close view of the cells in white Karmo foam", caption: "Pure foam, no filler" },
+    ],
+    pair: [
+      { src: `${R}/peeling-roll-foam-footbeds.webp`, alt: "Foam footbeds in pink, cream, navy and blue", caption: "Foot beds", fit: "contain" },
       { src: `${R}/white-foam-roll.webp`, alt: "A roll of white Karmo foam, part of it unrolled", caption: "Peeled to any thickness" },
     ],
   },
@@ -148,8 +155,12 @@ export const footwearFoams = [
     listTitle: "Characteristics",
     list: ["High density", "Durable", "Closed cell structure", "Load bearing", "Strong cells"],
     gallery: [
-      { src: `${R}/load-bearing-foam-grey-sheet.webp`, alt: "A curved sheet of grey high density foam", caption: "Grey sheet" },
-      { src: "/pages/foam/footwear/tiles/insole-layers.webp", alt: "The layers of a foam insole", caption: "Insoles" },
+      { src: "/pages/foam/footwear/banners/dark-foam-folds.webp", alt: "Folds of dark high density Karmo foam", caption: "High density foam" },
+      { src: "/pages/foam/footwear/tiles/insole-fitting.webp", alt: "Hands fitting a foam insole into a sports shoe at a workbench", caption: "Insole fitting" },
+    ],
+    pair: [
+      { src: `${R}/footwear-foam-cross-section.webp`, alt: "A grey sports shoe cut in half, showing the foam in its collar, tongue and insole", caption: "Cross section of synthetic footwear", fit: "contain", backdrop: `${R}/foam-sheet-roll.webp` },
+      { src: `${R}/load-bearing-foam-grey-sheet.webp`, alt: "A curved sheet of grey high density foam", caption: "High density foam sheet" },
     ],
   },
   {
@@ -176,8 +187,14 @@ export const footwearFoams = [
       "Hypoallergenic",
     ],
     gallery: [
+      { src: "/pages/foam/footwear/tiles/running-shoe.webp", alt: "A blue running shoe on a pebble beach beside a roll of white foam", caption: "Comfort in every step" },
+      { src: "/pages/foam/furniture/why/flexible-running-shoe-on-cream-foam-v2.webp", alt: "Hand bending a running shoe to show its flexible foam sole, against soft cream Karmo foam", caption: "Flexible sole" },
+    ],
+    /* 4:3 cells, so the footbed picture keeps its three labels. */
+    pairTall: true,
+    pair: [
       { src: `${R}/visco-elastic-memory-foam-footbed.webp`, alt: "A footbed opened into its layers: spandex, shaping cloth and 8 mm memory foam", caption: "Footbed with 8 mm memory foam" },
-      { src: `${R}/visco-elastic-pocket-spring-mattress.webp`, alt: "A pillow top pocket spring mattress", caption: "Pillow top pocket spring mattress" },
+      { src: `${R}/visco-elastic-pocket-spring-mattress.webp`, alt: "A pillow top pocket spring mattress", caption: "Pillow top pocket spring mattress", fit: "contain" },
     ],
   },
   {
@@ -198,8 +215,12 @@ export const footwearFoams = [
     listTitle: "What it does",
     list: ["Waterproofs the material", "Adds a protective coat", "Makes it stronger", "Joins many materials into one"],
     gallery: [
-      { src: `${R}/peeling-roll-foam-in-bags.webp`, alt: "Navy school bags and a pouch lined with laminated foam", caption: "Bags" },
       { src: "/pages/foam/footwear/tiles/sole-layers.webp", alt: "Layers of foam and fabric in a shoe sole", caption: "Shoe layers" },
+      { src: "/pages/foam/footwear/banners/red-trainer-cutout.webp", alt: "A red fabric sports shoe with a white foam sole", caption: "Fabric on foam", fit: "contain" },
+    ],
+    pair: [
+      { src: `${R}/peeling-roll-foam-in-bags.webp`, alt: "Navy school bags and a pouch lined with laminated foam", caption: "Bags", fit: "contain" },
+      { src: "/pages/foam/footwear/tiles/peeling-rolls.webp", alt: "Rolls of white Karmo peeling foam, stacked", caption: "Laminated on Karmo peeling roll foam" },
     ],
   },
 ];

@@ -53,10 +53,17 @@ const nextConfig: NextConfig = {
       },
       // The rule above also caught the build's own font files (/_next/static/media/*.woff2) and cut their
       // life from a year to a week. Their names change whenever their content does, so they keep the year.
-      {
-        source: "/_next/static/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-      },
+      // Only in the built site: in `npm run dev` a script keeps its name while its content changes, so a
+      // year-long cache made the browser run old code against a new page (hydration errors, 24 Dec 2026).
+      ...(process.env.NODE_ENV === "production"
+        ? [{
+            source: "/_next/static/:path*",
+            headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+          }]
+        : [{
+            source: "/_next/static/:path*",
+            headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }],
+          }]),
     ];
   },
   // Emit .next/standalone so the Docker image ships only the server plus the
