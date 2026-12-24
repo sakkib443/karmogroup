@@ -30,6 +30,8 @@ export interface ISalesReport {
     sellable: string[];
     products: { name: string; pieces: number; value: number }[];
     sources: { source: string; orders: number; value: number }[];
+    /** Karmo's own orders ('website') and each vendor's. */
+    sellers: { key: string; name: string; color: string; orders: number; value: number }[];
     /** Sold through marketplaces (inside the totals), with the vendors' commission; null with a product picked. */
     vendors?: IVendorsSold & { rows: { vendor: string; name: string; color: string; orders: number; value: number; goods: number; commission: number; karmoGets: number; collectedByVendor: number }[] } | null;
     payments: { method: string; orders: number; value: number }[];
@@ -38,7 +40,7 @@ export interface ISalesReport {
 }
 
 export type AnalyticsQuery = Range & {
-    division?: string; part?: string; parts?: string; source?: string; paymentMethod?: string;
+    division?: string; part?: string; parts?: string; vendor?: string; source?: string; paymentMethod?: string;
     places?: string; thana?: string; zonePlaces?: string;
     /** The dates to compare with (periodBefore): the ▲ / ▼ on Analytics and Compare's "the time before" use the same ones. */
     beforeFrom?: string; beforeTo?: string;
@@ -55,6 +57,8 @@ export interface IBreakdown {
     products: { name: string; division: string; part: string; pieces: number; orders: number; value: number }[];
     types: { division: string; pieces: number; orders: number; value: number }[];
     sources: (Counts & { key: string })[];
+    /** Karmo's own orders ('website') and each vendor's. */
+    sellers: (Counts & { key: string; name: string; color: string })[];
     payments: (Counts & { key: string })[];
     byStatus: { status: string; n: number }[];
     hours: number[];
@@ -65,7 +69,7 @@ export interface IBreakdown {
 
 export interface IOrderRow {
     orderId: string; createdAt: string; status: string; source: string; paymentMethod: string; paymentStatus: string;
-    name?: string; phone?: string; city?: string; area?: string; address?: string;
+    vendor: string; vendorOrderId: string; name?: string; phone?: string; city?: string; area?: string; address?: string;
     items: { name: string; quantity: number }[]; amount: number; delivery: number; discount: number; total: number;
 }
 

@@ -114,7 +114,7 @@ export { taka };
 const V = '/dashboard/admin/vendors';
 const TABS = [
     { href: V, label: 'All vendors' },
-    { href: `${V}/performance`, label: 'Performance' },
+    { href: `${V}/performance`, label: 'Report' },
     { href: `${V}/orders`, label: 'Vendor orders' },
 ];
 

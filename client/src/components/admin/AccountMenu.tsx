@@ -84,7 +84,7 @@ export default function AccountMenu({ name, initials, onLogout }: { name: string
             </button>
 
             {open && (
-                <div role="menu" className="absolute right-0 top-[calc(100%+8px)] z-50 w-[260px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_12px_32px_-12px_rgba(15,23,42,0.28)]">
+                <div role="menu" className="absolute right-0 top-[calc(100%+8px)] z-50 w-[280px] max-h-[calc(100dvh-80px)] overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-[0_12px_32px_-12px_rgba(15,23,42,0.28)]">
                     <div className="border-b border-gray-100 px-4 py-3">
                         <p className="truncate text-sm font-semibold text-gray-900">{name}</p>
                         <p className="mt-0.5 text-xs text-gray-500">Signed in as {ROLE_LABEL[realRole || ''] || realRole}</p>
@@ -92,7 +92,7 @@ export default function AccountMenu({ name, initials, onLogout }: { name: string
 
                     {roles.length > 0 && (
                     <>
-                    <p className="px-4 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400">Switch dashboard</p>
+                    <p className="px-4 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gray-400">Login as</p>
                     <ul className="px-2 pb-2">
                         {roles.map((r) => {
                             const Icon = ROLE_ICON[r] || LuUserRound;
@@ -107,7 +107,7 @@ export default function AccountMenu({ name, initials, onLogout }: { name: string
                                         className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${current ? 'bg-gray-100 font-medium text-gray-900' : 'text-gray-700 hover:bg-gray-50'}`}
                                     >
                                         <Icon size={16} className={current ? 'text-gray-900' : 'text-gray-400'} />
-                                        <span className="flex-1">{ROLE_LABEL[r] || r}</span>
+                                        <span className="flex-1">Login as {r === 'user' ? 'Customer' : ROLE_LABEL[r] || r}</span>
                                         {r === realRole ? <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">You</span> : null}
                                         {current ? <LuCheck size={15} className="text-emerald-600" /> : null}
                                     </button>

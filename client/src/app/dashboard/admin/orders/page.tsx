@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo, useSyncExternalStore, Suspense } f
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-    LuPlus, LuDownload, LuEye, LuExternalLink, LuStickyNote, LuX, LuPackage, LuBarcode, LuReceiptText, LuRepeat,
+    LuPlus, LuStore, LuDownload, LuEye, LuExternalLink, LuStickyNote, LuX, LuPackage, LuBarcode, LuReceiptText, LuRepeat,
     LuCheck, LuCopy, LuZap, LuFileText, LuTruck, LuArrowRight, LuSlidersHorizontal, LuColumns3, LuArrowUp,
     LuArrowDown, LuChevronsUpDown, LuChevronDown, LuBan, LuWallet, LuMapPin, LuClipboardList, LuSend,
 } from 'react-icons/lu';
@@ -411,7 +411,7 @@ function OrdersPageInner() {
     // Marketplaces (Othoba, CartUp…) for the filter and the badges; deleted ones stay on old orders by name.
     const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
     const vendorColor = (o: any) => vendors.find((v) => v._id === o.vendor)?.color;
-    const VENDOR_OPTIONS = [{ value: 'all', label: 'All sources' }, { value: 'website', label: 'Karmo website' }, ...vendors.map((v) => ({ value: v._id, label: v.isDeleted ? `${v.name} (deleted)` : v.name }))];
+    const VENDOR_OPTIONS = [{ value: 'website', label: 'Karmo only' }, { value: 'any', label: 'Vendors only' }, ...vendors.map((v) => ({ value: v._id, label: v.isDeleted ? `${v.name} (deleted)` : v.name }))];
     const vendorPicks = vendorFilter === 'all' ? [] : vendorFilter.split(',').filter(Boolean);
     const vendorLabel = vendorPicks.map((v) => VENDOR_OPTIONS.find((o) => o.value === v)?.label || 'selected').join(', ');
     const toggleVendor = (v: string) => {
@@ -1013,7 +1013,7 @@ function OrdersPageInner() {
         );
     };
     const paymentPill = (o: any) => (
-        <PillSelect ariaLabel="Payment status" value={o.paymentStatus || 'pending'} options={PAYMENT_PILLS}
+        <PillSelect ariaLabel="Payment status" value={o.paymentStatus || 'pending'} options={PAYMENT_PILLS.filter((p) => p.value !== 'refunded' || o.paymentStatus === 'refunded' || can(role, 'refund'))}
             disabled={!can(role, 'payment')} onChange={(v) => setPayment(o, v)} />
     );
 
@@ -1091,15 +1091,15 @@ function OrdersPageInner() {
                 <Dropdown
                     ariaLabel="Vendor"
                     width={240}
-                    buttonClassName="inline-flex h-9 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-gray-100 px-4 text-sm text-gray-800 transition lg:w-44"
+                    buttonClassName="inline-flex h-9 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-gray-100 px-4 text-sm text-gray-800 transition lg:w-48"
                     button={<>
-                        <span className="truncate">{vendorPicks.length === 0 ? 'All sources' : vendorPicks.length === 1 ? vendorLabel : `${vendorPicks.length} vendors`}</span>
+                        <span className="flex min-w-0 items-center gap-2"><LuStore size={14} className="shrink-0 text-gray-500" /><span className={cx('truncate', vendorPicks.length > 0 && 'font-semibold')}>{vendorPicks.length === 0 ? 'All vendors' : vendorPicks.length === 1 ? vendorLabel : `${vendorPicks.length} vendors`}</span></span>
                         <LuChevronsUpDown size={14} className="shrink-0 text-gray-500" />
                     </>}
                 >
                     {() => <>
-                        <MenuLabel>Vendors</MenuLabel>
-                        {VENDOR_OPTIONS.filter((o) => o.value !== 'all').map((o) => (
+                        <MenuLabel>Show orders of</MenuLabel>
+                        {VENDOR_OPTIONS.map((o) => (
                             <label key={o.value} className="flex cursor-pointer items-center gap-2.5 rounded px-2.5 py-2 text-sm text-gray-700 hover:bg-gray-50">
                                 <input type="checkbox" checked={vendorPicks.includes(o.value)} onChange={() => toggleVendor(o.value)}
                                     className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
@@ -1108,7 +1108,7 @@ function OrdersPageInner() {
                         ))}
                         {vendorPicks.length > 0 && <>
                             <MenuDivider />
-                            <MenuItem onClick={() => { setVendorFilter('all'); resetPage(); }}>All sources</MenuItem>
+                            <MenuItem onClick={() => { setVendorFilter('all'); resetPage(); }}>Karmo + all vendors</MenuItem>
                         </>}
                     </>}
                 </Dropdown>
@@ -1119,7 +1119,7 @@ function OrdersPageInner() {
                     <Button
                         icon={<LuSlidersHorizontal size={15} />}
                         onClick={() => setShowFilters((s) => !s)}
-                        className={cx(showFilters && 'border-gray-900 bg-gray-900 text-white hover:bg-gray-800')}
+                        className={cx(showFilters && 'border-gray-900! bg-gray-900! text-white! hover:bg-gray-800!')}
                     >
                         Filters
                         {advancedCount > 0 && (
@@ -1273,7 +1273,7 @@ function OrdersPageInner() {
                         {can(role, 'bulkStatus') && (
                             <Dropdown ariaLabel="Change status" width={210} buttonClassName={DARK_BTN}
                                 button={<>Change status <LuChevronDown size={13} /></>}>
-                                {(close) => STATUS_PILLS.filter((o) => role !== 'manager' || o.value !== 'refunded').map((o, i, list) => (
+                                {(close) => STATUS_PILLS.filter((o) => can(role, 'refund') || o.value !== 'refunded').map((o, i, list) => (
                                     <React.Fragment key={o.value}>
                                         {o.group !== list[i - 1]?.group && <>{i > 0 && <MenuDivider />}<MenuLabel>{o.group}</MenuLabel></>}
                                         <MenuItem color={o.color} onClick={() => { close(); bulkStatus(o.value); }}>{o.label}</MenuItem>
@@ -1284,7 +1284,7 @@ function OrdersPageInner() {
                         {can(role, 'payment') && (
                             <Dropdown ariaLabel="Payment" width={180} buttonClassName={DARK_BTN}
                                 button={<><LuWallet size={14} /> Payment <LuChevronDown size={13} /></>}>
-                                {(close) => PAYMENT_PILLS.map((o) => (
+                                {(close) => PAYMENT_PILLS.filter((p) => p.value !== 'refunded' || can(role, 'refund')).map((o) => (
                                     <MenuItem key={o.value} color={o.color} onClick={() => { close(); bulkPayment(o.value); }}>Mark {o.label.toLowerCase()}</MenuItem>
                                 ))}
                             </Dropdown>

@@ -52,12 +52,12 @@ const COLS: Col[] = [
     { key: 'lineSale', label: 'Sale', sort: 'lineSale', num: true, total: 'lineSale', cell: (r) => money(r.lineSale) },
     { key: 'couponShare', label: 'Coupon', sort: 'couponShare', num: true, total: 'couponShare', cell: (r) => money(r.couponShare) },
     { key: 'netSale', label: 'Net sale', sort: 'netSale', num: true, total: 'netSale', off: true, cell: (r) => money(r.netSale) },
-    // Shown by default: sale − coupon + delivery − courier − gateway − commission = total value.
+    // Shown by default: sale − coupon + delivery − courier − gateway − commission = profit.
     { key: 'deliveryShare', label: 'Delivery', sort: 'deliveryShare', num: true, total: 'deliveryShare', cell: (r) => money(r.deliveryShare) },
     { key: 'courierShare', label: 'Courier', sort: 'courierShare', num: true, total: 'courierShare', cell: (r) => <>{money(r.courierShare)}{est(r.courierEstimated, 'Estimated: the courier has not reported its charge yet')}</> },
     { key: 'gatewayShare', label: 'Gateway', sort: 'gatewayShare', num: true, total: 'gatewayShare', cell: (r) => <>{money(r.gatewayShare)}{est(r.gatewayShare > 0 && r.gatewayEstimated !== false, `Estimated from the ${r.gatewayMethod || 'gateway'} rate in Settings`)}</> },
     { key: 'commission', label: 'Commission', sort: 'commission', num: true, total: 'commission', cell: (r) => money(r.commission) },
-    { key: 'profit', label: 'Total value', sort: 'profit', num: true, total: 'profit', cell: (r) => <span className={cx('font-semibold', r.profit < 0 ? 'text-red-600' : 'text-gray-900')}>{money(r.profit)}</span> },
+    { key: 'profit', label: 'Profit', sort: 'profit', num: true, total: 'profit', cell: (r) => <span className={cx('font-semibold', r.profit < 0 ? 'text-red-600' : 'text-gray-900')}>{money(r.profit)}</span> },
 ];
 
 let savedHidden: string[] | null = null;

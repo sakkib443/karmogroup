@@ -68,10 +68,10 @@ export default function AnalyticsPage() {
     const sum = (keys: string[]) => keys.reduce((a, k) => a + count(k), 0);
     const period = r ? fmtPeriod(r.from, r.to) : 'Loading…';
 
-    // The Orders page knows these dates by name; it does not take the other filters.
+    // The Orders page knows these dates by name, and the vendor; it does not take the other filters.
     const date = ORDERS_DATE[range.preset];
     const dateQuery = date ? `date=${date}` : '';
-    const link = (status?: string) => `${ORDERS}?${[status && `status=${status}`, dateQuery].filter(Boolean).join('&')}`;
+    const link = (status?: string) => `${ORDERS}?${[status && `status=${status}`, dateQuery, f.vendor !== 'all' && `vendor=${f.vendor}`].filter(Boolean).join('&')}`;
 
     const hours = b?.hours || Array(24).fill(0);
     const week = b?.weekdays || Array(7).fill(0);
@@ -87,11 +87,11 @@ export default function AnalyticsPage() {
             if (!d.rows.length) { toast('No orders with these dates and filters.'); return; }
             const product = f.division !== 'all';
             downloadCsv(`karmo-orders-${d.from}-to-${d.to}.csv`, [
-                ['Order', 'Date', 'Status', 'Customer', 'Phone', 'District', 'Thana', 'Address', 'Products', 'Pieces', ...(product ? ['Chosen product (BDT)'] : []), 'Delivery (BDT)', 'Discount (BDT)', 'Order total (BDT)', 'Payment', 'Paid', 'Source'],
+                ['Order', 'Date', 'Status', 'Customer', 'Phone', 'District', 'Thana', 'Address', 'Products', 'Pieces', ...(product ? ['Chosen product (BDT)'] : []), 'Delivery (BDT)', 'Discount (BDT)', 'Order total (BDT)', 'Payment', 'Paid', 'Source', 'Vendor', 'Vendor order ID'],
                 ...d.rows.map((o) => [
                     o.orderId, fmtDate(o.createdAt), getStatusConfig(o.status).label, o.name || '', phoneCell(o.phone), o.city || '', o.area || '', o.address || '',
                     o.items.map((i) => `${i.quantity}x ${i.name}`).join(', '), o.items.reduce((a, i) => a + (i.quantity || 0), 0), ...(product ? [o.amount] : []),
-                    o.delivery, o.discount, o.total, paymentMethodLabel(o.paymentMethod), o.paymentStatus === 'paid' ? 'Yes' : 'No', SOURCE_NAME[o.source] || o.source,
+                    o.delivery, o.discount, o.total, paymentMethodLabel(o.paymentMethod), o.paymentStatus === 'paid' ? 'Yes' : 'No', SOURCE_NAME[o.source] || o.source, o.vendor || 'Karmo', o.vendorOrderId,
                 ]),
             ]);
             toast.success(`${ordersText(d.rows.length)} downloaded.`);
@@ -161,7 +161,7 @@ export default function AnalyticsPage() {
             <OrderPipeline className="mb-4" total={t?.orders} count={count} query={dateQuery}
                 description={filtered ? 'Click a step to open those orders. The Orders page opens without the filters above.' : date || allTime ? undefined : 'Click a step to open those orders, for all dates'} />
 
-            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-4">
                 <Card title="By product type" description="After discount, without delivery. Press one to see only that type">
                     <Meters empty="No sales with these filters." rows={(r?.divisions || []).map((d) => ({
                         key: d.division, label: typeName(d.division), value: d.value, text: taka(d.value), color: typeColor(d.division),
@@ -174,10 +174,16 @@ export default function AnalyticsPage() {
                         key: s.source, label: SOURCE_NAME[s.source] || s.source, value: s.value, text: taka(s.value), sub: ordersText(s.orders),
                         active: f.source === s.source, onClick: () => set({ source: f.source === s.source ? 'all' : s.source }),
                     }))} />
+                </Card>
+                <Card title="By vendor" description="Karmo's own orders next to each vendor's" actions={<Link href="/dashboard/admin/vendors/performance" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline">Report <LuArrowRight size={13} /></Link>}>
+                    <Meters empty="No sales with these filters." rows={(r?.sellers || []).map((s) => ({
+                        key: s.key, label: s.name, value: s.value, text: taka(s.value), sub: ordersText(s.orders), color: s.color,
+                        active: f.vendor === s.key, onClick: () => set({ vendor: f.vendor === s.key ? 'all' : s.key }),
+                    }))} />
                     {!!r?.vendors?.orders && (
                         <div className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">
                             <p className="font-medium text-gray-700">Through vendors: {ordersText(r.vendors.orders)} · {taka(r.vendors.value)}</p>
-                            <p className="mt-0.5">Products {taka(r.vendors.goods)} · vendors&apos; commission {taka(r.vendors.commission)} · Karmo gets {taka(r.vendors.karmoGets)} for the products{r.vendors.collectedByVendors > 0 && ` · ${taka(r.vendors.collectedByVendors)} was collected by the vendors`}</p>
+                            <p className="mt-0.5">Products {taka(r.vendors.goods)} · vendors&apos; commission {taka(r.vendors.commission)} · profit {taka(r.vendors.karmoGets)}{r.vendors.collectedByVendors > 0 && ` · ${taka(r.vendors.collectedByVendors)} was collected by the vendors`}</p>
                             {r.vendors.rows.length > 1 && r.vendors.rows.map((v) => (
                                 <p key={v.vendor} className="mt-0.5">{v.name}: {ordersText(v.orders)} · {taka(v.value)} · commission {taka(v.commission)}</p>
                             ))}

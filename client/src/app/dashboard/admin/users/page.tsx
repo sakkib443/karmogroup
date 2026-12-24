@@ -13,6 +13,7 @@ import { useSearchParams } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import { LuEye, LuBan, LuCircleCheck, LuTrash2, LuUserPlus, LuUsers, LuPencil, LuKeyRound } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import { useGetAdminUsersQuery, useGetAdminUserStatsQuery } from '@/redux/api/userApi';
 import { ROLE_LABEL, STAFF_ROLES, assignableRoles, canManageUser } from '@/components/admin/access';
 import { UserFormModal, useUserActions, fullNameOf, ROLE_TONE, STATUS_TONE, DIVISIONS } from '@/components/admin/users/UserForm';
@@ -42,7 +43,9 @@ export default function UsersPage() {
 function UsersPageInner() {
     const roleParam = useSearchParams().get('role') || '';
     const me = useSelector((s: RootState) => s.auth.user);
-    const canGive = assignableRoles(me?.role);
+    /* The role on screen: your own, or the one you logged in as from the account menu. */
+    const { role: myRole } = useViewRole();
+    const canGive = assignableRoles(myRole);
 
     const [role, setRole] = useState(FILTERS.includes(roleParam) ? roleParam : 'all');
     const [search, setSearch] = useState('');
@@ -143,7 +146,7 @@ function UsersPageInner() {
                         ) : rows.map((u, i) => {
                             const n = (page - 1) * PAGE_SIZE + i + 1;
                             const isMe = u._id === me?.id;
-                            const manage = canManageUser(me?.role, u.role);
+                            const manage = canManageUser(myRole, u.role);
                             return (
                                 <tr key={u._id} className={TR}>
                                     <td className={`${TD} text-gray-400`}>{n}</td>

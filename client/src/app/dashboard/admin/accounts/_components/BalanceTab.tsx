@@ -273,7 +273,7 @@ function BySource({ b }: { b: AccountsBalance }) {
         <Panel title="Earned by source" description={`Karmo's own sales and each vendor's${from ? `, from ${fmtDhakaDate(from)}` : ''} up to ${fmtDhakaDate(b.date)}`}>
             <div className="overflow-x-auto">
                 <table className="w-full text-sm text-gray-700">
-                    <thead><tr>{['Sold by', 'Orders', 'Sale', 'Total value', 'Received', 'Still to collect'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+                    <thead><tr>{['Sold by', 'Orders', 'Sale', 'Profit', 'Received', 'Still to collect'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
                     <tbody>
                         <SourceRow label="Karmo own (website & phone)" from={from} to={b.date} source="own" />
                         {vendors.map((v) => <SourceRow key={v._id} label={v.isDeleted ? `${v.name} (removed)` : v.name} color={v.color} from={from} to={b.date} source="vendor" vendor={v._id} />)}

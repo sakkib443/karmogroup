@@ -4,8 +4,9 @@ import { Order } from '../order/order.model';
 import { User } from '../user/user.model';
 import { Inquiry } from '../inquiry/inquiry.model';
 import { divisionOf, STAFF_ROLES } from '../../constants/roles';
-import { PHONE_KEY, placeMatch, thanaMatch } from '../order/order.service';
+import { PHONE_KEY, placeMatch, thanaMatch, vendorMatch } from '../order/order.service';
 import { soldThroughVendors } from '../vendor/vendor.service';
+import { Vendor } from '../vendor/vendor.model';
 import { DAY, TZ, NOT_PLACED, CLOSED_UNSOLD, soldExpr, partialExpr, receivedExpr, dueExpr, saleExpr, keptTotal, dhakaDay, ymd } from './sales';
 
 /**
@@ -179,13 +180,22 @@ async function lineStages(q: Record<string, unknown>, from: Date, end: Date, par
     ];
 }
 
-/** Analytics filters besides the product: channel, payment method, place (division / district terms), thana, delivery zone. */
+/** Analytics filters besides the product: channel, vendor, payment method, place (division / district terms), thana, delivery zone. */
 function salesFilter(q: Record<string, unknown>) {
     const and: Record<string, any>[] = [];
     if (q.source && q.source !== 'all') and.push(q.source === 'website' ? { source: { $in: ['website', null] } } : { source: String(q.source) });
     if (q.paymentMethod && q.paymentMethod !== 'all') and.push({ paymentMethod: String(q.paymentMethod) });
-    for (const m of [placeMatch(q.places, true), thanaMatch(q.thana), placeMatch(q.zonePlaces, true)]) if (m) and.push(m);
+    for (const m of [vendorMatch(q.vendor), placeMatch(q.places, true), thanaMatch(q.thana), placeMatch(q.zonePlaces, true)]) if (m) and.push(m);
     return and;
+}
+
+/** Rows grouped by `$vendor` → who sold it: Karmo itself ('website'), or a vendor by name and colour. */
+async function sellersOf(rows: any[]) {
+    const found: any[] = await Vendor.find({ _id: { $in: rows.map((x) => x._id).filter(Boolean) } }).select('name color').lean();
+    return rows.map(({ _id, name, ...x }: any) => {
+        const v = _id ? found.find((y) => String(y._id) === String(_id)) : null;
+        return { key: _id ? String(_id) : 'website', name: _id ? v?.name || name || 'Vendor' : 'Karmo', color: _id ? v?.color || '#4F46E5' : '#d44348', ...x };
+    });
 }
 
 /** `from=all` starts at the first order ever placed. */
@@ -352,6 +362,7 @@ const ReportService = {
                         { $sort: { value: -1 } }, { $limit: 10 },
                     ],
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, orders: { $sum: 1 }, value: money(sold) } }],
+                    sellers: [{ $group: { _id: { $ifNull: ['$vendor', null] }, name: { $last: '$vendorName' }, orders: { $sum: 1 }, value: money(sold) } }],
                     payments: [{ $group: { _id: '$paymentMethod', orders: { $sum: 1 }, value: money(sold) } }],
                     // Who brought the sale in: orders taken by phone (createdBy) and orders confirmed (confirmedBy).
                     taken: [
@@ -456,6 +467,8 @@ const ReportService = {
             sellable: [...new Set(sellable.map((d: unknown) => divisionOf(d)))],
             products: r.products.map((p: any) => ({ name: p._id, pieces: p.pieces, value: p.value })),
             sources: r.sources.map((s: any) => ({ source: s._id, orders: s.orders, value: s.value })),
+            // Karmo's own orders and each vendor's, by the page's filters (a product picked: its sales only).
+            sellers: (await sellersOf(r.sellers)).sort(byValue as any) as { key: string; name: string; color: string; orders: number; value: number }[],
             vendors,
             payments: r.payments.map((s: any) => ({ method: s._id || 'cod', orders: s.orders, value: s.value })),
             staff: [...staff.values()].sort((a, b) => b.value - a.value || b.orders - a.orders),
@@ -478,6 +491,7 @@ const ReportService = {
                 $project: {
                     _id: 0, orderId: 1, createdAt: 1, status: 1, paymentMethod: 1, paymentStatus: 1, amount: 1, total: 1,
                     delivery: { $ifNull: ['$shippingCost', 0] }, discount: { $ifNull: ['$discount', 0] }, source: { $ifNull: ['$source', 'website'] },
+                    vendor: { $ifNull: ['$vendorName', ''] }, vendorOrderId: { $ifNull: ['$vendorOrderId', ''] },
                     name: '$shippingAddress.fullName', phone: '$shippingAddress.phone', city: '$shippingAddress.city', area: '$shippingAddress.area', address: '$shippingAddress.address',
                     items: { $map: { input: '$items', as: 'i', in: { name: '$$i.name', quantity: '$$i.quantity' } } },
                 },
@@ -528,6 +542,7 @@ const ReportService = {
                         { $project: { orders: 1, pieces: 1, value: 1 } },
                     ],
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, ...counts } }],
+                    sellers: [{ $group: { _id: { $ifNull: ['$vendor', null] }, name: { $last: '$vendorName' }, ...counts } }],
                     payments: [{ $group: { _id: { $ifNull: ['$paymentMethod', 'cod'] }, ...counts } }],
                     byStatus: [{ $group: { _id: '$status', n: { $sum: 1 } } }, { $sort: { n: -1 } }],
                     byHour: [{ $group: { _id: { $hour: { date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }],
@@ -574,7 +589,7 @@ const ReportService = {
             places: r.places.map(({ _id, ...x }: any) => ({ city: _id.city, area: _id.area, ...x })),
             products: [...products.values()].map(({ ids, ...x }) => ({ ...x, orders: ids.size })),
             types: [...types.entries()].map(([division, { ids, ...x }]) => ({ division, ...x, orders: ids.size })),
-            sources: kinds(r.sources), payments: kinds(r.payments),
+            sources: kinds(r.sources), payments: kinds(r.payments), sellers: await sellersOf(r.sellers),
             byStatus: r.byStatus.map((x: any) => ({ status: x._id, n: x.n })),
             hours: Array.from({ length: 24 }, (_, h) => at(r.byHour, h)),
             // Mongo's weekday: 1 = Sunday … 7 = Saturday. Saturday first, as the week runs in Bangladesh.

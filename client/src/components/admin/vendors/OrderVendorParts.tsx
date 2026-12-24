@@ -19,6 +19,7 @@ import { can } from '@/components/admin/access';
 import { useViewRole } from '@/components/admin/viewRole';
 import { BOX, VendorBadge, taka } from './vendorUi';
 import { cx } from '@/components/admin/ui';
+import { SURFACE } from '@/components/admin/dashboards/OrdersOverview';
 
 const errText = (e: any, fallback: string) => e?.data?.message || fallback;
 
@@ -27,7 +28,7 @@ export function OrderVendorCard({ order, canEdit }: { order: any; canEdit: boole
     const { data: allVendors = [] } = useGetVendorsQuery({ withDeleted: true });
     const vendors = allVendors.filter((v) => !v.isDeleted || v._id === order.vendor);
     const { role } = useViewRole();
-    const mayRecalc = can(role, 'payment');
+    const mayRecalc = can(role, 'vendorTerms');
     const [recalc, { isLoading: recalcing }] = useRecalculateOrderVendorMutation();
     const [editing, setEditing] = useState(false);
     const [vendor, setVendor] = useState('');
@@ -81,15 +82,15 @@ export function OrderVendorCard({ order, canEdit }: { order: any; canEdit: boole
     };
 
     return (
-        <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-6 py-4 text-gray-800">
-                <span className="flex items-center gap-2"><LuStore className="text-[var(--color-primary)]" size={19} /><h2 className="font-bold">Sold through</h2></span>
+        <div className={cx("overflow-hidden", SURFACE)}>
+            <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-5 py-3 text-gray-900">
+                <span className="flex items-center gap-2"><LuStore className="text-[var(--color-primary)]" size={15} /><h2 className="text-[15px] font-semibold">Sold through</h2></span>
                 {canEdit && !editing && (
                     <button type="button" onClick={start} className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100"><LuPencil size={13} /> Change</button>
                 )}
             </div>
             {!editing ? (
-                <div className="space-y-3 px-6 py-4 text-sm">
+                <div className="space-y-3 px-5 py-4 text-sm">
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-gray-500">Vendor</span>
                         <VendorBadge name={order.vendorName} color={color} />
@@ -132,7 +133,7 @@ export function OrderVendorCard({ order, canEdit }: { order: any; canEdit: boole
                     )}
                 </div>
             ) : (
-                <div className="space-y-3 px-6 py-4">
+                <div className="space-y-3 px-5 py-4">
                     <select value={vendor} onChange={(e) => setVendor(e.target.value)} className={cx(BOX, 'w-full')} aria-label="Vendor">
                         <option value="">Karmo website</option>
                         {vendors.map((v) => <option key={v._id} value={v._id}>{v.isDeleted ? `${order.vendorName || v.name} (deleted)` : v.name}</option>)}

@@ -10,6 +10,8 @@ const router = express.Router();
 router.get('/', authMiddleware, authorizeRoles(...R.orderViewers, ...R.money), VendorController.list);
 // Vendors › Performance and Vendor orders (admin; the super admin also gets Accounts' vendor balances).
 router.get('/performance', authMiddleware, authorizeRoles(...R.admin), VendorController.performance);
+// Vendors › Report: by day, vendor, product, campaign and place, with filters.
+router.get('/report', authMiddleware, authorizeRoles(...R.admin), VendorController.report);
 router.get('/orders', authMiddleware, authorizeRoles(...R.admin), VendorController.orders);
 router.get('/check-order-id', authMiddleware, authorizeRoles(...R.orderDesk), VendorController.checkOrderId);
 router.post('/orders/:orderId/recalculate', authMiddleware, authorizeRoles(...R.admin), VendorController.recalculate);

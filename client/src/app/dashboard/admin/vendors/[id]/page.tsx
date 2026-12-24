@@ -4,7 +4,7 @@
 /**
  * One vendor: what it sold for any dates, and its price list date by date — for each
  * product the MRP, Karmo's own price, the price the vendor sells at (its discount), its
- * commission and what Karmo gets per piece, from which day to which day. Adding a new
+ * commission and the profit per piece, from which day to which day. Adding a new
  * price for a product closes the one before it the day before; a price may start in the
  * future (upcoming).
  */
@@ -12,7 +12,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { toast } from 'react-hot-toast';
-import { LuPlus, LuPencil, LuTrash2, LuCalendarPlus, LuSearch, LuTag } from 'react-icons/lu';
+import { LuPlus, LuChartColumn, LuPencil, LuTrash2, LuCalendarPlus, LuSearch, LuTag } from 'react-icons/lu';
 import { PageHeader, LoadFailed, Btn, Modal, cx } from '@/components/admin/ui';
 import {
     useGetVendorQuery, useGetVendorPerformanceQuery, useGetVendorPricesQuery, useAddVendorPriceMutation, useUpdateVendorPriceMutation, useDeleteVendorPriceMutation,
@@ -165,7 +165,10 @@ export default function VendorDetailPage() {
                 back={{ href: '/dashboard/admin/vendors', label: 'Vendors' }}
                 title={isLoading ? 'Vendor' : <span className="inline-flex items-center gap-3">{vendor?.name}<VendorBadge name={vendor?.isActive === false ? 'Paused' : 'Active'} color={vendor?.isActive === false ? '#6B7280' : '#16A34A'} /></span>}
                 subtitle={vendor ? [vendor.contactPerson, vendor.phone, vendor.email, `Default commission ${vendor.defaultCommission}%`].filter(Boolean).join(' · ') : undefined}
-                actions={<Btn variant="primary" className="rounded-md!" icon={<LuPlus size={16} />} onClick={() => setForm(blank())}>Add price</Btn>}
+                actions={<div className="flex flex-wrap gap-2">
+                    <Btn className="rounded-md!" icon={<LuChartColumn size={16} />} href={`/dashboard/admin/vendors/performance?vendor=${id}`}>Full report</Btn>
+                    <Btn variant="primary" className="rounded-md!" icon={<LuPlus size={16} />} onClick={() => setForm(blank())}>Add price</Btn>
+                </div>}
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -176,7 +179,7 @@ export default function VendorDetailPage() {
                 <MoneyTile label="Sold orders" value={perf?.orders ?? 0} hint={`${perf?.placed ?? 0} placed · ${perf?.pieces ?? 0} pieces`} tint="blue" />
                 <MoneyTile label="Sale value" value={taka(perf?.saleTotal)} hint={`At the vendor's prices · MRP discount ${taka(perf?.mrpDiscount)}`} tint="violet" />
                 <MoneyTile label="Commission" value={taka(perf?.commission)} hint={`${perf?.commissionRate ?? 0}% of sales, kept by the vendor`} tint="amber" />
-                <MoneyTile label="Karmo gets" value={taka(perf?.karmoGets)} hint={perf?.ledger ? `Vendor owes now ${taka(perf.ledger.closing)}` : 'What the vendor pays Karmo'} tint="green" />
+                <MoneyTile label="Profit" value={taka(perf?.karmoGets)} hint={perf?.ledger ? `Vendor owes now ${taka(perf.ledger.closing)}` : 'What the vendor pays Karmo'} tint="green" />
                 <MoneyTile label="Received" value={taka(perf?.received)} hint={`Still to come ${taka(perf?.due)}`} tint="gray" />
                 <MoneyTile label="Cancelled / returned" value={(perf?.cancelled ?? 0) + (perf?.returned ?? 0)} hint={`${perf?.cancelRate ?? 0}% of placed · avg order ${taka(perf?.avgOrder)}`} tint="gray" />
             </div>
@@ -236,7 +239,7 @@ export default function VendorDetailPage() {
                                 <th className="px-4 py-3 text-right">Vendor sells at</th>
                                 <th className="px-4 py-3 text-right">Discount</th>
                                 <th className="px-4 py-3 text-right">Vendor takes</th>
-                                <th className="px-4 py-3 text-right">Karmo gets</th>
+                                <th className="px-4 py-3 text-right">Profit</th>
                                 <th className="px-4 py-3">State</th>
                                 <th className="px-4 py-3" />
                             </tr>
@@ -370,7 +373,7 @@ export default function VendorDetailPage() {
                         <div className="grid grid-cols-3 gap-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-center sm:col-span-6">
                             <div><p className="text-xs text-gray-500">Discount</p><p className="mt-0.5 font-semibold text-gray-900">{p ? `${taka(p.discount)} (${p.pct}%)` : '—'}</p></div>
                             <div><p className="text-xs text-gray-500">Vendor takes per piece</p><p className="mt-0.5 font-semibold text-amber-700">{p ? taka(p.commission) : '—'}</p></div>
-                            <div><p className="text-xs text-gray-500">Karmo gets per piece</p><p className="mt-0.5 font-semibold text-emerald-700">{p ? taka(p.karmo) : '—'}</p></div>
+                            <div><p className="text-xs text-gray-500">Profit per piece</p><p className="mt-0.5 font-semibold text-emerald-700">{p ? taka(p.karmo) : '—'}</p></div>
                         </div>
                     </div>
                 )}

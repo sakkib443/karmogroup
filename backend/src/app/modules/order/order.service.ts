@@ -153,6 +153,21 @@ export const thanaMatch = (name: unknown) => {
     ] };
 };
 
+/**
+ * Who sold it, for every page with a vendor filter: 'website' = Karmo's own orders, 'any' = every
+ * vendor's, an id = that vendor's; several joined by commas. null = no filter.
+ */
+export const vendorMatch = (list: unknown): Record<string, any> | null => {
+    const picked = String(list || '').split(',').map((v) => v.trim()).filter(Boolean);
+    if (!picked.length || picked.includes('all')) return null;
+    const ids = picked.filter((v) => Types.ObjectId.isValid(v)).map((v) => new Types.ObjectId(v));
+    const any = [
+        ...(picked.includes('any') ? [{ vendor: { $ne: null } }] : ids.length ? [{ vendor: { $in: ids } }] : []),
+        ...(picked.includes('website') ? [{ vendor: null }] : []),
+    ];
+    return any.length ? { $or: any } : { vendor: { $in: [] } };
+};
+
 /** "Fiber Pillow" → "fiber_pillow" — the key the factory challans are grouped by. */
 const divisionKey = (v: unknown) => String(v || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
 
@@ -493,7 +508,7 @@ async function assertOffered(paymentMethod: unknown) {
 }
 
 /** Who may sell below a product's own price: the same people who may give a hand discount. */
-const MAY_CUT_PRICE = ['superadmin', 'admin', 'manager'];
+const MAY_CUT_PRICE = ['superadmin', 'admin', 'manager', 'online_sales'];
 /**
  * A price typed at the desk (new order, or an edit). Below the product's own price of today it
  * is for an admin or a manager only; everyone else uses a coupon. `was` is the price already on
@@ -897,14 +912,9 @@ const OrderService = {
             if (maxTotal) where.total.$lte = Number(maxTotal);
         }
 
-        // ?vendor=website — Karmo's own orders; ?vendor=<id> — one marketplace's; several with commas.
-        if (vendor && vendor !== 'all') {
-            const picked = String(vendor).split(',').map((v) => v.trim()).filter(Boolean);
-            const ids = picked.filter((v) => Types.ObjectId.isValid(v)).map((v) => new Types.ObjectId(v));
-            const own = picked.includes('website');
-            and.push({ $or: [...(ids.length ? [{ vendor: { $in: ids } }] : []), ...(own ? [{ vendor: null }] : [])] });
-            where.$and = and;
-        }
+        // ?vendor=website | any | <id>, several with commas (vendorMatch).
+        const soldBy = vendorMatch(vendor);
+        if (soldBy) { and.push(soldBy); where.$and = and; }
 
         if (courier === 'booked') where.consignmentId = { $nin: ['', null] };
         else if (courier === 'unbooked') where.consignmentId = { $in: ['', null] };
@@ -1368,10 +1378,10 @@ const OrderService = {
             deskCoupons = applied.coupons;
             if (applied.freeShipping && shippingCost > 0) { shippingCost = 0; freeReason = 'coupon'; }
         }
-        // A discount typed by hand, on top of any coupon: admins and managers only.
+        // A discount typed by hand, on top of any coupon: whoever may cut a price.
         const extraOff = Math.round(Number(payload.discount) || 0);
-        if (extraOff > 0 && !['superadmin', 'admin', 'manager'].includes(viewer.role)) {
-            throw new AppError(403, 'Only an admin or a manager can give an extra discount. Use a coupon code instead.');
+        if (extraOff > 0 && !MAY_CUT_PRICE.includes(viewer.role)) {
+            throw new AppError(403, 'You cannot give an extra discount. Use a coupon code instead.');
         }
         const discount = Math.min(couponOff + Math.max(0, extraOff), subtotal);
         const total = subtotal - discount + shippingCost;
@@ -1381,8 +1391,9 @@ const OrderService = {
 
         // ── Paid in full, part paid, or cash on delivery ──
         const advance = Math.round(Number(payload.advancePaid) || 0);
-        if ((payload.paymentStatus === 'paid' || advance > 0) && !isTop) {
-            throw new AppError(403, 'Only an admin can record money already paid');
+        const mayRecordMoney = isTop || ['manager', 'online_sales'].includes(viewer.role);
+        if ((payload.paymentStatus === 'paid' || advance > 0) && !mayRecordMoney) {
+            throw new AppError(403, 'You cannot record money already paid');
         }
         if (advance >= total && advance > 0) throw new AppError(400, 'The advance covers the whole order — choose Full payment instead');
 
@@ -1394,7 +1405,7 @@ const OrderService = {
         // ── The order ──
         const confirmed = payload.status === 'confirmed';
         const held = payload.status === 'hold';
-        const paid = isTop && payload.paymentStatus === 'paid';
+        const paid = mayRecordMoney && payload.paymentStatus === 'paid';
         const order: any = new Order({
             user: customer._id,
             items: orderItems,
@@ -1893,7 +1904,7 @@ const OrderService = {
     },
 
     /**
-     * A person sets the payment by hand (admins). Allowed moves:
+     * A person sets the payment by hand (admins, managers, online sales; a refund only admins). Allowed moves:
      *   pending → paid | failed | refunded      failed → pending | paid
      *   paid    → pending (marked by mistake) | refunded
      * A refund is final, needs a reason, and needs money that came in. A refunded order is no
@@ -1911,6 +1922,7 @@ const OrderService = {
         if (!(ALLOWED[from] || []).includes(to)) throw new AppError(400, `The payment cannot go from ${from} to ${to}`);
         const reason = String(note || '').trim();
         if (to === 'refunded') {
+            if (viewer && !['superadmin', 'admin'].includes(viewer.role)) throw new AppError(403, 'Refunds are for an admin');
             if (reason.length < 3) throw new AppError(400, 'Say why the money is given back');
             if (receivedOf(order as any) <= 0) throw new AppError(400, 'No money has come in on this order, so there is nothing to refund');
         }

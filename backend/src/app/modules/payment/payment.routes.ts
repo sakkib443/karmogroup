@@ -62,7 +62,7 @@ router.post('/:transactionId/retry', validateRequest(retryPaymentValidation), Pa
 // money received on /reports/payments.
 // ─────────────────────────────────────────────────────────────────────
 router.get('/admin/config', authMiddleware, authorizeRoles(...R.admin), PaymentController.setup);
-router.get('/admin/order/:orderId', authMiddleware, authorizeRoles(...R.ops), PaymentController.forOrder);
+router.get('/admin/order/:orderId', authMiddleware, authorizeRoles(...R.orderDesk), PaymentController.forOrder);
 router.post('/admin/:transactionId/recheck', authMiddleware, authorizeRoles(...R.admin), PaymentController.recheck);
 router.post('/admin/:transactionId/refund', authMiddleware, authorizeRoles(...R.admin), validateRequest(refundValidation), PaymentController.refund);
 

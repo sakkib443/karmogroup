@@ -12,7 +12,7 @@ import PageGuide from '@/components/admin/PageGuide';
 import { PageHeader, SearchInput, SelectPill, Pager, cx } from '@/components/admin/ui';
 import { ROLE_LABEL } from '@/components/admin/access';
 import { useGetTeamQuery, useGetStaffActivityQuery } from '@/redux/api/staffApi';
-import { StaffTabs, StaffRange, PageTitle, Panel, LoadError, FLAT, GROUPS, n } from '@/components/admin/staff/shared';
+import { StaffTabs, StaffRange, PageTitle, Panel, LoadError, FLAT, GROUPS, n, useTeamScope } from '@/components/admin/staff/shared';
 import FeedList from '@/components/admin/staff/FeedList';
 import { startRange } from '../../analytics/_components/RangeBar';
 import { fmtPeriod } from '../../analytics/_components/period';
@@ -38,9 +38,10 @@ export default function StaffActivityLogPage() {
         if (a && /^[a-f0-9]{24}$/i.test(a)) setActor(a);
     }, []);
     const orderQ = useDebounced(order.trim());
-    const { data: team } = useGetTeamQuery();
+    const scope = useTeamScope();
+    const { data: team } = useGetTeamQuery(scope);
     const { data, isLoading, isFetching, isError, refetch } = useGetStaffActivityQuery({
-        from: range.from, to: range.to, page, limit: LIMIT,
+        ...scope, from: range.from, to: range.to, page, limit: LIMIT,
         actor: actor !== 'all' ? actor : undefined, group: group !== 'all' ? group : undefined, order: orderQ || undefined,
     });
     const rows = data?.data || [];
@@ -62,7 +63,7 @@ export default function StaffActivityLogPage() {
                     <SelectPill ariaLabel="Staff" value={actor} onChange={(v) => { setActor(v); reset(); }} className="sm:w-56" selectClassName={FLAT}
                         options={[{ value: 'all', label: 'Everyone' }, ...people.map((p) => ({ value: p.id, label: `${p.name} · ${ROLE_LABEL[p.role] || p.role}` }))]} />
                     <SelectPill ariaLabel="Kind of work" value={group} onChange={(v) => { setGroup(v); reset(); }} className="sm:w-48" selectClassName={FLAT}
-                        options={[{ value: 'all', label: 'All kinds of work' }, ...GROUPS.map((g) => ({ value: g.value, label: g.label }))]} />
+                        options={[{ value: 'all', label: 'All kinds of work' }, ...GROUPS.filter((g) => g.value !== 'money' || !scope.as).map((g) => ({ value: g.value, label: g.label }))]} />
                     <SearchInput value={order} onChange={(v) => { setOrder(v); reset(); }} placeholder="Order number, e.g. KRM-0211" className="sm:w-60" inputClassName={FLAT} />
                     {filtered && <button type="button" onClick={clear} className="self-start text-xs font-medium text-[var(--color-primary)] hover:underline sm:self-center">Clear</button>}
                 </div>

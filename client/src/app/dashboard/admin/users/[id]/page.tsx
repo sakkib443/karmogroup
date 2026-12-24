@@ -16,6 +16,7 @@ import {
     LuTrash2, LuShoppingBag, LuPackageCheck, LuWallet, LuGift, LuMapPin, LuEye, LuShieldCheck, LuFactory,
 } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import { useGetAdminUserByIdQuery } from '@/redux/api/userApi';
 import { useGetAdminOrdersQuery } from '@/redux/api/orderApi';
 import { getStatusConfig } from '@/lib/orderStatus';
@@ -50,6 +51,8 @@ export default function UserDetailPage() {
     const router = useRouter();
     const id = (params?.id as string) || '';
     const me = useSelector((s: RootState) => s.auth.user);
+    /* The role on screen: your own, or the one you logged in as from the account menu. */
+    const { role: myRole } = useViewRole();
 
     const { data: userData, isLoading, isError } = useGetAdminUserByIdQuery(id, { skip: !id });
     const u = userData?.data;
@@ -58,7 +61,7 @@ export default function UserDetailPage() {
     const { toggleBlock, remove } = useUserActions();
     const [editing, setEditing] = useState(false);
 
-    const listHref = canOpen(me?.role, '/dashboard/admin/users') ? '/dashboard/admin/users' : '/dashboard/admin/customers';
+    const listHref = canOpen(myRole, '/dashboard/admin/users') ? '/dashboard/admin/users' : '/dashboard/admin/customers';
     const back = { href: listHref, label: listHref.endsWith('users') ? 'All users' : 'Customers' };
 
     if (isLoading) return <div className="p-8 text-center text-gray-500">Loading…</div>;
@@ -72,9 +75,9 @@ export default function UserDetailPage() {
 
     const name = fullNameOf(u);
     const isMe = u._id === me?.id;
-    const manage = canManageUser(me?.role, u.role) && !isMe;
+    const manage = canManageUser(myRole, u.role) && !isMe;
     // A manager corrects a customer's details and password too (not block or delete).
-    const mayEdit = manage || (me?.role === 'manager' && u.role === 'user');
+    const mayEdit = manage || (myRole === 'manager' && u.role === 'user');
     const orders: any[] = ordersData?.data || [];
     const placed = orders.filter((o) => o.status !== 'cancelled');
     const delivered = orders.filter((o) => o.status === 'delivered');

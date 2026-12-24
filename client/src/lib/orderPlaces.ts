@@ -24,11 +24,12 @@ const placeDistrict = (city: string, area: string) => {
     return undefined;
 };
 
-type PlaceCount = { city: string; area: string; n: number; value: number; sold?: number; delivered?: number; cancelled?: number };
-const zero = () => ({ n: 0, value: 0, sold: 0, delivered: 0, cancelled: 0 });
+type PlaceCount = { city: string; area: string; n: number; value: number; sold?: number; delivered?: number; cancelled?: number; pieces?: number; commission?: number; karmoGets?: number };
+const zero = () => ({ n: 0, value: 0, sold: 0, delivered: 0, cancelled: 0, pieces: 0, commission: 0, karmoGets: 0 });
 type Sum = ReturnType<typeof zero>;
 const add = (t: Sum, p: PlaceCount) => {
     t.n += p.n; t.value += p.value; t.sold += p.sold || 0; t.delivered += p.delivered || 0; t.cancelled += p.cancelled || 0;
+    t.pieces += p.pieces || 0; t.commission += p.commission || 0; t.karmoGets += p.karmoGets || 0;
 };
 
 /** Places as typed (city + area) → zones, divisions, districts and thanas. */

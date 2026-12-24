@@ -262,7 +262,7 @@ export interface AccountsProductRow {
     courierShare: number;
     gatewayShare: number;
     commission: number;
-    /** = Total value */
+    /** = Profit */
     profit: number;
     received?: number;
     due?: number;
@@ -271,7 +271,7 @@ export interface AccountsProductRow {
 export interface AccountsPeriodTotals {
     mrpTotal: number; mrpDiscount: number; saleTotal: number; couponDiscount: number; netSale: number; deliveryCharged: number;
     courier: number; gateway: number; commission: number;
-    /** = Total value */
+    /** = Profit */
     profit: number;
     received: number; due: number;
     orders?: number; pieces?: number;

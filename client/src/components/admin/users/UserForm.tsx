@@ -13,6 +13,7 @@ import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { LuCheck, LuUserRound } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import { useCreateUserMutation, useUpdateUserMutation, useDeleteUserMutation } from '@/redux/api/userApi';
 import { ROLE_HINT, ROLE_LABEL, assignableRoles, type StaffRole } from '@/components/admin/access';
 import { Btn, Modal, Field, INPUT, Toggle, cx, type Tone } from '@/components/admin/ui';
@@ -102,11 +103,13 @@ export function UserFormModal({ user, defaultRole = 'user', staffOnly = false, o
     staffOnly?: boolean;
 }) {
     const me = useSelector((s: RootState) => s.auth.user);
-    const canGive = assignableRoles(me?.role).filter((r) => !staffOnly || r !== 'user');
+    /* The role on screen: your own, or the one you logged in as from the account menu. */
+    const { role: myRole } = useViewRole();
+    const canGive = assignableRoles(myRole).filter((r) => !staffOnly || r !== 'user');
     const isEdit = !!user;
     const isSelf = isEdit && user._id === me?.id;
     // A manager may change a customer's details and password only — not the role or status.
-    const detailsOnly = me?.role === 'manager' && !isSelf;
+    const detailsOnly = myRole === 'manager' && !isSelf;
     // A new staff member starts with no job picked, so nobody becomes a super admin by default.
     const [form, setForm] = useState<Form>(() => fromUser(user, canGive.includes(defaultRole) ? defaultRole : staffOnly ? '' : canGive[0] || 'user'));
     const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});

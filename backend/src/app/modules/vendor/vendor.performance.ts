@@ -28,7 +28,7 @@ const r0 = (v: unknown) => Math.round(Number(v) || 0);
 const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** from / to Dhaka days ('' = open end). */
-function periodOf(q: Q) {
+export function periodOf(q: Q) {
     const day = (v: unknown, what: string) => {
         const s = String(v ?? '').trim();
         if (!s || s === 'all') return '';
@@ -44,10 +44,10 @@ function periodOf(q: Q) {
     return { from, to, createdAt: Object.keys(createdAt).length ? createdAt : null };
 }
 
-const idsOf = (v: unknown) => String(v || '').split(',').map((s) => s.trim()).filter(isId).map((s) => new Types.ObjectId(s));
+export const idsOf = (v: unknown) => String(v || '').split(',').map((s) => s.trim()).filter(isId).map((s) => new Types.ObjectId(s));
 
 /** Closed without a sale, by how it ended. */
-const endedAs = (o: any) => (o.status === 'cancelled' ? 'cancelled'
+export const endedAs = (o: any) => (o.status === 'cancelled' ? 'cancelled'
     : o.status === 'returned' || o.status === 'refunded' || o.paymentStatus === 'refunded' ? 'returned'
         : o.status === 'hold' ? 'hold' : o.status === 'pending' ? 'pending' : '');
 

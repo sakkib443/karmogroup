@@ -3,6 +3,7 @@ import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import VendorService from './vendor.service';
 import VendorPerformance from './vendor.performance';
+import { vendorReport } from './vendor.report';
 
 const q = (req: Request) => req.query as Record<string, unknown>;
 
@@ -66,6 +67,10 @@ const VendorController = {
     /** GET /api/vendors/performance?from=&to=&vendor= — every vendor side by side (balances for the super admin only). */
     performance: catchAsync(async (req: Request, res: Response) => {
         sendResponse(res, { statusCode: 200, success: true, message: 'Vendor performance', data: await VendorPerformance.performance(q(req), req.user?.role === 'superadmin') });
+    }),
+    /** GET /api/vendors/report?vendor=&product=&campaign=&places=&thana=&from=&to=&beforeFrom=&beforeTo= (vendor.report.ts). */
+    report: catchAsync(async (req: Request, res: Response) => {
+        sendResponse(res, { statusCode: 200, success: true, message: 'Vendor report', data: await vendorReport(q(req), req.user?.role === 'superadmin') });
     }),
     /** GET /api/vendors/orders?vendor=&status=&from=&to=&search=&page=&limit= — orders sold through vendors, with their figures. */
     orders: catchAsync(async (req: Request, res: Response) => {

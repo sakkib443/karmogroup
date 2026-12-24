@@ -13,8 +13,11 @@ import type { AnalyticsQuery } from '@/redux/api/reportApi';
 import { startRange, type RangeState } from './RangeBar';
 import { periodBefore } from './period';
 
-export type Filters = { division: string; source: string; paymentMethod: string; zone: string; geoDivision: string; district: string; thana: string };
-export const EMPTY_FILTERS: Filters = { division: 'all', source: 'all', paymentMethod: 'all', zone: 'all', geoDivision: 'all', district: 'all', thana: 'all' };
+export type Filters = { division: string; vendor: string; source: string; paymentMethod: string; zone: string; geoDivision: string; district: string; thana: string };
+export const EMPTY_FILTERS: Filters = { division: 'all', vendor: 'all', source: 'all', paymentMethod: 'all', zone: 'all', geoDivision: 'all', district: 'all', thana: 'all' };
+/** The vendor filter on every report: Karmo's own orders, every vendor's, or one vendor's (server: vendorMatch). */
+export const VENDOR_ALL = 'Karmo + vendors';
+export const VENDOR_GROUPS = [{ value: 'website', label: 'Karmo only' }, { value: 'any', label: 'Vendors only' }];
 export const SOURCE_NAME: Record<string, string> = { website: 'Website', manual: 'Phone / walk-in' };
 
 let saved: { range: RangeState; f: Filters } | null = null;
@@ -45,6 +48,7 @@ export function useReportFilters() {
         division: only(f.division)?.split(':')[0],
         part: f.division.split(':')[1],
         parts: PART_RULES,
+        vendor: only(f.vendor),
         source: only(f.source),
         paymentMethod: only(f.paymentMethod),
     };

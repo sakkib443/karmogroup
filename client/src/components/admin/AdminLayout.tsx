@@ -77,7 +77,7 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
         dropdown: true,
         items: [
             { name: 'All vendors', href: '/dashboard/admin/vendors', icon: LuStore },
-            { name: 'Performance', href: '/dashboard/admin/vendors/performance', icon: LuChartColumn },
+            { name: 'Report', href: '/dashboard/admin/vendors/performance', icon: LuChartColumn },
             { name: 'Vendor orders', href: '/dashboard/admin/vendors/orders', icon: LuShoppingCart },
             { name: 'Vendor accounts', href: '/dashboard/admin/accounts/vendors', icon: LuWallet },
         ],
@@ -253,9 +253,9 @@ function Sidebar({ pathname, role, onClose, onLogout }: {
 }) {
     const active = matchItem(pathname);
     const isActive = (item: MenuItem) => (item.href === ROOT ? pathname === ROOT : active?.href === item.href);
-    // A dropdown starts open only when one of its pages is open.
+    // A dropdown starts open only when one of its pages is open (Accounts always, for the accounts officer).
     const [opened, setOpened] = useState<Record<string, boolean>>({});
-    const isOpen = (label: string, items: MenuItem[]) => opened[label] ?? items.some(isActive);
+    const isOpen = (label: string, items: MenuItem[]) => opened[label] ?? (items.some(isActive) || (role === 'accounts' && label === 'Accounts'));
 
     return (
         <div className="flex h-full flex-col">
@@ -277,7 +277,8 @@ function Sidebar({ pathname, role, onClose, onLogout }: {
             {/* Nav */}
             <nav className="scrollbar-hide flex-1 overflow-y-auto px-3 pb-3">
                 {menuSections.map((section) => ({ section, items: section.items.filter((i) => showItem(role, i)) }))
-                    .filter(({ items }) => items.length > 0)
+                    // Vendors with nothing but its Accounts page left would only repeat the Accounts section.
+                    .filter(({ section, items }) => items.length > 0 && !(section.label === 'Vendors' && items.every((i) => i.href.startsWith(`${ROOT}/accounts`))))
                     .map(({ section, items }) => (
                     <div key={section.label || 'main'} className="mb-1">
                         {section.label && !section.dropdown && <p className="px-3 pb-1 pt-4 text-xs font-medium text-gray-500">{section.label}</p>}

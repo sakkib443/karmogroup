@@ -175,7 +175,7 @@ export default function VendorCampaigns({ vendorId, vendorName }: { vendorId: st
                         </label>
                         {ex && (
                             <p className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 sm:col-span-2">
-                                Example: a product with MRP {taka(ex.mrp)} sells for <b>{taka(ex.price)}</b>; the vendor keeps {taka(ex.commission)}; Karmo gets <b>{taka(ex.karmo)}</b>.
+                                Example: a product with MRP {taka(ex.mrp)} sells for <b>{taka(ex.price)}</b>; the vendor keeps {taka(ex.commission)}; the profit is <b>{taka(ex.karmo)}</b>.
                             </p>
                         )}
                     </div>

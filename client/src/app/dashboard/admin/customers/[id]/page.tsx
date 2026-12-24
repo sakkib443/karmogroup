@@ -17,6 +17,7 @@ import {
     LuPlus, LuTicket, LuMessageSquare, LuStickyNote, LuCircleAlert, LuUserRound, LuHourglass,
 } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import { useGetCustomerProfileQuery, useAddCustomerNoteMutation, useDeleteCustomerNoteMutation } from '@/redux/api/customerApi';
 import { getStatusConfig } from '@/lib/orderStatus';
 import { canManageUser, canOpen } from '@/components/admin/access';
@@ -65,6 +66,8 @@ export default function CustomerDetailPage() {
     const router = useRouter();
     const id = (params?.id as string) || '';
     const me = useSelector((s: RootState) => s.auth.user);
+    /* The role on screen: your own, or the one you logged in as from the account menu. */
+    const { role: myRole } = useViewRole();
 
     const { data, isLoading, isFetching, isError, error, refetch } = useGetCustomerProfileQuery(id, { skip: !id });
     const [addNote, { isLoading: addingNote }] = useAddCustomerNoteMutation();
@@ -107,14 +110,14 @@ export default function CustomerDetailPage() {
     const u = p.customer;
     const t = p.totals;
     const name = customerName(u);
-    const manage = canManageUser(me?.role, 'user') && u._id !== me?.id;
-    const mayEdit = manage || me?.role === 'manager';
+    const manage = canManageUser(myRole, 'user') && u._id !== me?.id;
+    const mayEdit = manage || myRole === 'manager';
     const orders: any[] = p.orders || [];
     const saved: any[] = p.addresses?.saved || [];
     const fromOrders: any[] = p.addresses?.fromOrders || [];
     const newOrderHref = `/dashboard/admin/orders/new?${u.phone ? `phone=${encodeURIComponent(u.phone)}&` : ''}name=${encodeURIComponent(name)}`;
     // Anyone whose role may open the manual-order page (access.ts) gets the button.
-    const mayOrder = canOpen(me?.role, '/dashboard/admin/orders/new');
+    const mayOrder = canOpen(myRole, '/dashboard/admin/orders/new');
 
     const submitNote = async () => {
         if (!note.trim()) return;
@@ -295,7 +298,7 @@ export default function CustomerDetailPage() {
                         {p.notes.length > 0 && (
                             <ul className="mt-3 space-y-2">
                                 {p.notes.map((n: any) => {
-                                    const mayDelete = String(n.by?.id) === String(me?.id) || ['superadmin', 'admin'].includes(String(me?.role));
+                                    const mayDelete = String(n.by?.id) === String(me?.id) || ['superadmin', 'admin'].includes(String(myRole));
                                     return (
                                         <li key={n._id} className="rounded-md bg-gray-50 px-3 py-2 text-sm">
                                             <p className="whitespace-pre-line text-gray-800">{n.text}</p>

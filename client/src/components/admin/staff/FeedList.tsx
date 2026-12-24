@@ -6,8 +6,9 @@
  */
 import React, { useMemo } from 'react';
 import Link from 'next/link';
+import { useViewRole } from '@/components/admin/viewRole';
 import { cx } from '@/components/admin/ui';
-import { ROLE_LABEL } from '@/components/admin/access';
+import { ROLE_LABEL, canOpen } from '@/components/admin/access';
 import type { StaffFeedRow } from '@/redux/api/staffApi';
 import { addDays, bucketLabel, dhakaToday } from '@/app/dashboard/admin/analytics/_components/period';
 import { dhakaDateTime, dhakaDayOf, groupOf, STAFF_ROOT, tk } from './shared';
@@ -20,9 +21,12 @@ function dayTitle(day: string) {
     return day === today ? `Today · ${date}` : day === addDays(today, -1) ? `Yesterday · ${date}` : date;
 }
 
-export default function FeedList({ rows, showWho = true, empty = 'Nothing in this period.', loading }: {
-    rows: StaffFeedRow[]; showWho?: boolean; empty?: string; loading?: boolean;
+export default function FeedList({ rows, showWho = true, links = true, empty = 'Nothing in this period.', loading }: {
+    /** `links` off where the viewer may no longer open the older orders. */
+    rows: StaffFeedRow[]; showWho?: boolean; links?: boolean; empty?: string; loading?: boolean;
 }) {
+    const { role } = useViewRole();
+    const seesOrders = links && canOpen(role, '/dashboard/admin/orders');
     const days = useMemo(() => {
         const out: { day: string; rows: StaffFeedRow[] }[] = [];
         for (const r of rows) {
@@ -65,7 +69,7 @@ export default function FeedList({ rows, showWho = true, empty = 'Nothing in thi
                                                 ? <Link href={`${STAFF_ROOT}/${l.by.id}`} className="font-semibold text-gray-900 hover:text-[var(--color-primary)]" title={ROLE_LABEL[l.by.role] || l.by.role}>{l.by.name || 'Someone'}</Link>
                                                 : <span className="font-semibold text-gray-500">{l.by?.name || 'Someone'}</span>)}
                                             <span>{l.label}</span>
-                                            {l.orderId && (l.orderObjectId
+                                            {l.orderId && (l.orderObjectId && seesOrders
                                                 ? <Link href={`/dashboard/admin/orders/${l.orderObjectId}`} className="font-medium text-gray-900 underline decoration-gray-300 underline-offset-2 hover:text-[var(--color-primary)]">{l.orderId}</Link>
                                                 : <span className="font-medium text-gray-900">{l.orderId}</span>)}
                                             {typeof l.amount === 'number' && l.amount > 0 && <span className="font-medium tabular-nums text-gray-900">{tk(l.amount)}</span>}

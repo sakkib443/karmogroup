@@ -3,7 +3,7 @@
 /**
  * Accounts › Sales: Day by day (opens on today — each day or month a card with the products
  * sold in it and the money in / out), By product (one row per product for the period) and
- * Every line (each sold order line from MRP to total value, with Excel).
+ * Every line (each sold order line from MRP to profit, with Excel).
  */
 import React, { Suspense, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';

@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { FiTarget } from 'react-icons/fi';
 import { Badge, fmtDateTime, type Tone } from '@/components/admin/ui';
 import { useGetOrderTrackingQuery, useResendOrderTrackingMutation, type TrackingSent } from '@/redux/api/trackingApi';
+import { SURFACE } from '@/components/admin/dashboards/OrdersOverview';
 
 const ROWS = [
     { key: 'meta', label: 'Facebook · Purchase' },
@@ -45,12 +46,12 @@ export default function OrderTrackingCard({ order }: { order: any }) {
     };
 
     return (
-        <div className="bg-white rounded-md border border-gray-200 shadow-sm overflow-hidden">
-            <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100 text-gray-800">
-                <FiTarget className="text-[var(--color-primary)]" size={20} />
-                <h2 className="font-semibold">Ad tracking</h2>
+        <div className={`overflow-hidden ${SURFACE}`}>
+            <div className="flex items-center gap-2 px-5 py-3 border-b border-gray-100 text-gray-900">
+                <FiTarget className="text-[var(--color-primary)]" size={15} />
+                <h2 className="text-[15px] font-semibold">Ad tracking</h2>
             </div>
-            <div className="px-6 py-4 space-y-3 text-sm">
+            <div className="px-5 py-4 space-y-3 text-sm">
                 {isLoading && <p className="text-gray-500">Loading…</p>}
                 {isError && <p className="text-red-600">Could not load.</p>}
                 {data && (

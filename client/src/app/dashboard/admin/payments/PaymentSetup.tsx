@@ -34,7 +34,7 @@ function stateOf(g: Gateway, demoAllowed: boolean): { label: string; tone: Tone;
 /** Are SSLCommerz and bKash set up? Read only: the keys live in the server's .env. */
 export default function PaymentSetup() {
     const { role } = useViewRole();
-    const allowed = can(role, 'payment');
+    const allowed = can(role, 'refund');
     const { data, isError } = useGetPaymentConfigQuery(undefined, { skip: !allowed });
     const c = data?.data;
     if (!allowed) return null;

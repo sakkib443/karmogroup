@@ -8,7 +8,7 @@ import { Panel } from './shared';
 
 const SERIES = [
     { key: 'netSale', label: 'Net sale', cls: 'bg-[var(--color-primary)]' },
-    { key: 'profit', label: 'Total value', cls: 'bg-emerald-500' },
+    { key: 'profit', label: 'Profit', cls: 'bg-emerald-500' },
 ] as const;
 
 function niceMax(v: number) {
@@ -49,7 +49,7 @@ export default function MonthlyChart({ months, loading }: { months: AccountsMont
                             <div className="absolute inset-y-0 left-11 right-0 flex items-end gap-1 sm:gap-2">
                                 {months.map((m, i) => (
                                     <button key={m.month} type="button" onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)}
-                                        aria-label={`${fmtMonth(m.month, true)}: net sale ${money(m.netSale)}, total value ${money(m.profit)}`}
+                                        aria-label={`${fmtMonth(m.month, true)}: net sale ${money(m.netSale)}, profit ${money(m.profit)}`}
                                         className={cx('flex h-full flex-1 items-end justify-center gap-0.5 rounded-sm outline-none', active === i && 'bg-gray-50')}>
                                         <span className="w-full max-w-[18px] rounded-t-sm bg-[var(--color-primary)]" style={{ height: pct(m.netSale) }} />
                                         <span className="w-full max-w-[18px] rounded-t-sm bg-emerald-500" style={{ height: pct(m.profit) }} />
@@ -66,14 +66,14 @@ export default function MonthlyChart({ months, loading }: { months: AccountsMont
                                 <div><dt className="text-xs text-gray-500">Courier</dt><dd className="text-sm font-semibold tabular-nums">{money(shown.courier)}</dd></div>
                                 <div><dt className="text-xs text-gray-500">Gateway</dt><dd className="text-sm font-semibold tabular-nums">{money(shown.gateway)}</dd></div>
                                 <div><dt className="text-xs text-gray-500">Commission</dt><dd className="text-sm font-semibold tabular-nums">{money(shown.commission)}</dd></div>
-                                <div><dt className="text-xs text-gray-500">Total value</dt><dd className={cx('text-sm font-semibold tabular-nums', shown.profit < 0 ? 'text-red-600' : 'text-emerald-700')}>{money(shown.profit)}</dd></div>
+                                <div><dt className="text-xs text-gray-500">Profit</dt><dd className={cx('text-sm font-semibold tabular-nums', shown.profit < 0 ? 'text-red-600' : 'text-emerald-700')}>{money(shown.profit)}</dd></div>
                             </dl>
                         )}
                     </>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[520px] text-sm text-gray-700">
-                            <thead><tr>{['Month', 'Net sale', 'Courier', 'Gateway', 'Commission', 'Total value'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+                            <thead><tr>{['Month', 'Net sale', 'Courier', 'Gateway', 'Commission', 'Profit'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
                             <tbody>{[...months].reverse().map((m) => (
                                 <tr key={m.month} className="border-b border-gray-100 last:border-0">
                                     <td className={TD}>{fmtMonth(m.month, true)}</td><td className={TD}>{money(m.netSale)}</td><td className={TD}>{money(m.courier)}</td>

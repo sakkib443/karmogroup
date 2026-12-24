@@ -38,7 +38,7 @@ router.get('/admin/all', authMiddleware, authorizeRoles(...R.ops), UserControlle
 router.get('/admin/stats', authMiddleware, authorizeRoles(...R.ops), UserController.getAdminStats);
 // Phone lookup for "Add order" — everyone who takes manual orders.
 router.get('/admin/lookup', authMiddleware, authorizeRoles(...R.orderDesk), UserController.lookupCustomer);
-router.post('/admin', authMiddleware, authorizeRoles(...R.admin), validateRequest(adminCreateUserValidation), UserController.adminCreateUser);
+router.post('/admin', authMiddleware, authorizeRoles(...R.people), validateRequest(adminCreateUserValidation), UserController.adminCreateUser);
 router.get('/admin/customers', authMiddleware, authorizeRoles(...R.ops), UserController.getCustomers);
 router.post('/admin/customers', authMiddleware, authorizeRoles(...R.ops), validateRequest(adminCreateCustomerValidation), UserController.adminCreateCustomer);
 // Customers page (customer.service.ts): list with money, CSV rows, one customer's page, notes.
@@ -48,9 +48,9 @@ router.get('/admin/customers/:id/profile', authMiddleware, authorizeRoles(...R.o
 router.post('/admin/customers/:id/notes', authMiddleware, authorizeRoles(...R.ops), CustomerController.addNote);
 router.delete('/admin/customers/:id/notes/:noteId', authMiddleware, authorizeRoles(...R.ops), CustomerController.deleteNote);
 router.get('/admin/:id', authMiddleware, authorizeRoles(...R.ops), UserController.getUserById);
-// Admins change anyone below them; a manager only a customer's details and password (see the service).
-router.patch('/admin/:id', authMiddleware, authorizeRoles(...R.ops), validateRequest(adminUpdateUserValidation), UserController.adminUpdateUser);
-router.patch('/admin/:id/status', authMiddleware, authorizeRoles(...R.admin), validateRequest(updateStatusValidation), UserController.updateUserStatus);
-router.delete('/admin/:id', authMiddleware, authorizeRoles(...R.admin), UserController.deleteUser);
+// Admins change anyone below them, HR the working staff; a manager only a customer's details and password (see the service).
+router.patch('/admin/:id', authMiddleware, authorizeRoles(...R.ops, ...R.people), validateRequest(adminUpdateUserValidation), UserController.adminUpdateUser);
+router.patch('/admin/:id/status', authMiddleware, authorizeRoles(...R.people), validateRequest(updateStatusValidation), UserController.updateUserStatus);
+router.delete('/admin/:id', authMiddleware, authorizeRoles(...R.people), UserController.deleteUser);
 
 export const UserRoutes = router;

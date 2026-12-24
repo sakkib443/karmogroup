@@ -172,6 +172,24 @@ export interface VendorPerformance {
         ledger?: { owedByVendor: number; owedToVendor: number; receivedFromVendor: number; paidToVendor: number; closing: number };
     };
 }
+/** GET /vendors/report — what was sold through vendors, every way round (server: vendor.report.ts). */
+export type VendorSum = { placed: number; orders: number; pieces: number; sale: number; commission: number; karmoGets: number };
+export type VendorReportTotals = VendorSum & {
+    mrpOff: number; cancelled: number; returned: number; pending: number; hold: number; average: number; commissionRate: number; cancelRate: number;
+    /** The customers' money; null with a product or campaign picked (it belongs to whole orders). */
+    received: number | null; due: number | null;
+};
+export interface VendorReport {
+    from: string; to: string; totals: VendorReportTotals; previous: VendorReportTotals | null;
+    daily: (VendorSum & { date: string })[];
+    vendors: (VendorSum & { key: string; name: string; color: string; deleted: boolean; owes: number | null })[];
+    products: (VendorSum & { key: string; name: string; division: string })[];
+    /** key = a campaign's id, or 'price-list' (the product's own price row) or 'none'. */
+    campaigns: (VendorSum & { key: string; name: string; vendor: string; discountPct?: number; commissionType?: 'percent' | 'fixed'; commissionValue?: number; validFrom?: string; validTo?: string | null })[];
+    places: (VendorSum & { key: string; city: string; area: string })[];
+    options: { products: { value: string; label: string }[]; campaigns: { value: string; label: string; vendor: string }[] };
+}
+export type VendorReportQuery = Range & { vendor?: string; product?: string; campaign?: string; places?: string; thana?: string; beforeFrom?: string; beforeTo?: string };
 export interface VendorOrderRow {
     _id: string; orderId: string; vendor: string; vendorName: string; color: string; vendorOrderId: string; createdAt: string;
     customer: { name: string; phone: string };
@@ -207,6 +225,11 @@ export const vendorApi = baseApi.injectEndpoints({
         getVendorPerformance: builder.query<VendorPerformance, Range & { vendor?: string }>({
             query: (p) => ({ url: '/vendors/performance', params: clean(p) }),
             transformResponse: (r: { data: VendorPerformance }) => r.data,
+            providesTags: ['Vendors', 'Orders'],
+        }),
+        getVendorReport: builder.query<VendorReport, VendorReportQuery>({
+            query: (p) => ({ url: '/vendors/report', params: clean(p) }),
+            transformResponse: (r: { data: VendorReport }) => r.data,
             providesTags: ['Vendors', 'Orders'],
         }),
         /** Orders sold through vendors, with their figures. */
@@ -309,6 +332,7 @@ export const {
     useGetVendorsQuery,
     useGetVendorQuery,
     useGetVendorPerformanceQuery,
+    useGetVendorReportQuery,
     useGetVendorOrdersQuery,
     useCreateVendorMutation,
     useUpdateVendorMutation,

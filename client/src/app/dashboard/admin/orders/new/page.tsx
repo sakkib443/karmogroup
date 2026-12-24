@@ -216,8 +216,8 @@ function AddOrder() {
     const couponNow = couponCode.trim() && coupon?.key === couponKey ? coupon : null;
     const couponOff = couponNow && !couponNow.error ? couponNow.discount : 0;
     const couponFree = Boolean(couponNow && !couponNow.error && couponNow.freeShipping);
-    // A discount typed by hand: admins and managers only (the server checks it too).
-    const mayDiscount = ['superadmin', 'admin', 'manager'].includes(String(role));
+    // A discount typed by hand (the server checks it too).
+    const mayDiscount = can(role, 'discount');
     const [discount, setDiscount] = useState('');
     const extraOff = mayDiscount && Number.isFinite(num(discount)) ? Math.max(0, num(discount)) : 0;
     const discountNum = Math.min(subtotal, couponOff + extraOff);
@@ -403,7 +403,7 @@ function AddOrder() {
                                             <span className="h-2 w-2 rounded-full" style={{ background: v.color }} />{v.name}
                                         </Choice>
                                     ))}
-                                    {!vendors.length && can(role, 'payment') && (
+                                    {!vendors.length && can(role, 'vendorTerms') && (
                                         <Link href="/dashboard/admin/vendors" className="self-center text-xs text-[var(--color-primary)] hover:underline">Add vendors first</Link>
                                     )}
                                 </div>
@@ -591,7 +591,7 @@ function AddOrder() {
                             <dl className="mt-2.5 space-y-1.5 rounded-md border border-gray-200/80 bg-gray-50 px-3 py-2 text-sm">
                                 <div className="flex items-center justify-between"><VendorBadge name={vendorObj?.name} color={vendorObj?.color} /><span className="text-[11px] text-gray-400">estimate</span></div>
                                 <Row label="Vendor commission" value={`−${taka(Math.round(commissionEst))}`} />
-                                <Row label="Karmo gets" value={taka(Math.max(0, Math.round(subtotal - discountNum - commissionEst)))} strong />
+                                <Row label="Profit" value={taka(Math.max(0, Math.round(subtotal - discountNum - commissionEst)))} strong />
                             </dl>
                         )}
 

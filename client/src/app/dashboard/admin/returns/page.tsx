@@ -99,7 +99,7 @@ function AdminReturnsPageInner() {
     const [refundReturn, { isLoading: isRefunding }] = useRefundReturnMutation();
     // Money goes back only by an admin (the server checks again).
     const { role } = useViewRole();
-    const mayRefund = can(role, 'payment');
+    const mayRefund = can(role, 'refund');
 
     const allReturns: any[] = (data as any)?.data || [];
 

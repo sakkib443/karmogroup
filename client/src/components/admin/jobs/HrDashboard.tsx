@@ -2,7 +2,7 @@
 
 /**
  * Hiring overview: what needs doing now first, then the pipeline, 30 days of applications and
- * the newest applicants. Also the home page of someone with the HR role (no props).
+ * the newest applicants. HR's own home page is dashboards/HrHome.tsx, from the same data.
  */
 import React from 'react';
 import Link from 'next/link';
@@ -27,7 +27,7 @@ function Tile({ label, value, hint, href, tint, urgent }: { label: string; value
 type Todo = { key: string; title: string; text: string; href: string; go: string; dot: string };
 
 /** Everything waiting for someone, most pressing first. */
-function todos(o: HiringOverview): Todo[] {
+export function todos(o: HiringOverview): Todo[] {
     const out: Todo[] = [];
     if (o.unread) out.push({ key: 'unread', title: `${plural(o.unread, 'application')} nobody has opened`, text: 'Read the CV, then shortlist or reject', href: `${J}/applications`, go: 'Read them', dot: 'bg-red-500' });
     for (const i of o.needResult.slice(0, 4)) out.push({ key: `r${i._id}`, title: `How did ${i.application.fullName}'s interview go?`, text: `${fmtWeekday(i.at)}, ${fmtTime(i.at)} · ${i.application.jobTitle || ''}`, href: person(i.application._id), go: 'Add result', dot: 'bg-amber-500' });
@@ -41,7 +41,7 @@ function todos(o: HiringOverview): Todo[] {
     return out;
 }
 
-const InterviewLine = ({ i }: { i: InterviewRow }) => (
+export const InterviewLine = ({ i }: { i: InterviewRow }) => (
     <li>
         <Link href={person(i.application._id)} className={cx('flex items-center gap-3 rounded-md px-2 py-2 hover:bg-gray-50', FOCUS)}>
             <span className="w-16 shrink-0 text-sm font-semibold tabular-nums text-gray-900">{fmtTime(i.at)}</span>

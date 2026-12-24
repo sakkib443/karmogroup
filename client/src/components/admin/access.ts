@@ -10,7 +10,7 @@
 //   agency        call centre: confirms / cancels pending orders, sends the SMS
 //   factory       scans products out of the factory, issues each challan once
 //   accounts      accounts officer: the Accounts pages and payments received
-//   hr            job posts and applications (Career)
+//   hr            job posts and applications (Career), and the staff below admin (Staff)
 
 export type StaffRole = 'superadmin' | 'admin' | 'manager' | 'online_sales' | 'agency' | 'factory' | 'accounts' | 'hr';
 
@@ -56,7 +56,7 @@ export const ROLE_HINT: Record<StaffRole, string> = {
     agency: 'Calls new customers: confirms or cancels pending orders and sends the SMS. Nothing else.',
     factory: 'Scans confirmed orders out of the factory and issues each challan once. Sees no prices.',
     accounts: 'Keeps the books: every Accounts page and payments received. Cannot delete a record or change opening balances.',
-    hr: 'Runs hiring: writes and publishes job posts, reads applications and moves candidates along.',
+    hr: 'Runs hiring and looks after the staff: job posts, applications, staff accounts and what each person did.',
 };
 
 /** What each role can do, as a short list for the Roles page. */
@@ -80,18 +80,20 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
         'Orders: add by hand (phone / walk-in), confirm, cancel, the whole flow to delivery, returns, courier, SMS',
         'Products: add and edit (no delete), reviews, inquiries',
         'Fraud check: mark orders fake or genuine, block a phone or IP',
-        'Payments: see the report and each try to pay (no refunds)',
+        'Payments: mark an order paid, take an advance, see the report and each try to pay (no refunds)',
+        'Issue every challan and memo; print a duplicate with a reason',
         'Customers, sales reports, staff activity',
-        'Not: settings, coupons, marking orders paid, refunds, staff, money pages',
+        'Not: settings, coupons, refunds, changing staff, money pages or accounts entries',
     ],
     online_sales: [
-        'Every order (with prices); confirm or cancel pending ones as a backup to the agency',
-        'Add orders by hand (phone / walk-in) and confirm them',
-        'View every challan and memo; issue the memo once',
+        'Every order, start to finish: add by hand, confirm, cancel, edit, move to any step, export',
+        'Discounts and prices on an order; mark it paid or take an advance',
+        'Issue every challan and memo; print a duplicate with a reason',
         'Courier: book with Pathao / Steadfast, follow parcels, receive returns',
         'Inquiries, SMS',
         'Fraud check: mark orders fake or genuine, block a phone or IP',
-        'Not: products, customers list, payments, reports, settings',
+        'Staff: their own team only — who did how much, every change and when',
+        'Not: deleting an order (nobody can), refunds, products, customers list, money pages, settings',
     ],
     agency: [
         'Pending orders only: call the customer, then Confirm or Cancel (with a reason)',
@@ -114,7 +116,9 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
     hr: [
         'Job posts: write, publish, close, copy and delete',
         'Applications: read CVs, rate, note, move from new to hired, export',
-        'Not: orders, products, customers, money, staff accounts, settings',
+        'Staff: everyone, their performance, history and the activity log',
+        'Add, edit, reset the password of, block and delete managers, online sales, agency and factory members',
+        'Not: accounts of admins, accounts officers or other HR members; orders, products, customers, money pages, settings',
     ],
 };
 
@@ -126,18 +130,20 @@ const SUPERADMIN_ONLY = ['/accounts', '/investors', '/suppliers', '/purchases', 
 /** Everything each role below admin may open (and nothing else). '/' is the Dashboard. */
 const ROLE_PAGES: Record<string, string[]> = {
     manager: ['/', '/counters', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/compare', '/staff', '/payments', '/notifications', '/profile'],
-    online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/inquiries', '/notifications', '/profile'],
+    online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/inquiries', '/staff', '/notifications', '/profile'],
     agency: ['/', '/orders', '/sms', '/notifications', '/profile'],
     factory: ['/', '/orders', '/factory', '/notifications', '/profile'],
     accounts: ['/', '/accounts', '/payments', '/notifications', '/profile'],
-    hr: ['/', '/jobs', '/notifications', '/profile'],
+    hr: ['/', '/jobs', '/staff', '/notifications', '/profile'],
 };
 /** …except these, inside their pages. */
 const ROLE_BLOCKED: Record<string, string[]> = {
     manager: ['/products/moderation', '/staff/roles'],
+    online_sales: ['/staff/roles'],
     agency: ['/orders/new'],
     factory: ['/orders/new'],
     accounts: ['/accounts/settings'],
+    hr: ['/staff/roles'],
 };
 
 /** Works in the admin panel (as opposed to a shopper). */
@@ -170,12 +176,13 @@ export const ALL_ROLES = [...STAFF_ROLES, 'user'] as const;
 /**
  * Roles `me` may give — and so the accounts `me` may manage (edit, reset the password,
  * block, delete). The super admin: everyone. An admin: customers and the staff below
- * admin, except Accounts (it opens money pages an admin does not have). Mirrors backend constants/roles.ts (canAssignRole / canManageUser).
+ * admin, except Accounts (it opens money pages an admin does not have). HR: the working staff. Mirrors backend constants/roles.ts (canAssignRole / canManageUser).
  */
 export const assignableRoles = (me?: string): string[] =>
     me === 'superadmin' ? [...ALL_ROLES]
         : me === 'admin' ? ['manager', 'online_sales', 'agency', 'factory', 'hr', 'user']
-            : [];
+            : me === 'hr' ? ['manager', 'online_sales', 'agency', 'factory']
+                : [];
 
 export const canManageUser = (me: string | undefined, targetRole?: string): boolean =>
     !!targetRole && assignableRoles(me).includes(targetRole);
@@ -186,27 +193,32 @@ const ACTIONS = {
     confirm: ['superadmin', 'admin', 'manager', 'online_sales', 'agency'],
     sms: ['superadmin', 'admin', 'manager', 'online_sales', 'agency'],
     note: ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory'],
-    editOrder: ['superadmin', 'admin', 'manager'],
+    editOrder: ['superadmin', 'admin', 'manager', 'online_sales'],
     createOrder: ['superadmin', 'admin', 'manager', 'online_sales'],
     scan: ['superadmin', 'admin', 'factory'],
-    issueChallan: ['superadmin', 'admin', 'online_sales', 'factory'],
+    issueChallan: ['superadmin', 'admin', 'manager', 'online_sales', 'factory'],
     issueMemo: ['superadmin', 'admin', 'manager', 'online_sales'],
     viewPapers: ['superadmin', 'admin', 'manager', 'online_sales', 'factory'],
-    reprint: ['superadmin', 'admin'],
+    reprint: ['superadmin', 'admin', 'manager', 'online_sales'],
     courier: ['superadmin', 'admin', 'manager', 'online_sales'],
-    payment: ['superadmin', 'admin'],
+    /** Mark an order paid, record an advance. */
+    payment: ['superadmin', 'admin', 'manager', 'online_sales'],
     /** Which marketplace sold an order, and its vendor challan. */
     vendor: ['superadmin', 'admin', 'manager', 'online_sales'],
     /** Ask the gateway again, and send a customer's money back. */
     refund: ['superadmin', 'admin'],
+    /** Cut a price or give a discount by hand. */
+    discount: ['superadmin', 'admin', 'manager', 'online_sales'],
+    /** Work a vendor's figures out again. */
+    vendorTerms: ['superadmin', 'admin'],
     /** Read every attempt to pay an order. */
-    paymentAttempts: ['superadmin', 'admin', 'manager'],
+    paymentAttempts: ['superadmin', 'admin', 'manager', 'online_sales'],
     /** Judge an order fake or genuine; block a phone or IP. */
     fraud: ['superadmin', 'admin', 'manager', 'online_sales'],
-    export: ['superadmin', 'admin', 'manager'],
+    export: ['superadmin', 'admin', 'manager', 'online_sales'],
     seeMoney: ['superadmin', 'admin', 'manager', 'online_sales', 'agency'],
     seeCost: ['superadmin', 'admin'],
-    bulkStatus: ['superadmin', 'admin', 'manager'],
+    bulkStatus: ['superadmin', 'admin', 'manager', 'online_sales'],
 } as const;
 
 export type OrderAction = keyof typeof ACTIONS;
@@ -217,20 +229,12 @@ export const can = (role: string | undefined, action: OrderAction): boolean =>
 
 const STEPS: Record<string, Record<string, string[]>> = {
     agency: { pending: ['confirmed', 'cancelled', 'hold'], hold: ['pending', 'confirmed', 'cancelled'] },
-    online_sales: {
-        pending: ['confirmed', 'cancelled', 'hold'],
-        confirmed: ['pending', 'cancelled', 'hold'],
-        hold: ['pending', 'confirmed', 'cancelled'],
-        challan_ready: ['courier_entry'],
-        courier_entry: ['challan_ready', 'shipped'],
-        shipped: ['delivered', 'returned'],
-    },
 };
 
 /** The statuses this role may move an order to from `from` (the server checks again). */
 export function nextStatuses(role: string | undefined, from: string, all: string[]): string[] {
     if (!role) return [];
     if (role === 'superadmin' || role === 'admin') return all.filter((s) => s !== from);
-    if (role === 'manager') return all.filter((s) => s !== from && s !== 'refunded');
+    if (role === 'manager' || role === 'online_sales') return all.filter((s) => s !== from && s !== 'refunded');
     return STEPS[role]?.[from] || [];
 }

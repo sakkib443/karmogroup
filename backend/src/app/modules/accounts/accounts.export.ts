@@ -10,7 +10,7 @@ export async function buildLinesXlsx(data: { from: string; to: string; rows: any
         ['Product', 'product', 36], ['Size', 'size', 16], ['Qty', 'qty', 6], ['MRP', 'mrp', 10], ['Unit price', 'unitPrice', 10],
         ['MRP discount', 'mrpDiscount', 12], ['Line sale', 'lineSale', 11], ['Coupon', 'couponShare', 10], ['Net sale', 'netSale', 11],
         ['Delivery charged', 'deliveryShare', 12], ['Courier', 'courierShare', 10], ['Gateway', 'gatewayShare', 10], ['Gateway method', 'gatewayMethod', 12],
-        ['Commission', 'commission', 11], ['Total value', 'profit', 12], ['Notes', 'flags', 40],
+        ['Commission', 'commission', 11], ['Profit', 'profit', 12], ['Notes', 'flags', 40],
     ];
     ws.columns = cols.map(([header, key, width]) => ({ header, key, width }));
     ws.getRow(1).font = { bold: true };
@@ -27,8 +27,8 @@ export async function buildLinesXlsx(data: { from: string; to: string; rows: any
     info.columns = [{ width: 34 }, { width: 40 }];
     info.addRow(['Period', `${data.from} to ${data.to} (Dhaka days)`]);
     info.addRow(['MRP in the totals row', 'MRP × quantity of every line']);
-    info.addRow(['Courier taken off the total value', data.flags.withCourier ? 'Yes' : 'No']);
-    info.addRow(['Gateway fee taken off the total value', data.flags.withGateway ? 'Yes' : 'No']);
+    info.addRow(['Courier taken off the profit', data.flags.withCourier ? 'Yes' : 'No']);
+    info.addRow(['Gateway fee taken off the profit', data.flags.withGateway ? 'Yes' : 'No']);
     const arr = await wb.xlsx.writeBuffer();
     return Buffer.from(arr as ArrayBuffer);
 }

@@ -11,11 +11,12 @@ import { useParams } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import { LuPencil, LuKeyRound, LuBan, LuCircleCheck, LuCheck, LuChevronDown, LuMail, LuMinus, LuPhone } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import { useGetStaffProfileQuery } from '@/redux/api/staffApi';
 import { canManageUser, ROLE_LABEL, ROLE_HINT, ROLE_ACCESS, type StaffRole } from '@/components/admin/access';
 import { UserFormModal, useUserActions, divisionsText, ROLE_TONE, STATUS_TONE } from '@/components/admin/users/UserForm';
 import { PageHeader, Badge, Btn, cx, fmtDate } from '@/components/admin/ui';
-import { StaffTabs, StaffRange, PageTitle, Panel, Tile, Bar, Avatar, LoadError, FLAT, METRICS, PAGES, ACTIONS, STAFF_ROOT, jobWorkOf, opens, allowed, lastSeen, dhakaDateTime, n, tk } from '@/components/admin/staff/shared';
+import { StaffTabs, StaffRange, PageTitle, Panel, Tile, Bar, Avatar, LoadError, FLAT, METRICS, PAGES, ACTIONS, STAFF_ROOT, jobWorkOf, opens, allowed, lastSeen, dhakaDateTime, n, tk, useTeamScope } from '@/components/admin/staff/shared';
 import PasswordDialog from '@/components/admin/staff/PasswordDialog';
 import FeedList from '@/components/admin/staff/FeedList';
 import { startRange } from '../../analytics/_components/RangeBar';
@@ -55,17 +56,20 @@ function DayBars({ days }: { days: { date: string; n: number }[] }) {
 export default function StaffProfilePage() {
     const { id } = useParams<{ id: string }>();
     const me = useSelector((s: RootState) => s.auth.user);
+    /* The role on screen: your own, or the one you logged in as from the account menu. */
+    const { role: myRole } = useViewRole();
     const [range, setRange] = useState(startRange('30d'));
     const [editing, setEditing] = useState(false);
     const [password, setPassword] = useState(false);
     const [showAll, setShowAll] = useState(false);
-    const { data, isLoading, isFetching, isError, error, refetch } = useGetStaffProfileQuery({ id, from: range.from, to: range.to }, { skip: !id });
+    const scope = useTeamScope();
+    const { data, isLoading, isFetching, isError, error, refetch } = useGetStaffProfileQuery({ id, from: range.from, to: range.to, ...scope }, { skip: !id });
     const { toggleBlock } = useUserActions();
     const p = data?.data;
     const s = p?.staff;
     const c = p?.counts;
     const isMe = s?.id === me?.id;
-    const manage = !!s && canManageUser(me?.role, s.role) && !isMe;
+    const manage = !!s && canManageUser(myRole, s.role) && !isMe;
     const role = (s?.role || 'agency') as StaffRole;
 
     if (isError && !p) {
@@ -80,7 +84,7 @@ export default function StaffProfilePage() {
     }
 
     // The job's own numbers first (even at zero), then anything else they did.
-    const main = jobWorkOf(role).metrics;
+    const main = jobWorkOf(role).metrics.filter((k) => k !== 'money' || !scope.as);
     const tiles = [...main.map((k) => METRICS.find((m) => m.key === k)!), ...METRICS.filter((m) => !main.includes(m.key) && (c?.[m.key] || 0) > 0)];
     const maxReason = Math.max(1, ...(p?.cancelReasons || []).map((r) => r.n));
     const facts: [string, React.ReactNode][] = s ? [
@@ -95,7 +99,7 @@ export default function StaffProfilePage() {
         <div>
             <PageHeader back={{ href: STAFF_ROOT, label: 'Staff' }} title={<PageTitle>{s?.name || 'Staff member'}</PageTitle>}
                 actions={s && <>
-                    {(manage || isMe) && <Btn className={FLAT} icon={<LuPencil size={15} />} onClick={() => setEditing(true)}>Edit</Btn>}
+                    {(manage || (isMe && myRole !== 'online_sales')) && <Btn className={FLAT} icon={<LuPencil size={15} />} onClick={() => setEditing(true)}>Edit</Btn>}
                     {manage && <Btn className={FLAT} icon={<LuKeyRound size={15} />} onClick={() => setPassword(true)}>Password</Btn>}
                     {manage && (s.status === 'blocked'
                         ? <Btn className={FLAT} icon={<LuCircleCheck size={15} />} onClick={() => toggleBlock(s)}>Unblock</Btn>

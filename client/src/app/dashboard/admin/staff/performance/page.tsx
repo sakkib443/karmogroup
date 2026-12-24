@@ -14,7 +14,7 @@ import { PageHeader, Badge, SelectPill, cx } from '@/components/admin/ui';
 import { ROLE_LABEL, STAFF_ROLES } from '@/components/admin/access';
 import { ROLE_TONE } from '@/components/admin/users/UserForm';
 import { useGetStaffPerformanceQuery, type StaffCounts, type StaffPerson } from '@/redux/api/staffApi';
-import { StaffTabs, StaffRange, PageTitle, Panel, Tile, Bar, Avatar, LoadError, FLAT, JOB_WORK, METRICS, STAFF_ROOT, metricOf, n, tk, workInWords } from '@/components/admin/staff/shared';
+import { StaffTabs, StaffRange, PageTitle, Panel, Tile, Bar, Avatar, LoadError, FLAT, JOB_WORK, METRICS, STAFF_ROOT, metricOf, n, tk, workInWords, useTeamScope } from '@/components/admin/staff/shared';
 import { startRange } from '../../analytics/_components/RangeBar';
 import { fmtPeriod } from '../../analytics/_components/period';
 
@@ -164,7 +164,8 @@ function FullTable({ rows: all }: { rows: Row[] }) {
 
 export default function StaffPerformancePage() {
     const [range, setRange] = useState(startRange('30d'));
-    const { data, isLoading, isFetching, isError, refetch } = useGetStaffPerformanceQuery({ from: range.from, to: range.to });
+    const scope = useTeamScope();
+    const { data, isLoading, isFetching, isError, refetch } = useGetStaffPerformanceQuery({ from: range.from, to: range.to, ...scope });
     const r = data?.data;
     const t = r?.totals;
     const rows = r?.rows || [];
@@ -196,7 +197,7 @@ export default function StaffPerformancePage() {
                         <section>
                             <h2 className="mb-2 text-sm font-semibold text-gray-900">By job</h2>
                             <div className="grid items-start gap-4 xl:grid-cols-2">
-                                {JOB_WORK.map((job) => {
+                                {JOB_WORK.filter((job) => job.key !== 'accounts' || !scope.as).map((job) => {
                                     const people = rows.filter((x) => (job.role as string[]).includes(x.role));
                                     return people.length ? <JobPanel key={job.key} job={job} rows={people} /> : null;
                                 })}

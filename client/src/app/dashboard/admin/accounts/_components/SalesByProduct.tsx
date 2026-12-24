@@ -30,7 +30,7 @@ const COLS: Col[] = [
     { key: 'courierShare', label: 'Courier', num: true, charge: 'courier' },
     { key: 'gatewayShare', label: 'Gateway', num: true, charge: 'gateway' },
     { key: 'commission', label: 'Commission', num: true },
-    { key: 'profit', label: 'Total value', num: true },
+    { key: 'profit', label: 'Profit', num: true },
     { key: 'received', label: 'Received', num: true },
     { key: 'due', label: 'Still to collect', num: true },
 ];

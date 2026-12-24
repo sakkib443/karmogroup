@@ -4,7 +4,7 @@
  *
  *   agency        pending orders (+ the ones they handled today); confirm / cancel / SMS
  *   factory       confirmed orders of their divisions, no money; scan pieces out, issue challan
- *   online_sales  everything after confirmation; memo, courier, returns
+ *   online_sales  the whole flow and payments that came in; no refunds, and nobody deletes an order
  *   manager       the whole flow except refunds and payments
  *   admin / superadmin  everything
  */
@@ -158,14 +158,6 @@ const STEPS: Record<string, Record<string, string[]>> = {
         pending: ['confirmed', 'cancelled', 'hold'],
         hold: ['pending', 'confirmed', 'cancelled'],
     },
-    online_sales: {
-        pending: ['confirmed', 'cancelled', 'hold'],
-        confirmed: ['pending', 'cancelled', 'hold'],
-        hold: ['pending', 'confirmed', 'cancelled'],
-        challan_ready: ['courier_entry'],
-        courier_entry: ['challan_ready', 'shipped'],
-        shipped: ['delivered', 'returned'],
-    },
 };
 
 const label = (s: string) => ORDER_STATUS_LABEL[s] || s;
@@ -179,7 +171,7 @@ export function assertTransition(v: Viewer, order: any, to: string) {
     if (to === 'cancelled' && anyScanned) {
         throw new AppError(403, 'Products have already left the factory for this order — only an admin can cancel it now');
     }
-    if (v.role === 'manager') {
+    if (v.role === 'manager' || v.role === 'online_sales') {
         if (to === 'refunded') throw new AppError(403, 'Refunds are for an admin');
         return;
     }

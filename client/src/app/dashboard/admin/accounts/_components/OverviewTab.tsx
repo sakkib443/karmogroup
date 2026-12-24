@@ -10,7 +10,7 @@ import MonthlyChart from './MonthlyChart';
 
 type Step = { label: string; value: number; sign: '' | '+' | '−' | '='; off?: boolean; hint?: string };
 
-/** MRP → total value, one step a line. Steps whose checkbox is off are shown struck through. */
+/** MRP → profit, one step a line. Steps whose checkbox is off are shown struck through. */
 function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
     const back = s.courierReturned;
     const steps: Step[] = [
@@ -22,11 +22,11 @@ function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
         { label: 'Courier cost', value: s.courier, sign: '−', off: !f.withCourier },
         { label: 'Payment gateway cost', value: s.gateway, sign: '−', off: !f.withGateway },
         { label: 'Vendor commission', value: s.commission, sign: '−' },
-        { label: 'Total value', value: s.profit, sign: '=', hint: 'what the sales leave for Karmo' },
+        { label: 'Profit', value: s.profit, sign: '=', hint: 'what the sales leave for Karmo' },
         // Parcels that are not sales still cost their courier charge (the cash book has it too).
         ...(back && back.amount > 0 ? [
             { label: 'Courier on returned parcels', value: back.amount, sign: '−' as const, off: !f.withCourier, hint: `${plural(back.count, 'parcel')} that ${back.count === 1 ? 'is' : 'are'} not a sale` },
-            { label: 'After returned parcels', value: s.profitAfterReturned ?? s.profit, sign: '=' as const, hint: 'total value less that courier cost' },
+            { label: 'After returned parcels', value: s.profitAfterReturned ?? s.profit, sign: '=' as const, hint: 'profit less that courier cost' },
         ] : []),
     ];
     const top = Math.max(1, s.mrpTotal, s.saleTotal + s.deliveryCharged);
@@ -35,7 +35,7 @@ function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
             {steps.map((st) => {
                 const total = st.sign === '=' || st.sign === '';
                 const w = `${Math.max(st.value ? 0.8 : 0, (Math.abs(st.value) / top) * 100)}%`;
-                const bar = st.sign === '−' ? 'bg-rose-300' : st.sign === '+' ? 'bg-emerald-300' : st.label === 'Total value' || st.label === 'After returned parcels' ? (st.value < 0 ? 'bg-red-500' : 'bg-emerald-500') : 'bg-[var(--color-primary)]/70';
+                const bar = st.sign === '−' ? 'bg-rose-300' : st.sign === '+' ? 'bg-emerald-300' : st.label === 'Profit' || st.label === 'After returned parcels' ? (st.value < 0 ? 'bg-red-500' : 'bg-emerald-500') : 'bg-[var(--color-primary)]/70';
                 return (
                     <div key={st.label} className={cx('grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7.5rem] items-center gap-3 rounded px-2 py-1.5', total && 'bg-gray-50', st.off && 'opacity-45')}>
                         <div className="min-w-0">
@@ -52,7 +52,7 @@ function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
                 );
             })}
             {(!f.withCourier || !f.withGateway) && (
-                <p className="px-2 pt-1 text-[11px] text-gray-400">Struck-through steps are left out of the total value (their checkbox is off).</p>
+                <p className="px-2 pt-1 text-[11px] text-gray-400">Struck-through steps are left out of the profit (their checkbox is off).</p>
             )}
         </div>
     );
@@ -68,7 +68,7 @@ const SPLIT: { key: keyof AccountsMoney; label: string }[] = [
     { key: 'courier', label: 'Courier cost' },
     { key: 'gateway', label: 'Gateway cost' },
     { key: 'commission', label: 'Vendor commission' },
-    { key: 'profit', label: 'Total value' },
+    { key: 'profit', label: 'Profit' },
     { key: 'received', label: 'Received' },
     { key: 'due', label: 'Still to collect' },
 ];
@@ -128,13 +128,13 @@ export default function OverviewTab({ f, set }: { f: AccountsFilters; set: (p: P
                     hint={s?.courierEstimatedCount ? `${count(s.courierEstimatedCount)} estimated` : undefined} />
                 <Tile loading={L} label="Gateway cost" value={s?.gateway} tone="red" off={!f.withGateway} hint="from Settings rates" />
                 <Tile loading={L} label="Vendor commission" value={s?.commission} tone="violet" />
-                <Tile loading={L} label="Total value" value={s?.profit} tone="green" strong hint="after the charges ticked above" />
+                <Tile loading={L} label="Profit" value={s?.profit} tone="green" strong hint="after the charges ticked above" />
                 <Tile loading={L} label="Received" value={s?.received} tone="teal" />
                 <Tile loading={L} label="Still to collect" value={s?.due} tone="amber" />
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                <Panel title="From MRP to total value" description="Every taka of the sold orders, step by step">
+                <Panel title="From MRP to profit" description="Every taka of the sold orders, step by step">
                     {s ? <Waterfall s={s} f={f} /> : <div className="h-80 animate-pulse rounded bg-gray-50" />}
                 </Panel>
                 <Panel title="Karmo own and vendors" description="Website & phone orders against vendor orders">

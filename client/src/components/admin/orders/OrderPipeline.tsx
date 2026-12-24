@@ -19,6 +19,7 @@ import { can, nextStatuses } from '@/components/admin/access';
 import { Btn, Modal, Field, TEXTAREA, cx } from '@/components/admin/ui';
 import { CancelOrderModal, SmsButton } from './OrderActions';
 import { orderSummaryText, orderDivisions, divisionLabel, openOrderPapers, openMemo, openChallan, openPieceLabels } from './orderPapers';
+import { SURFACE } from '@/components/admin/dashboards/OrdersOverview';
 
 /** What the step means for whoever is at the desk. */
 const STEP_HINT: Record<string, string> = {
@@ -166,10 +167,10 @@ export default function OrderPipeline({ order }: { order: any }) {
     const memo = order?.memo || {};
 
     return (
-        <section className="rounded-md border border-gray-200 bg-white shadow-sm">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-4">
+        <section className={SURFACE}>
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3">
                 <div>
-                    <h2 className="font-bold text-gray-800">Order desk</h2>
+                    <h2 className="text-[15px] font-semibold text-gray-900">Order desk</h2>
                     <p className="text-xs text-gray-500">{onDesk ? hint : `This order is ${getStatusConfig(status).label.toLowerCase()}.`}</p>
                 </div>
                 <div className="flex items-center gap-4">
@@ -193,16 +194,16 @@ export default function OrderPipeline({ order }: { order: any }) {
             </header>
 
             {/* Steps */}
-            <ol className="flex gap-1 overflow-x-auto px-5 pt-5">
+            {onDesk && <ol className="flex gap-1 overflow-x-auto px-5 pt-5 [scrollbar-width:none]">
                 {ORDER_DESK_STEPS.map((step, i) => {
                     const reached = onDesk && i <= idx;
                     const current = i === idx;
                     const color = STEP_COLOR[step];
                     return (
-                        <li key={step} className="flex min-w-[112px] flex-1 flex-col gap-2">
+                        <li key={step} className="flex min-w-[104px] flex-1 flex-col gap-2">
                             <div className="h-1.5 rounded-full" style={{ background: reached ? color : '#E5E7EB' }} />
                             <span
-                                className="flex items-center gap-1.5 text-xs font-semibold"
+                                className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold"
                                 style={{ color: reached ? color : '#9CA3AF' }}
                             >
                                 <span
@@ -216,10 +217,10 @@ export default function OrderPipeline({ order }: { order: any }) {
                         </li>
                     );
                 })}
-            </ol>
+            </ol>}
 
             {/* What to do now */}
-            <div className="flex flex-wrap items-center gap-2 px-5 py-5">
+            <div className="flex flex-wrap items-center gap-2 px-5 py-4 empty:hidden [&_button]:rounded-md! [&_a]:rounded-md!">
                 {status === 'pending' && (<>
                     {may('confirmed') && (
                         <button type="button" disabled={busy} onClick={() => move('confirmed', 'Order confirmed')}
@@ -289,7 +290,7 @@ export default function OrderPipeline({ order }: { order: any }) {
                 <div className="border-t border-gray-100 px-5 py-5">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 className="text-sm font-bold text-gray-800">Memo &amp; challans</h3>
+                            <h3 className="text-sm font-semibold text-gray-900">Memo &amp; challans</h3>
                             <p className="text-xs text-gray-500">Originals print once. View copies are marked VIEW COPY; duplicates need an admin and a reason.</p>
                         </div>
                         {can(role, 'viewPapers') && !isFactory && (

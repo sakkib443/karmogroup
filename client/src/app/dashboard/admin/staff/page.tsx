@@ -13,12 +13,13 @@ import Link from 'next/link';
 import { useSelector } from 'react-redux';
 import { LuUserPlus, LuEye, LuPencil, LuKeyRound, LuBan, LuCircleCheck, LuTrash2, LuUsers, LuPhone } from 'react-icons/lu';
 import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import { useGetTeamQuery } from '@/redux/api/staffApi';
 import { assignableRoles, canManageUser, ROLE_LABEL, ROLE_HINT, STAFF_ROLES, type StaffRole } from '@/components/admin/access';
 import { UserFormModal, useUserActions, divisionsText, ROLE_TONE, STATUS_TONE } from '@/components/admin/users/UserForm';
 import PageGuide from '@/components/admin/PageGuide';
 import PasswordDialog from '@/components/admin/staff/PasswordDialog';
-import { StaffTabs, Avatar, PageTitle, Tile, LoadError, FLAT, JOB_GROUPS, STAFF_ROOT, ago, dhakaDateTime, dhakaDayOf, n, workInWords } from '@/components/admin/staff/shared';
+import { StaffTabs, Avatar, PageTitle, Tile, LoadError, FLAT, JOB_GROUPS, STAFF_ROOT, ago, dhakaDateTime, dhakaDayOf, n, workInWords, useTeamScope } from '@/components/admin/staff/shared';
 import { PageHeader, Btn, SearchInput, SelectPill, Badge, RowMenu, cx } from '@/components/admin/ui';
 
 type Row = NonNullable<ReturnType<typeof useGetTeamQuery>['data']>['data']['rows'][number];
@@ -30,7 +31,9 @@ const COLS = 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.05fr)_8.5rem_minmax(0,1.3
 
 export default function StaffPage() {
     const me = useSelector((s: RootState) => s.auth.user);
-    const canGive = assignableRoles(me?.role).filter((r) => r !== 'user');
+    /* The role on screen: your own, or the one you logged in as from the account menu. */
+    const { role: myRole } = useViewRole();
+    const canGive = assignableRoles(myRole).filter((r) => r !== 'user');
     const [role, setRole] = useState<'all' | StaffRole>('all');
     const [search, setSearch] = useState('');
     // From the quick search: /staff?search=name opens the list already filtered.
@@ -40,7 +43,7 @@ export default function StaffPage() {
     const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<Row | null>(null);
     const [password, setPassword] = useState<Row | null>(null);
-    const { data, isLoading, isError, refetch } = useGetTeamQuery();
+    const { data, isLoading, isError, refetch } = useGetTeamQuery(useTeamScope());
     const { toggleBlock, remove } = useUserActions();
     const all = useMemo(() => data?.data?.rows || [], [data]);
     const today = data?.data?.today;
@@ -61,7 +64,7 @@ export default function StaffPage() {
 
     const row = (u: Row) => {
         const isMe = u.id === me?.id;
-        const manage = canManageUser(me?.role, u.role);
+        const manage = canManageUser(myRole, u.role);
         const href = `${STAFF_ROOT}/${u.id}`;
         const work = workInWords(u.todayCounts);
         return (
@@ -97,10 +100,10 @@ export default function StaffPage() {
                 </div>
 
                 <div className="flex items-center gap-1.5 lg:justify-end">
-                    {(manage || isMe) && <button type="button" onClick={() => setEditing(u)} className={ACT}><LuPencil size={13} /> Edit</button>}
+                    {(manage || (isMe && myRole !== 'online_sales')) && <button type="button" onClick={() => setEditing(u)} className={ACT}><LuPencil size={13} /> Edit</button>}
                     {manage && !isMe && <button type="button" onClick={() => setPassword(u)} className={ACT}><LuKeyRound size={13} /> Password</button>}
-                    {!manage && !isMe && <Link href={href} className={ACT}><LuEye size={13} /> Profile</Link>}
-                    {(manage || isMe) && <RowMenu label={`More for ${u.name}`} buttonClassName="!rounded-md" items={[
+                    {!manage && (!isMe || myRole === 'online_sales') && <Link href={href} className={ACT}><LuEye size={13} /> Profile</Link>}
+                    {(manage || (isMe && myRole !== 'online_sales')) && <RowMenu label={`More for ${u.name}`} buttonClassName="!rounded-md" items={[
                         { label: 'Profile & activity', icon: <LuEye size={15} />, href },
                         u.status === 'blocked'
                             ? { label: 'Unblock', icon: <LuCircleCheck size={15} />, onClick: () => toggleBlock(u), hidden: !manage || isMe }
@@ -133,8 +136,8 @@ export default function StaffPage() {
                     <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                         <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone or email" inputClassName={FLAT} />
                         <div className="grid grid-cols-2 gap-2 sm:flex">
-                            <SelectPill ariaLabel="Job" value={role} onChange={(v) => setRole(v as typeof role)} className="sm:w-44" selectClassName={FLAT}
-                                options={[{ value: 'all', label: 'Every job' }, ...STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))]} />
+                            {myRole !== 'online_sales' && <SelectPill ariaLabel="Job" value={role} onChange={(v) => setRole(v as typeof role)} className="sm:w-44" selectClassName={FLAT}
+                                options={[{ value: 'all', label: 'Every job' }, ...STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))]} />}
                             <SelectPill ariaLabel="Status" value={show} onChange={(v) => setShow(v as Show)} className="sm:w-40" selectClassName={FLAT}
                                 options={[{ value: 'all', label: 'Every status' }, { value: 'today', label: 'Active today' }, { value: 'active', label: 'Can sign in' }, { value: 'blocked', label: 'Blocked' }]} />
                         </div>

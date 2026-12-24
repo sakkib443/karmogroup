@@ -6,7 +6,7 @@ import { ReturnRequest } from '../return/return.model';
 import { CourierPayout } from '../courier/payout.model';
 import { MoneyEntry, VendorPayment } from '../accounts/accounts.model';
 import { ActivityLog } from '../activityLog/activityLog.model';
-import { STAFF_ROLES } from '../../constants/roles';
+import { STAFF_ROLES, type Role } from '../../constants/roles';
 import { DAY, dhakaDay, ymd } from '../report/sales';
 import { rangeOf } from '../report/report.service';
 import AppError from '../../utils/AppError';
@@ -29,7 +29,7 @@ const takaIn = (note: string) => Number(String(note || '').match(/৳\s?([\d,]+)
 /* ─── What a person can be counted for ───────────────────────── */
 
 export const METRICS = [
-    'taken', 'confirmed', 'cancelled', 'hold', 'shipped', 'delivered', 'returns',
+    'taken', 'confirmed', 'cancelled', 'edited', 'hold', 'shipped', 'delivered', 'returns',
     'scans', 'challans', 'memos', 'sms', 'inquiries', 'reviews', 'discounts', 'payments', 'refunds', 'notes', 'money', 'hiring',
 ] as const;
 export type Metric = (typeof METRICS)[number];
@@ -43,7 +43,7 @@ const blank = (): Counts => ({
 
 /** The order-timeline steps that count as a piece of work, and what each counts as. */
 const STEP_METRIC: Record<string, Metric> = {
-    hold: 'hold', shipped: 'shipped', delivered: 'delivered', returned: 'returns',
+    order_edited: 'edited', hold: 'hold', shipped: 'shipped', delivered: 'delivered', returned: 'returns',
     payment_advance: 'payments', payment_paid: 'payments', payment_refunded: 'refunds', admin_note: 'notes',
 };
 
@@ -134,6 +134,7 @@ export type FeedRow = {
 /** Order timeline step → the group it is filtered by on the Activity log page. */
 const STEP_GROUP = (s: string): string => {
     if (s === 'confirmed') return 'confirm';
+    if (s === 'order_edited') return 'edit';
     if (s === 'cancelled') return 'cancel';
     if (s === 'hold' || s === 'pending') return 'status';
     if (['factory', 'challan_ready', 'challan_reprint', 'scan_alert'].includes(s)) return 'factory';
@@ -145,7 +146,7 @@ const STEP_GROUP = (s: string): string => {
     return 'status';
 };
 const STEP_LABEL: Record<string, string> = {
-    pending: 'Back to pending', confirmed: 'Confirmed', cancelled: 'Cancelled', hold: 'Put on hold', factory: 'Sent to factory',
+    order_edited: 'Edited the order', pending: 'Back to pending', confirmed: 'Confirmed', cancelled: 'Cancelled', hold: 'Put on hold', factory: 'Sent to factory',
     challan_ready: 'Challans ready', challan_reprint: 'Duplicate challan', scan_alert: 'Scan alert', courier_entry: 'Courier entry',
     shipped: 'Sent to courier', on_the_way: 'On the way', out_for_delivery: 'Out for delivery', delivered: 'Delivered',
     returned: 'Returned', refunded: 'Refunded', payment_advance: 'Advance recorded', payment_paid: 'Marked paid',
@@ -161,16 +162,16 @@ const LOG_LABEL: Record<string, string> = { review_add: 'Added a review', review
     'application.status': 'Moved an applicant', 'application.note': 'Wrote a note on an applicant', 'application.rating': 'Rated an applicant',
     'application.star': 'Starred an applicant', 'application.interview': 'Set an interview', 'application.outcome': 'Recorded an interview result',
     'application.delete': 'Deleted an application' };
-export const FEED_GROUPS = ['taken', 'confirm', 'cancel', 'status', 'factory', 'courier', 'returns', 'payment', 'papers', 'notes', 'sms', 'scan', 'inquiry', 'review', 'coupon', 'staff', 'money', 'hiring', 'account'] as const;
+export const FEED_GROUPS = ['taken', 'confirm', 'cancel', 'edit', 'status', 'factory', 'courier', 'returns', 'payment', 'papers', 'notes', 'sms', 'scan', 'inquiry', 'review', 'coupon', 'staff', 'money', 'hiring', 'account'] as const;
 /** Activity-log action → its group on the Activity log page (review_*, coupon_*, staff_*, job.* / application.* = hiring, else account). */
 const LOG_GROUPS = ['review', 'coupon', 'staff'];
 const logGroup = (action: string) => (HIRING.test(action) ? 'hiring' : LOG_GROUPS.find((x) => action.startsWith(`${x}_`)) || 'account');
 
 /**
  * Everything staff did in [from, end), newest first. `actor` = one person; `group` = one
- * kind of work; `order` = part of an order number. Returns at most `cap` rows (the newest).
+ * kind of work; `order` = part of an order number; `team` = only these people. Returns at most `cap` rows (the newest).
  */
-async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null; group?: string; order?: string; cap?: number }) {
+async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null; team?: Types.ObjectId[] | null; group?: string; order?: string; cap?: number; noMoney?: boolean }) {
     const inRange = { $gte: from, $lt: end };
     const actor = opt.actor || null;
     const g = opt.group && (FEED_GROUPS as readonly string[]).includes(opt.group) ? opt.group : '';
@@ -178,12 +179,15 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
     const cap = Math.min(5000, opt.cap || 1000);
     const orderRe = opt.order ? new RegExp(String(opt.order).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
     const orderMatch = orderRe ? { orderId: orderRe } : {};
-    const who = (path: string) => (actor ? { [path]: actor } : { [path]: { $exists: true } });
+    const anyone = actor || (opt.team ? { $in: opt.team } : null);
+    const who = (path: string) => (anyone ? { [path]: anyone } : { [path]: { $exists: true } });
+    const names = actor ? [String(actor)] : opt.team?.map(String);
+    const isOne = (id: unknown) => !names || names.includes(String(id));
     const by = (b: any) => (b?.id ? { id: String(b.id), name: b.name || '', role: b.role || '' } : null);
     const out: FeedRow[] = [];
     const jobs: Promise<void>[] = [];
 
-    const stepGroups = ['confirm', 'cancel', 'status', 'factory', 'courier', 'returns', 'payment', 'papers', 'notes'];
+    const stepGroups = ['confirm', 'cancel', 'edit', 'status', 'factory', 'courier', 'returns', 'payment', 'papers', 'notes'];
     if (!g || stepGroups.includes(g)) {
         jobs.push(Order.aggregate([
             { $match: { updatedAt: { $gte: from }, ...orderMatch, timeline: { $elemMatch: { createdAt: inRange, ...who('by.id') } } } },
@@ -197,6 +201,8 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
                 const s = String(r.timeline.status || '');
                 // The first "pending" step is the order being placed: counted below as "taken" for desk orders.
                 if (s === 'pending' && r.i === 0) continue;
+                // An issued challan is listed from the challan itself, below.
+                if (s === 'challan_issued') continue;
                 const grp = STEP_GROUP(s);
                 if (!want(grp)) continue;
                 out.push({
@@ -233,9 +239,9 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
             .then((rows: any[]) => {
                 for (const q of rows) {
                     const who0 = `${q.name || ''} ${q.phone || ''}`.trim();
-                    const mine = (q.log || []).filter((l: any) => l.at >= from && l.at < end && l.by?.id && (!actor || String(l.by.id) === String(actor)));
+                    const mine = (q.log || []).filter((l: any) => l.at >= from && l.at < end && l.by?.id && isOne(l.by.id));
                     for (const l of mine) out.push({ at: l.at, kind: `inquiry_${l.kind}`, group: 'inquiry', label: INQ[l.kind] || 'Inquiry', note: [who0, l.status, l.to, l.result && l.result !== 'sent' ? l.result : '', l.text].filter(Boolean).join(' · '), by: by(l.by) });
-                    const h = q.handledBy?.id && q.handledAt >= from && q.handledAt < end && (!actor || String(q.handledBy.id) === String(actor));
+                    const h = q.handledBy?.id && q.handledAt >= from && q.handledAt < end && isOne(q.handledBy.id);
                     if (h && !mine.some((l: any) => String(l.by.id) === String(q.handledBy.id))) {
                         out.push({ at: q.handledAt, kind: 'inquiry', group: 'inquiry', label: 'Handled an inquiry', note: `${who0}${q.adminReply ? ` · ${q.adminReply}` : ''}`, by: by(q.handledBy) });
                     }
@@ -243,7 +249,7 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
             }));
     }
     if (want('returns')) {
-        jobs.push(ReturnRequest.find({ resolvedAt: inRange, resolvedBy: actor || { $ne: null } }).select('returnId order orderId status resolvedBy resolvedAt refundAmount').populate('resolvedBy', 'firstName lastName role').populate('order', 'orderId').sort({ resolvedAt: -1 }).limit(cap).lean()
+        jobs.push(ReturnRequest.find({ resolvedAt: inRange, resolvedBy: anyone || { $ne: null } }).select('returnId order orderId status resolvedBy resolvedAt refundAmount').populate('resolvedBy', 'firstName lastName role').populate('order', 'orderId').sort({ resolvedAt: -1 }).limit(cap).lean()
             .then((rows: any[]) => {
                 for (const x of rows) {
                     const no = x.order?.orderId || x.orderId || '';
@@ -252,7 +258,7 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
                 }
             }));
     }
-    if (want('money') && !orderRe) {
+    if (want('money') && !opt.noMoney && !orderRe) {
         jobs.push(CourierPayout.find({ createdAt: inRange, ...who('createdBy.id') }).select('carrier reference amount createdBy createdAt').sort({ createdAt: -1 }).limit(cap).lean()
             .then((rows: any[]) => { for (const p of rows) out.push({ at: p.createdAt, kind: 'courier_payout', group: 'money', label: 'Recorded a courier payout', note: `${p.carrier || ''} ${p.reference || ''}`.trim(), by: by(p.createdBy), amount: p.amount }); }));
         jobs.push(MoneyEntry.find({ createdAt: inRange, deletedAt: { $exists: false }, ...who('by.id') }).select('kind amount category note by createdAt').sort({ createdAt: -1 }).limit(cap).lean()
@@ -264,7 +270,7 @@ async function feed(from: Date, end: Date, opt: { actor?: Types.ObjectId | null;
         // The activity log keeps reviews, coupons, staff changes, hiring and account-level actions
         // (login as…). Its order_* rows repeat the order timeline (old sample data), so they are left out.
         const action = LOG_GROUPS.includes(g) ? new RegExp(`^${g}_`) : g === 'hiring' ? HIRING : g === 'account' ? { $not: /^((order|review|coupon|staff)_|(job|application)\.)/ } : { $not: /^order_/ };
-        jobs.push(ActivityLog.find({ createdAt: inRange, action, ...(actor ? { actor } : {}) }).populate('actor', 'firstName lastName role').sort({ createdAt: -1 }).limit(cap).lean()
+        jobs.push(ActivityLog.find({ createdAt: inRange, action, ...(anyone ? { actor: anyone } : {}) }).populate('actor', 'firstName lastName role').sort({ createdAt: -1 }).limit(cap).lean()
             .then((rows: any[]) => {
                 for (const l of rows) {
                     const a = String(l.action);
@@ -312,16 +318,32 @@ const person = (u: any) => ({
 const latest = (...dates: (Date | string | null | undefined)[]) =>
     dates.filter(Boolean).map((d) => new Date(d as Date)).sort((a, b) => b.getTime() - a.getTime())[0] || null;
 
+/**
+ * Whose work a viewer may read. Online sales see their own team; the rest see everyone.
+ * `as` narrows it the same way for an admin looking at the panel as online sales.
+ */
+export const teamRoles = (viewerRole: string, as?: unknown): Role[] =>
+    (viewerRole === 'online_sales' || as === 'online_sales' ? ['online_sales'] : STAFF_ROLES);
+
+/** Accounts entries (cashbook, courier payouts, vendor payments) are hidden from the roles without the money pages. */
+const NO_MONEY = ['manager', 'hr', 'online_sales'];
+export const hidesMoney = (viewerRole: string, as?: unknown): boolean => NO_MONEY.includes(viewerRole) || NO_MONEY.includes(String(as));
+const withoutMoney = (map: Map<string, Counts>) => {
+    for (const r of map.values()) { r.total -= r.money; r.money = 0; r.moneyValue = 0; }
+    return map;
+};
+
 const StaffService = {
     /** Staff list: every staff account, when they last did anything (last 90 days) and today's work. */
-    async team() {
-        const users = await User.find({ role: { $in: STAFF_ROLES }, isDeleted: { $ne: true } }).select(STAFF_FIELDS).sort({ createdAt: 1 }).lean();
+    async team(roles: Role[] = STAFF_ROLES, noMoney = false) {
+        const users = await User.find({ role: { $in: roles }, isDeleted: { $ne: true } }).select(STAFF_FIELDS).sort({ createdAt: 1 }).lean();
         const today = dhakaDay();
         const ids = users.map((u: any) => u._id);
-        const [counts, seen] = await Promise.all([
+        const [all, seen] = await Promise.all([
             countsFor(today, new Date(today.getTime() + DAY), null),
             lastActive(ids, new Date(Date.now() - 90 * DAY)),
         ]);
+        const counts = noMoney ? withoutMoney(all) : all;
         return {
             today: ymd(today),
             rows: users.map((u: any) => {
@@ -332,12 +354,13 @@ const StaffService = {
     },
 
     /** Every staff member side by side for a period (Performance page). */
-    async performance(q: Record<string, unknown>) {
+    async performance(q: Record<string, unknown>, roles: Role[] = STAFF_ROLES, noMoney = false) {
         const { from, end } = rangeOf(q, 366);
-        const [users, counts] = await Promise.all([
-            User.find({ role: { $in: STAFF_ROLES }, isDeleted: { $ne: true } }).select(STAFF_FIELDS).lean(),
+        const [users, all] = await Promise.all([
+            User.find({ role: { $in: roles }, isDeleted: { $ne: true } }).select(STAFF_FIELDS).lean(),
             countsFor(from, end, null),
         ]);
+        const counts = noMoney ? withoutMoney(all) : all;
         const rows = users.map((u: any) => ({ ...person(u), ...(counts.get(String(u._id)) || blank()) }))
             .sort((a: any, b: any) => b.total - a.total || a.name.localeCompare(b.name));
         const totals = blank();
@@ -346,25 +369,28 @@ const StaffService = {
     },
 
     /** One staff member: details, numbers for the period, day by day, cancel reasons, latest actions. */
-    async profile(id: string, q: Record<string, unknown>) {
+    async profile(id: string, q: Record<string, unknown>, roles: Role[] = STAFF_ROLES, noMoney = false) {
         const _id = oid(id);
         if (!_id) throw new AppError(400, 'Not a staff id');
         const u: any = await User.findById(_id).select(STAFF_FIELDS).lean();
-        if (!u || !STAFF_ROLES.includes(u.role)) throw new AppError(404, 'Staff member not found');
+        if (!u || !roles.includes(u.role)) throw new AppError(404, 'Staff member not found');
         const { from, end } = rangeOf(q, 366);
-        const [counts, rows, reasons, seen] = await Promise.all([
+        const [all, rows, reasons, seen] = await Promise.all([
             countsFor(from, end, _id),
-            feed(from, end, { actor: _id, cap: 3000 }),
+            feed(from, end, { actor: _id, cap: 3000, noMoney }),
             Order.aggregate([
                 { $match: { cancelledAt: { $gte: from, $lt: end }, 'cancelledBy.id': _id } },
                 { $group: { _id: { $ifNull: ['$cancelReason', ''] }, n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 20 },
             ]),
             lastActive([_id], new Date(0)),
         ]);
-        // Day by day (Dhaka days): how many actions.
+        const counts = noMoney ? withoutMoney(all) : all;
+        // Day by day (Dhaka days): how many actions. The two steps an order takes by itself after a
+        // scan or a challan are not work of their own; the totals leave them out too.
+        const AUTO = ['factory', 'challan_ready'];
         const days: Record<string, number> = {};
         for (let t = from.getTime(); t < end.getTime(); t += DAY) days[ymd(t)] = 0;
-        for (const r of rows) { const d = ymd(new Date(r.at)); if (d in days) days[d] += 1; }
+        for (const r of rows) { const d = ymd(new Date(r.at)); if (d in days && !AUTO.includes(r.kind)) days[d] += 1; }
         return {
             from: ymd(from), to: ymd(new Date(end.getTime() - DAY)),
             staff: { ...person(u), lastAction: seen.get(String(_id)) || null, lastActive: latest(seen.get(String(_id)), u.lastLoginAt) },
@@ -377,14 +403,18 @@ const StaffService = {
     },
 
     /** The activity log: every action, newest first, filtered and paged. */
-    async activity(q: Record<string, unknown>) {
+    async activity(q: Record<string, unknown>, roles: Role[] = STAFF_ROLES, noMoney = false) {
         const { from, end } = rangeOf(q, 366);
         const page = Math.max(1, Number(q.page) || 1);
         const limit = Math.min(100, Math.max(1, Number(q.limit) || 30));
         const actor = q.actor && q.actor !== 'all' ? oid(q.actor) : null;
         if (q.actor && q.actor !== 'all' && !actor) throw new AppError(400, 'Not a staff id');
         const cap = Math.max(1000, page * limit);
-        const rows = await feed(from, end, { actor, group: String(q.group || ''), order: String(q.order || '').slice(0, 40), cap });
+        // Limited to a team: its members only, and a picked person must be one of them.
+        const team = roles.length === STAFF_ROLES.length ? null
+            : (await User.find({ role: { $in: roles }, isDeleted: { $ne: true } }).select('_id').lean()).map((u: any) => u._id as Types.ObjectId);
+        if (team && actor && !team.some((t) => String(t) === String(actor))) throw new AppError(404, 'Staff member not found');
+        const rows = await feed(from, end, { actor, team, noMoney, group: String(q.group || ''), order: String(q.order || '').slice(0, 40), cap });
         const byGroup: Record<string, number> = {};
         for (const r of rows) byGroup[r.group] = (byGroup[r.group] || 0) + 1;
         return {

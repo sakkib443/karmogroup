@@ -65,7 +65,7 @@ export default function VendorOrdersPage() {
     return (
         <div className="space-y-5">
             <VendorTabs />
-            <PageHeader title="Vendor orders" subtitle="Every order sold through a vendor, with the challan's figures: sale at the vendor's price, its commission and what Karmo gets." />
+            <PageHeader title="Vendor orders" subtitle="Every order sold through a vendor, with the challan's figures: sale at the vendor's price, its commission and the profit." />
 
             {/* A tab per vendor. */}
             <div className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200">
@@ -114,7 +114,7 @@ export default function VendorOrdersPage() {
                                 <th className="px-3 py-3">Items</th>
                                 <th className="px-3 py-3 text-right">Sale</th>
                                 <th className="px-3 py-3 text-right">Commission</th>
-                                <th className="px-3 py-3 text-right">Karmo gets</th>
+                                <th className="px-3 py-3 text-right">Profit</th>
                                 <th className="px-3 py-3">Status</th>
                                 <th className="px-3 py-3">Payment</th>
                             </tr>

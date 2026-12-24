@@ -46,9 +46,15 @@ function AuthHydrator() {
             if (storedToken && storedUser && !user) {
                 try {
                     const parsedUser = JSON.parse(storedUser);
-                    dispatch(loginSuccess({ user: parsedUser, token: storedToken }));
+                    // Another project run on the same localhost port leaves its own "user" here.
+                    // Drop anything that is not one of ours; the token check below decides the rest.
+                    if (parsedUser?.id && parsedUser.email && parsedUser.role) {
+                        dispatch(loginSuccess({ user: parsedUser, token: storedToken }));
+                    } else {
+                        localStorage.removeItem('user');
+                    }
                 } catch {
-                    /* ignore */
+                    localStorage.removeItem('user');
                 }
             }
         }

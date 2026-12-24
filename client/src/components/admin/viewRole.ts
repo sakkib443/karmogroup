@@ -53,8 +53,8 @@ export function setViewAs(role: string | null) {
 
 /**
  * The role the screens should act as. `role` is the viewed role (your own unless you
- * switched); `realRole` is who you are signed in as. Use `role` for what to show and
- * `realRole` for what you are actually allowed to manage.
+ * switched); `realRole` is who you are signed in as. Screens use `role` for everything they
+ * show, buttons included; the server goes by `realRole`.
  */
 export function useViewRole() {
     const realRole = useSelector((s: RootState) => s.auth.user?.role);

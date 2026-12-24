@@ -9,7 +9,8 @@ import { thanasOf } from '@/lib/bdThanas';
 import { paymentMethodLabel } from '@/lib/orderStatus';
 import { productOptions } from '@/lib/productTypes';
 import type { Zone } from '@/lib/orderPlaces';
-import { EMPTY_FILTERS, SOURCE_NAME, type Filters } from './filters';
+import { useGetVendorsQuery } from '@/redux/api/vendorApi';
+import { EMPTY_FILTERS, SOURCE_NAME, VENDOR_ALL, VENDOR_GROUPS, type Filters } from './filters';
 import { Pick } from './parts';
 import { PRESETS } from './period';
 import type { RangeState } from './RangeBar';
@@ -17,11 +18,13 @@ import type { RangeState } from './RangeBar';
 export default function FilterBar({ range, setRange, f, set, zones, sellable }: {
     range: RangeState; setRange: (v: RangeState) => void; f: Filters; set: (v: Partial<Filters>) => void; zones: Zone[]; sellable?: string[];
 }) {
+    const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
     const district = getDistrict(f.district)?.name;
     const thanas = thanasOf(district);
     const districts = f.geoDivision !== 'all' ? BD_DISTRICTS.filter((x) => x.division === f.geoDivision) : BD_DISTRICTS;
     const fields: { key: keyof Filters; label: string; all: string; options: { value: string; label: string }[]; also?: Partial<Filters> }[] = [
         { key: 'division', label: 'Product', all: 'All products', options: productOptions(sellable) },
+        { key: 'vendor', label: 'Vendor', all: VENDOR_ALL, options: [...VENDOR_GROUPS, ...vendors.map((v) => ({ value: v._id, label: v.isDeleted ? `${v.name} (deleted)` : v.name }))] },
         { key: 'source', label: 'Source', all: 'All sources', options: Object.entries(SOURCE_NAME).map(([value, label]) => ({ value, label })) },
         { key: 'paymentMethod', label: 'Payment', all: 'All payments', options: ['cod', 'bkash', 'nagad', 'rocket', 'sslcommerz'].map((m) => ({ value: m, label: paymentMethodLabel(m) })) },
         { key: 'zone', label: 'Zone', all: 'All zones', options: zones.map((z) => ({ value: z._id, label: z.name })) },
@@ -53,7 +56,7 @@ export default function FilterBar({ range, setRange, f, set, zones, sellable }: 
                         onChange={(e) => e.target.value && setRange({ preset: 'custom', from: range.from, to: e.target.value })} />
                 </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 border-t border-gray-100 px-4 pb-4 pt-3 lg:grid-cols-7">
+            <div className="grid grid-cols-2 gap-2 border-t border-gray-100 px-4 pb-4 pt-3 lg:grid-cols-4">
                 {fields.map((x) => <Pick key={x.key} label={x.label} value={f[x.key]} onChange={(v) => set({ [x.key]: v, ...x.also })} options={[{ value: 'all', label: x.all }, ...x.options]} />)}
             </div>
             {!!on && (

@@ -10,7 +10,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { LuArrowUpRight, LuShoppingCart, LuPhoneCall, LuFactory, LuPackageCheck } from 'react-icons/lu';
+import { LuArrowRight, LuArrowUpRight, LuShoppingCart, LuPhoneCall, LuFactory, LuPackageCheck } from 'react-icons/lu';
 import { useGetOverviewQuery } from '@/redux/api/reportApi';
 import { taka, cx } from '@/components/admin/ui';
 import { toneOf } from '@/components/admin/tones';
@@ -40,6 +40,24 @@ export function Panel({ title, description, actions, children, className }: {
             </div>
             {children}
         </section>
+    );
+}
+
+/** The shortcuts at the foot of a dashboard. */
+export function Shortcuts({ links, className }: { links: { href: string; icon: React.ReactNode; label: string; note: string; color: string }[]; className: string }) {
+    return (
+        <div className={cx('mt-5 grid gap-4', className)}>
+            {links.map((l) => (
+                <Link key={l.href} href={l.href} className={cx('group flex items-center gap-3.5 p-4', SURFACE, LIFT)}>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-white" style={{ background: l.color }}>{l.icon}</span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-gray-900">{l.label}</span>
+                        <span className="block truncate text-xs text-gray-500">{l.note}</span>
+                    </span>
+                    <LuArrowRight size={16} className="shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-gray-700" />
+                </Link>
+            ))}
+        </div>
     );
 }
 
@@ -148,8 +166,12 @@ const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString
 const monthLabel = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 
 /** Orders or sales per day (or per month with `by="month"`), as a smooth area chart. */
-export function DailyChart({ daily, metric, by = 'day', height = 280 }: {
+export function DailyChart({ daily, metric, by = 'day', height = 280, money = 'Sales', noun }: {
     daily: { date: string; orders: number; revenue: number }[]; metric: 'orders' | 'revenue'; by?: 'day' | 'month'; height?: number;
+    /** What `revenue` is called here. */
+    money?: string;
+    /** Counts something other than orders ("Applications"): no money line. */
+    noun?: string;
 }) {
     const wrap = useRef<HTMLDivElement>(null);
     const [w, setW] = useState(720);
@@ -193,7 +215,7 @@ export function DailyChart({ daily, metric, by = 'day', height = 280 }: {
     return (
         <div ref={wrap} className="relative w-full min-w-0 overflow-hidden">
             <svg width={w} height={H} className="block" onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img"
-                aria-label={`${metric === 'orders' ? 'Orders' : 'Sales'} per day`}>
+                aria-label={`${metric === 'orders' ? noun || 'Orders' : money} per day`}>
                 <defs>
                     <linearGradient id="dash-area" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={BRAND} stopOpacity={0.3} />
@@ -222,7 +244,7 @@ export function DailyChart({ daily, metric, by = 'day', height = 280 }: {
             </svg>
 
             {allZero && (
-                <p className="pointer-events-none absolute inset-x-0 top-[42%] text-center text-sm text-gray-400">No orders in these days yet.</p>
+                <p className="pointer-events-none absolute inset-x-0 top-[42%] text-center text-sm text-gray-400">No {(noun || 'Orders').toLowerCase()} in these days yet.</p>
             )}
 
             {h && hover != null && (
@@ -233,8 +255,8 @@ export function DailyChart({ daily, metric, by = 'day', height = 280 }: {
                     <p className="font-semibold text-gray-900">{by === 'month'
                         ? new Date(`${h.date}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
                         : new Date(`${h.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-                    <p className="mt-1 flex justify-between gap-4 text-gray-600"><span>Orders</span><span className="font-semibold text-gray-900">{n(h.orders)}</span></p>
-                    <p className="flex justify-between gap-4 text-gray-600"><span>Sales</span><span className="font-semibold text-gray-900">{taka(h.revenue)}</span></p>
+                    <p className="mt-1 flex justify-between gap-4 text-gray-600"><span>{noun || 'Orders'}</span><span className="font-semibold text-gray-900">{n(h.orders)}</span></p>
+                    {!noun && <p className="flex justify-between gap-4 text-gray-600"><span>{money}</span><span className="font-semibold text-gray-900">{taka(h.revenue)}</span></p>}
                 </div>
             )}
         </div>

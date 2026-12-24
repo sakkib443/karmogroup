@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
     FiArrowLeft,
@@ -14,7 +15,6 @@ import {
     FiPrinter,
     FiEdit3,
     FiSave,
-    FiCalendar,
     FiMail,
     FiPhone,
     FiSend,
@@ -38,7 +38,6 @@ import {
     ORDER_STATUS_CONFIG,
     getStatusConfig,
     paymentMethodLabel,
-    paymentMethodBadge,
     courierStatusLabel,
     courierStatusBadgeClass
 } from '@/lib/orderStatus';
@@ -54,7 +53,11 @@ import { DemoMark, FakeOrderModal, showsFakeCard, onlinePaymentUnfinished } from
 import { can, nextStatuses, ROLE_LABEL } from '@/components/admin/access';
 import { useViewRole } from '@/components/admin/viewRole';
 import { OrderVendorCard, AdvanceRows } from '@/components/admin/vendors/OrderVendorParts';
-import { LoadFailed } from '@/components/admin/ui';
+import { VendorBadge } from '@/components/admin/vendors/vendorUi';
+import { useGetVendorsQuery } from '@/redux/api/vendorApi';
+import { Btn, LoadFailed, fmtDateTime, taka } from '@/components/admin/ui';
+import { SURFACE } from '@/components/admin/dashboards/OrdersOverview';
+import { toneOf } from '@/components/admin/tones';
 
 // Shared status badge built from the canonical 11-state config
 const StatusBadge = ({ status }: { status: string }) => {
@@ -67,6 +70,47 @@ const StatusBadge = ({ status }: { status: string }) => {
     );
 };
 
+const PAY_LOOK: Record<string, { label: string; cls: string }> = {
+    pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-700' },
+    paid: { label: 'Paid', cls: 'bg-emerald-50 text-emerald-700' },
+    failed: { label: 'Failed', cls: 'bg-red-50 text-red-700' },
+    refunded: { label: 'Refunded', cls: 'bg-violet-50 text-violet-700' },
+};
+
+/** One of the cards across the top, in the dashboard's colours. */
+function Glance({ label, value, note, icon, tone }: { label: string; value: React.ReactNode; note: React.ReactNode; icon: React.ReactNode; tone: string }) {
+    const [from, to, ground, edge] = toneOf(tone);
+    return (
+        <div className={`flex items-start gap-3 p-4 ${SURFACE}`} style={{ backgroundColor: ground, borderColor: edge }}>
+            <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-white sm:flex" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>{icon}</span>
+            <div className="min-w-0">
+                <p className="text-xs font-medium text-gray-500">{label}</p>
+                <p className="mt-0.5 break-words text-base font-semibold leading-snug text-gray-900">{value}</p>
+                <p className="mt-0.5 text-xs text-gray-600">{note}</p>
+            </div>
+        </div>
+    );
+}
+
+/** One part of the page. `flush`: the content brings its own padding. */
+function Box({ title, icon, aside, flush, children }: { title: string; icon: React.ReactNode; aside?: React.ReactNode; flush?: boolean; children: React.ReactNode }) {
+    return (
+        <section className={`overflow-hidden ${SURFACE}`}>
+            <header className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
+                <h2 className="flex items-center gap-2 text-[15px] font-semibold text-gray-900"><span className="text-[var(--color-primary)]">{icon}</span>{title}</h2>
+                {aside}
+            </header>
+            {flush ? children : <div className="px-5 py-4">{children}</div>}
+        </section>
+    );
+}
+
+const Pair = ({ label, value }: { label: React.ReactNode; value: React.ReactNode }) => (
+    <div className="flex items-start justify-between gap-4 text-sm">
+        <span className="shrink-0 text-gray-500">{label}</span><span className="min-w-0 text-right font-medium text-gray-900">{value}</span>
+    </div>
+);
+
 /** A saved order line. The list-price fields are newer — older orders do not have them. */
 interface OrderLine {
     name: string;
@@ -74,6 +118,7 @@ interface OrderLine {
     product?: { thumbnail?: string } | null;
     price: number;
     quantity: number;
+    returnedQty?: number;
     total?: number;
     color?: string;
     size?: string;
@@ -306,6 +351,9 @@ export default function OrderDetailsPage() {
     const seeMoney = can(role, 'seeMoney');
     const [cancelOpen, setCancelOpen] = useState(false);
     const [fakeOpen, setFakeOpen] = useState(false);
+    const [allLog, setAllLog] = useState(false);
+    const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true }, { skip: !order?.vendor || role === 'factory' });
+    const vendorColor = vendors.find((v) => v._id === order?.vendor)?.color;
 
     const openSendToCourier = (packageId: string) => {
         setSendError('');
@@ -345,7 +393,7 @@ export default function OrderDetailsPage() {
         } finally { setBusyPkg(null); }
     };
 
-    const copyTrackingCode = async (code: string) => {
+    const copyText = async (code: string) => {
         try {
             if (!(await copyClipboard(code))) throw new Error('blocked');
             toast.success('Copied');
@@ -446,44 +494,57 @@ export default function OrderDetailsPage() {
         .filter(Boolean)
         .join(' · ');
 
+    const ship = order.shippingAddress || {};
+    // The person on the order comes first; the account it was placed from may be someone else's.
+    const account = order.user?.firstName ? `${order.user.firstName} ${order.user.lastName || ''}`.trim() : '';
+    const phone: string = ship.phone || order.user?.phone || '';
+    const customerName: string = ship.fullName || account || 'Guest';
+    const place = [ship.area, ship.city].filter(Boolean).join(', ');
+    const pieces = order.items.reduce((n: number, i: OrderLine) => n + (i.quantity || 0), 0);
+    const methodLabel = order.paymentMethod ? paymentMethodLabel(order.paymentMethod) : '—';
+    const pay = PAY_LOOK[order.paymentStatus] || PAY_LOOK.pending;
+    const closed = ['cancelled', 'returned', 'refunded'].includes(order.status);
+    // Newest first, so the last thing that happened is on top.
+    const log: TimelineStep[] = [...(order.timeline || [])].reverse();
+    // Up to the courier the order desk already shows the steps.
+    const onTheWay = !['pending', 'confirmed', 'factory', 'challan_ready', 'courier_entry'].includes(order.status);
+
     return (
-        <div className="space-y-6 max-w-7xl mx-auto mb-10">
-            {/* Header / Breadcrumbs */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-md border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-4">
-                    <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-md transition-colors border border-gray-100">
-                        <FiArrowLeft size={20} className="text-gray-600" />
+        <div className="mb-10 space-y-4">
+            {/* Which order, where it stands, and what can be done with the whole of it */}
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                    <button type="button" onClick={() => router.back()} aria-label="Back" className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
+                        <FiArrowLeft size={17} />
                     </button>
-                    <div>
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-2xl font-bold text-gray-800">{order.orderId || order.orderNumber}</h1>
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-[22px] font-semibold tracking-tight text-gray-900">{order.orderId || order.orderNumber}</h1>
+                            <button type="button" onClick={() => copyText(order.orderId || order.orderNumber)} aria-label="Copy the order number" className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><FiCopy size={14} /></button>
                             <StatusBadge status={order.status} />
+                            {role !== 'factory' && order.vendorName && <VendorBadge name={order.vendorName} color={vendorColor} className="py-1!" />}
                         </div>
-                        <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
-                            <FiCalendar size={14} />
-                            Placed on {new Date(order.createdAt).toLocaleString()}
-                        </p>
+                        <p className="mt-1 text-[13px] text-gray-500">Placed {fmtDateTime(order.createdAt)}{order.source === 'manual' ? ' · Phone / walk-in order' : ''}{order.createdBy?.name ? ` · taken by ${order.createdBy.name}` : ''}</p>
                     </div>
                 </div>
-                <div className="flex flex-wrap gap-3 w-full md:w-auto">
-                    {can(role, 'editOrder') && <button
-                        onClick={() => setIsEditing(true)}
-                        disabled={!!editBlocked}
-                        title={editBlocked || undefined}
-                        className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-md text-sm font-medium hover:bg-gray-50 transition-all text-gray-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <FiEdit3 size={16} />
-                        Edit order
-                    </button>}
+                <div className="flex flex-wrap gap-2 [&>*]:rounded-md!">
+                    {phone && role !== 'factory' && <a href={`tel:${phone}`} className="inline-flex h-9 items-center gap-1.5 border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50"><FiPhone size={14} /> Call</a>}
+                    {can(role, 'editOrder') && <Btn icon={<FiEdit3 size={14} />} onClick={() => setIsEditing(true)} disabled={!!editBlocked} title={editBlocked || undefined}>Edit order</Btn>}
                     {/* Invoice = Karmo's memo in a print preview (Print / Save as PDF there). */}
-                    {seeMoney && <button
-                        onClick={() => setPrintKind('invoices')}
-                        className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-md text-sm font-medium hover:bg-gray-50 transition-all text-gray-600 shadow-sm"
-                    >
-                        <FiPrinter size={16} />
-                        Invoice
-                    </button>}
+                    {seeMoney && <Btn variant="primary" icon={<FiPrinter size={14} />} onClick={() => setPrintKind('invoices')}>Invoice</Btn>}
                 </div>
+            </div>
+
+            {/* The four things looked for first */}
+            <div className={`grid grid-cols-2 gap-3 ${seeMoney ? 'xl:grid-cols-4' : place ? 'xl:grid-cols-3' : ''}`}>
+                <Glance label="Customer" tone="bg-sky-500" icon={<FiUser size={16} />} value={customerName} note={phone || 'No phone number'} />
+                {/* The factory is not told where an order goes. */}
+                {(place || role !== 'factory') && <Glance label="Deliver to" tone="bg-violet-500" icon={<FiMapPin size={16} />} value={place || 'No district written'} note={`${order.shippingMethod || 'Standard'} delivery`} />}
+                {seeMoney ? <>
+                    <Glance label="Order total" tone="bg-[#d44348]" icon={<FiPackage size={16} />} value={taka(order.total)} note={`${pieces} ${pieces === 1 ? 'piece' : 'pieces'} · ${methodLabel}`} />
+                    <Glance label={closed ? 'Payment' : 'Still to collect'} tone={closed ? 'bg-gray-500' : order.due > 0 ? 'bg-amber-500' : 'bg-emerald-500'} icon={<FiDollarSign size={16} />}
+                        value={closed ? pay.label : taka(order.due)} note={closed ? methodLabel : order.due > 0 ? `Payment ${pay.label.toLowerCase()}` : order.paymentStatus === 'paid' ? 'Paid in full' : 'Nothing more to collect'} />
+                </> : <Glance label="To make" tone="bg-[#d44348]" icon={<FiPackage size={16} />} value={`${pieces} ${pieces === 1 ? 'piece' : 'pieces'}`} note={`${order.items.length} ${order.items.length === 1 ? 'product' : 'products'}`} />}
             </div>
 
             {/* Fake-order check: why this order may be fake, and what staff found */}
@@ -492,27 +553,21 @@ export default function OrderDetailsPage() {
             {/* This customer's history: shows only when they refused or cancelled before */}
             {can(role, 'courier') && <FraudOrderBanner orderId={order._id} />}
 
-            {/* Pending → Confirmed → Factory → Challan Ready → Courier Entry → Shipped */}
-            <OrderPipeline order={order} />
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+                {/* Left: what to do next, what was ordered, what happened */}
+                <div className="min-w-0 space-y-4">
+                    {/* Pending → Confirmed → Factory → Challan Ready → Courier Entry → Shipped */}
+                    <OrderPipeline order={order} />
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left Column - Main Details */}
-                <div className="lg:col-span-2 space-y-6">
-                    {/* Items Table */}
-                    <div className="bg-white rounded-md border border-gray-200 shadow-sm overflow-hidden">
-                        <div className="p-5 border-b border-gray-100 flex items-center gap-2">
-                            <FiPackage className="text-[var(--color-primary)]" size={20} />
-                            <h2 className="font-bold text-gray-800">Order Items</h2>
-                            <span className="ml-auto bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-full font-bold">{order.items.length} Items</span>
-                        </div>
+                    <Box title="Products" icon={<FiPackage size={15} />} aside={<span className="text-xs text-gray-500">{order.items.length} {order.items.length === 1 ? 'product' : 'products'} · {pieces} {pieces === 1 ? 'piece' : 'pieces'}</span>} flush>
                         <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead className="bg-gray-50">
+                            <table className="w-full text-sm">
+                                <thead className="bg-gray-50/70 text-xs text-gray-500">
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
-                                        {seeMoney && <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Price</th>}
-                                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Qty</th>
-                                        {seeMoney && <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Total</th>}
+                                        <th className="px-5 py-2.5 text-left font-medium">Product</th>
+                                        {seeMoney && <th className="px-3 py-2.5 text-right font-medium">Price</th>}
+                                        <th className="px-3 py-2.5 text-right font-medium">Qty</th>
+                                        {seeMoney && <th className="px-5 py-2.5 text-right font-medium">Total</th>}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -525,378 +580,159 @@ export default function OrderDetailsPage() {
                                         const pctOff = !soldBelowList ? 0
                                             : (item.discountPercent && item.discountPercent > 0 ? item.discountPercent : ((original - price) / original) * 100);
                                         const sku = item.sku || item.variant?.sku;
+                                        const image = item.product?.thumbnail || item.image;
                                         return (
-                                        <tr key={idx} className="hover:bg-gray-50/30 transition-colors">
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-12 h-12 rounded-md bg-gray-50 overflow-hidden border border-gray-100 p-1">
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img src={item.product?.thumbnail || item.image} alt={item.name} className="w-full h-full object-cover rounded-sm" />
+                                            <tr key={idx}>
+                                                <td className="px-5 py-3">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-gray-50 text-gray-300">
+                                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                            {image ? <img src={image} alt={item.name} className="h-full w-full object-cover" /> : <FiPackage size={18} />}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="font-medium text-gray-900">{item.name}</p>
+                                                            {(item.size || item.color) && <p className="mt-0.5 text-xs text-gray-600">{[item.size, item.color].filter(Boolean).join(' · ')}</p>}
+                                                            {sku && <p className="mt-0.5 font-mono text-[11px] text-gray-400">SKU {sku}</p>}
+                                                            {!!item.returnedQty && <p className="mt-0.5 text-xs font-medium text-amber-700">{item.returnedQty} came back</p>}
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <p className="text-sm font-bold text-gray-800">{item.name}</p>
-                                                        {(item.color || item.size) && (
-                                                            <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                                                {item.color && (
-                                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
-                                                                        🎨 {item.color}
-                                                                    </span>
-                                                                )}
-                                                                {item.size && (
-                                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
-                                                                        📏 {item.size}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                        {sku && (
-                                                            <p className="text-[10px] text-gray-400 font-mono mt-0.5">
-                                                                SKU: {sku}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            {!seeMoney ? null : soldBelowList || item.priceOverridden ? (
-                                                <td className="px-6 py-4 text-sm text-gray-600">
-                                                    {soldBelowList && (
-                                                        <span className="block text-xs text-gray-400 line-through">৳{original.toLocaleString()}</span>
-                                                    )}
-                                                    <span className="inline-flex items-center gap-1.5 flex-wrap">
-                                                        ৳{price.toLocaleString()}
-                                                        {soldBelowList && (
-                                                            <span className="text-[10px] font-bold text-red-600 bg-red-50 px-1.5 py-0.5 rounded">
-                                                                −{Math.round(pctOff * 10) / 10}%
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                    {item.priceOverridden && (
-                                                        <span className="block w-fit mt-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded">
-                                                            Custom price
-                                                        </span>
-                                                    )}
                                                 </td>
-                                            ) : (
-                                                <td className="px-6 py-4 text-sm text-gray-600">৳{price.toLocaleString()}</td>
-                                            )}
-                                            <td className="px-6 py-4 text-sm text-gray-600">x{item.quantity}</td>
-                                            {seeMoney && <td className="px-6 py-4 text-right text-sm font-bold text-gray-800">৳{lineTotal.toLocaleString()}</td>}
-                                        </tr>
+                                                {seeMoney && (
+                                                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-gray-700">
+                                                        {taka(price)}
+                                                        {soldBelowList && <span className="block text-xs text-gray-400"><span className="line-through">{taka(original)}</span> <span className="font-medium text-red-600">−{Math.round(pctOff * 10) / 10}%</span></span>}
+                                                        {item.priceOverridden && <span className="block text-xs font-medium text-amber-700">Custom price</span>}
+                                                    </td>
+                                                )}
+                                                <td className="px-3 py-3 text-right tabular-nums text-gray-700">{item.quantity}</td>
+                                                {seeMoney && <td className="whitespace-nowrap px-5 py-3 text-right font-semibold tabular-nums text-gray-900">{taka(lineTotal)}</td>}
+                                            </tr>
                                         );
                                     })}
                                 </tbody>
                             </table>
                         </div>
-                        {/* Summary */}
-                        {seeMoney && <div className="bg-gray-50/50 p-6 border-t border-gray-100">
-                            <div className="flex flex-col gap-2 ml-auto max-w-xs">
-                                <div className="flex justify-between text-sm text-gray-500">
-                                    <span>Subtotal:</span>
-                                    <span className="font-bold text-gray-800">৳{(order.subtotal || 0).toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between text-sm text-gray-500">
-                                    <span>Shipping:</span>
-                                    <span className="font-bold text-gray-800">৳{(order.shippingCost || 0).toLocaleString()}</span>
-                                </div>
-                                {order.discount > 0 && (
-                                    <>
-                                        {order.couponCode && (
-                                            <div className="flex justify-between text-sm text-gray-500">
-                                                <span>Coupon Code:</span>
-                                                <span className="font-bold text-gray-700 uppercase tracking-wide">{order.couponCode}</span>
-                                            </div>
-                                        )}
-                                        <div className="flex justify-between text-sm text-red-500">
-                                            <span>Discount:</span>
-                                            <span className="font-bold">-৳{(order.discount || 0).toLocaleString()}</span>
-                                        </div>
-                                    </>
-                                )}
-                                <div className="h-px bg-gray-200 my-2"></div>
-                                <div className="flex justify-between text-lg font-bold text-gray-900">
-                                    <span>Total:</span>
-                                    <span className="text-[var(--color-primary)]">৳{(order.total || 0).toLocaleString()}</span>
+                        {seeMoney && (
+                            <div className="border-t border-gray-100 bg-gray-50/50 px-5 py-4">
+                                <div className="ml-auto max-w-xs space-y-1.5 text-sm">
+                                    <Pair label="Products" value={taka(order.subtotal)} />
+                                    <Pair label="Delivery" value={taka(order.shippingCost)} />
+                                    {order.discount > 0 && <Pair label={order.couponCode ? `Discount · ${String(order.couponCode).toUpperCase()}` : 'Discount'} value={<span className="text-red-600">−{taka(order.discount)}</span>} />}
+                                    <div className="flex items-center justify-between border-t border-gray-200 pt-2 text-base font-semibold text-gray-900"><span>Total</span><span className="tabular-nums">{taka(order.total)}</span></div>
+                                    {order.returnedAmount > 0 && <Pair label="Given back" value={<span className="text-red-600">−{taka(order.returnedAmount)}</span>} />}
                                 </div>
                             </div>
-                        </div>}
-                    </div>
+                        )}
+                    </Box>
 
-                    {/* Order journey — animated responsive progress stepper */}
-                    <OrderProgress status={order.status} timeline={order.timeline} className="!rounded-md" />
+                    {onTheWay && <OrderProgress status={order.status} timeline={order.timeline} className="!rounded-md" />}
 
-                    {/* Detailed timeline / activity log */}
-                    <div className="bg-white rounded-md border border-gray-200 shadow-sm p-6">
-                        <div className="flex items-center gap-2 mb-6 text-gray-800">
-                            <FiClock className="text-[var(--color-primary)]" size={20} />
-                            <h2 className="font-bold">Activity Log</h2>
-                        </div>
-                        <div className="space-y-6">
-                            {order.timeline?.map((step: TimelineStep, idx: number) => (
-                                <div key={idx} className="relative flex gap-4">
-                                    {idx !== order.timeline.length - 1 && (
-                                        <div className="absolute left-3 top-7 bottom-0 w-px bg-gray-100"></div>
-                                    )}
-                                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 z-10 bg-white ${idx === 0 ? 'border-[var(--color-primary)] text-[var(--color-primary)]' : 'border-gray-200 text-gray-400'
-                                        }`}>
-                                        <div className={`w-2 h-2 rounded-full ${idx === 0 ? 'bg-[var(--color-primary)]' : 'bg-gray-200'}`}></div>
-                                    </div>
-                                    <div className="flex-1 -mt-1">
-                                        <div className="flex justify-between">
-                                            <p className="text-sm font-bold text-gray-800">{DESK_EVENTS[step.status] || getStatusConfig(step.status).label}</p>
-                                            <span className="text-[10px] text-gray-400 font-bold whitespace-nowrap">
-                                                {step.createdAt ? new Date(step.createdAt).toLocaleString() : ''}
-                                            </span>
+                    <Box title="What happened" icon={<FiClock size={15} />} aside={<span className="text-xs text-gray-500">Newest first</span>}>
+                        {!log.length ? <p className="py-3 text-center text-sm text-gray-400">Nothing recorded yet.</p> : (
+                            <ol>
+                                {(allLog ? log : log.slice(0, 6)).map((step, idx, shown) => (
+                                    <li key={idx} className="relative flex gap-3 pb-4 last:pb-0">
+                                        {idx < shown.length - 1 && <span className="absolute bottom-0 left-[5px] top-4 w-px bg-gray-200" />}
+                                        <span className={`relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2 ${idx === 0 ? 'border-[var(--color-primary)] bg-[var(--color-primary)]' : 'border-gray-300 bg-white'}`} />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                                <p className="text-sm font-medium text-gray-900">{DESK_EVENTS[step.status] || getStatusConfig(step.status).label}</p>
+                                                <span className="text-xs text-gray-400">{step.createdAt ? fmtDateTime(step.createdAt) : ''}</span>
+                                            </div>
+                                            {step.note && <p className="mt-0.5 break-words text-[13px] text-gray-600">{step.note}</p>}
+                                            {step.by?.name && <p className="mt-0.5 text-xs text-gray-400">by {step.by.name}{step.by.role ? ` · ${ROLE_LABEL[step.by.role] || step.by.role}` : ''}</p>}
                                         </div>
-                                        <p className="text-sm text-gray-500 mt-1">{step.note}</p>
-                                        {step.by?.name && (
-                                            <p className="text-xs text-gray-400 mt-0.5">
-                                                by {step.by.name}{step.by.role ? ` · ${ROLE_LABEL[step.by.role] || step.by.role}` : ''}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            )) || <p className="text-gray-400 text-center italic py-4">No timeline available</p>}
-                        </div>
-                    </div>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                        {log.length > 6 && <button type="button" onClick={() => setAllLog(!allLog)} className="mt-4 w-full rounded-md border border-gray-200 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">{allLog ? 'Show fewer' : `Show all ${log.length}`}</button>}
+                    </Box>
                 </div>
 
-                {/* Right Column - Customer & Actions */}
-                <div className="space-y-6">
-                    {/* Customer Info */}
-                    <div className="bg-white rounded-md border border-gray-200 shadow-sm p-6">
-                        <div className="flex items-center gap-2 mb-4 text-gray-800">
-                            <FiUser className="text-[var(--color-primary)]" size={20} />
-                            <h2 className="font-bold">Customer Details</h2>
-                        </div>
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-md bg-gray-50 border border-gray-100 flex items-center justify-center font-bold text-[var(--color-primary)]">
-                                    {(order.user?.firstName || order.shippingAddress?.fullName || '?')[0]}{(order.user?.lastName || '')[0]}
-                                </div>
-                                <div>
-                                    <p className="font-bold text-gray-800">{order.user?.firstName ? `${order.user.firstName} ${order.user.lastName || ''}` : order.shippingAddress?.fullName || 'Guest'}</p>
-                                    <p className="text-xs text-gray-400">Customer ID: {order.user?._id?.slice(-8)}</p>
-                                </div>
-                            </div>
-                            <div className="space-y-2 pt-2 border-t border-gray-50">
-                                <div className="flex items-center gap-3 text-sm text-gray-600">
-                                    <FiMail size={14} />
-                                    <span className="min-w-0 break-all">{order.user?.email}</span>
-                                </div>
-                                <div className="flex items-center gap-3 text-sm text-gray-600">
-                                    <FiPhone size={14} />
-                                    <span>{order.user?.phone || order.shippingAddress?.phone || 'N/A'}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Shipping Address */}
-                    <div className="bg-white rounded-md border border-gray-200 shadow-sm p-6">
-                        <div className="flex items-center gap-2 mb-4 text-gray-800">
-                            <FiMapPin className="text-[var(--color-primary)]" size={20} />
-                            <h2 className="font-bold">Shipping To</h2>
-                        </div>
-                        <div className="text-sm text-gray-600 leading-relaxed">
-                            <p className="font-bold text-gray-800 mb-1">{order.shippingAddress?.fullName || 'N/A'}</p>
-                            <p>{order.shippingAddress?.address || ''}</p>
-                            <p>{[order.shippingAddress?.area, order.shippingAddress?.city, order.shippingAddress?.postalCode].filter(Boolean).join(', ') || ''}</p>
-                            {order.shippingAddress?.phone && <p>{order.shippingAddress.phone}</p>}
-                            <p className="mt-2 font-bold text-gray-400 flex items-center gap-1 uppercase text-[10px]">
-                                <FiTruck size={12} />
-                                {order.shippingMethod || 'Standard'} Delivery
+                {/* Right: who, the money, the parcel, the vendor, and the desk's own tools */}
+                <div className="min-w-0 space-y-4">
+                    <Box title="Customer and delivery" icon={<FiUser size={15} />}
+                        aside={phone && role !== 'factory' ? <Link href={`/dashboard/admin/orders?search=${encodeURIComponent(phone)}`} className="text-xs font-semibold text-[var(--color-primary)] hover:underline">All orders</Link> : null}>
+                        <p className="font-medium text-gray-900">{customerName}</p>
+                        {phone && (
+                            <p className="mt-1 flex items-center gap-2 text-sm text-gray-700">
+                                <FiPhone size={13} className="shrink-0 text-gray-400" /><a href={`tel:${phone}`} className="tabular-nums hover:underline">{phone}</a>
+                                <button type="button" onClick={() => copyText(phone)} aria-label="Copy the phone number" className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><FiCopy size={13} /></button>
                             </p>
-                        </div>
-                    </div>
+                        )}
+                        {order.user?.email && <p className="mt-1 flex items-center gap-2 text-sm text-gray-700"><FiMail size={13} className="shrink-0 text-gray-400" /><span className="min-w-0 break-all">{order.user.email}</span></p>}
+                        {account && account !== customerName && <p className="mt-1 text-xs text-gray-500">Ordered from the account of {account}{order.user?.phone && order.user.phone !== phone ? ` · ${order.user.phone}` : ''}</p>}
+                        {(ship.address || place || role !== 'factory') && <div className="mt-3 border-t border-gray-100 pt-3 text-sm">
+                            <div className="flex items-start gap-2">
+                                <FiMapPin size={13} className="mt-1 shrink-0 text-gray-400" />
+                                <div className="min-w-0 flex-1 text-gray-700">
+                                    <p className="break-words">{ship.address || 'No address written'}</p>
+                                    <p>{[ship.area, ship.city, ship.postalCode].filter(Boolean).join(', ')}</p>
+                                </div>
+                                <button type="button" onClick={() => copyText([ship.fullName, ship.phone, ship.address, place, ship.postalCode].filter(Boolean).join('\n'))} aria-label="Copy the address" className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><FiCopy size={13} /></button>
+                            </div>
+                        </div>}
+                        {order.note && <p className="mt-3 whitespace-pre-line break-words rounded-md border border-amber-200/70 bg-amber-50/60 px-3 py-2 text-[13px] text-amber-900"><b className="font-semibold">Note with the order:</b> {order.note}</p>}
+                    </Box>
 
-                    {/* Which marketplace sold it, and its vendor challan */}
-                    {role !== 'factory' && <OrderVendorCard order={order} canEdit={can(role, 'vendor')} />}
+                    {/* Payment — not for the factory, which sees no money */}
+                    {seeMoney && (
+                        <Box title="Payment" icon={<FiDollarSign size={15} />} flush
+                            aside={<span className="flex flex-wrap items-center justify-end gap-1.5"><DemoMark order={order} /><span className={`rounded px-2 py-0.5 text-xs font-semibold ${pay.cls}`}>{pay.label}</span></span>}>
+                            <div className="space-y-2.5 px-5 py-4 text-sm">
+                                {onlinePaymentUnfinished(order) && (
+                                    <p className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+                                        <FiAlertCircle size={14} className="mt-0.5 shrink-0" />
+                                        <span><b>Online payment not finished.</b> No money has come for this order. Call the customer before sending the goods.</span>
+                                    </p>
+                                )}
+                                <Pair label="Paid by" value={methodLabel} />
+                                {order.paidAt && ['paid', 'refunded'].includes(order.paymentStatus) && <Pair label="Paid on" value={fmtDateTime(order.paidAt)} />}
+                                {order.paymentDetails?.senderNumber && <Pair label={order.paymentMethod === 'bank' ? 'Paid from' : 'Sender number'} value={<span className="font-mono">{order.paymentDetails.senderNumber}</span>} />}
+                                {(order.paymentDetails?.transactionId || order.transactionId) && <Pair label="Transaction ID" value={<span className="break-all font-mono text-xs">{order.paymentDetails?.transactionId || order.transactionId}</span>} />}
+                                {order.paymentDetails?.paymentTime && <Pair label="Payment time" value={fmtDateTime(order.paymentDetails.paymentTime)} />}
 
-                    {/* Which ad it came from, and what Facebook, Google and TikTok were told (super admin) */}
-                    {role === 'superadmin' && <OrderTrackingCard order={order} />}
+                                <AdvanceRows order={order} canEdit={can(role, 'payment')} />
 
-                    {/* Payment Information — not for the factory, which sees no money */}
-                    {seeMoney && <div className="bg-white rounded-md border border-gray-200 shadow-sm overflow-hidden">
-                        <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100 text-gray-800">
-                            <FiDollarSign className="text-[var(--color-primary)]" size={20} />
-                            <h2 className="font-bold">Payment Information</h2>
-                        </div>
-
-                        {/* Method Badge */}
-                        {(() => {
-                            const methodKey = (order.paymentMethod || '').toLowerCase();
-                            const label = order.paymentMethod ? paymentMethodLabel(order.paymentMethod) : '—';
-                            const badge = paymentMethodBadge[methodKey] || { bg: '#f3f4f6', color: '#6b7280' };
-                            return (
-                                <div className="px-6 py-4 flex items-center gap-3" style={{ background: badge.bg }}>
-                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm" style={{ background: badge.color, color: 'white' }}>
-                                        {label.slice(0, 2)}
-                                    </div>
-                                    <div>
-                                        <p className="font-black text-base" style={{ color: badge.color }}>{label}</p>
-                                        <p className="text-xs text-gray-500 font-medium">Payment Method</p>
-                                    </div>
-                                    <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
-                                        <DemoMark order={order} />
-                                        <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${
-                                            order.paymentStatus === 'paid' ? 'bg-green-100 text-green-700' :
-                                            order.paymentStatus === 'failed' ? 'bg-red-100 text-red-700' :
-                                            'bg-yellow-100 text-yellow-700'
-                                        }`}>
-                                            {order.paymentStatus?.toUpperCase()}
+                                {/* Change payment status (a refund: admins only) */}
+                                {can(role, 'payment') && (
+                                    <div className="flex items-center justify-between gap-3">
+                                        <span className="text-gray-500">Change to</span>
+                                        <span className="flex items-center gap-2">
+                                            <select value={selectedPaymentStatus || order.paymentStatus} onChange={(e) => setSelectedPaymentStatus(e.target.value)} aria-label="Payment status"
+                                                className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs outline-none focus:border-[var(--color-primary)]">
+                                                <option value="pending">Pending</option>
+                                                <option value="paid">Paid</option>
+                                                <option value="failed">Failed</option>
+                                                {(can(role, 'refund') || order.paymentStatus === 'refunded') && <option value="refunded">Refunded</option>}
+                                            </select>
+                                            {selectedPaymentStatus && selectedPaymentStatus !== order.paymentStatus && (
+                                                <button type="button" onClick={handleUpdatePayment} disabled={isUpdatingPayment} className="inline-flex h-8 items-center gap-1 rounded-md bg-[var(--color-primary)] px-3 text-xs font-semibold text-white hover:bg-[var(--color-primary-dark)] disabled:opacity-50">
+                                                    <FiCheckCircle size={13} /> Save
+                                                </button>
+                                            )}
                                         </span>
                                     </div>
-                                </div>
-                            );
-                        })()}
-
-                        <div className="px-6 py-4 space-y-3">
-                            {onlinePaymentUnfinished(order) && (
-                                <p className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
-                                    <FiAlertCircle size={14} className="mt-0.5 shrink-0" />
-                                    <span><b>Online payment not finished.</b> No money has come for this order. Call the customer before sending the goods.</span>
-                                </p>
-                            )}
-                            {order.paidAt && ['paid', 'refunded'].includes(order.paymentStatus) && (
-                                <div className="flex justify-between items-center gap-3 text-sm border-b border-gray-50 pb-3">
-                                    <span className="text-gray-500 flex items-center gap-1.5"><FiClock size={13} /> Paid on:</span>
-                                    <span className="text-gray-700 text-xs font-medium text-right">{new Date(order.paidAt).toLocaleString()}</span>
-                                </div>
-                            )}
-                            {/* Payment Details from Customer */}
-                            {order.paymentDetails?.senderNumber && (
-                                <div className="flex justify-between items-center text-sm border-b border-gray-50 pb-3">
-                                    <span className="text-gray-500 flex items-center gap-1.5">
-                                        <FiPhone size={13} /> {order.paymentMethod === 'bank' ? 'Paid from:' : 'Sender Number:'}
-                                    </span>
-                                    <span className="font-medium font-mono text-gray-800">{order.paymentDetails.senderNumber}</span>
-                                </div>
-                            )}
-                            {(order.paymentDetails?.transactionId || order.transactionId) && (
-                                <div className="flex justify-between items-center text-sm border-b border-gray-50 pb-3">
-                                    <span className="text-gray-500">Transaction ID:</span>
-                                    <span className="font-mono font-medium text-gray-800 text-xs bg-gray-50 px-2 py-1 rounded">
-                                        {order.paymentDetails?.transactionId || order.transactionId}
-                                    </span>
-                                </div>
-                            )}
-                            {order.paymentDetails?.paymentTime && (
-                                <div className="flex justify-between items-center text-sm border-b border-gray-50 pb-3">
-                                    <span className="text-gray-500 flex items-center gap-1.5">
-                                        <FiClock size={13} /> Payment Time:
-                                    </span>
-                                    <span className="text-gray-700 text-xs font-medium">
-                                        {new Date(order.paymentDetails.paymentTime).toLocaleString('en-US')}
-                                    </span>
-                                </div>
-                            )}
-
-                            <AdvanceRows order={order} canEdit={can(role, 'payment')} />
-
-                            {/* Change Payment Status (admins only) */}
-                            {can(role, 'payment') && <div className="flex justify-between items-center text-sm pt-1">
-                                <span className="text-gray-500">Change Status:</span>
-                                <div className="flex items-center gap-2">
-                                    <select
-                                        value={selectedPaymentStatus || order.paymentStatus}
-                                        onChange={(e) => setSelectedPaymentStatus(e.target.value)}
-                                        className="text-xs border border-gray-200 rounded-md p-1.5 outline-none bg-gray-50"
-                                    >
-                                        <option value="pending">Pending</option>
-                                        <option value="paid">Paid</option>
-                                        <option value="failed">Failed</option>
-                                        <option value="refunded">Refunded</option>
-                                    </select>
-                                    {selectedPaymentStatus && selectedPaymentStatus !== order.paymentStatus && (
-                                        <button onClick={handleUpdatePayment} disabled={isUpdatingPayment} className="p-1.5 bg-[var(--color-primary)] text-white rounded-md shadow-sm">
-                                            <FiCheckCircle size={14} />
-                                        </button>
-                                    )}
-                                </div>
-                            </div>}
-                        </div>
-                        <PaymentAttempts order={order} />
-                    </div>}
-
-                    {/* Change Status */}
-                    {(statusChoices.length > 0 || can(role, 'note')) && <div className="bg-white rounded-md border border-gray-200 shadow-sm p-6">
-                        <div className="flex items-center gap-2 mb-4 text-gray-800">
-                            <FiEdit3 className="text-[var(--color-primary)]" size={20} />
-                            <h2 className="font-bold">Order Actions</h2>
-                        </div>
-                        <div className="space-y-4">
-                            {statusChoices.length > 0 && <>
-                                <div className="space-y-1">
-                                    <label className="text-xs font-bold text-gray-400 uppercase">Change Status</label>
-                                    <div className="flex gap-2">
-                                        <select
-                                            value={selectedStatus || order.status}
-                                            onChange={(e) => setSelectedStatus(e.target.value)}
-                                            className="flex-1 border border-gray-200 rounded-md p-2 text-sm outline-none bg-gray-50/50"
-                                        >
-                                            {Object.entries(ORDER_STATUS_CONFIG)
-                                                .filter(([key]) => key === order.status || statusChoices.includes(key))
-                                                .map(([key, cfg]) => (
-                                                    <option key={key} value={key}>{cfg.label}</option>
-                                                ))}
-                                        </select>
-                                        <button
-                                            onClick={handleUpdateStatus}
-                                            disabled={!selectedStatus || selectedStatus === order.status || isUpdatingStatus}
-                                            className="px-4 py-2 bg-[var(--color-primary)] text-white rounded-md hover:bg-[var(--color-primary-dark)] transition-all shadow-md disabled:opacity-50"
-                                        >
-                                            <FiSave size={16} />
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div className="h-px bg-gray-50"></div>
-                            </>}
-
-                            {can(role, 'note') && <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase">Admin Note</label>
-                                <textarea
-                                    className="w-full border border-gray-200 rounded-md p-3 text-sm outline-none bg-gray-50/50 focus:bg-white transition-all h-24 italic"
-                                    placeholder="Add a private note regarding this order..."
-                                    value={adminNote || order.adminNote || ''}
-                                    onChange={(e) => setAdminNote(e.target.value)}
-                                ></textarea>
-                                <button
-                                    onClick={handleAddNote}
-                                    disabled={!adminNote || isAddingNote}
-                                    className="w-full mt-2 py-2 border border-gray-200 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
-                                >
-                                    {isAddingNote ? 'Saving...' : 'Update Note'}
-                                </button>
-                            </div>}
-
-                            {/* The card at the top asks this when the check stopped the order */}
-                            {can(role, 'fraud') && !showsFakeCard(order) && (
-                                <button type="button" onClick={() => setFakeOpen(true)}
-                                    className="w-full py-2 border border-red-200 rounded-md text-sm font-bold text-red-700 hover:bg-red-50 transition-all">
-                                    Mark as fake order
-                                </button>
-                            )}
-                        </div>
-                    </div>}
+                                )}
+                            </div>
+                            <PaymentAttempts order={order} />
+                        </Box>
+                    )}
 
                     {/* Courier — Pathao or Steadfast */}
                     {can(role, 'courier') && (packages.length > 0 || legacyTracking) && (
-                        <div className="bg-white rounded-md border border-gray-200 shadow-sm p-6">
-                            <div className="flex items-center gap-2 mb-1 text-gray-800">
-                                <FiTruck className="text-[var(--color-primary)]" size={20} />
-                                <h2 className="font-bold">Courier</h2>
-                            </div>
-                            <p className="text-[11px] text-gray-400 mb-4">Sending creates a real Pathao or Steadfast parcel — they pick it up and collect any COD. The order is marked shipped.</p>
+                        <Box title="Courier" icon={<FiTruck size={15} />}>
+                            <p className="mb-3 text-xs text-gray-500">Sending creates a real Pathao or Steadfast parcel. They pick it up and collect any cash due; the order is marked shipped.</p>
                             <div className="space-y-3">
                                 {packages.map((pkg, idx) => {
                                     const booked = !!(pkg.consignmentId || pkg.trackingNumber);
                                     const busy = busyPkg === pkg._id;
                                     const trackingCode = pkg.trackingNumber || '';
                                     return (
-                                        <div key={pkg._id} className="border border-gray-100 rounded-md p-3 bg-gray-50/50">
+                                        <div key={pkg._id} className="border border-gray-200 rounded-md p-3 bg-gray-50/50">
                                             <div className="flex items-center justify-between mb-3 gap-2">
-                                                <span className="text-sm font-bold text-gray-700 truncate">{packages.length > 1 ? `Package ${idx + 1}` : 'Parcel'}{pkg.carrier ? ` · ${pkg.carrier}` : ''}</span>
+                                                <span className="text-sm font-semibold text-gray-700 truncate">{packages.length > 1 ? `Package ${idx + 1}` : 'Parcel'}{pkg.carrier ? ` · ${pkg.carrier}` : ''}</span>
                                                 <StatusBadge status={pkg.status} />
                                             </div>
                                             {booked ? (
@@ -914,19 +750,19 @@ export default function OrderDetailsPage() {
                                                     {pkg.courierBookedAt && (
                                                         <div className="flex justify-between gap-2 text-xs">
                                                             <span className="text-gray-400">Sent</span>
-                                                            <span className="text-gray-600 text-right">{new Date(pkg.courierBookedAt).toLocaleString()}</span>
+                                                            <span className="text-gray-600 text-right">{fmtDateTime(pkg.courierBookedAt)}</span>
                                                         </div>
                                                     )}
                                                     <div className="space-y-1.5">
                                                         <span className="block text-xs text-gray-400">Tracking code</span>
                                                         {trackingCode ? (
                                                             <>
-                                                                <p className="font-mono text-sm font-bold text-gray-800 bg-white border border-gray-200 rounded-md px-2 py-1.5 break-all">{trackingCode}</p>
+                                                                <p className="font-mono text-sm font-semibold text-gray-800 bg-white border border-gray-200 rounded-md px-2 py-1.5 break-all">{trackingCode}</p>
                                                                 {/* Copy first, then paste it on the courier's tracking page. */}
                                                                 <div className="flex gap-2">
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => copyTrackingCode(trackingCode)}
+                                                                        onClick={() => copyText(trackingCode)}
                                                                         aria-label="Copy tracking code"
                                                                         className="shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 rounded-md text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-all"
                                                                     >
@@ -951,12 +787,12 @@ export default function OrderDetailsPage() {
                                                         type="button"
                                                         onClick={() => handleRefreshCourier(pkg._id)}
                                                         disabled={busy}
-                                                        className="w-full flex items-center justify-center gap-1.5 py-1.5 border border-[var(--color-primary)] text-[var(--color-primary)] bg-white rounded-md text-xs font-bold hover:bg-gray-50 transition-all disabled:opacity-50"
+                                                        className="w-full flex items-center justify-center gap-1.5 py-1.5 border border-[var(--color-primary)] text-[var(--color-primary)] bg-white rounded-md text-xs font-semibold hover:bg-gray-50 transition-all disabled:opacity-50"
                                                     >
                                                         <FiRefreshCw size={13} className={busy ? 'animate-spin' : ''} />
                                                         {busy ? 'Refreshing…' : 'Refresh status'}
                                                     </button>
-                                                    <p className="text-[11px] text-gray-400">Editing after sending isn&apos;t supported — use the {pkg.carrier || 'courier'} panel.</p>
+                                                    <p className="text-xs text-gray-500">Editing after sending isn&apos;t supported — use the {pkg.carrier || 'courier'} panel.</p>
                                                 </div>
                                             ) : pkg.status !== SENDABLE_STATUS ? (
                                                 <p className="text-xs text-gray-400">Move the order to Courier Entry to send it.</p>
@@ -965,7 +801,7 @@ export default function OrderDetailsPage() {
                                                     type="button"
                                                     onClick={() => openSendToCourier(pkg._id)}
                                                     disabled={isSending}
-                                                    className="w-full py-2.5 bg-[var(--color-primary)] text-white rounded-md text-sm font-bold hover:bg-[var(--color-primary-dark)] transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2"
+                                                    className="w-full py-2.5 bg-[var(--color-primary)] text-white rounded-md text-sm font-semibold hover:bg-[var(--color-primary-dark)] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                                                 >
                                                     <FiSend size={16} />
                                                     Send to courier
@@ -980,8 +816,46 @@ export default function OrderDetailsPage() {
                                     Legacy tracking: <span className="font-mono text-gray-700">{legacyTracking}</span>
                                 </p>
                             )}
-                        </div>
+                        </Box>
                     )}
+                    {/* Which marketplace sold it, and its vendor challan */}
+                    {role !== 'factory' && <OrderVendorCard order={order} canEdit={can(role, 'vendor')} />}
+
+                    {(statusChoices.length > 0 || can(role, 'note')) && (
+                        <Box title="Status and note" icon={<FiEdit3 size={15} />}>
+                            <div className="space-y-4">
+                                {statusChoices.length > 0 && (
+                                    <div>
+                                        <label htmlFor="order-status" className="mb-1 block text-xs font-medium text-gray-500">Change status</label>
+                                        <div className="flex gap-2">
+                                            <select id="order-status" value={selectedStatus || order.status} onChange={(e) => setSelectedStatus(e.target.value)}
+                                                className="h-9 min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2 text-sm outline-none focus:border-[var(--color-primary)]">
+                                                {Object.entries(ORDER_STATUS_CONFIG)
+                                                    .filter(([key]) => key === order.status || statusChoices.includes(key))
+                                                    .map(([key, cfg]) => <option key={key} value={key}>{cfg.label}</option>)}
+                                            </select>
+                                            <Btn variant="primary" className="rounded-md!" icon={<FiSave size={14} />} onClick={handleUpdateStatus} disabled={!selectedStatus || selectedStatus === order.status || isUpdatingStatus}>Save</Btn>
+                                        </div>
+                                    </div>
+                                )}
+                                {can(role, 'note') && (
+                                    <div>
+                                        <label htmlFor="order-note" className="mb-1 block text-xs font-medium text-gray-500">Private note (customers never see it)</label>
+                                        <textarea id="order-note" value={adminNote || order.adminNote || ''} onChange={(e) => setAdminNote(e.target.value)} placeholder="Write a note about this order"
+                                            className="h-20 w-full rounded-md border border-gray-200 bg-white p-2.5 text-sm outline-none focus:border-[var(--color-primary)]" />
+                                        <Btn className="mt-1.5 w-full rounded-md!" onClick={handleAddNote} disabled={!adminNote || isAddingNote}>{isAddingNote ? 'Saving…' : 'Save note'}</Btn>
+                                    </div>
+                                )}
+                                {/* The card at the top asks this when the check stopped the order */}
+                                {can(role, 'fraud') && !showsFakeCard(order) && (
+                                    <button type="button" onClick={() => setFakeOpen(true)} className="text-xs font-semibold text-red-700 hover:underline">Mark as fake order</button>
+                                )}
+                            </div>
+                        </Box>
+                    )}
+
+                    {/* Which ad it came from, and what Facebook, Google and TikTok were told (super admin) */}
+                    {role === 'superadmin' && <OrderTrackingCard order={order} />}
                 </div>
             </div>
 

@@ -9,16 +9,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useSelector } from 'react-redux';
 import type { IconType } from 'react-icons';
 import {
     LuBanknote, LuBookOpenCheck, LuBriefcase, LuCircleCheck, LuCirclePause, LuCircleX, LuCrown, LuFactory, LuFileText, LuKeyRound, LuMessageSquare,
-    LuPhoneCall, LuScanLine, LuShieldCheck, LuShoppingCart, LuStar, LuStickyNote, LuTicketPercent, LuTruck, LuUndo2, LuUserCog, LuUserPlus, LuUsersRound, LuWallet,
+    LuPencil, LuPhoneCall, LuScanLine, LuShieldCheck, LuShoppingCart, LuStar, LuStickyNote, LuTicketPercent, LuTruck, LuUndo2, LuUserCog, LuUserPlus, LuUsersRound, LuWallet,
 } from 'react-icons/lu';
-import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import { ADMIN_ROOT, canOpen, can, type OrderAction, type StaffRole } from '@/components/admin/access';
 import { cx } from '@/components/admin/ui';
-import type { StaffCounts } from '@/redux/api/staffApi';
+import type { Scope, StaffCounts } from '@/redux/api/staffApi';
 import RangeBar, { type RangeState } from '@/app/dashboard/admin/analytics/_components/RangeBar';
 
 export const STAFF_ROOT = `${ADMIN_ROOT}/staff`;
@@ -29,9 +28,18 @@ const TABS = [
     { href: `${STAFF_ROOT}/activity`, label: 'Activity log' },
 ];
 
+/**
+ * The scope every Staff query is sent with. Online sales read their own team only; they, managers
+ * and HR never see Accounts entries (`as` set = no money). The server decides by the real role too.
+ */
+export function useTeamScope(): Scope {
+    const { role } = useViewRole();
+    return role === 'online_sales' || role === 'manager' || role === 'hr' ? { as: role } : {};
+}
+
 /** The section's tabs; each shows only if the signed-in role may open it. */
 export function StaffTabs() {
-    const role = useSelector((s: RootState) => s.auth.user?.role);
+    const { role } = useViewRole();
     const path = (usePathname() || '').replace('/dashboard/super-admin', ADMIN_ROOT);
     const tabs = TABS.filter((t) => canOpen(role, t.href));
     const active = (t: (typeof TABS)[number]) => (t.exact ? path === t.href || /^\/dashboard\/admin\/staff\/[a-f0-9]{24}/.test(path) : path.startsWith(t.href));
@@ -66,7 +74,7 @@ export const ROLE_ICON: Record<StaffRole, IconType> = {
 /** The numbers each job is judged by: people are compared only on the work their job does. */
 export const JOB_WORK: { key: string; label: string; text: string; role: StaffRole[]; metrics: (keyof StaffCounts)[] }[] = [
     { key: 'agency', label: 'Call centre', text: 'Calls that ended in a confirmation or a cancellation, and SMS sent.', role: ['agency'], metrics: ['confirmed', 'cancelled', 'hold', 'sms'] },
-    { key: 'online_sales', label: 'Online sales', text: 'Orders taken by phone, papers issued and parcels sent.', role: ['online_sales'], metrics: ['taken', 'confirmed', 'challans', 'shipped', 'returns'] },
+    { key: 'online_sales', label: 'Online sales', text: 'Orders taken, confirmed, cancelled and edited, and parcels sent.', role: ['online_sales'], metrics: ['taken', 'confirmed', 'cancelled', 'edited', 'shipped', 'returns'] },
     { key: 'factory', label: 'Factory', text: 'Pieces scanned out and challans issued.', role: ['factory'], metrics: ['scans', 'challans'] },
     { key: 'accounts', label: 'Accounts', text: 'Cashbook, courier payouts and vendor payments entered.', role: ['accounts'], metrics: ['money', 'payments'] },
     { key: 'hr', label: 'HR', text: 'Job posts written and applications handled.', role: ['hr'], metrics: ['hiring'] },
@@ -191,6 +199,7 @@ export const METRICS: { key: MetricKey; label: string; hint: string; words: [str
     { key: 'taken', words: ['order taken', 'orders taken'], label: 'Orders taken', hint: 'Orders taken by phone / walk-in (desk orders this person created)', value: 'takenValue' },
     { key: 'confirmed', words: ['confirmed', 'confirmed'], label: 'Confirmed', hint: 'Orders this person confirmed with the customer (the order’s “confirmed by”)', value: 'confirmedValue' },
     { key: 'cancelled', words: ['cancelled', 'cancelled'], label: 'Cancelled', hint: 'Orders this person cancelled (the order’s “cancelled by”)' },
+    { key: 'edited', words: ['edited', 'edited'], label: 'Edited', hint: 'Times this person corrected an order: goods, prices, address, delivery' },
     { key: 'hold', words: ['put on hold', 'put on hold'], label: 'On hold', hint: 'Times this person put an order on hold' },
     { key: 'shipped', words: ['sent to courier', 'sent to courier'], label: 'To courier', hint: 'Parcels this person sent to the courier' },
     { key: 'delivered', words: ['delivered', 'delivered'], label: 'Delivered', hint: 'Orders this person marked delivered' },
@@ -224,6 +233,7 @@ export const GROUPS: { value: string; label: string; tone: string; icon: IconTyp
     { value: 'taken', icon: LuShoppingCart, label: 'Orders taken', tone: 'bg-sky-50 text-sky-700' },
     { value: 'confirm', icon: LuCircleCheck, label: 'Confirmed', tone: 'bg-emerald-50 text-emerald-700' },
     { value: 'cancel', icon: LuCircleX, label: 'Cancelled', tone: 'bg-rose-50 text-rose-700' },
+    { value: 'edit', icon: LuPencil, label: 'Edited orders', tone: 'bg-fuchsia-50 text-fuchsia-700' },
     { value: 'status', icon: LuCirclePause, label: 'Hold / pending', tone: 'bg-amber-50 text-amber-700' },
     { value: 'factory', icon: LuFactory, label: 'Factory & challans', tone: 'bg-teal-50 text-teal-700' },
     { value: 'scan', icon: LuScanLine, label: 'Scans', tone: 'bg-teal-50 text-teal-700' },

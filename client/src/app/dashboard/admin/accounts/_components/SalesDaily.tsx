@@ -94,7 +94,7 @@ function ProductTable({ p, offCourier, offGateway }: { p: AccountsPeriod; offCou
                     <th className={cx(TH, 'text-right')}>Courier</th>
                     <th className={cx(TH, 'text-right')}>Gateway</th>
                     <th className={cx(TH, 'text-right')}>Commission</th>
-                    <th className={cx(TH, 'text-right')}>Total value</th>
+                    <th className={cx(TH, 'text-right')}>Profit</th>
                 </tr></thead>
                 <tbody>
                     {p.products.map((r, i) => (
@@ -118,7 +118,7 @@ function ProductTable({ p, offCourier, offGateway }: { p: AccountsPeriod; offCou
                 </tbody>
                 <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-semibold text-gray-900">
                     <tr>
-                        <td className={TD} colSpan={2}>Total{t.deliveryCharged ? <span className="ml-1 text-xs font-normal text-gray-500">(total value includes {money(t.deliveryCharged)} delivery charged)</span> : null}</td>
+                        <td className={TD} colSpan={2}>Total{t.deliveryCharged ? <span className="ml-1 text-xs font-normal text-gray-500">(profit includes {money(t.deliveryCharged)} delivery charged)</span> : null}</td>
                         <td className={cx(TD, NUM)}>{count(p.pieces)}</td>
                         <td className={cx(TD, NUM)}>{money(t.mrpTotal)}</td>
                         <td className={cx(TD, NUM)}>{money(t.mrpDiscount)}</td>
@@ -163,7 +163,7 @@ function PeriodCard({ p, group, open, toggle, offCourier, offGateway }: {
                 </div>
                 <div className="flex flex-1 flex-wrap gap-x-5 gap-y-2">
                     <Fig label="Sale" value={p.totals.saleTotal} />
-                    <Fig label="Total value" value={p.totals.profit} tone="strong" />
+                    <Fig label="Profit" value={p.totals.profit} tone="strong" />
                     <Fig label="Received" value={p.totals.received} tone="green" />
                     <Fig label="Still to collect" value={p.totals.due} tone="amber" />
                     <Fig label="Money in" value={p.money?.in || 0} tone="green" />
@@ -222,7 +222,7 @@ export default function SalesDaily({ f, set, range, setRange }: {
 
             <div className={cx('mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6 transition-opacity', isFetching && !L && 'opacity-70')}>
                 <Tile loading={L} label="Sale" value={t?.saleTotal} tone="blue" />
-                <Tile loading={L} label="Total value" value={t?.profit} tone="green" strong />
+                <Tile loading={L} label="Profit" value={t?.profit} tone="green" strong />
                 <Tile loading={L} label="Received" value={t?.received} tone="teal" />
                 <Tile loading={L} label="Still to collect" value={t?.due} tone="amber" />
                 <Tile loading={L} label="Money in" value={data?.money?.in} tone="sky" hint="new money only, from the cash book" />
@@ -248,7 +248,7 @@ export default function SalesDaily({ f, set, range, setRange }: {
                     ))}
             </div>
             {(!f.withCourier || !f.withGateway) && periods.length > 0 && (
-                <p className="mt-2 text-[11px] text-gray-400">Grey charges are not taken off the total value (their checkbox is off).</p>
+                <p className="mt-2 text-[11px] text-gray-400">Grey charges are not taken off the profit (their checkbox is off).</p>
             )}
         </div>
     );

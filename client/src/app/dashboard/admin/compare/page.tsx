@@ -2,13 +2,13 @@
 
 /**
  * Compare: one list at a time, highest first (districts, thanas, zones, products, customers,
- * channels), under the same filters as Analytics. Two more ways to compare sit on top of it:
+ * vendors, channels), under the same filters as Analytics. Two more ways to compare sit on top of it:
  * tick up to four rows to see them side by side, or put the same list next to other dates.
  * Super admin, admin, manager. Data: GET /api/reports/breakdown.
  */
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { LuArrowRight, LuGlobe, LuLayers, LuMap, LuMapPin, LuPackage, LuTrendingUp, LuTrophy, LuUsers, LuWallet, LuX } from 'react-icons/lu';
+import { LuArrowRight, LuGlobe, LuLayers, LuMap, LuMapPin, LuPackage, LuStore, LuTrendingUp, LuTrophy, LuUsers, LuWallet, LuX } from 'react-icons/lu';
 import PageGuide from '@/components/admin/PageGuide';
 import { Card, PageHeader, cx, taka } from '@/components/admin/ui';
 import { groupPlaces, type Zone } from '@/lib/orderPlaces';
@@ -23,13 +23,14 @@ import { fmtPeriod, periodBefore } from '../analytics/_components/period';
 
 /* ─── What can be compared ───────────────────────────────── */
 
-type Dim = 'district' | 'division' | 'thana' | 'zone' | 'product' | 'type' | 'customer' | 'source' | 'payment';
+type Dim = 'district' | 'division' | 'thana' | 'zone' | 'product' | 'type' | 'customer' | 'vendor' | 'source' | 'payment';
 const GROUPS: { label: string; icon: typeof LuMap; dims: { value: Dim; label: string }[] }[] = [
     { label: 'Districts', icon: LuMap, dims: [{ value: 'district', label: 'District' }, { value: 'division', label: 'Division' }] },
     { label: 'Thanas', icon: LuMapPin, dims: [{ value: 'thana', label: 'Thana' }] },
     { label: 'Zones', icon: LuLayers, dims: [{ value: 'zone', label: 'Zone' }] },
     { label: 'Products', icon: LuPackage, dims: [{ value: 'product', label: 'Product' }, { value: 'type', label: 'Product type' }] },
     { label: 'Customers', icon: LuUsers, dims: [{ value: 'customer', label: 'Customer' }] },
+    { label: 'Vendors', icon: LuStore, dims: [{ value: 'vendor', label: 'Vendor' }] },
     { label: 'Sources', icon: LuGlobe, dims: [{ value: 'source', label: 'Source' }, { value: 'payment', label: 'Payment' }] },
 ];
 
@@ -54,6 +55,7 @@ function rowsOf(dim: Dim, b: IBreakdown | undefined, zones: Zone[]): Row[] {
     if (dim === 'customer') {
         return b.customers.map((x) => ({ ...x, pieces: 0, n: x.orders, key: x.phone, label: x.name.replace(/\s\.$/, '') || x.phone, sub: x.phone, href: `/dashboard/admin/orders?search=${encodeURIComponent(x.phone)}` }));
     }
+    if (dim === 'vendor') return b.sellers.map((x) => ({ ...x, pieces: 0, label: x.name, sub: x.key === 'website' ? 'Own orders' : undefined, next: { label: 'Products', dim: 'product', filter: { vendor: x.key } } }));
     if (dim === 'source') return b.sources.map((x) => ({ ...x, pieces: 0, label: SOURCE_NAME[x.key] || x.key }));
     if (dim === 'payment') return b.payments.map((x) => ({ ...x, pieces: 0, label: paymentMethodLabel(x.key) }));
     const geo = groupPlaces(b.places, zones);
@@ -142,7 +144,7 @@ export default function ComparePage() {
     const group = GROUPS.find((g) => g.dims.some((d) => d.value === dim))!;
     const dimLabel = group.dims.find((d) => d.value === dim)!.label;
     const isProduct = dim === 'product' || dim === 'type';
-    const choose = (d: Dim) => { setDim(d); setPicked([]); setFind(''); setSort({ key: d === 'product' || d === 'type' || d === 'customer' ? 'value' : 'n', dir: 'desc' }); };
+    const choose = (d: Dim) => { setDim(d); setPicked([]); setFind(''); setSort({ key: d === 'product' || d === 'type' || d === 'customer' || d === 'vendor' ? 'value' : 'n', dir: 'desc' }); };
 
     const rows = rowsOf(dim, data?.data, zones);
     const oldRows = new Map(comparing ? rowsOf(dim, old.data?.data, zones).map((x) => [x.key, x]) : []);
@@ -177,7 +179,7 @@ export default function ComparePage() {
 
             <FilterBar {...filters} sellable={r?.sellable} />
 
-            <div role="group" aria-label="What to compare" className="mb-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
+            <div role="group" aria-label="What to compare" className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
                 {GROUPS.map((g) => (
                     <button key={g.label} type="button" aria-pressed={g === group} onClick={() => choose(g.dims[0].value)}
                         className={cx('flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-sm font-semibold transition sm:flex-row sm:justify-center sm:gap-2',

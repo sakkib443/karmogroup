@@ -39,7 +39,7 @@ export default function TopAccount() {
     }
 
     const staff = isStaffRole(user.role);
-    const name = user.name?.trim() || user.email;
+    const name = user.name?.trim() || user.email || 'Account';
     const role = ROLE_LABEL[user.role] || 'Customer';
     const initials = name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
     const close = () => setOpen(false);

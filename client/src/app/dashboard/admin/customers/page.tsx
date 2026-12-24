@@ -15,6 +15,7 @@ import { BD_DIVISIONS, BD_DISTRICTS, getDistrict, getDivision, districtTerms, di
 import { customersCsv, downloadText, customerName } from '@/components/admin/customers/customerCsv';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/redux/store';
+import { useViewRole } from '@/components/admin/viewRole';
 import toast from 'react-hot-toast';
 import {
     PageHeader, Btn, SearchInput, SelectPill, FilterBar, StatTile, Badge, TableCard,
@@ -58,6 +59,8 @@ export default function CustomersPage() {
     const q = useDebounced(search);
 
     const currentUser = useSelector((s: RootState) => s.auth.user);
+    /* The role on screen: your own, or the one you logged in as from the account menu. */
+    const { role: myRole } = useViewRole();
 
     // Division / district → every spelling, matched on the customers' order addresses.
     const places = useMemo(() => {
@@ -152,9 +155,9 @@ export default function CustomersPage() {
     };
 
     /* ─── Edit / block / delete ─── */
-    const manage = canManageUser(currentUser?.role, 'user');
+    const manage = canManageUser(myRole, 'user');
     // Managers also correct a customer's details and password (not block or delete).
-    const mayEdit = manage || currentUser?.role === 'manager';
+    const mayEdit = manage || myRole === 'manager';
     const [editingUser, setEditingUser] = useState<any>(null);
     const { toggleBlock: handleToggleBlock, remove } = useUserActions();
     const canBlock = (u: any) => manage && u._id !== currentUser?.id;

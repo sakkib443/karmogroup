@@ -87,8 +87,8 @@ export default function PaymentAttempts({ order }: { order: { _id: string; order
     };
 
     return (
-        <div className="border-t border-gray-100 px-6 py-4">
-            <h3 className="text-sm font-bold text-gray-800">Payment attempts</h3>
+        <div className="border-t border-gray-100 px-5 py-4">
+            <h3 className="text-sm font-semibold text-gray-900">Payment attempts</h3>
             {isError ? <p className="mt-2 text-xs text-gray-400">Could not load the payment attempts.</p> : (
                 <ul className="mt-2 divide-y divide-gray-100">
                     {list.map((t) => {

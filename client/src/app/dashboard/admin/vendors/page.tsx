@@ -108,7 +108,7 @@ export default function VendorsPage() {
                 <MoneyTile label="Vendor orders" value={sum('orders').toLocaleString('en-IN')} tint="blue" />
                 <MoneyTile label="Sales" value={taka(sum('sales'))} hint="At the vendors' selling prices" tint="violet" />
                 <MoneyTile label="Commission" value={taka(sum('commission'))} hint="Kept by the vendors" tint="amber" />
-                <MoneyTile label="Karmo gets" value={taka(sum('karmoGets'))} hint="Sales less commission" tint="green" />
+                <MoneyTile label="Profit" value={taka(sum('karmoGets'))} hint="Sales less commission" tint="green" />
             </div>
 
             <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -123,7 +123,7 @@ export default function VendorsPage() {
                                 <th className="px-4 py-3 text-right">Orders</th>
                                 <th className="px-4 py-3 text-right">Sales</th>
                                 <th className="px-4 py-3 text-right">Commission</th>
-                                <th className="px-4 py-3 text-right">Karmo gets</th>
+                                <th className="px-4 py-3 text-right">Profit</th>
                                 <th className="px-4 py-3" />
                             </tr>
                         </thead>

@@ -160,7 +160,7 @@ export function AccountsFilterBar({ f, set, products = false, checks = true, sou
                 )}
                 {checks && (
                     <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-                        <span className="text-xs text-gray-500">Take off the total value:</span>
+                        <span className="text-xs text-gray-500">Take off the profit:</span>
                         <Check checked={f.withCourier} onChange={(withCourier) => set({ withCourier })}>Courier charge</Check>
                         <Check checked={f.withGateway} onChange={(withGateway) => set({ withGateway })}>Payment gateway charge</Check>
                     </div>
@@ -186,7 +186,7 @@ export const TILE_TONES = {
 export function Tile({ label, value, hint, tone = 'gray', strong, loading, off }: {
     label: React.ReactNode; value: number | null | undefined; hint?: React.ReactNode;
     tone?: keyof typeof TILE_TONES; strong?: boolean; loading?: boolean;
-    /** left out of the total value (its checkbox is off) */
+    /** left out of the profit (its checkbox is off) */
     off?: boolean;
 }) {
     return (
