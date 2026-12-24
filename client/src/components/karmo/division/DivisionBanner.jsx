@@ -428,6 +428,23 @@ export default function DivisionBanner({
               /* A slide may set where its picture is held when a phone crops the sides (Comforter, client 23 Dec 2026). */
               style={slide.position ? { objectPosition: slide.position } : undefined}
             />
+            {/* A slide may be a silent film; its still (`bg`) shows underneath until the film plays
+                (Comforter, client 24 Dec 2026). People who asked for less motion keep the still. */}
+            {slide.video && !reduce ? (
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                poster={slide.bg || bg}
+                aria-hidden
+                className="absolute inset-0 h-full w-full object-cover object-center"
+                style={slide.position ? { objectPosition: slide.position } : undefined}
+              >
+                <source src={slide.video} type="video/mp4" />
+              </video>
+            ) : null}
             <span
               aria-hidden
               className="pointer-events-none absolute inset-0"

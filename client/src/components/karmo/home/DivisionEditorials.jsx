@@ -47,7 +47,7 @@ function Shot({ shot, slot }) {
             fill
             quality={85}
             sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 42vw"
-            className="object-cover"
+            className={image.fit === "contain" ? "bg-white object-contain p-[6%]" : "object-cover"}
             style={imageStyle(image)}
           />
         </span>
@@ -70,8 +70,11 @@ function Shot({ shot, slot }) {
   );
 }
 
-export default function DivisionEditorials() {
-  const c = useSection("editorials", editorials.defaults);
+/* `content` lets another page reuse this band with its own words and photos
+   (the Pillow page, 24 Dec 2026). Without it the band shows Site content → Home → Our craft. */
+export default function DivisionEditorials({ content }) {
+  const cms = useSection("editorials", editorials.defaults);
+  const c = content || cms;
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   if (c.hidden) return null;
@@ -80,7 +83,7 @@ export default function DivisionEditorials() {
 
   return (
     <section
-      data-home-two-snap
+      data-home-two-snap={content ? undefined : ""}
       className="division-editorials relative mb-[6px] overflow-x-clip py-14 lg:overflow-visible lg:py-0"
       style={{
         ["--division-h"]: DESKTOP_H,

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 
@@ -10,10 +11,9 @@ import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
  *
  * Slide 1: the sunlit living room with a grey sofa piled with white Karmo
  * pillows; the heading sits centred on the bare panelled wall above the sofa.
- * Slide 2: two KARMO Plush pillows, the top one floating, on cloud-soft fabric
- * in warm golden light with feathers (made by the client in ChatGPT; master in
- * karmo-library/05-originals-masters/pillow-hero-chatgpt-2026-12-07/). The
- * pillows are on the right, so its heading sits on the empty left.
+ * Slide 2: the client's fibre pillow film, playing silently on a loop (client,
+ * 24 Dec 2026). It took the place of the floating Plush pillows picture
+ * (/pages/hometex/pillow/hero/pillow-floating-cloud-feathers-wide.webp).
  */
 const SLIDES = [
   {
@@ -26,15 +26,46 @@ const SLIDES = [
   },
   {
     id: "pillow-2",
-    src: "/pages/hometex/pillow/hero/pillow-floating-cloud-feathers-wide.webp",
-    alt: "Two white Karmo Plush pillows on soft cream fabric in golden light, with feathers drifting around them",
+    video: "/pages/hometex/pillow/videos/karmo-fibre-pillow-hero.mp4",
+    src: "/pages/hometex/pillow/videos/karmo-fibre-pillow-hero-poster.webp",
+    alt: "Soft fibre clouds drifting around two white Karmo pillows on a bed",
     title: "SOFT AS A CLOUD",
-    align: "left",
+    align: "center",
     position: "object-center",
   },
 ];
 
 const INTERVAL = 6000;
+/* The film slide stays for the whole film (8 s). */
+const VIDEO_INTERVAL = 8200;
+
+function SlideVideo({ slide, active, still }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || still) return;
+    if (active) {
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [active, still]);
+  return (
+    <video
+      ref={ref}
+      muted
+      loop
+      playsInline
+      preload="none"
+      poster={slide.src}
+      aria-label={slide.alt}
+      className={`absolute inset-0 h-full w-full object-cover ${slide.position}`}
+    >
+      <source src={slide.video} type="video/mp4" />
+    </video>
+  );
+}
 
 export default function PillowHero() {
   const HeroHeading = useHeroTag() === "h1" ? motion.h1 : motion.h2;
@@ -44,9 +75,9 @@ export default function PillowHero() {
 
   useEffect(() => {
     if (reduceMotion) return undefined;
-    const t = setInterval(() => setIndex((i) => (i + 1) % SLIDES.length), INTERVAL);
-    return () => clearInterval(t);
-  }, [reduceMotion]);
+    const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), SLIDES[index].video ? VIDEO_INTERVAL : INTERVAL);
+    return () => clearTimeout(t);
+  }, [reduceMotion, index]);
 
   return (
     <section
@@ -61,14 +92,19 @@ export default function PillowHero() {
           className="absolute inset-0 transition-opacity duration-[1200ms] ease-in-out"
           style={{ opacity: i === index ? 1 : 0 }}
         >
-          <Image
-            src={s.src}
-            alt={s.alt}
-            fill
-            priority={i === 0}
-            sizes="100vw"
-            className={`object-cover ${s.position}`}
-          />
+          {s.video ? (
+            /* No preload: the film is fetched only when the slide plays. */
+            <SlideVideo slide={s} active={i === index} still={reduceMotion} />
+          ) : (
+            <Image
+              src={s.src}
+              alt={s.alt}
+              fill
+              priority={i === 0}
+              sizes="100vw"
+              className={`object-cover ${s.position}`}
+            />
+          )}
         </div>
       ))}
       {/* Same scrim as the Home / HomeTex / Bed & Automotive heroes. */}
@@ -106,17 +142,36 @@ export default function PillowHero() {
         </AnimatePresence>
       </div>
 
-      {/* Pager dots */}
-      <div className="absolute inset-x-0 bottom-6 flex justify-center gap-2.5">
-        {SLIDES.map((s, i) => (
-          <button
-            key={s.id}
-            type="button"
-            aria-label={`Show slide ${i + 1}`}
-            onClick={() => setIndex(i)}
-            className={`h-2 rounded-full transition-all duration-300 ${i === index ? "w-7 bg-white" : "w-2 bg-white/55 hover:bg-white/80"}`}
-          />
-        ))}
+      {/* The same pager as the home page banner: arrows either side of thin bars, the live one red (client, 24 Dec 2026). */}
+      <div className="absolute inset-x-0 bottom-3 z-[2] flex items-center justify-center gap-3 sm:gap-4 lg:bottom-6">
+        <button
+          type="button"
+          onClick={() => setIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length)}
+          aria-label="Previous slide"
+          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+        >
+          <FiChevronLeft className="text-[18px]" />
+        </button>
+        <div className="flex items-center gap-2">
+          {SLIDES.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-label={`Go to slide ${i + 1}`}
+              aria-current={i === index}
+              onClick={() => setIndex(i)}
+              className={`h-[3px] rounded-full transition-all duration-500 ${i === index ? "w-8 bg-brand" : "w-5 bg-white/45 hover:bg-white/80"}`}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setIndex((i) => (i + 1) % SLIDES.length)}
+          aria-label="Next slide"
+          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+        >
+          <FiChevronRight className="text-[18px]" />
+        </button>
       </div>
     </section>
   );

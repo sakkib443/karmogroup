@@ -50,6 +50,9 @@ const page = {
       /* Client, 7 Dec 2026: this red bedroom is now slide 1; bags moved right and flattened locally
          (bagmove.py in the masters folder), heading raised to the top right over the curtains. */
       { id: "comforter-2", bg: HERO, alt: SEO.alt, headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[16vh] lg:max-w-none! lg:pr-[4vw]!" },
+      /* Slide 2: the client's film of the grey comforter with red flowers on a wooden bed, silent and
+         looping (Comforter_2026\Video, client 24 Dec 2026). The film is 8 s, the same as the slide. */
+      { id: "comforter-film", bg: "/pages/hometex/comforter/videos/karmo-comforter-wooden-bed-hero-poster.webp", video: "/pages/hometex/comforter/videos/karmo-comforter-wooden-bed-hero.mp4", alt: "A grey Karmo comforter with red flowers spread on a wooden bed with white pillows", headline: "Soft layers, sweet dreams", align: "left", contentClassName: "justify-start! pt-[16vh]" },
     ],
   },
   /* The comforter rolls, the three "Why choose" tiles and the two up-close posters were removed
@@ -66,9 +69,11 @@ const page = {
     mobileTwoCol: true,
     tileClassName: "aspect-square", /* the photos are square, so they show whole (client, 9 Dec 2026) */
     items: [
-      { img: "/pages/hometex/comforter/aesthetic/karmo-maple-springveil-comforter-bedroom.webp", title: "Maple Springveil", alt: "Karmo Maple Springveil comforter with orange maple leaves on a wooden bed" },
+      /* Tiles 1 and 3 are the client's AC quilt photos (AC_Quilts\Aesthetic, 24 Dec 2026). Were Maple Springveil
+         (karmo-maple-springveil-comforter-bedroom.webp) and Crimson Royale (crimson-royale-bedroom.webp). */
+      { img: "/pages/hometex/comforter/aesthetic/karmo-ac-quilt-orange-patchwork-slow-living.webp", title: "Orange Patchwork AC Quilt", alt: "Karmo AC quilt in orange patchwork with an open book on it" },
       { img: "/pages/hometex/comforter/aesthetic/karmo-ivory-mosaic-comforter-top-view.webp", title: "Ivory Mosaic", alt: "Karmo Ivory Mosaic hexagon comforter on a bed, seen from above" },
-      { img: "/pages/hometex/comforter/aesthetic/crimson-royale-bedroom.webp", title: "Crimson Royale", alt: "Karmo Crimson Royale comforter in deep red with gold medallions on a bed" },
+      { img: "/pages/hometex/comforter/aesthetic/karmo-ac-quilt-ivory-flower-bed.webp", title: "Ivory Flower AC Quilt", alt: "Karmo AC quilt in ivory with soft flowers on a bed" },
       { img: "/pages/hometex/comforter/aesthetic/karmo-azure-bloom-comforter-sunlit-bedroom.webp", title: "Azure Bloom", alt: "Karmo Azure Bloom comforter, pink roses on aqua, on a bed in a sunlit bedroom with white pillows" },
     ],
   },
