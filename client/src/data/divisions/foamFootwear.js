@@ -188,7 +188,7 @@ export const footwearFoams = [
     ],
     gallery: [
       { src: `${R}/visco-elastic-memory-foam-footbed.webp`, alt: "A footbed opened into its layers: spandex, shaping cloth and 8 mm memory foam", caption: "Footbed with 8 mm memory foam" },
-      { src: `${R}/visco-elastic-pocket-spring-mattress.webp`, alt: "A pillow top pocket spring mattress", caption: "Pillow top pocket spring mattress", fit: "contain" },
+      { src: `${R}/visco-elastic-pocket-spring-mattress.webp`, alt: "A pillow top pocket spring mattress", caption: "Pillow top pocket spring mattress" /* fills its tile (client, 24 Dec 2026); was fit: "contain" */ },
     ],
     /* The footbed and the mattress sit under the big picture, the two shoe photos fill the wide row (client, 24 Dec 2026). */
     pair: [
