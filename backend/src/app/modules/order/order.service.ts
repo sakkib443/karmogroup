@@ -25,6 +25,13 @@ import { ADVANCE_METHODS as ADVANCE_METHOD_LIST } from '../accounts/accounts.rul
 
 const ADVANCE_METHODS: readonly unknown[] = ADVANCE_METHOD_LIST;
 
+/** A guest's new account. `quickHash`: the password is only their phone number (see user.model). */
+const createShopper = (doc: Record<string, unknown>, quickHash: boolean) => {
+    const user: any = new User(doc);
+    user.$locals.quickHash = quickHash;
+    return user.save();
+};
+
 /**
  * Tell the customer their payment status changed. Shared by the admin's manual
  * "mark as paid" and by the payment-gateway callback, so money moving through
@@ -395,17 +402,18 @@ async function afterPlaced(order: any): Promise<void> {
     const a = order.shippingAddress || {};
     const userId = String(order.user);
     const total = order.total;
-    const assessed = assessAndSave(order._id);
+    // The fraud check reads the number's whole history. It saves its own result (and never
+    // throws), so the customer is not kept waiting for it.
+    assessAndSave(order._id);
 
 
     // Update user stats
-    await User.findByIdAndUpdate(userId, { $inc: { totalOrders: 1, totalSpent: total } });
+    const user = await User.findByIdAndUpdate(userId, { $inc: { totalOrders: 1, totalSpent: total } }, { new: true });
 
     // Live-refresh admin dashboards (new order affects order counts + pipeline).
     emitFinanceUpdate('order_placed');
 
     // Send WhatsApp notification to admin (fire & forget)
-    const user = await User.findById(userId);
     notifyOrderToWhatsApp({
         orderNumber: order.orderId || order._id.toString(),
         customerName: a.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
@@ -457,7 +465,6 @@ async function afterPlaced(order: any): Promise<void> {
         // never block order flow
     }
     await CheckoutService.ordered(order);
-    await assessed;
 
     // Purchase to Meta, GA4 and TikTok from our own server (fire & forget: a slow or failing
     // ad platform must never hold up or break an order).
@@ -972,7 +979,7 @@ const OrderService = {
             // An email that already belongs to another account (e.g. staff) is not reused.
             const emailFree = typedEmail && !(await User.exists({ email: typedEmail }));
 
-            user = await User.create({
+            user = await createShopper({
                 email: emailFree ? typedEmail : placeholderEmail,
                 password: password || cleanPhone,   // matches the "your phone number is your password" message
                 firstName,
@@ -981,7 +988,7 @@ const OrderService = {
                 role: 'user',
                 status: 'active',
                 isEmailVerified: false,
-            }).then((u: any) => { isNewUser = true; return u; }, async (e: any) => {
+            }, !password).then((u: any) => { isNewUser = true; return u; }, async (e: any) => {
                 // A double click: the other request has just made this account.
                 const made = e?.code === 11000 ? await findShopper() : null;
                 if (made) return made;

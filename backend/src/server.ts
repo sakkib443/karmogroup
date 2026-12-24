@@ -35,7 +35,7 @@ export async function connectDB(): Promise<typeof mongoose> {
     if (!cached.promise) {
         const opts: mongoose.ConnectOptions = {
             bufferCommands: false,
-            maxPoolSize: 10,
+            maxPoolSize: Number(process.env.MONGO_POOL_SIZE) || 50,   // 10 made a rush of orders queue for a connection
             serverSelectionTimeoutMS: 5000,
             socketTimeoutMS: 45000,
         };

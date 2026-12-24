@@ -1,5 +1,6 @@
 import { Schema, model } from 'mongoose';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import config from '../../config';
 import { IUser, IUserMethods, UserModel } from './user.interface';
 import { ROLES } from '../../constants/roles';
@@ -101,10 +102,32 @@ userSchema.virtual('fullName').get(function () {
     return `${this.firstName} ${this.lastName}`;
 });
 
+// ── scrypt (guest accounts): "scrypt$N$salt$hash" ─
+const SCRYPT_N = 16384;
+const scryptKey = (password: string, salt: Buffer, N: number): Promise<Buffer> =>
+    new Promise((resolve, reject) => crypto.scrypt(password, salt, 32, { N }, (e, key) => (e ? reject(e) : resolve(key))));
+async function scryptHash(password: string): Promise<string> {
+    const salt = crypto.randomBytes(16);
+    return `scrypt$${SCRYPT_N}$${salt.toString('base64')}$${(await scryptKey(password, salt, SCRYPT_N)).toString('base64')}`;
+}
+async function scryptMatches(password: string, stored: string): Promise<boolean> {
+    const [, n, salt, hash] = stored.split('$');
+    const N = Number(n);
+    if (!hash || !Number.isInteger(N) || N < 1024 || N > 1048576) return false;
+    const want = Buffer.from(hash, 'base64');
+    const got = await scryptKey(password, Buffer.from(salt, 'base64'), N).catch(() => null);
+    return !!got && got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+
 // ── Pre-save: Hash password ───────────────────────
 userSchema.pre('save', async function (next) {
     if (!this.isModified('password')) return next();
-    this.password = await bcrypt.hash(this.password, config.bcrypt_salt_rounds);
+    // bcryptjs works on the main thread: a quarter of a second per password, during which
+    // nobody else's request moves. A guest's account, made while they wait for their order,
+    // is hashed with scrypt instead, which Node runs on its worker threads.
+    this.password = (this as any).$locals?.quickHash
+        ? await scryptHash(this.password)
+        : await bcrypt.hash(this.password, config.bcrypt_salt_rounds);
     if (!this.isNew) this.passwordChangedAt = new Date(Date.now() - 1000);
     next();
 });
@@ -121,6 +144,7 @@ userSchema.pre('findOne', function (next) {
 
 // ── Instance Methods ──────────────────────────────
 userSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {
+    if (String(this.password).startsWith('scrypt$')) return scryptMatches(String(candidatePassword), this.password);
     return await bcrypt.compare(candidatePassword, this.password);
 };
 

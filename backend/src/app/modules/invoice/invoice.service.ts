@@ -310,9 +310,12 @@ const getInvoicePdf = async (
 const emailInvoiceToCustomer = async (orderId: string): Promise<void> => {
     try {
         const order = await fetchOrder(orderId);
+        const to = order.user?.email || order.shippingAddress?.email;
+        // A guest who gave no email has a made-up address (017…@guest.karmogroup.com):
+        // nothing to send, so no PDF is drawn either.
+        if (/@guest\.karmogroup\.com$/i.test(String(to || ''))) return;
         const invoice = buildCustomerInvoice(order);
         const pdf = await generateInvoicePdf(invoice);
-        const to = order.user?.email || order.shippingAddress?.email;
         if (!to) {
             console.warn(`[Invoice] No email for order ${order.orderId}; skipping invoice email.`);
             return;

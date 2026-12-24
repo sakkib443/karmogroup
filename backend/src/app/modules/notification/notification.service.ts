@@ -61,8 +61,24 @@ const NotificationService = {
                 isDeleted: { $ne: true },
                 status: { $ne: 'blocked' },
             }).select('_id');
-            for (const s of staff) {
-                await this.notify({ ...input, user: s._id });
+            if (!staff.length) return 0;
+            // One write for everyone, not one per member of staff: a rush of orders
+            // otherwise queues hundreds of single writes.
+            const made = await Notification.insertMany(staff.map((s: any) => ({
+                user: s._id,
+                type: input.type,
+                title: input.title,
+                message: input.message,
+                link: input.link || '',
+                meta: input.meta ?? {},
+                isRead: false,
+            })));
+            for (const notif of made) {
+                try {
+                    getIO().to('user:' + String(notif.user)).emit('notification:new', notif);
+                } catch {
+                    // Socket not ready / emit failed — the saved record is enough.
+                }
             }
             return staff.length;
         } catch {

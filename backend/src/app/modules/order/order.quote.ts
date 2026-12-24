@@ -47,6 +47,31 @@ const endpoints = (): string[] => {
 export async function quoteCatalogueLines(lines: CatalogueQuoteLine[]): Promise<CatalogueQuote[]> {
     if (!lines.length) return [];
     const body = JSON.stringify({ lines });
+    const now = Date.now();
+    const hit = quoteCache.get(body);
+    if (hit && hit.until > now) return hit.lines;
+    // Many customers ordering the same thing at the same moment share one question.
+    const flying = quoteFlights.get(body);
+    if (flying) return flying;
+    const flight = askWebsite(lines, body).then((answer) => {
+        if (quoteCache.size >= QUOTE_CACHE_MAX) quoteCache.clear();
+        quoteCache.set(body, { until: Date.now() + QUOTE_CACHE_MS, lines: answer });
+        return answer;
+    }).finally(() => quoteFlights.delete(body));
+    quoteFlights.set(body, flight);
+    return flight;
+}
+
+/**
+ * The website's answer is kept for half a minute (it keeps its own price lists a minute),
+ * so a rush of orders does not send one request to the website per order.
+ */
+const QUOTE_CACHE_MS = 30 * 1000;
+const QUOTE_CACHE_MAX = 5000;
+const quoteCache = new Map<string, { until: number; lines: CatalogueQuote[] }>();
+const quoteFlights = new Map<string, Promise<CatalogueQuote[]>>();
+
+async function askWebsite(lines: CatalogueQuoteLine[], body: string): Promise<CatalogueQuote[]> {
     for (const url of endpoints()) {
         try {
             const res = await fetch(url, {
