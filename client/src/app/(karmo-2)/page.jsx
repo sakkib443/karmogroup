@@ -19,7 +19,8 @@ import Hero from "@/components/karmo/home/Hero";
 import { CmsScope } from "@/cms/CmsProvider";
 import { getPageContent, CmsAnchor } from "@/cms/server";
 import { pageMetadata } from "@/config/site";
-import { getSiteContent } from "@/lib/siteContent.server";
+import { getCounters, getSiteContent } from "@/lib/siteContent.server";
+import ApiSeed from "@/components/karmo/chrome/ApiSeed";
 import JsonLd from "@/components/seo/JsonLd";
 import { organizationSchema, websiteSchema } from "@/lib/schema";
 
@@ -50,10 +51,12 @@ export async function generateMetadata() {
  * section starts, so the editor's preview can scroll to it.
  */
 export default async function HomePage() {
-  const content = await getPageContent("home");
+  /* The counters band's figures come with the page, so the browser does not ask the API for them (ApiSeed). */
+  const [content, counters] = await Promise.all([getPageContent("home"), getCounters()]);
 
   return (
     <CmsScope page="home" content={content}>
+      <ApiSeed counters={counters} />
       <JsonLd data={[organizationSchema(), websiteSchema()]} />
       <CmsAnchor section="hero" />
       {/* Photo slider hero (client, 9 Dec 2026). Hidden: the colour-changing showcase <HeroShowcase />

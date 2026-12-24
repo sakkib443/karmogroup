@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { LuChevronDown, LuLayoutDashboard, LuLogIn, LuLogOut, LuShoppingBag, LuUserRound } from 'react-icons/lu';
+import Link from '@/components/karmo/HoverLink'; /* a link that fetches its page ahead on hover or touch, not on sight */
+import { LuChevronDown, LuLayoutDashboard, LuLogIn, LuLogOut, LuShoppingBag, LuUserRound } from '@/components/karmo/icons/lu'; /* a local copy, so public pages do not load the admin panel's icons */
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { logout } from '@/redux/slices/authSlice';
 import { useLogoutMutation } from '@/redux/api/authApi';
