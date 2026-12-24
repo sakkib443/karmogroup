@@ -19,7 +19,7 @@ export function relatedMattresses(product) {
     .filter((p) => p.id !== product?.slug && p.href)
     .sort((a, b) => Math.abs(taka(a.now) - price) - Math.abs(taka(b.now) - price))
     .slice(0, COUNT)
-    .map((p) => ({ name: p.name, href: p.href, price: p.now }));
+    .map((p) => ({ name: p.name, href: p.href, price: p.now || "Price on call" }));
 }
 
 /**

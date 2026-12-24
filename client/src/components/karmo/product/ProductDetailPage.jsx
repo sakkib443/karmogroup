@@ -10,6 +10,7 @@ import ProductFirmnessScale from "@/components/karmo/product/ProductFirmnessScal
 import ProductBuildAside from "@/components/karmo/product/ProductBuildAside";
 import ProductVideoFeatures from "@/components/karmo/product/ProductVideoFeatures";
 import MattressLayersExplode from "@/components/karmo/product/MattressLayersExplode";
+import MattressBrochureBand from "@/components/karmo/product/MattressBrochureBand";
 import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
@@ -45,10 +46,13 @@ export default function ProductDetailPage({ product: initial, related }) {
           The earlier shared picture band was <ProductInside product={product} />. */}
       {/* Layers first, then the three-video band (client, 26 Nov 2026). On 24 Nov the videos sat above. */}
       {/* The topper has no layer band: it is not a mattress (client, 23 Dec 2026). */}
-      {product.slug !== "topper" ? <MattressLayersExplode product={product} /> : null}
+      {/* The folding mattress and the topper show their own page of the brochure in its place. They are
+          not spring mattresses, so the test videos (folding), the firmness scale and the "five layers"
+          band below do not apply to them either (client, 24 Dec 2026). */}
+      {product.brochure ? <MattressBrochureBand product={product} /> : <MattressLayersExplode product={product} />}
       {/* The second, navy "Inside every Karmo …" layers band (numbered labels) taken off (client, 3 Dec 2026):
           <MattressLayersAssemble product={product} /> */}
-      <ProductFeatureSlides product={product} />
+      {product.slug !== "folding" ? <ProductFeatureSlides product={product} /> : null}
       {product.film ? (
         <MattressFilmStage
           src={product.film.src}
@@ -61,8 +65,12 @@ export default function ProductDetailPage({ product: initial, related }) {
         />
       ) : null}
       <ProductVideoFeatures features={product.featureBands || []} />
-      <ProductFirmnessScale highlight={product.firmness || "Medium Firm"} band={bandOf(product, "mattress", "firmness")} />
-      <ProductBuildAside product={product} />
+      {product.brochure ? null : (
+        <>
+          <ProductFirmnessScale highlight={product.firmness || "Medium Firm"} band={bandOf(product, "mattress", "firmness")} />
+          <ProductBuildAside product={product} />
+        </>
+      )}
       <OrderAndContact band={bandOf(product, "mattress", "orderContact")} />
     </>
   );

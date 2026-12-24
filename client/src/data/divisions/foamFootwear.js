@@ -187,14 +187,13 @@ export const footwearFoams = [
       "Hypoallergenic",
     ],
     gallery: [
-      { src: "/pages/foam/footwear/tiles/running-shoe.webp", alt: "A blue running shoe on a pebble beach beside a roll of white foam", caption: "Comfort in every step" },
-      { src: "/pages/foam/furniture/why/flexible-running-shoe-on-cream-foam-v2.webp", alt: "Hand bending a running shoe to show its flexible foam sole, against soft cream Karmo foam", caption: "Flexible sole" },
-    ],
-    /* 4:3 cells, so the footbed picture keeps its three labels. */
-    pairTall: true,
-    pair: [
       { src: `${R}/visco-elastic-memory-foam-footbed.webp`, alt: "A footbed opened into its layers: spandex, shaping cloth and 8 mm memory foam", caption: "Footbed with 8 mm memory foam" },
       { src: `${R}/visco-elastic-pocket-spring-mattress.webp`, alt: "A pillow top pocket spring mattress", caption: "Pillow top pocket spring mattress", fit: "contain" },
+    ],
+    /* The footbed and the mattress sit under the big picture, the two shoe photos fill the wide row (client, 24 Dec 2026). */
+    pair: [
+      { src: "/pages/foam/footwear/tiles/running-shoe.webp", alt: "A blue running shoe on a pebble beach beside a roll of white foam", caption: "Comfort in every step", pos: "bottom" },
+      { src: "/pages/foam/furniture/why/flexible-running-shoe-on-cream-foam-v2.webp", alt: "Hand bending a running shoe to show its flexible foam sole, against soft cream Karmo foam", caption: "Flexible sole" },
     ],
   },
   {

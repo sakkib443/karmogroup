@@ -164,7 +164,7 @@ function FoamSection({ foam, index, last }) {
               alt={p.alt}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
-              className={`transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${p.fit === "contain" ? `object-contain ${p.backdrop ? "p-[5%] drop-shadow-[0_22px_22px_rgba(0,0,0,0.5)]" : "p-[4%]"}` : "object-cover"}`}
+              className={`transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${p.fit === "contain" ? `object-contain ${p.backdrop ? "p-[5%] drop-shadow-[0_22px_22px_rgba(0,0,0,0.5)]" : "p-[4%]"}` : `object-cover ${p.pos === "bottom" ? "object-bottom origin-bottom" : ""}`}`}
             />
             <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3.5 py-1.5 text-[12px] font-semibold text-ink shadow-sm sm:bottom-4 sm:left-4 sm:text-[13px]">
               {p.caption}

@@ -63,6 +63,13 @@ const nextConfig: NextConfig = {
         : [{
             source: "/_next/static/:path*",
             headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }],
+          },
+          /* A browser that opened the dev site before 24 Dec 2026 still holds those year-long scripts and
+             keeps running them (old menu links, missing sections). Each page in `npm run dev` tells the
+             browser to empty its cache for this address, so the old copies go away by themselves. */
+          {
+            source: "/((?!_next/|api/)[^.]*)", // pages only, not pictures
+            headers: [{ key: "Clear-Site-Data", value: '"cache"' }],
           }]),
     ];
   },

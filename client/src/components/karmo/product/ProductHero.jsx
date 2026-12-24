@@ -212,6 +212,9 @@ export default function ProductHero({ product }) {
   /* No sales-calculator rule (e.g. Foam Sit / Back): sold by the piece at the
      catalogue price, so there is no size to choose. */
   const fixedPrice = !pricingRule;
+  /* Sold by the piece but no price set yet (the folding mattress): the box says "Price on call" and
+     gives the phone and WhatsApp numbers in place of the order buttons. */
+  const onCall = fixedPrice && !(Number(product.price) > 0 || Number(product.mrp) > 0);
   const heightLocked = pricingRule?.heightFixed != null;
   const heightChoices = pricingRule?.heightOptions || null;
   const buyboxIcons = isFoam
@@ -753,6 +756,23 @@ export default function ProductHero({ product }) {
               </div>
               )}
 
+              {onCall ? (
+                <div>
+                  <p className="text-[1.5rem] font-bold leading-none tracking-tight text-brand sm:text-[1.7rem]">Price on call</p>
+                  <p lang="bn" className="mt-2 text-[14px] leading-[1.6] text-[#333]" style={{ fontFamily: "var(--font-bangla)" }}>
+                    কল বা WhatsApp করুন, আমরা আপনার মাপ অনুযায়ী দাম জানিয়ে দেব।
+                  </p>
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                    <a href="tel:+8801713483284" className="inline-flex h-11 items-center justify-center bg-brand text-[15px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-dark">
+                      Call 01713483284
+                    </a>
+                    <a href="https://wa.me/8801713483284" target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center border border-[#d1d5db] bg-white text-[14px] font-semibold uppercase tracking-[0.08em] text-[#444] transition-colors hover:border-ink/30 hover:bg-[#fafafa]">
+                      WhatsApp
+                    </a>
+                  </div>
+                </div>
+              ) : (
+              <>
               <div className={fixedPrice ? "" : "mt-4"}>
                 {savePct > 0 && lineMrp > lineTotal ? (
                   <s className="block text-[16px] tabular-nums text-[#9ca3af]">
@@ -841,6 +861,8 @@ export default function ProductHero({ product }) {
                 <FiShoppingCart size={14} />
                 Add to cart
               </button>
+              </>
+              )}
             </div>
           </motion.div>
         </div>

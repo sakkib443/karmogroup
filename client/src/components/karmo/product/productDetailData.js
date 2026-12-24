@@ -308,6 +308,7 @@ const pageSlug = (item) => item.href.split("/").pop();
 export const getMattressPageSlugs = () => catalog.map(pageSlug);
 
 function buildRealGallery(item) {
+  if (item.gallery?.length) return item.gallery;
   /* The product's own shots only. The d-01…d-09 detail renders are not in this row —
      the fabric swatches show them (FABRIC_RENDERS). */
   const base = REAL_BY_ID[item.id]
@@ -329,7 +330,32 @@ function altsFor(item, letterGallery, fabrics) {
     ),
     ...Object.fromEntries(fabrics.filter((f) => f.scene).map((f) => [f.scene, `${name} in ${f.label} fabric, ${f.pattern}, in a bedroom`])),
     ...(item.imageHover && { [item.imageHover]: item.hoverAlt || name }),
+    ...item.galleryAlts,
     ...(item.image && { [item.image]: item.alt }),
+  };
+}
+
+/** The Description panel of a product that has its own brochure page: the brochure's words, not the shared mattress deck. */
+function brochurePanel(item) {
+  const b = item.brochure;
+  return {
+    title: item.name,
+    intro: b.about,
+    sections: [
+      { heading: b.listTitle, items: b.list.map((text) => ({ text })) },
+      { heading: "Features", items: b.features.map((text) => ({ text })) },
+      ...(b.chips ? [{ heading: b.chips.title, items: b.chips.items.map((text) => ({ text })) }] : []),
+      {
+        heading: "Size and price",
+        items: [
+          { label: "Brand", text: "Karmo" },
+          { label: "Thickness", text: "2 inch" },
+          { label: b.sizeTitle, text: b.sizes.map(([, size]) => size).join(" · ") },
+          { label: "Details", text: (item.specs || []).join(" · ") },
+          { label: "Price", text: item.now ? (item.was && item.was !== item.now ? `${item.now} (regular ${item.was})` : item.now) : "Price on call" },
+        ],
+      },
+    ],
   };
 }
 
@@ -337,11 +363,13 @@ function toDetail(item) {
   const price = parseTaka(item.now);
   const mrp = parseTaka(item.was) || price;
   const realGallery = buildRealGallery(item);
-  const letterGallery = LETTERS_BY_ID[item.id] || KARMO_LETTER_GALLERY;
+  /* A plain product (the folding mattress) has one cover and no quilting cloth: no K-A-R-M-O plates, no swatches. */
+  const letterGallery = item.plain ? [] : LETTERS_BY_ID[item.id] || KARMO_LETTER_GALLERY;
   /* PDP opens on the catalogue thumbnail (first real gallery shot). */
   const cover = item.image || realGallery[0] || letterGallery[0];
-  const fabrics =
-    item.id === "topper"
+  const fabrics = item.plain
+    ? []
+    : item.id === "topper"
       ? fabricOptions
       : fabricOptions.map((fabric) => ({
           ...fabric,
@@ -361,6 +389,9 @@ function toDetail(item) {
     description:
       item.line ||
       "Luxury in sensational comfort — engineered for peaceful, healthy sleep. Anti-allergic, ergonomically shaped, and tested one by one.",
+    /** Its own brochure page (folding, topper): shown by MattressBrochureBand, and in the Description panel. */
+    brochure: item.brochure || null,
+    ...(item.brochure && { descriptionPanel: brochurePanel(item) }),
     category: item.category || "mattress",
     firmness:
       (item.specs || []).find((s) =>

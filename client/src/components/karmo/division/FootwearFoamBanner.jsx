@@ -57,15 +57,17 @@ export const BANNERS = {
     ],
   },
   highResilience: {
-    src: `${B}/high-resilience-green-foam-v2.webp`,
-    size: [1600, 900],
-    alt: "Folds of green foam, a round close view showing its open bubbles",
+    /* The home page's own high-resilience picture, in place of the one whose left side had been painted over
+       (client, 24 Dec 2026). Before: `${B}/high-resilience-green-foam-v2.webp`, 1600 x 900, dot [51.9, 58.6]. */
+    src: "/pages/home/hero/home-hero-high-resilience-foam-v12.webp",
+    size: [1920, 960],
+    alt: "Folds of emerald green Karmo high-resilience foam, a round close view showing the open cells inside",
     tone: "3,34,20",
     badge: "PU Foam",
     title: "High-resilience",
     accent: "material",
     body: "A durable, cushioned foam engineered for footwear comfort.",
-    dot: [51.9, 58.6],
+    dot: [51.9, 76.1],
     points: FOUR,
   },
   highPerformance: {

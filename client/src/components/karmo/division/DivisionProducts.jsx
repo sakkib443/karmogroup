@@ -427,8 +427,8 @@ function MattressCatalogueCard({ item }) {
             {price.was ? (
               <s className="text-[12px] tabular-nums text-ink/35">{price.was}</s>
             ) : null}
-            <span className="text-[17px] font-bold tabular-nums leading-none text-brand sm:text-[20px]">
-              {price.now}
+            <span className={`${price.now ? "text-[17px] sm:text-[20px]" : "text-[14px] sm:text-[17px]"} font-bold tabular-nums leading-none text-brand`}>
+              {price.now || "Price on call"}
             </span>
           </div>
         </div>

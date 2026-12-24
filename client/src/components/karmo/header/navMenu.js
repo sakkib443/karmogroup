@@ -110,7 +110,7 @@ export const nav = [
           { name: "Karmo Bonnell Spring Mattress", href: "/mattress/karmo-bonnell-spring-mattress", icon: `${MENU}/mattress-icons/bonnell-c.webp` },
           { name: "Karmo Pillow Top Pocket Spring Mattress", href: "/mattress/karmo-pillow-top-pocket-spring-mattress", icon: `${MENU}/mattress-icons/pocket-c.webp` },
           { name: "Karmo Euro Top Pocket Spring Mattress", href: "/mattress/karmo-euro-top-pocket-spring-mattress", icon: `${MENU}/mattress-icons/eurotop-pocket-c.webp` },
-          { name: "Karmo Folding Mattress", href: "/mattress#mattress-offers", icon: `${MENU}/mattress-icons/folding-c.webp` },
+          { name: "Karmo Folding Mattress", href: "/mattress/karmo-folding-mattress", icon: `${MENU}/mattress-icons/folding-c.webp` },
           { name: "Karmo Mattress Topper", href: "/mattress/karmo-mattress-topper", icon: `${MENU}/mattress-icons/topper-c.webp` },
         ],
       },

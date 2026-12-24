@@ -756,7 +756,7 @@ export function editorProduct(category: string, slug: string): EditorProduct | n
         const rule = getPricingRule(slug);
         return {
             category, slug, base, kind: 'mattress', path: base.href, title: base.name, bands: 'mattress',
-            original: { ...base, pricing: ruleFields(rule), descriptionPanel: mattressDescription(base), seo: { title: '', description: '' }, bands: bandDefaults('mattress', base, 'product') },
+            original: { ...base, pricing: ruleFields(rule), descriptionPanel: base.descriptionPanel || mattressDescription(base), seo: { title: '', description: '' }, bands: bandDefaults('mattress', base, 'product') },
             sections: withBands(mattressSections(rule).filter((s) => s.key !== 'film' || base.film), 'mattress'),
         };
     }

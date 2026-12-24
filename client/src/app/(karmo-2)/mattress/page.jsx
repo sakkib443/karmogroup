@@ -19,11 +19,8 @@ export const metadata = pageMetadata({
   imageAlt: "Rose-pattern Karmo pillow-top mattress on a light oak bed in a red bedroom",
 });
 
-/* The eight mattresses with a page of their own, then the folding mattress, which the page shows only as a brand logo. */
-const ITEMS = [
-  ...mattress.products.items.map((p) => ({ name: p.name, path: p.href, image: p.image })),
-  { name: "Karmo Folding Mattress" },
-];
+/* Every mattress has a page of its own; the folding mattress got one on 24 Dec 2026. */
+const ITEMS = mattress.products.items.map((p) => ({ name: p.name, path: p.href, image: p.image }));
 
 /**
  * `/mattress` — the Mattress division catalogue, the client's ideal page.

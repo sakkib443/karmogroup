@@ -27,7 +27,8 @@ const DELIVERY = {
 
 const beds = mattress.products.items;
 const bed = (id) => beds.find((p) => p.id === id) || {};
-const mattressOnly = beds.filter((p) => p.id !== "topper");
+/* The folding mattress has no price yet, so it stays out of the cheapest / dearest sums. */
+const mattressOnly = beds.filter((p) => p.id !== "topper" && taka(p.now) > 0);
 const cheapest = Math.min(...mattressOnly.map((p) => taka(p.now)));
 const dearest = Math.max(...mattressOnly.map((p) => taka(p.now)));
 const topper = taka(bed("topper").now);
