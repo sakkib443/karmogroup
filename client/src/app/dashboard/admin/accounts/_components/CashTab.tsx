@@ -3,10 +3,12 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { LuCircleCheck, LuCircleAlert, LuPlus } from 'react-icons/lu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import type { ReportSpec } from '@/lib/reportFile';
 import { Btn, Field, INPUT, Pager, SelectPill, cx } from '@/components/admin/ui';
-import { useGetCashbookQuery, useSaveBankCheckMutation, type CashAccountKey, type CashMovement, type Cashbook } from '@/redux/api/accountsApi';
+import { useGetCashbookQuery, useLazyGetCashbookQuery, useSaveBankCheckMutation, type CashAccountKey, type CashMovement, type Cashbook } from '@/redux/api/accountsApi';
 import RangeBar from '../../analytics/_components/RangeBar';
-import { dhakaToday } from '../../analytics/_components/period';
+import { dhakaToday, fmtPeriod } from '../../analytics/_components/period';
 import { EntriesList, EntryForm } from './MoneyEntries';
 import { ACCOUNT_LABEL, Note, Panel, RANGE_KEYS, errorText, type AccountsFilters } from './shared';
 import { count, fmtDhakaDate, money } from './format';
@@ -89,6 +91,31 @@ export default function CashTab({ f, set, initialAccount, initialKind }: {
         from: f.range.from === 'all' ? undefined : f.range.from, to: f.range.to, account, kind, page, limit: PAGE,
     });
     const kinds = cb?.kinds || [];
+    const [getPage] = useLazyGetCashbookQuery();
+
+    /** Every movement the filters match, oldest first, not only the page on screen. */
+    const report = async (): Promise<ReportSpec | null> => {
+        const q = { from: f.range.from === 'all' ? undefined : f.range.from, to: f.range.to, account, kind, limit: 1000 };
+        const first = await getPage({ ...q, page: 1 }).unwrap();
+        const all = [...first.movements];
+        for (let n = 2; n <= first.pages; n++) all.push(...(await getPage({ ...q, page: n }).unwrap()).movements);
+        const tk = (label: string) => ({ label, type: 'money' as const });
+        const add = (k: 'opening' | 'in' | 'out' | 'closing') => first.accounts.reduce((a, x) => a + x[k], 0);
+        return {
+            name: `karmo-cash-bank-${first.from}-to-${first.to}`, title: 'Cash & bank', period: fmtPeriod(first.from, first.to),
+            filters: [account !== 'all' && `Account: ${ACCOUNT_LABEL[account] || account}`, kind !== 'all' && `Kind: ${kindName(kind)}`],
+            sections: [
+                { title: 'Accounts', columns: [{ label: 'Account' }, tk('Opening'), tk('In'), tk('Out'), tk('Closing')], rows: first.accounts.map((a) => [a.label || ACCOUNT_LABEL[a.key], a.opening, a.in, a.out, a.closing]), total: ['Total', add('opening'), add('in'), add('out'), add('closing')] },
+                {
+                    title: 'Money in and out', note: 'The balance is that of the account on the line, after it',
+                    columns: [{ label: 'Date', type: 'date' }, { label: 'Account' }, { label: 'Kind' }, { label: 'Ref' }, { label: 'Note' }, tk('In'), tk('Out'), tk('Balance')],
+                    rows: all.reverse().map((m) => [new Date(new Date(m.date).getTime() + 6 * 3600e3).toISOString().slice(0, 10), ACCOUNT_LABEL[m.account] || m.account, kindName(m.kind), m.ref || '', m.note || '', m.in || null, m.out || null, m.balance]),
+                    total: ['Total', '', '', '', '', first.sums.in, first.sums.out, null],
+                },
+            ],
+            notes: ['“With couriers” is COD money collected but not paid out yet.'],
+        };
+    };
     const shown: CashMovement[] = cb?.movements || [];
     const sums = cb?.sums || { count: 0, in: 0, out: 0 };
     const TH = 'whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-gray-700';
@@ -124,6 +151,7 @@ export default function CashTab({ f, set, initialAccount, initialKind }: {
                         options={[{ value: 'all', label: 'All accounts' }, ...(cb?.accounts || []).map((a) => ({ value: a.key, label: a.label || ACCOUNT_LABEL[a.key] }))]} />
                     <SelectPill ariaLabel="Kind" value={kind} onChange={(v) => { setKind(v); setPage(1); }} selectClassName="!rounded-md"
                         options={[{ value: 'all', label: 'All kinds' }, ...[...kinds, ...(kind !== 'all' && !kinds.includes(kind) ? [kind] : [])].map((k) => ({ value: k, label: kindName(k) }))]} />
+                    <DownloadMenu report={report} disabled={!cb} className="!bg-white !text-gray-800 border border-gray-200 hover:!bg-gray-50" />
                     <Btn variant="primary" className="!rounded-md" icon={<LuPlus size={15} />} onClick={() => setAdding(true)}>Add entry</Btn>
                 </div>}>
                 <div className={cx('-mx-4 overflow-x-auto transition-opacity', isFetching && !isLoading && 'opacity-70')}>

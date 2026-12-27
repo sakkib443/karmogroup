@@ -267,7 +267,7 @@ const foamFurniture = {
     {
       id: "trusted",
       icon: "/shared/trust/cartoon-v3/trusted-v3.webp",
-      title: "Trusted By Million",
+      title: "Trusted By Millions",
       note: "homes & makers",
     },
     {
@@ -499,7 +499,7 @@ const foamFurniture = {
     /* The foam stack on the right, standing on the room's floor with a glossy shadow. */
     floorStage: {
       /* Words are back (client, 14 Dec 2026): the heading on the wall, a smaller line on the dresser. */
-      title: ["The comfort", "you feel every day"],
+      title: ["Where Signature", "comfort lies"],
       smallTitle: "Pure rubber grade",
       /* No white wedge any more (client): the stacks stand straight on the room's own floor. */
       /* Bigger and further right (client, 13 Dec 2026). Was 18.5vw wide, 15vw from the right. */

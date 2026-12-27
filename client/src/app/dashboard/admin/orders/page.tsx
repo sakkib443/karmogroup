@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo, useSyncExternalStore, Suspense } f
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-    LuPlus, LuStore, LuDownload, LuEye, LuExternalLink, LuStickyNote, LuX, LuPackage, LuBarcode, LuReceiptText, LuRepeat,
+    LuPlus, LuStore, LuEye, LuExternalLink, LuStickyNote, LuX, LuPackage, LuBarcode, LuReceiptText, LuRepeat,
     LuCheck, LuCopy, LuZap, LuFileText, LuTruck, LuArrowRight, LuSlidersHorizontal, LuColumns3, LuArrowUp,
     LuArrowDown, LuChevronsUpDown, LuChevronDown, LuBan, LuWallet, LuMapPin, LuClipboardList, LuSend,
 } from 'react-icons/lu';
@@ -25,6 +25,9 @@ import { thanasOf } from '@/lib/bdThanas';
 import { toast } from 'react-hot-toast';
 import { copyText as copyClipboard } from '@/lib/copyText';
 import ExportMenu from './_components/ExportMenu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import { downloadOrders } from '@/lib/downloadOrders';
+import type { FileFormat } from '@/lib/reportFile';
 import { dateRange } from './_components/dateRange';
 import { ORDER_STATUS_CONFIG, ORDER_VIEWS, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
 import {
@@ -593,37 +596,10 @@ function OrdersPageInner() {
         }
     };
 
-    const exportOrdersCsv = (list: any[], suffix: string) => {
-        if (!list.length) { toast.error('No orders to export'); return; }
-        const headers = ['SL', 'Date', 'Time', 'Order No', 'Customer', 'Phone', 'Address', 'Pieces', 'Products', 'Total', 'Paid', 'Due', 'Payment Method', 'Payment Status', 'Status', 'Consignment'];
-        const escapeCell = (val: any) => {
-            const s = String(val ?? '');
-            return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
-        const rows = list.map((o: any, i: number) => {
-            const m = money(o);
-            const a = o.shippingAddress || {};
-            return [
-                i + 1, fmtDay(o.createdAt), fmtTime(o.createdAt), o.orderId || o._id, customerName(o), customerPhone(o),
-                [a.address, a.area, a.city].filter(Boolean).join(', '), pieces(o),
-                (o.items || []).map((it: any) => `${it.quantity} x ${it.name}`).join('; '),
-                o.total ?? 0, m.paid, m.due,
-                o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : '',
-                PAYMENT[o.paymentStatus]?.label || o.paymentStatus || '',
-                getStatusConfig(o.status).label, consignment(o),
-            ];
-        });
-        const csv = [headers, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n');
-        const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `orders-${suffix}-${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        toast.success(`Exported ${list.length} orders`);
+    /** The ticked orders, by the same file the Export menu makes. */
+    const exportTicked = async (format: FileFormat) => {
+        const n = await downloadOrders(format, { ids: [...selected].join(','), status: statusFilter === 'incomplete' ? 'incomplete' : undefined }, 'Ticked orders', 'selected');
+        if (!n) throw new Error('No orders to export');
     };
 
     /* ── Bulk selection ── */
@@ -1308,7 +1284,7 @@ function OrdersPageInner() {
                             </Dropdown>
                         )}
                         {seeMoney && <button type="button" className={DARK_BTN} onClick={() => printSelected('invoices')}><LuReceiptText size={14} /> Invoices</button>}
-                        {can(role, 'export') && <button type="button" className={DARK_BTN} onClick={() => exportOrdersCsv(selectedOrders, 'selected')}><LuDownload size={14} /> Export</button>}
+                        {can(role, 'export') && <DownloadMenu run={exportTicked} label="Export" className="!h-8 !bg-white/10 !px-3 !font-medium hover:!bg-white/20" />}
                         <button type="button" aria-label="Clear selection" onClick={clearSelection}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white/70 transition hover:bg-white/10 hover:text-white">
                             <LuX size={16} />

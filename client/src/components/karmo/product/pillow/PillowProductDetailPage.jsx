@@ -57,7 +57,7 @@ const PRESS_FILM = { video: `${P}/videos/karmo-pillow-hand-press-v2.mp4`, poster
 
 const STORIES = {
   plush: {
-    eyebrow: "Plush", line1: "Soft", line2: "nights", tagline: "Fresh mornings",
+    eyebrow: "Plush", line1: "Dream", line2: "Better", tagline: "Sleep Well, Live Well",
     body: "A soft microfibre pillow that gives under the head, keeps its edge, and lets you settle into deep, quiet sleep.",
     banner: { src: `${P}/hero/pillow-floating-cloud-feathers-wide.webp`, alt: "Two Karmo Plush pillows floating over soft clouds with feathers", position: "object-[85%_center]" },
     three: [ASLEEP, BABY, HUG],
@@ -65,7 +65,7 @@ const STORIES = {
     sides: [FIGHT, FEATHERS, SUITCASE, RIBBON],
   },
   relax: {
-    eyebrow: "RelaxTime", line1: "Restful", line2: "nights", tagline: "Easy mornings",
+    eyebrow: "RelaxTime", line1: "Comfort", line2: "First", tagline: "Redefining Everyday Comfort",
     body: "A springy hollow-fibre pillow that supports first, then gives a little, so your head and neck rest easy all night.",
     banner: FEATHER_ROOM,
     three: [UNDER_STACK, AMONG, FLYING],
@@ -74,7 +74,7 @@ const STORIES = {
     sides: [FIBRE_ROOM, ARMFUL, PILL, HUG_BED],
   },
   side: {
-    eyebrow: "Karmo", line1: "Hold it", line2: "close", tagline: "Sleep on your side",
+    eyebrow: "Karmo", line1: "Rest", line2: "Assured", tagline: "Comfort You Can Trust",
     body: "A longer, firmer pillow to hug or to lean on. It holds the shoulder and keeps its round shape through the night.",
     banner: FEATHER_ROOM,
     three: [AMONG, UNDER_STACK, FLYING],
@@ -83,10 +83,10 @@ const STORIES = {
     sides: [HUG_BED, FIBRE_ROOM, ARMFUL, FEATHER_FILL],
   },
   cushion: {
-    eyebrow: "RelaxTime", line1: "Full", line2: "comfort", tagline: "For your sofa",
+    eyebrow: "RelaxTime", line1: "Pure", line2: "Comfort", tagline: "Home Begins Here",
     body: "A square cushion with springy hollow fibre, filled to sit full in its cover and come back after every use.",
     banner: FEATHER_ROOM,
-    three: [ARMFUL, FLYING, UNDER_STACK],
+    three: [ARMFUL, { ...FLYING, label: "Joy in every hug" }, UNDER_STACK],
     pair: [{ src: "/products/hometex/pillow/karmo-soft-sofa-bed-cushion.webp", alt: "Two plump white square Karmo cushions, one on the other" }, FIBRE_ROOM],
     film: PRESS_FILM,
     sides: [AIRFLOW, SIDEBOARD, PILL, FEATHER_FILL],

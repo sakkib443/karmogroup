@@ -12,7 +12,8 @@ import { UserFormModal, useUserActions } from '@/components/admin/users/UserForm
 import { useUpdateUserMutation, useCreateCustomerMutation } from '@/redux/api/userApi';
 import { useGetCustomerListQuery, useLazyExportCustomersQuery, type CustomerQuery } from '@/redux/api/customerApi';
 import { BD_DIVISIONS, BD_DISTRICTS, getDistrict, getDivision, districtTerms, divisionTerms } from '@/lib/bdGeo';
-import { customersCsv, downloadText, customerName } from '@/components/admin/customers/customerCsv';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import { customersReport, customerName } from '@/components/admin/customers/customerCsv';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { useViewRole } from '@/components/admin/viewRole';
@@ -86,7 +87,7 @@ export default function CustomersPage() {
         search: q || undefined,
     };
     const { data: usersData, isLoading, isFetching, isError, refetch } = useGetCustomerListQuery({ ...filters, page, limit: PAGE_SIZE });
-    const [exportRows, { isFetching: exporting }] = useLazyExportCustomersQuery();
+    const [exportRows] = useLazyExportCustomersQuery();
     const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
     const [createCustomer, { isLoading: isCreatingCustomer }] = useCreateCustomerMutation();
 
@@ -101,16 +102,15 @@ export default function CustomersPage() {
     };
     const pick = (set: (v: string) => void) => (v: string) => { set(v); setPage(1); };
 
-    const handleExport = async () => {
-        try {
-            const r = await exportRows(filters).unwrap();
-            const list = r?.data || [];
-            if (!list.length) { toast.error('No customers to download'); return; }
-            downloadText(customersCsv(list), `Karmo-Customers-${new Date().toISOString().slice(0, 10)}.csv`);
-            toast.success(`${list.length.toLocaleString('en-IN')} customers downloaded`);
-        } catch (err: any) {
-            toast.error(errMsg(err, 'Could not prepare the file'));
-        }
+    const report = async () => {
+        const list = (await exportRows(filters).unwrap())?.data || [];
+        if (!list.length) return null;
+        const words: Record<string, string> = { ordered: 'Has ordered', repeat: 'Repeat buyers', due: 'Money due', never: 'Never ordered', guest: 'Guests (by phone)', account: 'With account', active: 'Active', blocked: 'Blocked', pending: 'Pending', order: 'By ordering', signup: 'By signing up' };
+        const on = (label: string, v: string, name = words[v]) => (v !== 'all' && v ? `${label}: ${name || v}` : '');
+        const joinedDates = joinedFrom || joinedTo ? `Joined ${[joinedFrom && `from ${fmtDate(joinedFrom)}`, joinedTo && `to ${fmtDate(joinedTo)}`].filter(Boolean).join(' ')}` : 'All customers, all time';
+        return customersReport(list, joinedDates, [
+            on('Orders', orders), on('Type', account), on('Status', status), on('Division', division, getDivision(division)?.name), on('District', district, getDistrict(district)?.name), on('Joined', joined), q && `Search: ${q}`,
+        ].filter(Boolean) as string[]);
     };
 
     /* ─── Add customer ─── */
@@ -168,7 +168,7 @@ export default function CustomersPage() {
                 title="Customers"
                 subtitle="Everyone who ordered or signed up — what they bought, paid and still owe."
                 actions={<>
-                    <Btn icon={<LuDownload size={16} />} onClick={handleExport} disabled={exporting}>{exporting ? 'Preparing…' : 'Export CSV'}</Btn>
+                    <DownloadMenu report={report} disabled={!meta.total} className="!h-10 !bg-white !text-gray-800 border border-gray-200 hover:!bg-gray-50" />
                     <Btn variant="primary" icon={<LuPlus size={16} />} onClick={() => setAddOpen(true)}>Add customer</Btn>
                     <PageGuide page="customers" />
                 </>}

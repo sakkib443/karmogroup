@@ -101,7 +101,7 @@ export const MATTRESS_LAYERS = {
     fabric: `${FAB}/green-leaf.webp`,
     /* The client's own layer picture (background cut out), as on King, Prestige and Orthopedic (client, 23 Dec 2026). */
     layersImage: "/products/mattress/inside/imperial-eurotop-layers-cutout.webp",
-    lead: "Our stiffest mattress, inspired by Japanese firm sleeping — a relief for the back.",
+    lead: "Our stiffest mattress, inspired by Japanese firm sleeping — for those who like a firm bed.",
     /* Same parts and names as the client's picture, top first. */
     layers: [
       QUILT,

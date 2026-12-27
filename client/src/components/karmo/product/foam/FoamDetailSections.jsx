@@ -348,7 +348,7 @@ function KnowYourFoam({ product }) {
         <motion.aside {...reveal} className="relative flex flex-col justify-center px-7 py-10 text-white sm:px-9 lg:px-10 lg:py-12 xl:px-14">
           <span aria-hidden className="absolute inset-0 bg-black/50" />
           <motion.div variants={fade} className="relative w-full">
-            <Copy light oneLine eyebrow={c.grade || "Karmo Foam"} note={c.color || "Catalogue"} line1={b.line1} line2={b.line2} tagline={b.tagline}>
+            <Copy light oneLine eyebrow={c.grade || "Karmo Foam"} note={c.color || "Signature"} line1={b.line1} line2={b.line2} tagline={b.tagline}>
               <Body light>
                 {c.note ||
                   `${product.title || product.name} is ${c.grade ? c.grade.toLowerCase() : "Karmo"} foam${c.noFiller ? " with no filler" : ""}. Every number below comes from the Karmo Foam Catalogue.`}
@@ -465,7 +465,7 @@ function MadeToFit({ product }) {
       const [measure] = String(line).split(" — ");
       return [i === 0 ? "Seat foam · 5 pieces" : "Back foam · 5 pieces", measure];
     }),
-    ...(bedSizes.length ? [["Bed sheet 72″ × 36″", bedSizes.map((s) => String(s).split("×").pop().trim()).join(" / ")]] /* its sizes back, on every foam (client, 14 Dec 2026) */ : []),
+    ...(bedSizes.length ? [["Bed foam 72″ × 36″", bedSizes.map((s) => String(s).split("×").pop().trim()).join(" / ")]] /* its sizes back, on every foam (client, 14 Dec 2026) */ : []),
   ];
 
   return (

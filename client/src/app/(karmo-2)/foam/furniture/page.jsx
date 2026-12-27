@@ -32,8 +32,9 @@ export default async function FoamFurnitureRoute() {
           collectionSchema({ name: "Karmo Furniture & Upholstery Foam", description: DESCRIPTION, path: "/foam/furniture", items: ITEMS }),
         ]}
       />
-      <CmsDivisionPage page="foam-furniture" />
-      <PageGuide guide={PAGE_GUIDES["/foam/furniture"]} />
+      <CmsDivisionPage page="foam-furniture">
+        <PageGuide guide={PAGE_GUIDES["/foam/furniture"]} />
+      </CmsDivisionPage>
     </CmsScope>
   );
 }

@@ -1,19 +1,20 @@
 "use client";
 
 import React from 'react';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import { sumOf, type ReportSpec } from '@/lib/reportFile';
 import { cx } from '@/components/admin/ui';
 import { useGetAccountsSummaryQuery, type AccountsMoney, type AccountsSummary } from '@/redux/api/accountsApi';
 import { fmtPeriod } from '../../analytics/_components/period';
-import { AccountsFilterBar, Note, Panel, Tile, errorText, toQuery, type AccountsFilters } from './shared';
-import { count, money, plural } from './format';
+import { AccountsFilterBar, Note, Panel, Tile, errorText, toQuery, useFilterWords, type AccountsFilters } from './shared';
+import { count, fmtMonth, money, plural } from './format';
 import MonthlyChart from './MonthlyChart';
 
 type Step = { label: string; value: number; sign: '' | '+' | '−' | '='; off?: boolean; hint?: string };
 
-/** MRP → profit, one step a line. Steps whose checkbox is off are shown struck through. */
-function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
+function stepsOf(s: AccountsSummary, f: AccountsFilters): Step[] {
     const back = s.courierReturned;
-    const steps: Step[] = [
+    return [
         { label: 'MRP total', value: s.mrpTotal, sign: '' },
         { label: 'Discount from MRP', value: s.mrpDiscount, sign: '−', hint: 'our price cut, or the vendor\u2019s discount' },
         { label: 'Sale', value: s.saleTotal, sign: '=' },
@@ -29,6 +30,11 @@ function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
             { label: 'After returned parcels', value: s.profitAfterReturned ?? s.profit, sign: '=' as const, hint: 'profit less that courier cost' },
         ] : []),
     ];
+}
+
+/** MRP → profit, one step a line. Steps whose checkbox is off are shown struck through. */
+function Waterfall({ s, f }: { s: AccountsSummary; f: AccountsFilters }) {
+    const steps = stepsOf(s, f);
     const top = Math.max(1, s.mrpTotal, s.saleTotal + s.deliveryCharged);
     return (
         <div className="space-y-1">
@@ -98,6 +104,33 @@ export default function OverviewTab({ f, set }: { f: AccountsFilters; set: (p: P
     const { data: s, isLoading, isFetching, isError, error, refetch } = useGetAccountsSummaryQuery(toQuery(f));
     const L = isLoading;
     const empty = s && !s.orders;
+    const words = useFilterWords(f);
+
+    const report = (): ReportSpec | null => {
+        if (!s) return null;
+        const tk = (label: string) => ({ label, type: 'money' as const });
+        return {
+            name: `karmo-accounts-overview-${s.from}-to-${s.to}`, title: 'Accounts overview', period: fmtPeriod(s.from, s.to), filters: words,
+            cards: [
+                { label: 'Sold orders', value: s.orders, type: 'num' }, { label: 'Pieces', value: s.pieces, type: 'num' }, { label: 'Sale', value: s.saleTotal, type: 'money' },
+                { label: 'Profit', value: s.profit, type: 'money' }, { label: 'Received', value: s.received, type: 'money' }, { label: 'Still to collect', value: s.due, type: 'money' },
+            ],
+            sections: [
+                { title: 'From MRP to profit', columns: [{ label: 'Step' }, tk('Amount')], rows: stepsOf(s, f).map((x) => [x.off ? `${x.label} (not taken off)` : x.label, x.sign === '−' && x.value ? -x.value : x.value]) },
+                {
+                    title: 'Karmo own and vendors', columns: [{ label: 'Figure' }, tk('Karmo own'), tk('Vendors'), tk('Total')],
+                    rows: SPLIT.filter((x) => x.key !== 'orders').map((x) => [x.label, s.own?.[x.key] || 0, s.vendor?.[x.key] || 0, s[x.key] || 0]),
+                    note: `Orders: Karmo own ${count(s.own?.orders)}, vendors ${count(s.vendor?.orders)}`,
+                },
+                {
+                    title: 'Month by month', columns: [{ label: 'Month' }, tk('Net sale'), tk('Courier'), tk('Gateway'), tk('Commission'), tk('Profit')],
+                    rows: s.monthly.map((m) => [fmtMonth(m.month, true), m.netSale, m.courier, m.gateway, m.commission, m.profit]),
+                    total: ['Total', ...(['netSale', 'courier', 'gateway', 'commission', 'profit'] as const).map((k) => sumOf(s.monthly, (m) => m[k]))],
+                },
+            ],
+            notes: [s.courierEstimatedCount > 0 && `${plural(s.courierEstimatedCount, 'order')} without the courier’s own charge yet: estimated from the rate card.`, f.withGateway && 'Gateway fees are worked out from the rates in Settings.'],
+        };
+    };
 
     return (
         <div className={cx('transition-opacity', isFetching && !isLoading && 'opacity-70')}>
@@ -105,9 +138,10 @@ export default function OverviewTab({ f, set }: { f: AccountsFilters; set: (p: P
 
             {isError && <Note tone="error" onRetry={refetch}>Could not load the accounts. {errorText(error, 'Try again in a moment.')}</Note>}
             {s && (
-                <p className="mb-3 text-sm text-gray-500">
-                    {fmtPeriod(s.from, s.to)} · {plural(s.orders, 'sold order')} · {plural(s.pieces, 'piece')}
-                </p>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-gray-500">{fmtPeriod(s.from, s.to)} · {plural(s.orders, 'sold order')} · {plural(s.pieces, 'piece')}</p>
+                    <DownloadMenu report={report} />
+                </div>
             )}
             {s && s.courierEstimatedCount > 0 && (
                 <Note tone="warn">

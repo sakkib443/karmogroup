@@ -4,13 +4,14 @@ import React, { useState } from 'react';
 import OrderLink from '@/components/admin/OrderLink';
 import toast from 'react-hot-toast';
 import { useViewRole } from '@/components/admin/viewRole';
-import { LuArrowLeft, LuChevronDown, LuChevronRight, LuDownload, LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
+import { LuArrowLeft, LuChevronDown, LuChevronRight, LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
 import { Badge, Btn, Field, INPUT, Modal, cx } from '@/components/admin/ui';
 import {
     useAddVendorPaymentMutation, useDeleteVendorPaymentMutation, useGetVendorPaymentsQuery, useGetVendorStatementQuery,
     type PaymentAccount, type StatementRow, type VendorPayment, type VendorStatement,
 } from '@/redux/api/accountsApi';
-import { downloadCsv } from '../../analytics/_components/parts';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import { sumOf, type ReportSpec } from '@/lib/reportFile';
 import RangeBar from '../../analytics/_components/RangeBar';
 import { dhakaToday, fmtPeriod } from '../../analytics/_components/period';
 import { ACCOUNT_LABEL, Note, Panel, RANGE_KEYS, Tile, balanceText, errorText, type AccountsFilters } from './shared';
@@ -90,16 +91,33 @@ function printStatement(s: VendorStatement, name: string) {
     w.document.close();
 }
 
-function downloadStatement(s: VendorStatement, name: string) {
-    downloadCsv(`${name.replace(/[^\w-]+/g, '-')}-statement-${s.from}-to-${s.to}.csv`, [
-        ['Date', 'Type', 'Order', 'Vendor order id', 'Products', 'Sale', 'Commission', 'Karmo gets', 'Collected by', 'Karmo collected', 'Vendor owes', 'Karmo owes', 'Pending commission', 'Received', 'Paid', 'Balance', 'Note'],
-        ['', 'Opening', '', '', '', '', '', '', '', '', '', '', '', '', '', s.opening, ''],
-        ...s.rows.map((r) => [
-            fmtDhakaDate(r.date), r.type, r.orderNo || '', r.vendorOrderId || '', (r.lines || []).map((l) => `${l.quantity}x ${l.name}${l.size ? ` (${l.size})` : ''}`).join(', '),
-            r.saleTotal || 0, r.commission || 0, r.payable || 0, r.type === 'order' ? collectedText(r) : '', r.karmoCollected || 0, r.owedByVendor || 0, r.owedToVendor || 0, r.pendingCommission || 0, r.paymentIn || 0, r.paymentOut || 0, r.balance, r.note || '',
-        ]),
-        ['', 'Closing', '', '', '', '', '', '', '', '', '', '', '', '', '', s.closing, ''],
-    ]);
+function statementReport(s: VendorStatement, name: string): ReportSpec {
+    const tk = (label: string, excelOnly = false) => ({ label, type: 'money' as const, excelOnly });
+    const day = (d: string) => new Date(new Date(d).getTime() + 6 * 3600e3).toISOString().slice(0, 10);
+    const add = (k: 'saleTotal' | 'commission' | 'payable' | 'karmoCollected' | 'owedByVendor' | 'owedToVendor' | 'pendingCommission' | 'paymentIn' | 'paymentOut') => sumOf(s.rows, (r) => r[k]);
+    const v = (x?: number) => x || null;
+    return {
+        name: `${name}-statement-${s.from}-to-${s.to}`, title: `Statement — ${name}`, period: fmtPeriod(s.from, s.to),
+        cards: [
+            { label: 'Opening balance', value: s.opening, type: 'money' }, { label: 'Vendor owes (orders)', value: add('owedByVendor'), type: 'money' }, { label: 'Karmo owes (orders)', value: add('owedToVendor'), type: 'money' },
+            { label: 'Received', value: add('paymentIn'), type: 'money' }, { label: 'Paid', value: add('paymentOut'), type: 'money' }, { label: `Closing (${balanceText(s.closing)})`, value: Math.abs(s.closing), type: 'money' },
+        ],
+        sections: [{
+            title: 'Orders and payments', note: 'Balance above zero: the vendor owes Karmo. Below zero: Karmo owes the vendor.',
+            columns: [
+                { label: 'Date', type: 'date' }, { label: 'Order / payment' }, { label: 'Vendor order ID', excelOnly: true }, { label: 'Products' }, tk('Sale'), tk('Commission'), tk('Karmo gets'), { label: 'Collected by', excelOnly: true },
+                tk('Karmo collected', true), tk('Vendor owes'), tk('Karmo owes'), tk('Pending', true), tk('Received'), tk('Paid'), tk('Balance'), { label: 'Note', excelOnly: true },
+            ],
+            rows: [
+                [s.from, 'Opening balance', '', '', null, null, null, '', null, null, null, null, null, null, s.opening, ''],
+                ...s.rows.map((r) => [
+                    day(r.date), r.type === 'order' ? r.orderNo || '' : `Payment ${r.paymentIn ? 'received' : 'paid'}`, r.vendorOrderId || '', (r.lines || []).map((l) => `${l.quantity} × ${l.name}${l.size ? ` (${l.size})` : ''}`).join('\n'),
+                    v(r.saleTotal), v(r.commission), v(r.payable), r.type === 'order' ? collectedText(r) : '', v(r.karmoCollected), v(r.owedByVendor), v(r.owedToVendor), v(r.pendingCommission), v(r.paymentIn), v(r.paymentOut), r.balance, r.note || '',
+                ]),
+            ],
+            total: ['Total', '', '', '', add('saleTotal'), add('commission'), add('payable'), '', add('karmoCollected'), add('owedByVendor'), add('owedToVendor'), add('pendingCommission'), add('paymentIn'), add('paymentOut'), s.closing, ''],
+        }],
+    };
 }
 
 function Row({ r }: { r: StatementRow }) {
@@ -189,7 +207,7 @@ export default function VendorStatementView({ id, f, set, onBack, name: listName
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Btn className="!rounded-md" icon={<LuPrinter size={15} />} disabled={!s} onClick={() => s && printStatement(s, name)}>Print</Btn>
-                    <Btn className="!rounded-md" icon={<LuDownload size={15} />} disabled={!s} onClick={() => s && downloadStatement(s, name)}>Download</Btn>
+                    <DownloadMenu report={() => (s ? statementReport(s, name) : null)} disabled={!s} className="!bg-white !text-gray-800 border border-gray-200 hover:!bg-gray-50" />
                     <Btn variant="primary" className="!rounded-md" icon={<LuPlus size={15} />} onClick={() => setAdding(true)}>Record payment</Btn>
                 </div>
             </div>

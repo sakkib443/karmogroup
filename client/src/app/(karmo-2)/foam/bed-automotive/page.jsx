@@ -35,8 +35,9 @@ export default function FoamBedAutomotiveRoute() {
           collectionSchema({ name: "Karmo Bed & Automotive Foam", description: DESCRIPTION, path: PATH, items: ITEMS }),
         ]}
       />
-      <FoamCategoryPage categoryKey="bed-automotive" />
-      <PageGuide guide={PAGE_GUIDES["/foam/bed-automotive"]} />
+      <FoamCategoryPage categoryKey="bed-automotive">
+        <PageGuide guide={PAGE_GUIDES["/foam/bed-automotive"]} />
+      </FoamCategoryPage>
     </>
   );
 }

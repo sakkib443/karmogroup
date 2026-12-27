@@ -152,7 +152,8 @@ function ZonesIcon({ id, className = "" }) {
  * `<DivisionCategories>` line to bring it back on every page at once; the
  * filter state is already wired.
  */
-export default function DivisionPage({ data }) {
+/* children: the page's search block, placed above the reviews and "How to order" (owner, 27 Dec 2026). */
+export default function DivisionPage({ data, children }) {
   const [categoryId, setCategoryId] = useState("all");
   useHashScroll();
 
@@ -362,6 +363,7 @@ export default function DivisionPage({ data }) {
       ) : null}
       {/* Mattress: the film sits right under the products (afterProducts). */}
       {data.mattressFilm?.afterProducts && <MattressFilmStage {...data.mattressFilm} />}
+      {children}
       {data.reviews?.items?.length > 0 && <MattressReviews {...data.reviews} />}
       <OrderAndContact />
     </>

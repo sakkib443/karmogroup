@@ -48,7 +48,7 @@ export const FOAM_PROMISES = [
     src: "/shared/trust/cartoon-v3/superbrand-v3.webp",
     scale: 0.92,
     title: "Cut to your size",
-    note: "Sheets and blocks cut clean to the inch for makers",
+    note: "Sheets and blocks cut to the size you need",
   },
   {
     src: "/shared/trust/cartoon-v3/delivery-fast-v1.webp",
@@ -59,13 +59,13 @@ export const FOAM_PROMISES = [
   {
     src: "/shared/trust/cartoon-v3/legacy-60-v2.webp",
     scale: 1,
-    title: "Long durability",
-    note: "Rubber-grade foam built to hold for years of use",
+    title: "A Legacy of Comfort",
+    note: "Durable Karmo foam, made since 1965",
   },
 ];
 
 export const PILLOW_PROMISES = [
-  { src: "/shared/trust/cartoon-v3/superbrand-v3.webp", scale: 0.92, title: "Quality checked", note: "Every pillow is checked before it leaves" },
+  { src: "/shared/trust/cartoon-v3/superbrand-v3.webp", scale: 0.92, title: "Quality checked", note: "Every pillow and cushion is checked before it leaves" },
   { src: "/shared/trust/cartoon-v3/delivery-fast-v1.webp", scale: 1, title: "Fast delivery", note: "Careful doorstep delivery across Bangladesh" },
   { src: "/shared/trust/cartoon-v3/trusted-v3.webp", scale: 0.92, title: "Soft fibre fill", note: "Full in the cover, not flat in the middle" },
   { src: "/shared/trust/cartoon-v3/legacy-60-v2.webp", scale: 1, title: "Trusted since 1965", note: "Six decades of comfort from Karmo" },
@@ -100,20 +100,20 @@ export const BANDS = {
     promise: { items: MATTRESS_PROMISES },
     /* Layer explode: eyebrow and heading here; the lead, layer names and pictures are each mattress's own (mattressLayers.js). */
     layers: { eyebrow: "Layer by layer", headingLead: "Inside every" },
-    featureSlides: { eyebrow: "Lab tested comfort", heading: "One Karmo mattress.", accent: "Tested for every night." },
+    featureSlides: { eyebrow: "Lab tested comfort", heading: "We Test Every Mattress,", accent: "Every Single One." },
     firmness: {
       eyebrow: "Find your feel",
       heading: "From cloud-soft to extra firm",
       text: "Several softness levels on one scale — this mattress sits at",
-      textAfter: ", marked on the chart below.",
+      textAfter: ".",
     },
-    buildAside: { eyebrow: "Inside every Karmo mattress", heading: "Five layers.", accent: "Built to last.", linkLabel: "Talk to us" },
+    buildAside: { eyebrow: "Inside every Karmo mattress", heading: "Crafted", accent: "to Last.", linkLabel: "Talk to us" },
     orderContact: ORDER_CONTACT_BAND,
   },
   foam: {
     promise: { items: FOAM_PROMISES },
-    knowFoam: { line1: "Know your", line2: "foam", tagline: "Factory tested" },
-    triplet: { eyebrow: "Karmo foam · Since 1965", heading: "Comfort you can feel.", accent: "Made to last for years." },
+    knowFoam: { line1: "Know your", line2: "foam", tagline: "We Create The Chemistry Of Comfort" },
+    triplet: { eyebrow: "Karmo foam · Since 1965", heading: "An Experience", accent: "Of A Life Time" },
     testing: { eyebrow: "Inside every Karmo foam", heading: "Factory tested.", accent: "Built to last.", linkLabel: "Talk to us" },
     orderContact: ORDER_CONTACT_BAND,
   },

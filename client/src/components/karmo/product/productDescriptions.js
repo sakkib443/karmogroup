@@ -21,10 +21,10 @@ export function comforterDescription(product) {
       {
         heading: "Key Features & Benefits",
         items: facts([
-          ["Premium Outer Fabric", "Crafted from high-quality 100% Polyester Microfiber (Virgin Fiber) / Premium Cotton Twill, featuring buffed-up sunfluorized fabric that offers an exceptionally soft touch, elegant finish, and long-lasting durability."],
+          ["Premium Outer Fabric", "Crafted from high-quality 100% polyester microfiber (virgin fibre), with a buffed finish that offers an exceptionally soft touch, elegant look and long-lasting durability."],
           ["Finest Inner Filling", "Features 220 GSM (8 oz) Composite Processed Microfiber Padding, ensuring consistent loft, natural softness, smoothness, and superior warmth without feeling heavy."],
           ["Dry Comfort Technology", "Advanced breathable filling helps reduce humidity, keeping the comforter dry, fresh, and comfortable all night long."],
-          ["Hygienic & Safe", "Designed with anti-allergic and anti-dust properties, along with smudge-free printing and a fragrance-free finish for healthy and irritation-free sleep."],
+          ["Hygienic & Safe", "Designed with anti-allergic and anti-dust properties, along with smudge-free printing and a fragrance-free finish for healthy and comfortable sleep."],
           ["Aesthetic & Modern Design", "Features fashionable quilting and attractive modern patterns that seamlessly complement any bedroom interior."],
           ["Durable & Easy Care", "Built for everyday use without losing its shape or softness. Washable and easy to maintain (dry wash recommended for long-lasting freshness)."],
         ]),

@@ -14,7 +14,7 @@ import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 const SLIDE = {
   image: "/pages/foam/bed-automotive/hero-final-karmo-bedroom.webp",
   alt: "A warm bedroom with a beige upholstered bed, a magnifier on the Karmo label in the mattress, and an orange throw",
-  title: "THE COMFORT BEHIND YOUR SLEEP",
+  title: "YOUR PARTNER FOR COMPLETE BEDDING SOLUTION SINCE 1965",
   objectPosition: "center",
 };
 

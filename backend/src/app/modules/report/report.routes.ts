@@ -4,6 +4,9 @@ import sendResponse from '../../utils/sendResponse';
 import { authMiddleware, authorizeRoles } from '../../middlewares/auth';
 import { R, STAFF_ROLES } from '../../constants/roles';
 import ReportService from './report.service';
+import validateRequest from '../../middlewares/validateRequest';
+import { reportFileValidation } from './report.validation';
+import { sendReport } from '../../utils/reportFile';
 
 /** Sales reports, payments and staff activity: super admin, admin, manager. */
 const router = express.Router();
@@ -26,6 +29,13 @@ router.get('/breakdown', ...ops, catchAsync(async (req: Request, res: Response) 
 // The orders behind the numbers, for the Excel download.
 router.get('/orders', ...ops, catchAsync(async (req: Request, res: Response) => {
     sendResponse(res, { statusCode: 200, success: true, message: 'Orders', data: await ReportService.orders(q(req)) });
+}));
+
+// What a report page shows, as an Excel or PDF file. The page sends the very rows on its screen,
+// so the file cannot say something else; nothing is read from or written to the database.
+router.post('/file', authMiddleware, authorizeRoles(...R.ops, ...R.money), validateRequest(reportFileValidation), catchAsync(async (req: Request, res: Response) => {
+    const { format, name, ...spec } = req.body;
+    await sendReport(res, spec, format, req.user?.name || '', name);
 }));
 
 router.get('/payments', authMiddleware, authorizeRoles(...R.ops, ...R.money), catchAsync(async (req: Request, res: Response) => {

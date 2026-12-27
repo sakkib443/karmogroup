@@ -63,6 +63,9 @@ export default function PillowStory({ name, story, facts, cards }) {
   const reveal = reduce ? {} : { variants: group, initial: "hidden", whileInView: "show", viewport: VIEWPORT };
   const { banner } = story;
   const [close, room] = story.pair;
+  /* The cushion pages share this story: they say cushion, not pillow. */
+  const cushion = name.startsWith("Cushion");
+  const noun = cushion ? "cushion" : "pillow";
 
   return (
     <>
@@ -84,8 +87,8 @@ export default function PillowStory({ name, story, facts, cards }) {
       </section>
 
       {/* 2 — Three square parts. */}
-      <section className="my-1.5" aria-label="Karmo pillow, three ways">
-        <Strip eyebrow="Karmo pillow · Since 1965" lead="Softness you can feel." accent="Support that stays." pic={close.src} />
+      <section className="my-1.5" aria-label={`Karmo ${noun}, three ways`}>
+        <Strip eyebrow={`Karmo ${noun} · Since 1965`} lead={cushion ? "Where Comfort" : "Experience"} accent={cushion ? "meets Elegance" : "you can feel"} pic={close.src} />
         <motion.div {...reveal} className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
           {story.three.map((t) => (
             <motion.div key={t.src} variants={fade}>
@@ -112,8 +115,8 @@ export default function PillowStory({ name, story, facts, cards }) {
       </section>
 
       {/* 4 — Five parts: a tall film in the middle, two pictures stacked on each side. */}
-      <section className="my-[6px]" aria-label="Inside every Karmo pillow">
-        <Strip right eyebrow="Inside every Karmo pillow" lead="Made with care." accent="Made to be slept in." pic={close.src}>
+      <section className="my-[6px]" aria-label={`Inside every Karmo ${noun}`}>
+        <Strip right eyebrow={`Inside every Karmo ${noun}`} lead="Crafted" accent="to perfection" pic={close.src}>
           <Link href="/contact" className="group mt-5 inline-flex items-center gap-3">
             <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink underline decoration-ink/20 underline-offset-4 transition-colors group-hover:decoration-brand">Talk to us</span>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors duration-300 group-hover:border-brand group-hover:bg-brand group-hover:text-white"><FiArrowUpRight /></span>

@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import OrderLink from '@/components/admin/OrderLink';
-import toast from 'react-hot-toast';
-import { LuArrowDown, LuArrowUp, LuColumns3, LuDownload } from 'react-icons/lu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import { LuArrowDown, LuArrowUp, LuColumns3 } from 'react-icons/lu';
 import { Badge, Btn, Pager, cx } from '@/components/admin/ui';
 import { useGetAccountsLinesQuery, type AccountsLine, type AccountsLineTotals } from '@/redux/api/accountsApi';
-import { AccountsFilterBar, Note, downloadFile, errorText, toQuery, type AccountsFilters } from './shared';
+import { AccountsFilterBar, Note, downloadFile, errorText, toQuery, useFilterWords, type AccountsFilters } from './shared';
 import { count, fmtDhakaDate, money } from './format';
+import type { FileFormat } from '@/lib/reportFile';
 import { SalesRangeBar } from './SalesDaily';
 import type { RangeState } from '../../analytics/_components/RangeBar';
 
@@ -99,7 +100,7 @@ export default function ProductsTab({ f: baseF, set, range, setRange }: {
     const [hidden, setHiddenState] = useState<string[]>(() => savedHidden || COLS.filter((c) => c.off).map((c) => c.key));
     const setHidden = (h: string[]) => { savedHidden = h; setHiddenState(h); };
     const [q, setQ] = useState(f.q);
-    const [downloading, setDownloading] = useState(false);
+    const words = useFilterWords(f, { products: true });
 
     // Typing waits a moment before it asks the server.
     useEffect(() => {
@@ -126,15 +127,7 @@ export default function ProductsTab({ f: baseF, set, range, setRange }: {
         setSort(sort === `-${c.sort}` ? c.sort : `-${c.sort}`);
         setPage(1);
     };
-    const exportXlsx = async () => {
-        setDownloading(true);
-        try {
-            await downloadFile('/accounts/lines/export', { ...base, sort }, `karmo-accounts-${f.range.from === 'all' ? 'all' : f.range.from}-to-${f.range.to}.xlsx`);
-            toast.success('Excel downloaded.');
-        } catch {
-            toast.error('Could not download the Excel file. Try again in a moment.');
-        } finally { setDownloading(false); }
-    };
+    const save = (format: FileFormat) => downloadFile('/accounts/lines/export', { ...base, sort, format, filterText: words.join(' · ') }, `karmo-accounts-${f.range.from === 'all' ? 'all' : f.range.from}-to-${f.range.to}.${format}`);
 
     const TH = 'whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-gray-700';
     const TD = 'px-3 py-2.5 text-sm text-gray-700 align-middle';
@@ -148,9 +141,7 @@ export default function ProductsTab({ f: baseF, set, range, setRange }: {
                 <p className="text-sm text-gray-500">{data ? `${count(data.total)} order lines` : isLoading ? 'Loading…' : ''}</p>
                 <div className="flex gap-2">
                     <ColumnPicker hidden={hidden} setHidden={setHidden} />
-                    <Btn variant="primary" className="!rounded-md" icon={<LuDownload size={15} />} onClick={exportXlsx} disabled={downloading || !data?.total}>
-                        {downloading ? 'Preparing…' : 'Excel'}
-                    </Btn>
+                    <DownloadMenu run={save} disabled={!data?.total} />
                 </div>
             </div>
 

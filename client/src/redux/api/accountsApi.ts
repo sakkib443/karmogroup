@@ -459,6 +459,7 @@ export const accountsApi = baseApi.injectEndpoints({
 
 export const {
     useGetAccountsSummaryQuery,
+    useLazyGetAccountsSummaryQuery,
     useGetAccountsLinesQuery,
     useGetAccountsVendorsQuery,
     useGetVendorStatementQuery,
@@ -466,6 +467,7 @@ export const {
     useAddVendorPaymentMutation,
     useDeleteVendorPaymentMutation,
     useGetCashbookQuery,
+    useLazyGetCashbookQuery,
     useSaveBankCheckMutation,
     useGetAccountsSettingsQuery,
     useUpdateAccountsSettingsMutation,

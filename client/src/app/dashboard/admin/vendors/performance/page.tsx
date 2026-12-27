@@ -10,16 +10,18 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { LuArrowDown, LuArrowUp, LuDownload, LuHandCoins, LuPercent, LuShoppingCart, LuWallet, LuX } from 'react-icons/lu';
+import { LuArrowDown, LuArrowUp, LuHandCoins, LuPercent, LuShoppingCart, LuWallet, LuX } from 'react-icons/lu';
 import { Btn, PageHeader, cx, taka } from '@/components/admin/ui';
 import { DailyChart, Panel, Row, SURFACE, TodayCard, Toggle } from '@/components/admin/dashboards/OrdersOverview';
+import DownloadMenu from '@/components/admin/DownloadMenu';
 import { VendorTabs } from '@/components/admin/vendors/vendorUi';
 import { useGetVendorReportQuery, type VendorSum } from '@/redux/api/vendorApi';
 import { BD_DISTRICTS, BD_DIVISIONS, districtTerms, divisionTerms, getDistrict, getDivision } from '@/lib/bdGeo';
 import { thanasOf } from '@/lib/bdThanas';
 import { DEFAULT_ZONES, groupPlaces } from '@/lib/orderPlaces';
 import { typeName } from '@/lib/productTypes';
-import { Delta, Empty, Pick, downloadCsv, num, ordersText, pct } from '../../analytics/_components/parts';
+import type { ReportSpec } from '@/lib/reportFile';
+import { Delta, Empty, Pick, num, ordersText, pct } from '../../analytics/_components/parts';
 import { PRESETS, fmtDay, fmtPeriod, periodBefore } from '../../analytics/_components/period';
 import { startRange } from '../../analytics/_components/RangeBar';
 
@@ -157,14 +159,32 @@ export default function VendorReportPage() {
     const title = f.vendor === 'all' ? 'Vendor report' : `${vendorName(f.vendor) || 'Vendor'} report`;
     const orderLink = (status?: string) => `${ORDERS}?${[`vendor=${f.vendor === 'all' ? 'any' : f.vendor}`, status && `status=${status}`, ORDERS_DATE[range.preset] && `date=${ORDERS_DATE[range.preset]}`].filter(Boolean).join('&')}`;
 
-    const download = () => {
-        if (!r || !t) return;
-        const head = (name: string) => [name, 'Orders', 'Pieces', 'Sale value (BDT)', 'Commission (BDT)', 'Profit (BDT)'];
-        const block = (name: string, rows: Line[]) => [[name], head(name), ...rows.map((x) => [x.name, x.orders, x.pieces, x.sale, x.commission, x.karmoGets]), []];
-        downloadCsv(`karmo-vendors-${r.from}-to-${r.to}.csv`, [
-            [title, period], [],
-            ...block('Vendor', vendors), ...block('Product', products), ...block('Campaign', campaigns), ...block('District', districts), ...block('Thana', thanas), ...block(monthly ? 'Month' : 'Day', days),
-        ]);
+    const report = (): ReportSpec | null => {
+        if (!r || !t) return null;
+        const block = (name: string, title: string, rows: Line[], about?: string, whole = true) => ({
+            title, columns: [{ label: name }, ...(about ? [{ label: about }] : []), { label: 'Placed', type: 'num' as const, excelOnly: true }, ...COLS.map((c) => ({ label: c.label, type: c.money ? 'money' as const : 'num' as const }))],
+            rows: rows.map((x) => [x.name, ...(about ? [typeof x.sub === 'string' ? x.sub : ''] : []), x.placed, ...COLS.map((c) => x[c.key])]),
+            // An order with two products or campaigns stands in two rows: its orders are not added up there.
+            total: ['Total', ...(about ? [''] : []), whole ? rows.reduce((a, x) => a + x.placed, 0) : null, ...COLS.map((c) => (!whole && c.key === 'orders' ? null : rows.reduce((a, x) => a + x[c.key], 0)))],
+        });
+        const picked = (label: string, key: keyof F, name?: string) => f[key] !== 'all' && `${label}: ${name || f[key]}`;
+        return {
+            name: `karmo-vendors-${r.from}-to-${r.to}`, title, period,
+            filters: [
+                picked('Vendor', 'vendor', vendorName(f.vendor)), picked('Product', 'product', r.options.products.find((x) => x.value === f.product)?.label),
+                picked('Campaign', 'campaign', f.campaign === 'price-list' ? 'Own price list' : f.campaign === 'none' ? 'No campaign' : r.options.campaigns.find((x) => x.value === f.campaign)?.label),
+                picked('Division', 'division', dv?.name), picked('District', 'district', d?.name), picked('Thana', 'thana'),
+            ],
+            cards: [
+                { label: 'Sold orders', value: t.orders, type: 'num' }, { label: 'Pieces', value: t.pieces, type: 'num' }, { label: 'Sale value', value: t.sale, type: 'money' },
+                { label: "Vendors' commission", value: t.commission, type: 'money' }, { label: 'Profit', value: t.karmoGets, type: 'money' }, { label: 'Average order', value: t.average, type: 'money' },
+            ],
+            sections: [
+                block('Vendor', 'Vendors', vendors), block('Product', 'Products', products, 'Type', false), block('Campaign', 'Campaigns', campaigns, 'About', false),
+                block('District', 'Districts', districts, 'Division'), block('Thana', 'Thanas', thanas, 'District'), block(monthly ? 'Month' : 'Day', monthly ? 'Months' : 'Days', days),
+            ].filter((x) => x.rows.length),
+            notes: ['Profit = sale value − the vendor’s commission.', 'Orders with no thana written are not in the list of thanas.'],
+        };
     };
 
     const DATE = 'h-8 w-[128px] rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-700 outline-none focus:border-gray-500';
@@ -175,7 +195,7 @@ export default function VendorReportPage() {
             <PageHeader title={title} subtitle={`${period}${p && before ? ` · compared with ${fmtPeriod(before.from, before.to)}` : ''}`}
                 actions={<div className="flex flex-wrap gap-2 [&>*]:h-9! [&>*]:rounded-md!">
                     {f.vendor !== 'all' && <Btn href={`/dashboard/admin/vendors/${f.vendor}`}>Prices &amp; campaigns</Btn>}
-                    <Btn variant="primary" icon={<LuDownload size={15} />} onClick={download} disabled={!t?.placed}>Download</Btn>
+                    <DownloadMenu report={report} disabled={!t?.placed} />
                 </div>} />
 
             <div className={cx('mb-4', SURFACE)}>

@@ -39,7 +39,7 @@ const MAX_QTY = 99;
 
 const BUY_OPTIONS = [
   { id: "set", label: "1 Set Foam" },
-  { id: "single", label: "Single Pcs" },
+  { id: "single", label: "Single Pieces" },
   { id: "custom", label: "Custom Size" },
 ];
 

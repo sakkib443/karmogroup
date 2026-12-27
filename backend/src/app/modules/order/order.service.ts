@@ -867,7 +867,7 @@ const OrderService = {
     async getAllOrders(query: Record<string, unknown>, viewer: Viewer, most?: number) {
         // The order desk's own filters are pulled out here; everything else (status,
         // paymentStatus, paymentMethod, items.product…) goes to QueryBuilder.filter() as is.
-        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, thana, zonePlaces, risk, view, vendor, ...rest } = query;
+        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, thana, zonePlaces, risk, view, vendor, ids, ...rest } = query;
         const where: Record<string, any> = {};
         const and: Record<string, any>[] = [];
         const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -895,6 +895,8 @@ const OrderService = {
         if (Object.keys(scope).length) and.push(scope);
         // ?risk=review|high|fake|genuine — the fake-order check.
         if (risk && risk !== 'all') and.push(riskFilter(String(risk)));
+        // ?ids=a,b,c — the orders ticked in the list.
+        if (ids) and.push({ _id: { $in: String(ids).split(',').filter((x) => /^[a-f\d]{24}$/i.test(x)) } });
         const group = viewMatch(view);
         if (group) and.push(group);
         if (and.length) where.$and = and;

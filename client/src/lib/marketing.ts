@@ -127,6 +127,8 @@ function send(event: EventName, items: TrackItem[], value: number, extra: Record
         ...(i.category ? { item_category: i.category } : {}),
     }));
     const total = round(value);
+    // GA4 wants a sale's value without the delivery charge, which goes in its own `shipping` field.
+    const gaValue = round(Math.max(0, total - (Number(extra.shipping) || 0)));
 
     try {
         // GTM: GA4-style ecommerce on the data layer. Clear the previous object first,
@@ -135,12 +137,12 @@ function send(event: EventName, items: TrackItem[], value: number, extra: Record
             win.dataLayer.push({ ecommerce: null });
             // server_sent: our server already sends this purchase to GA4, so a GA4 tag in GTM
             // should skip it (Google Ads and other tags still use it).
-            win.dataLayer.push({ event, event_id: eventId, ...(event === 'purchase' && win.__karmoTrack?.ga4Server ? { server_sent: true } : {}), ecommerce: { currency: CURRENCY, value: total, items: gaItems, ...extra } });
+            win.dataLayer.push({ event, event_id: eventId, ...(event === 'purchase' && win.__karmoTrack?.ga4Server ? { server_sent: true } : {}), ecommerce: { currency: CURRENCY, value: gaValue, items: gaItems, ...extra } });
         }
         // GA4 loaded directly (not through GTM). A paid purchase only when our server is not
         // sending it already: GA4 can count two copies of one purchase as two.
         if (typeof win.gtag === 'function' && !(event === 'purchase' && win.__karmoTrack?.ga4Server)) {
-            win.gtag('event', event, { currency: CURRENCY, value: total, items: gaItems, ...extra });
+            win.gtag('event', event, { currency: CURRENCY, value: gaValue, items: gaItems, ...extra });
         }
         // Meta Pixel.
         if (typeof win.fbq === 'function') {

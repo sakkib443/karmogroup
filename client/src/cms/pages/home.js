@@ -40,13 +40,13 @@ export const hero = {
     slides: [
       /* The client's own six, second set (18 Dec 2026). x keeps the product in view when a phone crops the sides. */
       { id: "home-foam-1965", media: photo("/pages/home/hero/home-hero-foam-1965-v3-lite.webp", "A stack of yellow KARMO 1965 foam in a sunlit mustard living room with a cream sofa", { x: 19, y: 50 }), heading: "The Journey Since 1965", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
-      { id: "home-mattress-nakshi-kolos", media: photo("/pages/home/hero/home-hero-mattress-nakshi-kolos-lite.webp", "Karmo Nakshi Kolos euro top mattress on a cane and wood bed in a sunlit bedroom", { x: 48, y: 50 }), heading: "Rest made beautifully", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
+      { id: "home-mattress-nakshi-kolos", media: photo("/pages/home/hero/home-hero-mattress-nakshi-kolos-lite.webp", "Karmo Nakshi Kolos euro top mattress on a cane and wood bed in a sunlit bedroom", { x: 48, y: 50 }), heading: "Timeless comfort since 1965", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
       /* Third slide: the client's new emerald foam picture, the white swoosh at the bottom cut off and sharpened (23 Dec 2026).
          It takes the place of the green leaf mattress slide. */
-      { id: "home-high-resilience-foam", media: photo("/pages/home/hero/home-hero-high-resilience-foam-v12.webp", "Folds of emerald green Karmo high-resilience foam, a round close view showing the open cells inside", { x: 95, y: 80 }), heading: "High-resilience foam", headingSize: 100, align: "left", overlay: noOverlay },
-      { id: "home-comforter-mosaic", media: photo("/pages/home/hero/home-hero-comforter-ivory-mosaic-lite.webp", "Karmo comforter with a red, grey and yellow mosaic print on a bed, its carry bag in front", { x: 88, y: 50 }), heading: "Moments that make a house", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
-      { id: "home-pillow-airflow", media: photo("/pages/home/hero/home-hero-pillow-airflow-v3.webp", "Two white Karmo pillows on a bed, the top one open to show its soft microfibre filling", { x: 51, y: 50 }), heading: "Soft support, all night", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 20 } },
-      { id: "home-chemicals-warehouse", media: photo("/pages/home/hero/home-hero-chemicals-warehouse-v3-lite.webp", "Karmo chemicals warehouse with blue drums stacked on long racks", { x: 84, y: 50 }), heading: "Industrial chemistry built to last", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
+      { id: "home-high-resilience-foam", media: photo("/pages/home/hero/home-hero-high-resilience-foam-v12.webp", "Folds of emerald green Karmo high-resilience foam, a round close view showing the open cells inside", { x: 95, y: 80 }), heading: "Largest Raw Material Stock", headingSize: 100, align: "left", overlay: noOverlay },
+      { id: "home-comforter-mosaic", media: photo("/pages/home/hero/home-hero-comforter-ivory-mosaic-lite.webp", "Karmo comforter with a red, grey and yellow mosaic print on a bed, its carry bag in front", { x: 88, y: 50 }), heading: "Moments that makes a House feel like Home", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
+      { id: "home-pillow-airflow", media: photo("/pages/home/hero/home-hero-pillow-airflow-v3.webp", "Two white Karmo pillows on a bed, the top one open to show its soft microfibre filling", { x: 51, y: 50 }), heading: "Sleep Well, Live Well", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 20 } },
+      { id: "home-chemicals-warehouse", media: photo("/pages/home/hero/home-hero-chemicals-warehouse-v3-lite.webp", "Karmo chemicals warehouse with blue drums stacked on long racks", { x: 84, y: 50 }), heading: "International Quality Certification", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
     ],
   },
 };
@@ -145,7 +145,7 @@ export const explore = {
   defaults: {
     panels: [
       { href: "/mattress", image: img("/shared/explore/mattress-panel-v2.webp", "White floral Karmo mattress on a light wood floor beside a potted palm"), overlay: { color: SHADE, opacity: 35 }, line1: "Mattress made", line1Size: 100, line2: "for deep rest", cta: "Explore Now", align: "right" },
-      { href: "/hometex", image: img("/shared/explore/hometex-panel-v2.webp", "Curved cream sofa and round stone table in a mustard yellow living room"), overlay: { color: SHADE, opacity: 35 }, line1: "HomeTex for", line1Size: 100, line2: "every room", cta: "Explore Now", align: "right" },
+      { href: "/hometex", image: img("/shared/explore/hometex-panel-v2.webp", "Curved cream sofa and round stone table in a mustard yellow living room"), overlay: { color: SHADE, opacity: 35 }, line1: "Home Begins", line1Size: 100, line2: "Here", cta: "Explore Now", align: "right" },
     ],
     flagship: {
       shots: [
@@ -172,9 +172,9 @@ export const divisions = {
   ],
   defaults: {
     eyebrow: "Our Divisions",
-    title: "One group,",
+    title: "Your Perfect Partner For",
     titleSize: 100,
-    titleAccent: "four crafts",
+    titleAccent: "Complete Bedding Solution",
     tiles: [
       { name: "Foam", href: "/foam", image: img("/pages/home/divisions/foam-catalog-match-v1.webp", "Blue velvet sofa with back cushions shaped as the letters KARMO") },
       { name: "Mattress", href: "/mattress", image: img("/pages/home/divisions/mattress-catalog-v9.webp", "Hand pressing a red floral quilted Karmo mattress", pos("object-[center_58%]")) },

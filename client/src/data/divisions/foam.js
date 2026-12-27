@@ -43,7 +43,7 @@ const foam = {
     {
       id: "trusted",
       icon: "/shared/trust/cartoon-v3/trusted-v3.webp",
-      title: "Trusted By Million",
+      title: "Trusted By Millions",
       note: "homes & makers",
     },
     {
@@ -130,7 +130,7 @@ const foam = {
       image: "/pages/foam/furniture/mosaic/running-shoes-beside-karmo-foam-rolls.webp",
       alt: "Red and grey running shoes on a cream foam block beside rolls of foam",
       overlay: "bg-[#0b1a33]/20",
-      headingLead: "DESIGNED TO ENDURE",
+      headingLead: "AN EXPERIENCE OF A LIFE TIME",
       headingAccent: "",
       headingEnd: "",
       subline: "",
@@ -187,7 +187,7 @@ certifications: [
     alt: "Shoe sole taken apart: perforated insole, blue cushioning foam and a grey rubber outsole",
     width: 1536,
     height: 864,
-    heading: "Built density by density",
+    heading: "Specialized Polyurethanes & Polymers",
     subheading:
       "Soft wadding, hi-density rebonded cores and polyethylene bases — pressed and tested for furniture that lasts.",
     icons: [
@@ -216,7 +216,7 @@ certifications: [
       {
         id: "lounge",
         align: "left",
-        headingLead: "THE COMFORT YOU FEEL EVERY DAY",
+        headingLead: "WE CREATE THE CHEMISTRY OF COMFORT",
         headingAccent: "",
         kicker: "",
         // cta: ,

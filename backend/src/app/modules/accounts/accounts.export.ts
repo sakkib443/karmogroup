@@ -1,34 +1,48 @@
-import ExcelJS from 'exceljs';
+import type { ReportSpec } from '../../utils/reportFile';
+import { ORDER_STATUS_LABEL } from '../order/order.model';
 
-/** The Accounts lines (every line the filters match) as an Excel file, with a totals row. */
-export async function buildLinesXlsx(data: { from: string; to: string; rows: any[]; totals: Record<string, number>; flags: Record<string, boolean> }): Promise<Buffer> {
-    const wb = new ExcelJS.Workbook();
-    wb.creator = 'Karmo Group';
-    const ws = wb.addWorksheet('Accounts lines', { views: [{ state: 'frozen', ySplit: 1 }] });
-    const cols: [string, string, number][] = [
-        ['Date', 'date', 12], ['Order', 'orderNo', 12], ['Status', 'status', 12], ['Source', 'source', 9], ['Vendor', 'vendorName', 16],
-        ['Product', 'product', 36], ['Size', 'size', 16], ['Qty', 'qty', 6], ['MRP', 'mrp', 10], ['Unit price', 'unitPrice', 10],
-        ['MRP discount', 'mrpDiscount', 12], ['Line sale', 'lineSale', 11], ['Coupon', 'couponShare', 10], ['Net sale', 'netSale', 11],
-        ['Delivery charged', 'deliveryShare', 12], ['Courier', 'courierShare', 10], ['Gateway', 'gatewayShare', 10], ['Gateway method', 'gatewayMethod', 12],
-        ['Commission', 'commission', 11], ['Profit', 'profit', 12], ['Notes', 'flags', 40],
-    ];
-    ws.columns = cols.map(([header, key, width]) => ({ header, key, width }));
-    ws.getRow(1).font = { bold: true };
-    const money = new Set(['mrp', 'unitPrice', 'mrpDiscount', 'lineSale', 'couponShare', 'netSale', 'deliveryShare', 'courierShare', 'gatewayShare', 'commission', 'goodsCost', 'profit']);
-    for (const r of data.rows) ws.addRow({ ...r, flags: (r.flags || []).join(', ') });
+const day = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+/** What the marks on a line mean, in words. Cost price is not kept, so its mark is left out. */
+const NOTE: Record<string, string> = { vendorFigures_live: "Vendor figures from today's prices" };
+const noteOf = (f: string) => (f === 'costMissing' ? '' : NOTE[f] || f.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, (c) => c.toUpperCase()));
+
+/** The Accounts lines (every line the filters match) as a report, Excel or PDF, with the totals. */
+export function linesReport(data: { from: string; to: string; rows: any[]; totals: Record<string, number>; flags: Record<string, boolean>; deliveryLeftOut?: boolean }, filters: string[]): ReportSpec {
     const t = data.totals;
-    const tr = ws.addRow({
-        date: 'Total', qty: t.qty, mrp: t.mrp, mrpDiscount: t.mrpDiscount, lineSale: t.lineSale, couponShare: t.couponShare, netSale: t.netSale,
-        deliveryShare: t.deliveryShare, courierShare: t.courierShare, gatewayShare: t.gatewayShare, commission: t.commission, goodsCost: t.goodsCost, profit: t.profit,
-    });
-    tr.font = { bold: true };
-    ws.columns.forEach((c) => { if (c.key && money.has(c.key)) c.numFmt = '#,##0'; });
-    const info = wb.addWorksheet('About');
-    info.columns = [{ width: 34 }, { width: 40 }];
-    info.addRow(['Period', `${data.from} to ${data.to} (Dhaka days)`]);
-    info.addRow(['MRP in the totals row', 'MRP × quantity of every line']);
-    info.addRow(['Courier taken off the profit', data.flags.withCourier ? 'Yes' : 'No']);
-    info.addRow(['Gateway fee taken off the profit', data.flags.withGateway ? 'Yes' : 'No']);
-    const arr = await wb.xlsx.writeBuffer();
-    return Buffer.from(arr as ArrayBuffer);
+    return {
+        title: 'Accounts — every line',
+        period: data.from === data.to ? day(data.from) : `${day(data.from)} – ${day(data.to)}`,
+        filters,
+        cards: [
+            { label: 'Order lines', value: data.rows.length, type: 'num' },
+            { label: 'Pieces', value: t.qty, type: 'num' },
+            { label: 'Sale', value: t.lineSale, type: 'money' },
+            { label: 'Net sale', value: t.netSale, type: 'money' },
+            { label: "Vendors' commission", value: t.commission, type: 'money' },
+            { label: 'Profit', value: t.profit, type: 'money' },
+        ],
+        sections: [{
+            title: 'Order lines',
+            columns: [
+                { label: 'Date', type: 'date' }, { label: 'Order' }, { label: 'Status', excelOnly: true }, { label: 'Sold by' }, { label: 'Product' }, { label: 'Size' },
+                { label: 'Qty', type: 'num' }, { label: 'MRP each', type: 'money', excelOnly: true }, { label: 'Price each', type: 'money', excelOnly: true }, { label: 'MRP', type: 'money' },
+                { label: 'Discount', type: 'money' }, { label: 'Sale', type: 'money' }, { label: 'Coupon', type: 'money' }, { label: 'Net sale', type: 'money', excelOnly: true },
+                { label: 'Delivery', type: 'money' }, { label: 'Courier', type: 'money' }, { label: 'Gateway', type: 'money' }, { label: 'Gateway name', excelOnly: true },
+                { label: 'Commission', type: 'money' }, { label: 'Profit', type: 'money' }, { label: 'Note', excelOnly: true },
+            ],
+            rows: data.rows.map((r) => [
+                String(r.date).slice(0, 10), r.orderNo, ORDER_STATUS_LABEL[r.status] || r.status, r.source === 'vendor' ? r.vendorName || 'Vendor' : 'Karmo', r.product, r.size || '',
+                r.qty, r.mrp, r.unitPrice, r.mrp * r.qty, r.mrpDiscount, r.lineSale, r.couponShare, r.netSale, r.deliveryShare, r.courierShare, r.gatewayShare,
+                r.gatewayMethod || '', r.commission, r.profit,
+                [...(r.flags || []).map(noteOf), r.courierEstimated ? 'Courier charge is an estimate' : ''].filter((x, i, l) => x && l.indexOf(x) === i).join(', '),
+            ]),
+            total: ['Total', '', '', '', '', '', t.qty, null, null, t.mrpTotal, t.mrpDiscount, t.lineSale, t.couponShare, t.netSale, t.deliveryShare, t.courierShare, t.gatewayShare, '', t.commission, t.profit, ''],
+        }],
+        notes: [
+            `Profit = sale − coupon + delivery${data.flags.withCourier ? ' − courier' : ''}${data.flags.withGateway ? ' − gateway' : ''} − commission.`,
+            ...(!data.flags.withCourier ? ['The courier charge is shown but not taken off the profit.'] : []),
+            ...(!data.flags.withGateway ? ['The gateway charge is shown but not taken off the profit.'] : []),
+            ...(data.deliveryLeftOut ? ['With a product filter on, delivery charges are left out.'] : []),
+        ],
+    };
 }

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import config from '../../config';
 import AppError from '../../utils/AppError';
 import { sendEmail } from '../../utils/email';
+import { phoneVariants } from '../../utils/phone';
 import { User } from '../user/user.model';
 import { IAuthResponse, IJwtPayload, ITokens } from './auth.interface';
 import { canManageUser, isStaffRole } from '../../constants/roles';
@@ -176,17 +177,33 @@ const AuthService = {
     async login(payload: any): Promise<IAuthResponse> {
         const { email, phone, password } = payload;
 
-        // Find user by email OR phone
-        let user;
+        // Find the account by email OR phone. One phone can be on several accounts (a staff
+        // member who also shopped as a guest), so the password decides which one is meant;
+        // staff accounts are tried first.
+        let found: any[] = [];
         if (email) {
-            user = await User.findByEmail(String(email).trim().toLowerCase());
+            const one = await User.findByEmail(String(email).trim().toLowerCase());
+            if (one) found = [one];
         } else if (phone) {
-            user = await User.findOne({ phone: phone.trim() }).select('+password');
+            const typed = String(phone).trim();
+            found = await User.find({ phone: { $in: [...new Set([typed, ...phoneVariants(typed)])] } })
+                .select('+password').limit(20);
+            found = found.sort((a, b) => Number(isStaffRole(b.role)) - Number(isStaffRole(a.role))).slice(0, 5);
+        }
+
+        // As typed first; then without spaces at the ends, which come along when it is copied.
+        const tries = [...new Set([String(password), String(password).trim()])].filter(Boolean);
+        let user: any = null;
+        for (const p of tries) {
+            for (const u of found) {
+                if (!u.isDeleted && (await u.comparePassword(p))) { user = u; break; }
+            }
+            if (user) break;
         }
 
         // One answer for "no such account" and "wrong password", so nobody can find out
         // which emails have an account here.
-        if (!user || user.isDeleted || !(await user.comparePassword(password))) {
+        if (!user) {
             throw new AppError(401, 'That email or phone and password do not match.');
         }
         if (user.status === 'blocked') throw new AppError(403, 'Your account has been blocked. Contact support.');

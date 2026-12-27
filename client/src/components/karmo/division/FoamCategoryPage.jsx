@@ -131,7 +131,7 @@ function footwearLounge() {
   return {
     ...foam.lounge,
     image: FOOTWEAR_LOUNGE_IMAGE,
-    slides: foam.lounge.slides.map((s) => ({ ...s, image: FOOTWEAR_LOUNGE_IMAGE })),
+    slides: foam.lounge.slides.map((s) => ({ ...s, headingLead: "THE COMFORT YOU FEEL EVERY DAY", image: FOOTWEAR_LOUNGE_IMAGE })),
   };
 }
 
@@ -443,7 +443,7 @@ const FURNITURE_PATTERN = {
     ...foamFurniture.lounge,
     floorStage: false,
     image: BED_AUTO_LOUNGE_IMAGE,
-    slides: foamFurniture.lounge.slides.map((sl) => ({ ...sl, image: BED_AUTO_LOUNGE_IMAGE })),
+    slides: foamFurniture.lounge.slides.map((sl) => ({ ...sl, headingLead: "Decades of Craft, Designed for Today", image: BED_AUTO_LOUNGE_IMAGE })),
   },
   /* This page's own products, not Furniture's set foams: the contour foams under a heading per
      design — Karmo, Dhaka, Chattogram, Sylhet, Catalogue (client, 17 Dec 2026). */
@@ -456,7 +456,7 @@ const FURNITURE_PATTERN = {
 
 export const foamCategoryMeta = CATEGORIES;
 
-export default function FoamCategoryPage({ categoryKey }) {
+export default function FoamCategoryPage({ categoryKey, children }) {
   const data = buildFoamCategoryData(categoryKey);
-  return <DivisionPage data={data} />;
+  return <DivisionPage data={data}>{children}</DivisionPage>;
 }

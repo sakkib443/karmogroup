@@ -24,20 +24,6 @@ export function Delta({ now, before }: { now?: number; before?: number }) {
     return <span className={cx('inline-flex items-center gap-0.5 font-semibold', tone)}>{up ? <LuTrendingUp size={12} /> : <LuTrendingDown size={12} />}{Math.abs(p)}%</span>;
 }
 
-type Cell = string | number | { raw: string };
-/** Keeps Excel from dropping the first zero of a phone number. */
-export const phoneCell = (phone?: string): Cell => ({ raw: `="${String(phone || '').replace(/[^\d+]/g, '')}"` });
-
-/** A file Excel opens. What customers typed is never run as a formula. */
-export function downloadCsv(name: string, rows: Cell[][]) {
-    const text = (c: Cell) => (typeof c === 'number' ? String(c) : typeof c === 'string' ? (/^[=+\-@\t\r]/.test(c) ? `'${c}` : c) : c.raw);
-    const csv = rows.map((r) => r.map((c) => `"${text(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = name; a.click();
-    URL.revokeObjectURL(url);
-}
-
 export const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-8 text-center text-sm text-gray-400">{children}</p>;
 
 /** One strip of headline numbers. */

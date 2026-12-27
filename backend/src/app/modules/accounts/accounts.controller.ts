@@ -2,7 +2,8 @@ import { Request, Response } from 'express';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import AccountsService from './accounts.service';
-import { buildLinesXlsx } from './accounts.export';
+import { linesReport } from './accounts.export';
+import { sendReport } from '../../utils/reportFile';
 
 const q = (req: Request) => req.query as Record<string, unknown>;
 const actor = (req: Request) => ({ id: req.user?.userId, name: req.user?.name || req.user?.email || '', role: req.user?.role || '' });
@@ -13,10 +14,8 @@ const AccountsController = {
     lines: catchAsync(async (req: Request, res: Response) => ok(res, 'Accounts lines', await AccountsService.lines(q(req)))),
     exportLines: catchAsync(async (req: Request, res: Response) => {
         const data = await AccountsService.lines(q(req), true);
-        const buf = await buildLinesXlsx(data);
-        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', `attachment; filename="karmo-accounts-${data.from}-to-${data.to}.xlsx"`);
-        res.send(buf);
+        const filters = String(req.query.filterText || '').slice(0, 400).split(' · ').filter(Boolean);
+        await sendReport(res, linesReport(data, filters), req.query.format, req.user?.name || '', `karmo-accounts-${data.from}-to-${data.to}`);
     }),
     vendors: catchAsync(async (req: Request, res: Response) => ok(res, 'Vendor accounts', await AccountsService.vendors(q(req)))),
     statement: catchAsync(async (req: Request, res: Response) => ok(res, 'Vendor statement', await AccountsService.statement(String(req.params.id), q(req)))),

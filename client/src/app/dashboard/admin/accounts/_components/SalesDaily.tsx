@@ -7,11 +7,13 @@
  */
 import React, { useMemo, useState } from 'react';
 import { LuChevronDown, LuChevronRight } from 'react-icons/lu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import { sumOf, type ReportSpec } from '@/lib/reportFile';
 import { Badge, Segmented, cx } from '@/components/admin/ui';
 import { useGetAccountsDailyQuery, type AccountsPeriod, type AccountsProductRow } from '@/redux/api/accountsApi';
 import { addDays, bucketLabel, dhakaToday, fmtPeriod } from '../../analytics/_components/period';
 import type { RangeState } from '../../analytics/_components/RangeBar';
-import { ACCOUNT_LABEL, AccountsFilterBar, Note, Tile, errorText, toQuery, type AccountsFilters } from './shared';
+import { ACCOUNT_LABEL, AccountsFilterBar, Note, Tile, errorText, toQuery, useFilterWords, type AccountsFilters } from './shared';
 import { count, money, plural } from './format';
 
 type Group = 'day' | 'month';
@@ -210,6 +212,40 @@ export default function SalesDaily({ f, set, range, setRange }: {
     const allOpen = periods.length > 0 && periods.every((p, i) => isOpen(p.key, i));
     const setAll = (v: boolean) => setOpen(Object.fromEntries(periods.map((p) => [p.key, v])));
     const L = isLoading;
+    const words = useFilterWords(f, { products: true });
+
+    const report = (): ReportSpec | null => {
+        if (!data || !t || !periods.length) return null;
+        const days = [...periods].reverse(); // a paper reads from the first day on
+        const name = (x: AccountsPeriod) => (group === 'day' ? x.key : x.label || bucketLabel(x.key, group, true));
+        const when = { label: group === 'day' ? 'Date' : 'Month', type: group === 'day' ? 'date' as const : 'text' as const };
+        const tk = (label: string, excelOnly = false) => ({ label, type: 'money' as const, excelOnly });
+        const n = (label: string) => ({ label, type: 'num' as const });
+        const accounts = days.flatMap((x) => (x.money?.byAccount || []).filter((a) => a.in || a.out).map((a) => [name(x), ACCOUNT_LABEL[a.account] || a.account, a.in, a.out]));
+        return {
+            name: `karmo-sales-${group === 'day' ? 'daily' : 'monthly'}-${data.from}-to-${data.to}`, title: group === 'day' ? 'Sales day by day' : 'Sales month by month', period: fmtPeriod(data.from, data.to), filters: words,
+            cards: [
+                { label: 'Sale', value: t.saleTotal, type: 'money' }, { label: 'Profit', value: t.profit, type: 'money' }, { label: 'Received', value: t.received, type: 'money' },
+                { label: 'Still to collect', value: t.due, type: 'money' }, { label: 'Money in', value: data.money.in, type: 'money' }, { label: 'Money out', value: data.money.out, type: 'money' },
+            ],
+            sections: [
+                {
+                    title: group === 'day' ? 'Day by day' : 'Month by month',
+                    columns: [when, n('Orders'), n('Pieces'), tk('MRP', true), tk('Discount', true), tk('Sale'), tk('Coupon'), tk('Delivery'), tk('Courier'), tk('Gateway'), tk('Commission'), tk('Profit'), tk('Received'), tk('Still to collect'), tk('Money in', true), tk('Money out', true)],
+                    rows: days.map((x) => { const p = x.totals; return [name(x), x.orders, x.pieces, p.mrpTotal, p.mrpDiscount, p.saleTotal, p.couponDiscount, p.deliveryCharged, p.courier, p.gateway, p.commission, p.profit, p.received, p.due, x.money?.in || 0, x.money?.out || 0]; }),
+                    total: ['Total', sumOf(days, (x) => x.orders), sumOf(days, (x) => x.pieces), t.mrpTotal, t.mrpDiscount, t.saleTotal, t.couponDiscount, t.deliveryCharged, t.courier, t.gateway, t.commission, t.profit, t.received, t.due, data.money.in, data.money.out],
+                },
+                {
+                    title: 'Products sold',
+                    columns: [when, { label: 'Product' }, { label: 'Size' }, { label: 'Sold by' }, n('Qty'), tk('MRP'), tk('Discount'), tk('Sale'), tk('Coupon'), tk('Delivery'), tk('Courier'), tk('Gateway'), tk('Commission'), tk('Profit')],
+                    rows: days.flatMap((x) => x.products.map((p) => [name(x), p.product, p.size || '', p.source === 'vendor' ? p.vendorName || 'Vendor' : 'Karmo', p.qty, p.mrpTotal, p.mrpDiscount, p.saleTotal, p.couponShare, p.deliveryShare, p.courierShare, p.gatewayShare, p.commission, p.profit])),
+                    total: ['Total', '', '', '', sumOf(days, (x) => x.pieces), t.mrpTotal, t.mrpDiscount, t.saleTotal, t.couponDiscount, t.deliveryCharged, t.courier, t.gateway, t.commission, t.profit],
+                },
+                ...(accounts.length ? [{ title: 'Money by account', note: 'Moves between your own accounts are in these lines, but not in Money in / out above', columns: [when, { label: 'Account' }, tk('In'), tk('Out')], rows: accounts, total: ['Total', '', sumOf(accounts, (x) => Number(x[2])), sumOf(accounts, (x) => Number(x[3]))] }] : []),
+            ],
+            notes: ['Money in / out = what really moved on that day, from the cash book.', !!data.courierReturned && `Courier charge on parcels that came back (not in the profit): ${money(data.courierReturned)}`, data.deliveryLeftOut && 'With a product filter on, delivery charges are left out.'],
+        };
+    };
 
     return (
         <div>
@@ -231,11 +267,14 @@ export default function SalesDaily({ f, set, range, setRange }: {
 
             <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-sm text-gray-500">{data ? `${fmtPeriod(data.from, data.to)} · ${plural(periods.length, group === 'day' ? 'day' : 'month')} with sales or money` : L ? 'Loading…' : ''}</p>
+                <span className="ml-auto flex items-center gap-3">
                 {periods.length > 1 && (
                     <button type="button" onClick={() => setAll(!allOpen)} className="text-xs font-semibold text-[var(--color-primary)] hover:underline">
                         {allOpen ? 'Collapse all' : 'Expand all'}
                     </button>
                 )}
+                <DownloadMenu report={report} disabled={!periods.length} />
+                </span>
             </div>
 
             <div className={cx('space-y-2.5 transition-opacity', isFetching && !L && 'opacity-70')}>

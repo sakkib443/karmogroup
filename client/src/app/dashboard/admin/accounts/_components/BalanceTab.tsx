@@ -11,10 +11,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { LuCircleAlert, LuCircleCheck, LuChevronRight, LuPrinter, LuTriangleAlert } from 'react-icons/lu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import type { ReportSpec } from '@/lib/reportFile';
 import { Btn, cx } from '@/components/admin/ui';
 import { useGetVendorsQuery } from '@/redux/api/vendorApi';
 import {
-    useGetAccountsBalanceQuery, useGetAccountsSummaryQuery, useSaveBalanceChecksMutation,
+    useGetAccountsBalanceQuery, useGetAccountsSummaryQuery, useLazyGetAccountsSummaryQuery, useSaveBalanceChecksMutation,
     type AccountsBalance, type BalanceAccount, type BalanceLine, type MoneyAccount,
 } from '@/redux/api/accountsApi';
 import { dhakaToday } from '../../analytics/_components/period';
@@ -345,6 +347,43 @@ function OrdersCheck({ b }: { b: AccountsBalance }) {
 export default function BalanceTab() {
     const [date, setDate] = useState(dhakaToday());
     const { data: b, isLoading, isFetching, isError, error, refetch } = useGetAccountsBalanceQuery({ date });
+    const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
+    const [getSummary] = useLazyGetAccountsSummaryQuery();
+
+    const report = async (): Promise<ReportSpec | null> => {
+        if (!b) return null;
+        const tk = (label: string) => ({ label, type: 'money' as const });
+        const ask = { from: b.openingDate || undefined, to: b.date, withCourier: true, withGateway: true, withCost: false };
+        const sources = await Promise.all([
+            { name: 'Karmo own (website & phone)', q: { ...ask, source: 'own' as const } },
+            ...vendors.map((v) => ({ name: v.isDeleted ? `${v.name} (removed)` : v.name, q: { ...ask, source: 'vendor' as const, vendor: v._id } })),
+        ].map(async (x) => ({ name: x.name, s: await getSummary(x.q, true).unwrap() })));
+        const bySource = sources.map(({ name, s }) => [name, s.orders || 0, (s.netSale || 0) + (s.deliveryCharged || 0), s.profit || 0, s.received || 0, s.due || 0]);
+        const accounts = [...b.right.accounts.map((a) => [a.label || ACCOUNT_LABEL[a.account], a.system, a.actual, a.actualDate ? fmtDhakaDate(a.actualDate) : 'not checked', a.difference]), ...b.right.pending.map((x) => [x.label, x.amount, null, '', null])];
+        return {
+            name: `karmo-full-account-${b.date}`, title: 'Full account', period: `Up to ${fmtDhakaDate(b.date)}${b.openingDate ? `, since ${fmtDhakaDate(b.openingDate)}` : ''}`,
+            cards: [
+                { label: 'Should be there now', value: b.left.total, type: 'money' }, { label: 'Where the money is', value: b.right.total, type: 'money' },
+                { label: 'Vendors owe Karmo', value: b.notInCash.vendorOwes, type: 'money' }, { label: 'Still to collect from customers', value: b.notInCash.stillToCollect, type: 'money' },
+            ],
+            sections: [
+                {
+                    title: 'Money earned', columns: [{ label: 'From' }, { label: 'Entries', type: 'num' }, tk('Amount')],
+                    rows: [['Opening balance', null, b.left.opening], ...b.left.lines.map((l) => [l.label, l.count ?? null, l.amount]), ...b.left.less.map((l) => [`Less: ${l.label}`, l.count ?? null, -l.amount])],
+                    total: ['Should be there now', null, b.left.total],
+                },
+                { title: 'Where the money is', columns: [{ label: 'Account' }, tk('In the book'), tk('Real balance'), { label: 'Checked on' }, tk('Difference')], rows: accounts, total: ['Total', b.right.total, null, '', null] },
+                {
+                    title: 'Earned by source', columns: [{ label: 'Sold by' }, { label: 'Orders', type: 'num' }, tk('Sale'), tk('Profit'), tk('Received'), tk('Still to collect')], rows: bySource,
+                    total: ['Total', ...[1, 2, 3, 4, 5].map((i) => bySource.reduce((a, x) => a + Number(x[i]), 0))],
+                },
+                ...(b.orders && !b.orders.match ? [{
+                    title: 'Orders that differ', note: `${b.orders.count} orders whose own money differs from the cash book`, columns: [{ label: 'Order' }, tk('The order says'), tk('The cash book has'), tk('Difference')],
+                    rows: b.orders.rows.map((r) => [r.orderNo, r.held, r.inBook, r.inBook - r.held]),
+                }] : []),
+            ],
+        };
+    };
 
     return (
         <div className={cx('space-y-4 transition-opacity', isFetching && !isLoading && 'opacity-70')}>
@@ -354,6 +393,7 @@ export default function BalanceTab() {
                     className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-[var(--color-primary)]" />
                 {date !== dhakaToday() && <button type="button" onClick={() => setDate(dhakaToday())} className="text-xs font-semibold text-[var(--color-primary)] hover:underline">Today</button>}
                 <Btn className="!rounded-md sm:ml-auto" icon={<LuPrinter size={15} />} onClick={() => window.print()} disabled={!b}>Print</Btn>
+                <DownloadMenu report={report} disabled={!b} />
             </div>
 
             {isError && <Note tone="error" onRetry={refetch}>Could not load the full account. {errorText(error, 'Try again in a moment.')}</Note>}

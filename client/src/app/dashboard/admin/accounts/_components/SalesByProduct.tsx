@@ -2,13 +2,16 @@
 
 /**
  * Accounts › Sales › By product: one row per product (+ size + who sold it) for the period,
- * with totals; sortable; CSV download. Backend: GET /accounts/products.
+ * with totals; sortable; Excel / PDF download. Backend: GET /accounts/products.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { LuArrowDown, LuArrowUp, LuDownload } from 'react-icons/lu';
-import { Btn, cx } from '@/components/admin/ui';
+import { LuArrowDown, LuArrowUp } from 'react-icons/lu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import { fmtPeriod } from '../../analytics/_components/period';
+import type { ReportSpec } from '@/lib/reportFile';
+import { cx } from '@/components/admin/ui';
 import { useGetAccountsProductsQuery, type AccountsProductRow } from '@/redux/api/accountsApi';
-import { AccountsFilterBar, Note, errorText, toQuery, type AccountsFilters } from './shared';
+import { AccountsFilterBar, Note, errorText, toQuery, useFilterWords, type AccountsFilters } from './shared';
 import { SalesRangeBar } from './SalesDaily';
 import type { RangeState } from '../../analytics/_components/RangeBar';
 import { count, money } from './format';
@@ -39,17 +42,13 @@ const TH = 'whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-gray-700';
 const TD = 'px-3 py-2.5 text-sm text-gray-700';
 const NUM = 'whitespace-nowrap text-right tabular-nums';
 
-const csvCell = (v: unknown) => {
-    const s = v === undefined || v === null ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
 /** range/setRange: Accounts › Sales passes its one period (shared with Day by day and Every line). */
 export default function SalesByProduct({ f: base, set, range, setRange }: {
     f: AccountsFilters; set: (p: Partial<AccountsFilters>) => void; range?: RangeState; setRange?: (r: RangeState) => void;
 }) {
     const f = range ? { ...base, range } : base;
     const [sort, setSort] = useState<{ key: Key; desc: boolean }>({ key: 'netSale', desc: true });
+    const words = useFilterWords(f, { products: true });
     const [q, setQ] = useState(f.q);
     useEffect(() => {
         const t = setTimeout(() => { if (q !== f.q) set({ q }); }, 350);
@@ -79,20 +78,19 @@ export default function SalesByProduct({ f: base, set, range, setRange }: {
         return c.qty ? count(v) : money(v);
     };
 
-    const exportCsv = () => {
-        const head = COLS.map((c) => (c.key === 'product' ? 'Product' : c.label));
-        head.splice(1, 0, 'Size');
-        const lines = rows.map((r) => {
-            const vals = COLS.map((c) => (c.key === 'product' ? r.product : c.key === 'source' ? (r.source === 'vendor' ? r.vendorName || 'Vendor' : 'Karmo') : Number(r[c.key]) || 0));
-            vals.splice(1, 0, r.size || '');
-            return vals.map(csvCell).join(',');
-        });
-        const blob = new Blob(['\uFEFF' + [head.map(csvCell).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = `karmo-sales-by-product-${f.range.from === 'all' ? 'all' : f.range.from}-to-${f.range.to}.csv`;
-        document.body.appendChild(a); a.click(); a.remove();
-        URL.revokeObjectURL(url);
+    const report = (): ReportSpec => {
+        const nums = COLS.filter((c) => c.num);
+        const period = data?.from && data.to ? fmtPeriod(data.from, data.to) : f.range.from === 'all' ? 'All time' : fmtPeriod(f.range.from, f.range.to);
+        return {
+            name: `karmo-sales-by-product-${f.range.from === 'all' ? 'all' : f.range.from}-to-${f.range.to}`, title: 'Sales by product', period, filters: words,
+            sections: [{
+                title: 'Sales by product',
+                columns: [{ label: 'Product' }, { label: 'Size' }, { label: 'Sold by' }, ...nums.map((c) => ({ label: c.label, type: c.qty ? 'num' as const : 'money' as const, excelOnly: c.key === 'orders' }))],
+                rows: rows.map((r) => [r.product, r.size || '', r.source === 'vendor' ? r.vendorName || 'Vendor' : 'Karmo', ...nums.map((c) => Number(r[c.key]) || 0)]),
+                total: ['Total', '', '', ...nums.map((c) => sum(c.key))],
+            }],
+            notes: ['One order can hold several products, so the orders of the lines can add up to more than the total.', data?.deliveryLeftOut && 'With a product filter on, delivery charges are left out.'],
+        };
     };
 
     return (
@@ -102,7 +100,7 @@ export default function SalesByProduct({ f: base, set, range, setRange }: {
 
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-gray-500">{data ? `${count(rows.length)} products` : isLoading ? 'Loading…' : ''}</p>
-                <Btn className="!rounded-md" icon={<LuDownload size={15} />} onClick={exportCsv} disabled={!rows.length}>CSV</Btn>
+                <DownloadMenu report={report} disabled={!rows.length} />
             </div>
 
             {isError && <Note tone="error" onRetry={refetch}>Could not load the sales by product. {errorText(error, 'Try again in a moment.')}</Note>}

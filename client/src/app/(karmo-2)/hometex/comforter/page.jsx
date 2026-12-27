@@ -49,7 +49,7 @@ const page = {
          Was comforter-teal-rose-bedroom-soft.webp. */
       /* Client, 7 Dec 2026: this red bedroom is now slide 1; bags moved right and flattened locally
          (bagmove.py in the masters folder), heading raised to the top right over the curtains. */
-      { id: "comforter-2", bg: HERO, alt: SEO.alt, headline: "Wrap yourself in warmth", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[16vh] lg:max-w-none! lg:pr-[4vw]!" },
+      { id: "comforter-2", bg: HERO, alt: SEO.alt, headline: "Luxury Woven into every thread", subtitle: "Soft, breathable Karmo comforters for every season, packed fresh and ready for your bed.", cta: { label: "Shop comforters", href: "#hometex-offers" }, align: "right", blockLeft: true, contentClassName: "justify-start! pt-[16vh] lg:max-w-none! lg:pr-[4vw]!" },
       /* Slide 2: the client's film of the grey comforter with red flowers on a wooden bed, silent and
          looping (Comforter_2026\Video, client 24 Dec 2026). The film is 8 s, the same as the slide. */
       { id: "comforter-film", bg: "/pages/hometex/comforter/videos/karmo-comforter-wooden-bed-hero-poster.webp", video: "/pages/hometex/comforter/videos/karmo-comforter-wooden-bed-hero.mp4", alt: "A grey Karmo comforter with red flowers spread on a wooden bed with white pillows", headline: "Soft layers, sweet dreams", align: "left", contentClassName: "justify-start! pt-[16vh]" },
@@ -156,8 +156,9 @@ export default async function ComforterRoute() {
           }),
         ]}
       />
-      <DivisionPage data={data} />
-      <PageGuide guide={PAGE_GUIDES["/hometex/comforter"]} />
+      <DivisionPage data={data}>
+        <PageGuide guide={PAGE_GUIDES["/hometex/comforter"]} />
+      </DivisionPage>
     </>
   );
 }

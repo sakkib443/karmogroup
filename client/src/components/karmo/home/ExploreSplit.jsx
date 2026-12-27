@@ -46,8 +46,8 @@ const DEFAULT_PANELS = [
     href: "/hometex",
     src: "/shared/explore/hometex-panel-v2.webp",
     alt: "Curved cream sofa and round stone table in a mustard yellow living room",
-    line1: "HomeTex for",
-    line2: "every room",
+    line1: "Home Begins",
+    line2: "Here",
     /* Sofa left — keep copy on the open yellow wall at right. */
     align: "right",
     position: "object-center",

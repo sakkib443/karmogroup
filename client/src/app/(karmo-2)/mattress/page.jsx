@@ -42,8 +42,9 @@ export default async function MattressRoute() {
           collectionSchema({ name: "Karmo Mattress", description: DESCRIPTION, path: "/mattress", items: ITEMS }),
         ]}
       />
-      <DivisionPage data={data} />
-      <PageGuide guide={PAGE_GUIDES["/mattress"]} />
+      <DivisionPage data={data}>
+        <PageGuide guide={PAGE_GUIDES["/mattress"]} />
+      </DivisionPage>
     </>
   );
 }

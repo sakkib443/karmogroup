@@ -61,7 +61,7 @@ export const FOAM_BUYBOX_ICONS = [
   },
   {
     src: "/products/common/buybox-icons/nights-100.webp",
-    label: "Maker ready",
+    label: "For upholstery",
   },
 ];
 
@@ -141,7 +141,7 @@ const CUSHION_USE =
   "Cushioning for bedding, furniture, automotive interiors, carpet underlay and packaging. Light, durable and comfortable. Also used in vehicle seats, roof liners, dashboards and instrument panels, and in footwear and garment accessories.";
 
 const UPHOLSTERY_USE =
-  "A major component for upholstery and furniture, and known for bedding and automotive work. Also used in vehicle seats, roof liners, dashboards and instrument panels, and in footwear and garment accessories.";
+  "A major component in upholstery and furniture, known for its durability in bedding and automotive use. Also used in vehicle seats, roof liners, dashboards and instrument panels, and in footwear and garment accessories.";
 
 function tds(density, ifd25, ifd65, tensile, elongation, airflow) {
   return [
@@ -196,7 +196,7 @@ const FOAM_CATALOGUE = {
     technical: tds("40 (±) kg/m³", "66.1 lbs", "137.5 lbs", "18 PSI", "171%", "1.7 scfm"),
     setSizes: SET_SIZES,
     bedSizes: BED_SIZES,
-    features: ["Elastic nature", "More resilient", "Fine cell structure", "Rubber grade foam", "Higher durability"],
+    features: ["Elastic by nature", "More resilient", "Fine cell structure", "Rubber grade foam", "Higher durability"],
     use: CUSHION_USE,
   },
   "combo-4g": {
@@ -216,7 +216,7 @@ const FOAM_CATALOGUE = {
     technical: tds("50 (±) kg/m³", "65.7 lbs", "137 lbs", "18.9 PSI", "207%", "1.3 scfm"),
     setSizes: SET_SIZES,
     bedSizes: BED_SIZES,
-    features: ["Most durable", "Most resilient", "Flexible", "Weighted foam", "Pure rubber grade foam", "Finest cell structure", "High density"],
+    features: ["Most durable", "Most resilient", "Flexible", "Weighted foam", "Full rubber grade foam", "Finest cell structure", "High density"],
     use: CUSHION_USE,
   },
 };
@@ -228,6 +228,8 @@ function contourCatalogue({ base, colour, design, grade }) {
     ...FOAM_CATALOGUE[base],
     color: colour,
     specLabels: ["Foam", "Colour", "In the set"],
+    /* The flat foam's list of uses (bedding, footwear…) is not this seat's: the note opens the description. */
+    use: "",
     setSizes: [],
     bedSizes: [],
     note: `The ${design} design in ${grade} foam, shaped for the seat and the back, with no filler. Every number below comes from the Karmo Foam Catalogue.`,
@@ -245,6 +247,17 @@ function offersOf(id) {
   const combo = pick(comboItems);
   return set && combo ? { set, combo } : null;
 }
+
+/* Signature has no catalogue page: no grade, colour or test numbers, only what the set is. */
+const SIGNATURE_TEXT = {
+  line: "Where Signature comfort lies",
+  specs: ["Signature", "5 sit + 5 back"],
+  specLabels: ["Grade", "In the set"],
+  catalogue: {
+    note: "Where Signature comfort lies: five seat pieces and five back pieces of Karmo Signature foam.",
+    technical: [{ label: "Sold as", value: "1 set" }],
+  },
+};
 
 export function withFoamOffer(product, offer) {
   const o = product.offers?.[offer];
@@ -352,6 +365,7 @@ function toDetail(item) {
     textureSrc: "/products/foam/foam-pore-texture.webp",
     pricingFamily: "foam",
   };
+  if (item.id === "combo-signature") Object.assign(detail, SIGNATURE_TEXT, { description: SIGNATURE_TEXT.line });
   return withFoamOffer(detail, "set");
 }
 

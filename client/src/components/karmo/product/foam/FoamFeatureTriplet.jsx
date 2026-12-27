@@ -24,7 +24,7 @@ import { bandOf } from "@/components/karmo/product/productBands";
    screen, then plays once and stops on the foam stack. */
 const PARTS = [
   /* -hd: denoised, 2x upscaled and sharpened copies (6 Dec 2026); the originals stay in place for other pages. */
-  { kind: "video", src: "/shared/videos/shorts/fb-reel-921228060438784-sofa-foam-hd.mp4", label: "Trusted since 1965", lines: ["Trusted", "since", "1965"], position: "object-center", once: true },
+  { kind: "video", src: "/shared/videos/shorts/fb-reel-921228060438784-sofa-foam-hd.mp4", label: "Rooted in Heritage", lines: ["Rooted", "in", "Heritage"], position: "object-center", once: true },
   /* 6 Dec 2026 (client): the two clips from the five-clip band below — its top-left and its tall middle —
      moved up here; this band's own middle (IFD press test) and right (Karmo vs other compression test)
      moved down into their places. */

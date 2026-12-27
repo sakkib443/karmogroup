@@ -11,6 +11,7 @@ import {
   quoteMattressPrice,
   sizePresetsFor,
 } from "@/components/karmo/product/mattressPricing";
+import { MATTRESS_LAYERS } from "@/components/karmo/product/mattressLayers";
 
 export {
   quoteMattressPrice,
@@ -82,8 +83,18 @@ const INSIDE_BUILD = {
   ],
 };
 
-function buildFor() {
-  return INSIDE_BUILD;
+/** "What's Inside" in the Description panel lists the product's own layers (mattressLayers.js); a layer used twice is named once. */
+function buildFor(id) {
+  const seen = new Map();
+  for (const layer of MATTRESS_LAYERS[id]?.layers || []) {
+    const hit = seen.get(layer.title);
+    if (hit) hit.count += 1;
+    else seen.set(layer.title, { title: layer.title, body: layer.note, count: 1 });
+  }
+  return {
+    ...INSIDE_BUILD,
+    layers: [...seen.values()].map(({ title, body, count }) => ({ title: count > 1 ? `${title} × ${count}` : title, body })),
+  };
 }
 
 /**
@@ -93,15 +104,15 @@ function buildFor() {
  * imperial (brighter blue) and orthopedic (warm rust) are colour-graded from the
  * closest fabric, since no clip was shot in those prints.
  */
-/* Heading over each film — from the client-approved tagline list (docs/copy/taglines.md), word for word. */
+/* Heading over each film — from the client's tagline PDFs (karmo-library/01-taglines), word for word. */
 const FILM_HEADINGS = {
-  king: "Crafted to perfection",
-  prestige: "Where Signature comfort lies",
-  orthopedic: "Crafted to Last",
-  "imperial-eurotop": "Where Comfort meets Elegance",
-  "bonnell-spring": "Experience you can feel",
-  "pillow-top-pocket-spring": "Elevate your sleep",
-  "euro-top-pocket-spring": "Comfort that lasts beyond the night",
+  king: "Comfort Worth Every Taka.",
+  prestige: "Two Comforts. One Mattress.",
+  orthopedic: "Designed for Perfect Posture.",
+  "imperial-eurotop": "Experience True Euro Comfort.",
+  "bonnell-spring": "Spring Comfort. Lasting Quality.",
+  "pillow-top-pocket-spring": "Feel the Power of Perfect Springs.",
+  "euro-top-pocket-spring": "Pocket Spring Power, Euro Top Softness.",
   topper: "Sleep Well, Live Well",
 };
 const FILM_BY_ID = Object.fromEntries(
@@ -284,7 +295,7 @@ const GALLERY_ALTS = {
   [KING_REAL_GALLERY[1]]: "Karmo King Mattress in navy fabric with blue flowers, seen from the front corner",
   [KING_REAL_GALLERY[2]]: "Side view of the Karmo King Mattress with white piping and the Karmo label",
   [KING_REAL_GALLERY[3]]: "Close-up of the Karmo label and quilted corner of the Karmo King Mattress",
-  [SHARED_ROOM_SHOT]: "Karmo euro top mattress in grey and yellow damask with green pillows on a carved wood base",
+  [SHARED_ROOM_SHOT]: "Karmo mattress in grey and yellow damask with green pillows on a carved wood base",
 };
 
 const REAL_BY_ID = {
@@ -393,7 +404,10 @@ function toDetail(item) {
     brochure: item.brochure || null,
     ...(item.brochure && { descriptionPanel: brochurePanel(item) }),
     category: item.category || "mattress",
+    /** This product's own words for a band shared by all mattresses (productBands.js). */
+    ...(item.bands && { bands: item.bands }),
     firmness:
+      item.firmness ||
       (item.specs || []).find((s) =>
         /soft|firm|medium/i.test(String(s))
       ) || "Medium Firm",
@@ -424,7 +438,7 @@ function toDetail(item) {
     /** Fixed clips for the Inside-every-Karmo-mattress band — identical on every mattress page. */
     insideClips: INSIDE_CLIPS,
     /** Cross-section band — the same picture and layers on every page. */
-    build: buildFor(),
+    build: buildFor(item.id),
     shortName: item.shortName || item.name,
     thickness: item.thickness,
     specs: item.specs || [],

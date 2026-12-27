@@ -53,7 +53,7 @@ const page = {
     },
     bottom: {
       image: { src: `${PILLOW}/hero/pillow-floating-cloud-feathers-wide.webp`, alt: "Two Karmo Plush pillows floating over soft clouds with feathers", position: "object-[85%_center]" },
-      title: ["The comfort", "you feel every day"],
+      title: ["Redefining", "Everyday Comfort"],
     },
   },
 };
@@ -73,8 +73,9 @@ export default function HomeTexRoute() {
           collectionSchema({ name: "Karmo HomeTex", description: DESCRIPTION, path: "/hometex", items }),
         ]}
       />
-      <DivisionPage data={page} />
-      <PageGuide guide={PAGE_GUIDES["/hometex"]} />
+      <DivisionPage data={page}>
+        <PageGuide guide={PAGE_GUIDES["/hometex"]} />
+      </DivisionPage>
     </>
   );
 }

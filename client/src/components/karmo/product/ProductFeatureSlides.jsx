@@ -18,7 +18,9 @@ import { bandOf } from "@/components/karmo/product/productBands";
 
 /* Middle part: ball-drop clip (client, 23 Nov 2026). It replaced the three rotating sleeper
    photos: /products/common/lifestyle/karmo-comfort-v3-pose-01.webp, -pose-02d.webp, -pose-03.webp */
-const BALL = { src: "/pages/mattress/ball-web.mp4", label: "Ball drop test · No motion transfer" };
+const BALL = { src: "/pages/mattress/ball-web.mp4", label: "Ball drop test" };
+/* Only these mattresses claim no motion transfer in the brochure, so only their label says it. */
+const NO_MOTION = ["imperial-eurotop", "pillow-top-pocket-spring", "euro-top-pocket-spring"];
 
 /* The model film now lives in the middle of ProductBuildAside (client, 24 Nov 2026). */
 
@@ -29,6 +31,7 @@ export default function ProductFeatureSlides({ product }) {
   const reduceMotion = useReducedMotion();
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const b = bandOf(product, "mattress", "featureSlides");
+  const ballLabel = NO_MOTION.includes(product?.slug) ? `${BALL.label} · No motion transfer` : BALL.label;
   const press = product?.insideClips?.press || { src: "/products/videos/inside/press-for-king.mp4", label: "Hand-press test · Soft to the touch" };
 
   return (
@@ -90,12 +93,12 @@ export default function ProductFeatureSlides({ product }) {
             loop
             playsInline
             preload="metadata"
-            aria-label={BALL.label}
+            aria-label={ballLabel}
           >
             <source src={BALL.src} type="video/mp4" />
           </LazyVideo>
           {/* Same hover frame and centred name as the middle part (client, 26 Nov 2026). Earlier: a bottom bar with 03 and the name. */}
-          <HoverChrome label={BALL.label} />
+          <HoverChrome label={ballLabel} />
         </motion.div>
 
       </motion.div>

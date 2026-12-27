@@ -31,8 +31,9 @@ export default function FoamRoute() {
           collectionSchema({ name: "Karmo Foam", description: DESCRIPTION, path: "/foam", items: ITEMS }),
         ]}
       />
-      <DivisionPage data={foam} />
-      <PageGuide guide={PAGE_GUIDES["/foam"]} />
+      <DivisionPage data={foam}>
+        <PageGuide guide={PAGE_GUIDES["/foam"]} />
+      </DivisionPage>
     </>
   );
 }

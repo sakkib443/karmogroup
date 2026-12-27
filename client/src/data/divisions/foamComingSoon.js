@@ -10,14 +10,14 @@ export const comingSoonFoams = [
     name: ["Acoustic", "Foam"],
     image: `${DIR}/coming-soon/acoustic-foam-banner.webp`,
     alt: "Black Karmo acoustic foam with an egg-crate surface, close up",
-    description: "Karmo acoustic foam for studios, offices and halls. Coming soon.",
+    description: "Karmo acoustic foam for studios, auditoriums and generator rooms. Coming soon.",
   },
   {
     slug: "rebonded-foam",
     name: ["Rebonded", "Foam"],
     image: `${DIR}/coming-soon/rebonded-foam-banner.webp`,
     alt: "Corner of a Karmo rebonded foam block made from pressed foam chips",
-    description: "Karmo rebonded foam, made from pressed foam chips. Coming soon.",
+    description: "Karmo rebonded foam: Steam Pressed Rebonded from the freshest foam chips. Coming soon.",
   },
   {
     slug: "bed-foam",
@@ -25,7 +25,7 @@ export const comingSoonFoams = [
     image: `${DIR}/hero-bed-foam-layers.webp`,
     alt: "A bed cut open to show its Karmo foam layers, beside a foam block and a foam roll",
     position: "object-[38%_60%] md:object-[center_65%]",
-    description: "Karmo bed foam for mattresses and beds. Coming soon.",
+    description: "Karmo bed foam for mattresses, divans and hospital beds. Coming soon.",
   },
 ];
 

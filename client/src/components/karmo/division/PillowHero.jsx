@@ -20,7 +20,7 @@ const SLIDES = [
     id: "pillow-1",
     src: "/pages/hometex/pillow/pillow-banner.webp",
     alt: "Grey sofa piled with white Karmo pillows and a knit throw in a sunlit living room",
-    title: "PREMIUM COMFORT",
+    title: "ELEVATE YOUR SLEEP",
     align: "center",
     position: "object-center",
   },

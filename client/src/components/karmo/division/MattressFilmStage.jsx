@@ -37,6 +37,12 @@ export default function MattressFilmStage({
 
   if (!src && !still) return null;
 
+  /* A long tagline on one line ran from edge to edge (owner, 27 Dec 2026): it is set smaller and
+     breaks after its comma. Short titles keep the one large line. */
+  const long = String(heading || "").length > 40;
+  const lines = long ? String(heading).match(/[^,]+,?/g).map((t) => t.trim()).filter(Boolean) : [heading];
+  const size = long ? "clamp(1.1rem, 0.85rem + 1.2vw, 2rem)" : "clamp(1.35rem, 1.1rem + 2.1vw, 3.15rem)";
+
   return (
     <section
       id="mattress-sleep-well"
@@ -79,20 +85,26 @@ export default function MattressFilmStage({
 
       <div className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center px-5 text-center sm:px-8">
         <h2
-          className="display hero-heading title-card-line whitespace-normal px-4 text-center [text-wrap:balance] uppercase text-white sm:whitespace-nowrap sm:px-0"
+          className={`display hero-heading title-card-line whitespace-normal px-4 text-center [text-wrap:balance] uppercase text-white sm:px-0 ${long ? "" : "sm:whitespace-nowrap"}`}
           style={{
             fontSize:
               headingScale === 1
-                ? "clamp(1.35rem, 1.1rem + 2.1vw, 3.15rem)"
-                : `calc(clamp(1.35rem, 1.1rem + 2.1vw, 3.15rem) * ${headingScale})`,
+                ? size
+                : `calc(${size} * ${headingScale})`,
             fontWeight: 350,
             fontVariationSettings: '"wght" 350',
-            letterSpacing: "0.12em",
-            lineHeight: 1.1,
+            letterSpacing: long ? "0.06em" : "0.12em",
+            lineHeight: long ? 1.35 : 1.1,
             textShadow: "0 2px 28px rgba(0,0,0,0.55)",
           }}
         >
-          {heading}
+          {long
+            ? lines.map((line, i) => (
+                <span key={i} className="sm:block">
+                  {line}{" "}
+                </span>
+              ))
+            : heading}
         </h2>
       </div>
     </section>

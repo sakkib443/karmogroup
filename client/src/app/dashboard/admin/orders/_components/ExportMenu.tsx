@@ -5,7 +5,8 @@ import { toast } from 'react-hot-toast';
 import { LuCalendarDays, LuChevronDown, LuDownload, LuFileSpreadsheet, LuLoaderCircle } from 'react-icons/lu';
 import { Dropdown, MenuDivider, MenuItem, MenuLabel } from '@/components/admin/orders/OrderListUi';
 import { cx } from '@/components/admin/ui';
-import { downloadOrdersExcel, type OrdersExportParams } from '@/lib/downloadOrders';
+import type { FileFormat } from '@/lib/reportFile';
+import { downloadOrders, type OrdersExportParams } from '@/lib/downloadOrders';
 import { dateRange } from './dateRange';
 
 const QUICK = [
@@ -21,7 +22,7 @@ const SQ_BTN =
     'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60';
 
 /**
- * "Export" on the Orders page → an Excel file of the orders for the day(s) you pick.
+ * "Export" on the Orders page → an Excel or PDF file of the orders for the day(s) you pick.
  * The quick choices swap only the dates; every other filter on screen (status, payment,
  * search…) is kept and listed in the menu, so what you download is what you expect.
  * "As on screen" downloads exactly the list you are looking at, dates included.
@@ -40,17 +41,18 @@ export default function ExportMenu({
     total: number;
 }) {
     const [busy, setBusy] = useState<string | null>(null);
+    const [format, setFormat] = useState<FileFormat>('xlsx');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
 
     const run = async (key: string, range: { from?: string; to?: string }, title: string, file: string, close: () => void) => {
         setBusy(key);
         try {
-            const n = await downloadOrdersExcel({ ...baseParams, dateFrom: range.from, dateTo: range.to }, title, file);
+            const n = await downloadOrders(format, { ...baseParams, dateFrom: range.from, dateTo: range.to }, title, file, activeFilters);
             if (n === 0) toast.error(`No orders found for ${title.toLowerCase()}`);
-            else { toast.success(n > 0 ? `Excel ready — ${n} order${n === 1 ? '' : 's'}` : 'Excel downloaded'); close(); }
+            else { toast.success(n > 0 ? `${format === 'pdf' ? 'PDF' : 'Excel'} ready — ${n} order${n === 1 ? '' : 's'}` : 'Downloaded'); close(); }
         } catch (e) {
-            toast.error((e as Error)?.message || 'Could not download the Excel file');
+            toast.error((e as Error)?.message || 'Could not download the file');
         } finally {
             setBusy(null);
         }
@@ -60,15 +62,20 @@ export default function ExportMenu({
         <Dropdown
             align="right"
             width={288}
-            ariaLabel="Export orders to Excel"
+            ariaLabel="Export orders"
             buttonClassName={SQ_BTN}
             button={<><LuDownload size={15} /> Export <LuChevronDown size={14} className="text-gray-400" /></>}
         >
             {(close) => (
                 <div>
                     <div className="flex items-center gap-2 px-2.5 pb-1 pt-2">
-                        <LuFileSpreadsheet size={16} className="text-emerald-600" />
-                        <p className="text-sm font-semibold text-gray-900">Download as Excel</p>
+                        <p className="mr-auto text-sm font-semibold text-gray-900">Download as</p>
+                        {([['xlsx', 'Excel'], ['pdf', 'PDF']] as const).map(([k, name]) => (
+                            <button key={k} type="button" aria-pressed={format === k} onClick={() => setFormat(k)}
+                                className={cx('h-7 rounded-md border px-3 text-xs font-semibold transition', format === k ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
+                                {name}
+                            </button>
+                        ))}
                     </div>
                     {activeFilters.length > 0 && (
                         <p className="px-2.5 pb-1 text-xs leading-snug text-gray-500">

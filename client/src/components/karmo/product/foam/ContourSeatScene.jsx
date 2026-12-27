@@ -119,7 +119,7 @@ export default function ContourSeatScene() {
           <span className="a cseat-w1 block w-max">Two pieces, one shape</span>
           <span className="a cseat-w3 block w-max text-brand">Karmo Contour Foam</span>
         </div>
-        <p className="a cseat-w4 mt-[1.4cqh] text-[max(11px,min(2.5cqw,2cqh))] font-medium text-ink/75">{FOAM.design} design · {FOAM.grade} · Seat + back</p>
+        <p className="a cseat-w4 mt-[1.4cqh] text-[max(11px,min(2.5cqw,2cqh))] font-medium text-ink/75">Shown: {FOAM.design} design · {FOAM.grade} · Seat + back</p>
       </div>
 
       {/* The foam */}

@@ -1,8 +1,10 @@
-import PDFDocument from 'pdfkit';
-import { Order } from '../order/order.model';
+import { Order, ORDER_STATUS_LABEL } from '../order/order.model';
 import AppError from '../../utils/AppError';
 import { isEmailConfigured, sendEmail } from '../../utils/email';
 import { R } from '../../constants/roles';
+import { LOGO } from '../../assets/brand';
+import { BRAND_RED, COMPANY, newPdf, pdfBuffer, pdfFooter } from '../../utils/reportFile';
+import { dueOf, receivedOf } from '../report/sales';
 
 // Staff who may open any customer's invoice (the order desk); everyone else only their own.
 const INVOICE_STAFF: string[] = ['superadmin', ...R.orderDesk];
@@ -14,6 +16,8 @@ export interface IInvoiceItem {
     price: number;
     quantity: number;
     total: number;
+    /** size and colour, e.g. "78x72, White" */
+    detail?: string;
 }
 
 export interface IInvoiceData {
@@ -39,11 +43,17 @@ export interface IInvoiceData {
     discount: number;
     total: number;
     couponCode: string;
+    /** Money in and still due (report/sales.ts). */
+    received?: number;
+    due?: number;
 }
 
-const ORANGE = '#F85606';
-
-const fmt = (n: number): string => `BDT ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmt = (n: number): string => `৳${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
+const METHOD: Record<string, string> = { cod: 'Cash on delivery', bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket', sslcommerz: 'Online (SSLCommerz)', bank: 'Bank transfer' };
+const PAYMENT: Record<string, string> = { pending: 'Not paid yet', paid: 'Paid', failed: 'Payment failed', refunded: 'Refunded' };
+const words = (map: Record<string, string>, v: string) => map[v] || String(v || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric' });
+const esc = (x: unknown) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 
 /**
  * Fetch an order with the populated fields invoices need.
@@ -62,7 +72,10 @@ const fetchOrder = async (orderId: string): Promise<any> => {
 const buildCustomerInvoice = (order: any): IInvoiceData => {
     const user = order.user || {};
     const ship = order.shippingAddress || {};
-    const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || ship.fullName || '';
+    // The person on the order; the account it was placed from may be someone else's.
+    const name = ship.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim();
+    // A guest's account has a stand-in address nobody reads.
+    const real = (e?: string) => (e && !/@(guest\.karmogroup\.com|phone\.karmo\.local)$/i.test(e) ? e : '');
 
     const items: IInvoiceItem[] = (order.items || []).map((item: any) => ({
         name: item.name,
@@ -70,6 +83,7 @@ const buildCustomerInvoice = (order: any): IInvoiceData => {
         price: item.price,
         quantity: item.quantity,
         total: item.total,
+        detail: [item.size, item.color].filter(Boolean).join(', '),
     }));
 
     return {
@@ -83,7 +97,7 @@ const buildCustomerInvoice = (order: any): IInvoiceData => {
         billTo: {
             name,
             phone: ship.phone || user.phone || '',
-            email: user.email || ship.email || '',
+            email: real(ship.email) || real(user.email),
         },
         shipTo: {
             name: ship.fullName || name,
@@ -99,137 +113,109 @@ const buildCustomerInvoice = (order: any): IInvoiceData => {
         discount: order.discount || 0,
         total: order.total,
         couponCode: order.couponCode || '',
+        received: receivedOf(order),
+        due: dueOf(order),
     };
 };
 
 /**
- * Render an InvoiceData to a single-page PDF Buffer using pdfkit.
+ * The invoice as an A4 PDF: Karmo's letterhead, who and where, the goods, the money.
  */
-const generateInvoicePdf = (invoice: IInvoiceData): Promise<Buffer> => {
-    return new Promise((resolve, reject) => {
-        try {
-            const doc = new PDFDocument({ size: 'A4', margin: 40 });
-            const chunks: Buffer[] = [];
-            doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-            doc.on('end', () => resolve(Buffer.concat(chunks)));
-            doc.on('error', (err: Error) => reject(err));
+const generateInvoicePdf = async (invoice: IInvoiceData): Promise<Buffer> => {
+    const doc = newPdf();
+    doc.info.Title = `Invoice ${invoice.invoiceNumber}`;
+    const L = 36;
+    const W = doc.page.width - L * 2;
+    const INK = '#1F2937';
+    const SOFT = '#6B7280';
+    const end = doc.page.height - 44;
+    const say = (text: string, x: number, y: number, width: number, o: { size?: number; bold?: boolean; ink?: string; align?: 'left' | 'right' | 'center' } = {}) => {
+        doc.font(o.bold ? 'bold' : 'regular').fontSize(o.size || 9.5).fillColor(o.ink || INK).text(text, x, y, { width, align: o.align || 'left' });
+        return doc.y;
+    };
 
-            const pageWidth = doc.page.width;
-            const left = doc.page.margins.left;
-            const right = pageWidth - doc.page.margins.right;
-            const contentWidth = right - left;
+    // ── Letterhead ──
+    let y = 34;
+    doc.image(LOGO.png, L, y, { height: 36 });
+    say('INVOICE', L + W / 2, y - 4, W / 2, { size: 20, bold: true, ink: '#111827', align: 'right' });
+    say(invoice.orderId, L + W / 2, y + 23, W / 2, { size: 10.5, bold: true, ink: BRAND_RED, align: 'right' });
+    y = say(`${COMPANY.address}  ·  ${COMPANY.phone}`, L, y + 44, W, { size: 8.5, ink: SOFT }) + 5;
+    doc.moveTo(L, y).lineTo(L + W, y).lineWidth(1.2).strokeColor(BRAND_RED).stroke();
+    y += 14;
 
-            // ── Orange header band ──
-            doc.rect(0, 0, pageWidth, 90).fill(ORANGE);
-            doc.fillColor('#FFFFFF').fontSize(26).font('Helvetica-Bold').text('Karmo Group', left, 24);
-            doc.fontSize(13).font('Helvetica').text('INVOICE', left, 56);
+    // ── Who, and about the order ──
+    const col = W * 0.56;
+    const x2 = L + col + 20;
+    const w2 = W - col - 20;
+    const s = invoice.shipTo;
+    const phones = [...new Set([invoice.billTo.phone, s.phone].filter(Boolean))].join(', ');
+    let a = say('Deliver to', L, y, col, { size: 8.5, ink: SOFT });
+    a = say(s.name || invoice.billTo.name || 'Customer', L, a + 1, col, { size: 12, bold: true, ink: '#111827' });
+    if (phones) a = say(phones, L, a, col);
+    const address = [s.address, s.area, s.city, s.postalCode].filter(Boolean).join(', ');
+    if (address) a = say(address, L, a, col);
+    if (invoice.billTo.email) a = say(invoice.billTo.email, L, a, col, { ink: SOFT });
+    let b = y;
+    for (const [k, v] of [
+        ['Invoice no.', invoice.invoiceNumber], ['Order date', dayOf(invoice.date)], ['Payment', words(METHOD, invoice.paymentMethod)],
+        ['Payment status', words(PAYMENT, invoice.paymentStatus)], ['Order status', words(ORDER_STATUS_LABEL, invoice.status)],
+    ]) {
+        say(k, x2, b, 80, { size: 9, ink: SOFT });
+        b = Math.max(say(v, x2 + 80, b, w2 - 80, { size: 9, bold: true, align: 'right' }), b + 14) + 1;
+    }
+    y = Math.max(a, b) + 16;
 
-            const dateStr = new Date(invoice.date).toLocaleDateString('en-GB', {
-                day: '2-digit', month: 'short', year: 'numeric',
-            });
-            doc.fontSize(11).font('Helvetica-Bold').text(invoice.invoiceNumber, left, 28, { width: contentWidth, align: 'right' });
-            doc.font('Helvetica').fontSize(9).text(`Date: ${dateStr}`, left, 46, { width: contentWidth, align: 'right' });
-            doc.text(`Order: ${invoice.orderId}`, left, 60, { width: contentWidth, align: 'right' });
-
-            doc.fillColor('#000000');
-            let y = 115;
-
-            // ── Bill To / Ship To columns ──
-            const colW = contentWidth / 2 - 10;
-            doc.fontSize(10).font('Helvetica-Bold').fillColor(ORANGE).text('Bill To', left, y);
-            doc.fillColor('#000000').font('Helvetica').fontSize(9);
-            doc.text(invoice.billTo.name, left, y + 16, { width: colW });
-            doc.text(invoice.billTo.phone, left, y + 30, { width: colW });
-            if (invoice.billTo.email) doc.text(invoice.billTo.email, left, y + 44, { width: colW });
-
-            const col2 = left + colW + 20;
-            doc.fontSize(10).font('Helvetica-Bold').fillColor(ORANGE).text('Ship To', col2, y);
-            doc.fillColor('#000000').font('Helvetica').fontSize(9);
-            doc.text(invoice.shipTo.name, col2, y + 16, { width: colW });
-            const addrLine = [invoice.shipTo.address, invoice.shipTo.area, invoice.shipTo.city, invoice.shipTo.postalCode]
-                .filter(Boolean).join(', ');
-            doc.text(addrLine, col2, y + 30, { width: colW });
-            doc.text(invoice.shipTo.phone, col2, y + 58, { width: colW });
-
-            y += 100;
-
-            // ── Items table ──
-            const cols = {
-                item: left,
-                sku: left + contentWidth * 0.42,
-                price: left + contentWidth * 0.6,
-                qty: left + contentWidth * 0.76,
-                total: left + contentWidth * 0.86,
-            };
-
-            doc.rect(left, y, contentWidth, 22).fill(ORANGE);
-            doc.fillColor('#FFFFFF').fontSize(9).font('Helvetica-Bold');
-            doc.text('Item', cols.item + 6, y + 7, { width: contentWidth * 0.4 });
-            doc.text('SKU', cols.sku, y + 7, { width: contentWidth * 0.16 });
-            doc.text('Price', cols.price, y + 7, { width: contentWidth * 0.14, align: 'right' });
-            doc.text('Qty', cols.qty, y + 7, { width: contentWidth * 0.08, align: 'right' });
-            doc.text('Total', cols.total, y + 7, { width: contentWidth * 0.14 - 6, align: 'right' });
-
-            y += 22;
-            doc.fillColor('#000000').font('Helvetica').fontSize(9);
-
-            for (const item of invoice.items) {
-                const rowH = 20;
-                if (y + rowH > doc.page.height - 120) {
-                    doc.addPage();
-                    y = 50;
-                }
-                doc.fillColor('#000000');
-                doc.text(item.name, cols.item + 6, y + 6, { width: contentWidth * 0.4 - 6, ellipsis: true });
-                doc.text(item.sku || '-', cols.sku, y + 6, { width: contentWidth * 0.16 });
-                doc.text(fmt(item.price), cols.price, y + 6, { width: contentWidth * 0.14, align: 'right' });
-                doc.text(String(item.quantity), cols.qty, y + 6, { width: contentWidth * 0.08, align: 'right' });
-                doc.text(fmt(item.total), cols.total, y + 6, { width: contentWidth * 0.14 - 6, align: 'right' });
-                doc.moveTo(left, y + rowH).lineTo(right, y + rowH).strokeColor('#EEEEEE').stroke();
-                y += rowH;
-            }
-
-            y += 14;
-
-            // ── Totals block (right aligned) ──
-            const totalsX = left + contentWidth * 0.55;
-            const totalsW = contentWidth * 0.45;
-            const labelW = totalsW * 0.55;
-            const valW = totalsW * 0.45;
-
-            const totalRow = (label: string, value: string, bold = false, color = '#000000') => {
-                doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 11 : 9).fillColor(color);
-                doc.text(label, totalsX, y, { width: labelW });
-                doc.text(value, totalsX + labelW, y, { width: valW, align: 'right' });
-                y += bold ? 20 : 16;
-            };
-
-            totalRow('Subtotal', fmt(invoice.subtotal));
-            if (invoice.shippingCost > 0) totalRow('Shipping', fmt(invoice.shippingCost));
-            if (invoice.discount > 0) totalRow('Discount', `- ${fmt(invoice.discount)}`);
-            doc.moveTo(totalsX, y).lineTo(right, y).strokeColor(ORANGE).stroke();
-            y += 6;
-            totalRow('Grand Total', fmt(invoice.total), true, ORANGE);
-
-            // ── Payment info ──
-            y += 6;
-            doc.fillColor('#000000').font('Helvetica').fontSize(9);
-            doc.text(`Payment Method: ${invoice.paymentMethod}`, left, y);
-            doc.text(`Payment Status: ${invoice.paymentStatus}`, left, y + 14);
-            doc.text(`Order Status: ${invoice.status}`, left, y + 28);
-            if (invoice.couponCode) doc.text(`Coupon: ${invoice.couponCode}`, left, y + 42);
-
-            // ── Footer ──
-            doc.font('Helvetica-Oblique').fontSize(9).fillColor('#888888')
-                .text('Thank you for shopping with Karmo Group', left, doc.page.height - 60, {
-                    width: contentWidth, align: 'center',
-                });
-
-            doc.end();
-        } catch (err) {
-            reject(err);
-        }
+    // ── The goods ──
+    const w = [28, W - 28 - 80 - 45 - 90, 80, 45, 90];
+    const xs = w.map((_, i) => L + w.slice(0, i).reduce((p, n) => p + n, 0));
+    const heads = ['#', 'Product', 'Price', 'Qty', 'Amount'];
+    const head = () => {
+        doc.rect(L, y, W, 23).fill(BRAND_RED);
+        heads.forEach((h, i) => say(h, xs[i] + 6, y + 5, w[i] - 12, { size: 9, bold: true, ink: '#FFFFFF', align: i > 1 ? 'right' : 'left' }));
+        y += 23;
+    };
+    head();
+    invoice.items.forEach((item, n) => {
+        doc.font('regular').fontSize(9.5);
+        const more = [item.detail, item.sku && `SKU ${item.sku}`].filter(Boolean).join('  ·  ');
+        const nameH = doc.heightOfString(item.name, { width: w[1] - 12 });
+        const h = nameH + (more ? doc.fontSize(8).heightOfString(more, { width: w[1] - 12 }) : 0) + 11;
+        if (y + h > end) { doc.addPage(); y = 36; head(); }
+        say(String(n + 1), xs[0] + 6, y + 5, w[0] - 8, { ink: SOFT });
+        say(item.name, xs[1] + 6, y + 5, w[1] - 12);
+        if (more) say(more, xs[1] + 6, y + 5 + nameH, w[1] - 12, { size: 8, ink: SOFT });
+        say(fmt(item.price), xs[2] + 6, y + 5, w[2] - 12, { align: 'right' });
+        say(String(item.quantity), xs[3] + 6, y + 5, w[3] - 12, { align: 'right' });
+        say(fmt(item.total), xs[4] + 6, y + 5, w[4] - 12, { bold: true, align: 'right' });
+        y += h;
+        doc.moveTo(L, y).lineTo(L + W, y).lineWidth(0.5).strokeColor('#E5E7EB').stroke();
     });
+
+    // ── The money ──
+    if (y + 150 > end) { doc.addPage(); y = 36; }
+    y += 10;
+    const tw = 220;
+    const tx = L + W - tw;
+    const row = (k: string, v: string, o: { bold?: boolean; ink?: string } = {}) => {
+        say(k, tx + 6, y, tw / 2, { bold: o.bold, ink: o.ink || SOFT });
+        say(v, tx + tw / 2, y, tw / 2 - 6, { bold: o.bold, ink: o.ink, align: 'right' });
+        y += 17;
+    };
+    row('Subtotal', fmt(invoice.subtotal));
+    if (invoice.discount > 0) row(invoice.couponCode ? `Discount (${invoice.couponCode})` : 'Discount', `− ${fmt(invoice.discount)}`);
+    row('Delivery', invoice.shippingCost > 0 ? fmt(invoice.shippingCost) : 'Free');
+    doc.rect(tx, y, tw, 25).fill('#FDF1F1');
+    say('Total', tx + 6, y + 4, tw / 2, { size: 11.5, bold: true, ink: BRAND_RED });
+    say(fmt(invoice.total), tx + tw / 2, y + 4, tw / 2 - 6, { size: 11.5, bold: true, ink: BRAND_RED, align: 'right' });
+    y += 31;
+    if (invoice.received) row('Received', fmt(invoice.received), { ink: '#047857' });
+    if (invoice.due) row('Still to pay', fmt(invoice.due), { bold: true, ink: '#111827' });
+
+    y += 18;
+    if (y + 20 > end) { doc.addPage(); y = 36; }
+    say(`Thank you for shopping with ${COMPANY.name}.`, L, y, W, { size: 9.5, ink: SOFT, align: 'center' });
+    pdfFooter(doc, `${COMPANY.name}  ·  Invoice ${invoice.invoiceNumber}`);
+    return pdfBuffer(doc);
 };
 
 /**
@@ -240,7 +226,7 @@ const buildInvoiceEmailHtml = (invoice: IInvoiceData): string => {
         .map(
             (i) => `
         <tr>
-          <td style="padding:8px;border-bottom:1px solid #eee;">${i.name}</td>
+          <td style="padding:8px;border-bottom:1px solid #eee;">${esc(i.name)}${i.detail ? ` (${esc(i.detail)})` : ''}</td>
           <td style="padding:8px;border-bottom:1px solid #eee;text-align:center;">${i.quantity}</td>
           <td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">${fmt(i.total)}</td>
         </tr>`
@@ -249,19 +235,19 @@ const buildInvoiceEmailHtml = (invoice: IInvoiceData): string => {
 
     return `
   <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #eee;">
-    <div style="background:${ORANGE};color:#fff;padding:24px;">
+    <div style="background:${BRAND_RED};color:#fff;padding:24px;">
       <h1 style="margin:0;font-size:22px;">Karmo Group</h1>
       <p style="margin:4px 0 0;font-size:14px;">Invoice ${invoice.invoiceNumber}</p>
     </div>
     <div style="padding:24px;">
       <p style="margin:0 0 8px;">Order <strong>${invoice.orderId}</strong> &middot; ${new Date(invoice.date).toLocaleDateString('en-GB')}</p>
-      <p style="margin:0 0 16px;color:#555;">Hi ${invoice.billTo.name || 'there'}, your invoice is attached as a PDF. Here is a summary:</p>
+      <p style="margin:0 0 16px;color:#555;">Hi ${esc(invoice.billTo.name || 'there')}, your invoice is attached as a PDF. Here is a summary:</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         <thead>
           <tr style="background:#fafafa;">
-            <th style="padding:8px;text-align:left;border-bottom:2px solid ${ORANGE};">Item</th>
-            <th style="padding:8px;text-align:center;border-bottom:2px solid ${ORANGE};">Qty</th>
-            <th style="padding:8px;text-align:right;border-bottom:2px solid ${ORANGE};">Total</th>
+            <th style="padding:8px;text-align:left;border-bottom:2px solid ${BRAND_RED};">Item</th>
+            <th style="padding:8px;text-align:center;border-bottom:2px solid ${BRAND_RED};">Qty</th>
+            <th style="padding:8px;text-align:right;border-bottom:2px solid ${BRAND_RED};">Total</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -270,9 +256,9 @@ const buildInvoiceEmailHtml = (invoice: IInvoiceData): string => {
         <tr><td style="padding:4px 8px;">Subtotal</td><td style="padding:4px 8px;text-align:right;">${fmt(invoice.subtotal)}</td></tr>
         <tr><td style="padding:4px 8px;">Shipping</td><td style="padding:4px 8px;text-align:right;">${fmt(invoice.shippingCost)}</td></tr>
         ${invoice.discount > 0 ? `<tr><td style="padding:4px 8px;">Discount</td><td style="padding:4px 8px;text-align:right;">- ${fmt(invoice.discount)}</td></tr>` : ''}
-        <tr><td style="padding:8px;font-weight:bold;color:${ORANGE};border-top:2px solid ${ORANGE};">Grand Total</td><td style="padding:8px;text-align:right;font-weight:bold;color:${ORANGE};border-top:2px solid ${ORANGE};">${fmt(invoice.total)}</td></tr>
+        <tr><td style="padding:8px;font-weight:bold;color:${BRAND_RED};border-top:2px solid ${BRAND_RED};">Grand Total</td><td style="padding:8px;text-align:right;font-weight:bold;color:${BRAND_RED};border-top:2px solid ${BRAND_RED};">${fmt(invoice.total)}</td></tr>
       </table>
-      <p style="margin:16px 0 0;color:#555;">Payment: ${invoice.paymentMethod} (${invoice.paymentStatus})</p>
+      <p style="margin:16px 0 0;color:#555;">Payment: ${words(METHOD, invoice.paymentMethod)} (${words(PAYMENT, invoice.paymentStatus)})</p>
     </div>
     <div style="background:#fafafa;padding:16px;text-align:center;color:#888;font-size:12px;">
       Thank you for shopping with Karmo Group

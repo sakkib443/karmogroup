@@ -171,7 +171,7 @@ export const footwearFoams = [
     image: `${R}/karmo-visco-elastic-memory-foam.webp`,
     alt: "A hand print slowly fading in cream Karmo memory foam",
     intro:
-      "Memory foam takes the shape of the body and slowly comes back. It has many health benefits, for the body and the mind, thanks to its adaptive, reactive and hypoallergenic nature.",
+      "Memory foam takes the shape of the body and slowly comes back. It adapts to your shape and responds to your weight.",
     specs: [["Thickness", "2 – 22 mm, or any size you need"]],
     sizes: SIZES,
     chips: { title: "Inside a memory foam footbed", items: ["Spandex layer", "Shaping cloth", "8 mm memory foam"] },

@@ -23,7 +23,7 @@ const MEDIA = "absolute inset-0 h-full w-full object-cover transition-transform 
 
 const FACTS = [
   ["Filling", "220 GSM", LuFeather],
-  ["Loft", "8 oz", LuWeight],
+  ["Padding", "8 oz", LuWeight],
   ["Fabric", "Microfiber", LuBedDouble],
   ["Season", "All year", LuSunSnow],
   ["Care", "Washable", LuDroplets],
@@ -98,7 +98,7 @@ export default function ComforterStory({ print, banner, pair }) {
           <motion.aside {...reveal} className="relative flex flex-col justify-center px-7 py-10 text-white sm:px-9 lg:px-10 lg:py-12 xl:px-14">
             <span aria-hidden className="absolute inset-0 bg-black/50" />
             <motion.div variants={fade} className="relative w-full">
-              <Copy light oneLine eyebrow={print} note="Comforter" line1="Warm" line2="nights" tagline="Soft mornings">
+              <Copy light oneLine eyebrow={print} note="Comforter" line1="Pure" line2="Comfort" tagline="Luxury Woven into every thread">
                 <Body light>A quilted microfiber comforter that keeps you warm without the weight, on winter nights and in air-conditioned rooms.</Body>
               </Copy>
               <Rows light compact rows={FACTS} />
@@ -109,7 +109,7 @@ export default function ComforterStory({ print, banner, pair }) {
 
       {/* 2 — Three square parts, so the "Makes You Lazy" poster shows whole (client, 14 Dec 2026; was a full screen tall). */}
       <section className="my-1.5" aria-label="Karmo comforter, three ways">
-        <Strip eyebrow="Karmo comforter · Since 1965" lead="Comfort you can feel." accent="Warmth that stays light." pic={close.src} />
+        <Strip eyebrow="Karmo comforter · Since 1965" lead="Where Comfort" accent="meets Elegance" pic={close.src} />
         <motion.div {...reveal} className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
           {THREE.map((t) => (
             <motion.div key={t.src} variants={fade}>
@@ -137,7 +137,7 @@ export default function ComforterStory({ print, banner, pair }) {
 
       {/* 4 — Five parts: a tall film in the middle, two pictures stacked on each side. */}
       <section className="my-[6px]" aria-label="Inside every Karmo comforter">
-        <Strip right eyebrow="Inside every Karmo comforter" lead="Made with care." accent="Made to be slept in." pic={close.src}>
+        <Strip right eyebrow="Inside every Karmo comforter" lead="Crafted" accent="to Last" pic={close.src}>
           <Link href="/contact" className="group mt-5 inline-flex items-center gap-3">
             <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink underline decoration-ink/20 underline-offset-4 transition-colors group-hover:decoration-brand">Talk to us</span>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors duration-300 group-hover:border-brand group-hover:bg-brand group-hover:text-white"><FiArrowUpRight /></span>

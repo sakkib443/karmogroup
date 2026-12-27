@@ -231,7 +231,8 @@ export async function sendGa4(ev: ShopEvent, cfg: Config): Promise<SendResult> {
             params: {
                 transaction_id: ev.orderId,
                 currency: 'BDT',
-                value: Math.round((ev.value || 0) * 100) / 100,
+                // Without the delivery charge, as Google asks: that goes in `shipping`.
+                value: Math.round(Math.max(0, (ev.value || 0) - (ev.shipping || 0)) * 100) / 100,
                 ...(ev.shipping ? { shipping: ev.shipping } : {}),
                 items: items.map((i) => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.quantity, ...(i.category ? { item_category: i.category } : {}) })),
                 // Only the browser's real session; GA4 asks never to make one up.

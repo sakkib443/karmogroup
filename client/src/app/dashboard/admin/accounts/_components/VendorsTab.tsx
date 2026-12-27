@@ -3,6 +3,9 @@
 import React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { LuChevronRight } from 'react-icons/lu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
+import type { ReportSpec } from '@/lib/reportFile';
+import { fmtPeriod } from '../../analytics/_components/period';
 import { Badge, cx } from '@/components/admin/ui';
 import { useGetAccountsVendorsQuery, type AccountsVendor } from '@/redux/api/accountsApi';
 import { AccountsFilterBar, Note, Panel, Tile, balanceText, errorText, toQuery, type AccountsFilters } from './shared';
@@ -59,6 +62,26 @@ export default function VendorsTab({ f, set }: { f: AccountsFilters; set: (p: Pa
     if (open) return <VendorStatementView id={open} f={f} set={set} onBack={() => show(null)} name={data.find((v) => v.vendor === open)?.name} />;
 
     const total = SUMS.reduce((a, k) => ({ ...a, [k]: data.reduce((s, v) => s + (Number(v[k]) || 0), 0) }), {} as Record<string, number>);
+    const report = (): ReportSpec => ({
+        name: `karmo-vendor-accounts-${f.range.from}-to-${f.range.to}`, title: 'Vendor accounts',
+        period: f.range.from === 'all' ? `All time, up to ${fmtPeriod(f.range.to, f.range.to)}` : fmtPeriod(f.range.from, f.range.to),
+        cards: [
+            { label: 'Vendor sales', value: total.saleTotal, type: 'money' }, { label: 'Commission (vendors keep)', value: total.commission, type: 'money' }, { label: 'Karmo net from vendors', value: total.karmoNet, type: 'money' },
+            { label: 'Pending commission', value: total.pendingCommission, type: 'money' }, { label: total.closing >= 0 ? 'Vendors owe Karmo (net)' : 'Karmo owes vendors (net)', value: Math.abs(total.closing || 0), type: 'money' },
+        ],
+        sections: [
+            {
+                title: 'Sales', columns: [{ label: 'Vendor' }, ...COLS.slice(0, 10).map((c) => ({ label: c.label, type: c.count ? 'num' as const : 'money' as const }))],
+                rows: data.map((v) => [v.name, ...COLS.slice(0, 10).map((c) => v[c.key] as number)]), total: ['Total', ...COLS.slice(0, 10).map((c) => total[c.key])],
+            },
+            {
+                title: 'Who owes whom', note: 'Closing above zero: the vendor owes Karmo. Below zero: Karmo owes the vendor.',
+                columns: [{ label: 'Vendor' }, ...[BAL_COLS[0], ...COLS.slice(10), ...BAL_COLS.slice(1)].map((c) => ({ label: c.label, type: 'money' as const })), { label: 'So' }],
+                rows: data.map((v) => [v.name, ...[BAL_COLS[0], ...COLS.slice(10), ...BAL_COLS.slice(1)].map((c) => v[c.key] as number), balanceText(v.closing)]),
+                total: ['Total', ...[BAL_COLS[0], ...COLS.slice(10), ...BAL_COLS.slice(1)].map((c) => total[c.key]), balanceText(total.closing)],
+            },
+        ],
+    });
     const TH = 'whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-gray-700 first:text-left';
     const TD = 'whitespace-nowrap px-3 py-2.5 text-right text-sm tabular-nums text-gray-700 first:text-left';
 
@@ -75,7 +98,8 @@ export default function VendorsTab({ f, set }: { f: AccountsFilters; set: (p: Pa
                 <Tile loading={isLoading} label={total.closing >= 0 ? 'Vendors owe Karmo (net)' : 'Karmo owes vendors (net)'} value={Math.abs(total.closing || 0)} tone={total.closing >= 0 ? 'teal' : 'red'} strong hint="closing balance, all time up to the end date" />
             </div>
 
-            <Panel title="Each vendor" description="Click a vendor for its statement — the same figures as its challans, with payments and a running balance">
+            <Panel title="Each vendor" description="Click a vendor for its statement — the same figures as its challans, with payments and a running balance"
+                actions={<DownloadMenu report={report} disabled={!data.length} />}>
                 <div className={cx('-mx-4 overflow-x-auto transition-opacity', isFetching && !isLoading && 'opacity-70')}>
                     <table className="w-full text-sm">
                         <thead className="bg-gray-50">

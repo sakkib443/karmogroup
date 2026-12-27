@@ -3,7 +3,8 @@ import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import OrderService from './order.service';
 import { OrderDesk, present, customerView, type Viewer } from './order.desk';
-import { buildOrdersXlsx } from './order.export';
+import { ordersReport } from './order.export';
+import { sendReport } from '../../utils/reportFile';
 import { movements } from './order.movements';
 import { R } from '../../constants/roles';
 
@@ -61,40 +62,26 @@ const OrderController = {
         sendResponse(res, { statusCode: 200, success: true, message: 'Orders fetched', data: orders, meta });
     }),
 
-    // GET /api/orders/admin/export — every order the filters match (not one page), as an Excel file.
-    // Takes the same query as /admin/all (status, dateFrom, dateTo, search…), plus `title`
-    // for the Summary sheet. Staff who may export only (R.ops); a super admin always passes.
+    // GET /api/orders/admin/export — every order the filters match (not one page), as Excel or PDF (?format=pdf).
+    // Takes the same query as /admin/all (status, dateFrom, dateTo, search…, or `ids` for ticked
+    // orders), plus `title` and `filterText` (the filters in words) for the top of the file. Staff who may export only (R.ops); a super admin always passes.
     exportXlsx: catchAsync(async (req: Request, res: Response) => {
-        const { title, page: _page, limit: _limit, ...q } = req.query as Record<string, unknown>;
+        const { title, format, filterText, page: _page, limit: _limit, ...q } = req.query as Record<string, unknown>;
         const { orders, meta } = await OrderService.getAllOrders({ ...q, page: 1, limit: EXPORT_CAP }, viewerOf(req), EXPORT_CAP);
-
-        const text = (k: string) => String(q[k] ?? '').trim();
-        const filters = [
-            text('status') && `Status: ${text('status')}`,
-            text('paymentStatus') && `Payment: ${text('paymentStatus')}`,
-            text('paymentMethod') && `Method: ${text('paymentMethod')}`,
-            text('division') && `Division: ${text('division')}`,
-            text('courier') && `Courier: ${text('courier')}`,
-            (text('searchTerm') || text('search')) && `Search: ${text('searchTerm') || text('search')}`,
-            (text('minTotal') || text('maxTotal')) && `Total: ${text('minTotal') || 0}–${text('maxTotal') || '∞'}`,
-            (text('places') || text('thana') || text('zonePlaces')) && 'Location filter',
-        ].filter(Boolean) as string[];
-
-        const buf = await buildOrdersXlsx(orders, {
-            title: String(title || 'Orders').slice(0, 60),
-            from: q.dateFrom ? new Date(String(q.dateFrom)) : null,
-            to: q.dateTo ? new Date(String(q.dateTo)) : null,
+        // Ticked orders have no dates picked: the paper says which days they are from.
+        const days = q.ids ? orders.map((o: any) => new Date(o.createdAt).getTime()) : [];
+        const spec = ordersReport(orders, {
+            title: String(title || '').slice(0, 60),
+            from: q.dateFrom ? new Date(String(q.dateFrom)) : days.length ? new Date(Math.min(...days)) : null,
+            to: q.dateTo ? new Date(String(q.dateTo)) : days.length ? new Date(Math.max(...days)) : null,
             matched: Number(meta?.total) || orders.length,
-            filters,
-            generatedBy: req.user?.name || 'Admin',
+            // The page knows its filters by name (a vendor, a product); the query only has ids.
+            filters: String(filterText || '').slice(0, 400).split(' · ').filter(Boolean),
         });
-        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', 'attachment; filename="karmo-orders.xlsx"');
-        res.setHeader('Content-Length', String(buf.length));
         // How many orders are inside, so the browser can say "none found" instead of saving an empty sheet.
         res.setHeader('X-Order-Count', String(orders.length));
         res.setHeader('Access-Control-Expose-Headers', 'X-Order-Count, Content-Disposition');
-        res.send(buf);
+        await sendReport(res, spec, format, req.user?.name || '', 'karmo-orders');
     }),
 
     getMyOrders: catchAsync(async (req: Request, res: Response) => {

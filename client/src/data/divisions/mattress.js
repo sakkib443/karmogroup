@@ -71,7 +71,7 @@ const mattress = {
     {
       id: "trusted",
       icon: "/shared/trust/cartoon-v3/trusted-v3.webp",
-      title: "Trusted By Million",
+      title: "Trusted By Millions",
       note: "families worldwide.",
     },
     {
@@ -248,6 +248,7 @@ const mattress = {
         eyebrow: "Karmo Mattress",
         title: "Support that",
         accent: "follows your spine",
+        body: "Firm orthopedic for your back. Pocket spring, so two can sleep undisturbed.",
       },
     },
     video: {
@@ -328,9 +329,9 @@ const mattress = {
           icon: "pulse",
           image: "/pages/mattress/mosaic/icons/icon-doctor-recommended.webp",
           badge: "green",
-          title: "Doctor Recommended",
+          title: "Posture Support",
           overview:
-            "Orthopedic build specified with physicians for spine alignment, night after night.",
+            "Firm orthopedic build for spine alignment, night after night.",
         },
       ],
       photo: {
@@ -375,8 +376,8 @@ const mattress = {
     src: "/shared/videos/mattress-film-5.mp4",
     still: "/products/mattress/bands/mattress-film-5-still.webp",
     alt: "Karmo mattress Sleep Well film",
-    /* Official mattress tagline #24 — title card on the Sleep Well film. */
-    heading: "The Art of Restful Living",
+    /* Website Tag Line, Mattress page #7. */
+    heading: "Everyone Assures Quality, But Not Everyone Can Promise Experiences",
   },
 
   /* Full-width pocket-spring cutaway: solid left rail + image (brochure facts). */
@@ -396,7 +397,7 @@ const mattress = {
     headingLead: "Built layer by",
     headingAccent: "layer",
     subheading:
-      "Thoughtfully engineered with premium materials for lasting comfort, support and durability.",
+      "Hydraulic Steam Pressed Rebonded Foam · Hi Density Rebonded · Freshest Foam Chips · Conjugate Felt Sheets, Directly From Turkey",
     icons: [
       { id: "foam", label: "Foam wadding", note: "Soft, breathable cushioning." },
       { id: "pillow", label: "Pillow top", note: "Adds plush comfort and a relaxed feel." },
@@ -477,7 +478,8 @@ const mattress = {
         titleOverlay:
           "linear-gradient(to top, rgba(11,21,40,0.50) 0%, rgba(11,21,40,0.22) 45%, rgba(11,21,40,0.14) 100%)",
         /* Official mattress tagline #13 — one line, original centre position. */
-        headingLead: "Designed for Deeper Sleep",
+        headingLead: "We Sell Emotions",
+        sub: "Orthopedic · Pocket Spring · Bonnell Spring mattresses in Bangladesh",
         image: {
           src: "/pages/mattress/hero/mattress-by-the-serene-shore-v1.webp",
           alt: "White floral Karmo mattress on a sandy beach beside the sea",
@@ -502,7 +504,8 @@ const mattress = {
         /* Approved mattress tagline 10 (docs/copy/taglines.md) — the page's own heading type,
            the same as "Designed for Deeper Sleep" on the slide before it (client, 8 Dec 2026).
            It replaced "UP TO 15% OFF", which replaced the red offer ribbon. */
-        headingLead: "Comfort that lasts beyond the night",
+        headingLead: "We Test Every Mattress, Every Single One",
+        sub: "Single to king & custom sizes · Delivery all over Bangladesh",
         /* Two lines on the bare wall: the shared title card keeps a heading on one line from
            640 px up, which runs this one off the edge. */
         headingClassName: "sm:!whitespace-normal max-w-[15ch]",
@@ -575,7 +578,7 @@ const mattress = {
       {
         id: "imperial",
         name: "Imperial",
-        line: "The firmest, for back pain",
+        line: "The firmest in the range",
         image: "/pages/mattress/divisions/mattress-karmo-magnific-6a2nm3cijo.webp",
         alt: "Karmo Imperial firm mattress",
       },
@@ -715,6 +718,8 @@ const mattress = {
         rating: 4.7,
         reviews: 142,
         specs: ["Felt + Rebonded", "Dual feel", "10 yr durability"],
+        firmness: "One side firm, one side soft",
+        bands: { firmness: { text: "Several softness levels on one scale — this mattress gives you two:" } },
         highlights: ["One side soft, one side firm", "Best back support"],
         defaultSize: "Queen",
       },
@@ -726,17 +731,18 @@ const mattress = {
         href: "/mattress/karmo-orthopedic-mattress",
         image: "/pages/mattress/divisions/karmo-orthopaedic-mattress-bangladesh.webp", // was /products/mattress/orthopedic-cover-luxury-dark-lit.webp
         imageHover: "/products/mattress/karmo-orthopedic-mattress-brown-floral-front.webp",
-        alt: "Karmo Orthopedic Mattress, medicated, for back pain support",
+        alt: "Karmo Orthopedic Mattress with firm posture support",
         hoverAlt: "Karmo Orthopedic Mattress in brown and orange floral fabric on a cream bed base",
         was: "৳ 14,231",
         now: "৳ 12,096",
         line: "Spine-aware firmness for healthier nights",
-        badge: "Doctor Rec.",
+        badge: "Posture Care",
         thickness: "4\"",
         rating: 4.9,
         reviews: 210,
         specs: ["Rebonded core", "Firm posture", "20 yr durability"],
-        highlights: ["Spine-aware firmness", "Recommended by doctors"],
+        firmness: "Firm",
+        highlights: ["Spine-aware firmness", "Firm rebonded core"],
         defaultSize: "Queen",
       },
       {
@@ -751,13 +757,13 @@ const mattress = {
         hoverAlt: "Karmo Imperial Euro Top Mattress in navy floral fabric, the stitched top layer in view",
         was: "৳ 19,406",
         now: "৳ 16,495",
-        line: "Plush euro top over durable core support",
+        line: "Our stiffest mattress, for a firm posture",
         badge: "Firm Pick",
-        thickness: "4\"",
+        thickness: "5\"",
         rating: 4.6,
         reviews: 98,
         specs: ["Hi-density PE", "Extra firm", "Pressure relief"],
-        highlights: ["Stiff support for back pain", "Equal weight distribution"],
+        highlights: ["Stiff, even support", "Equal weight distribution"],
         defaultSize: "Queen",
       },
       {
@@ -795,7 +801,7 @@ const mattress = {
         now: "৳ 44,537",
         line: "Independent coils under a cloud-soft pillow top",
         badge: "New Launch",
-        thickness: "13\"",
+        thickness: "12\"",
         rating: 4.9,
         reviews: 240,
         specs: ["Pocket springs", "3\" pillow top", "No motion transfer"],
@@ -818,7 +824,7 @@ const mattress = {
         now: "৳ 41,238",
         line: "Pocketed coils under a plush euro pillow top",
         badge: "Best Seller",
-        thickness: "13\"",
+        thickness: "12\"",
         rating: 4.8,
         reviews: 198,
         specs: ["Euro pillow top", "Pocket springs", "Memory foam"],
@@ -868,7 +874,7 @@ const mattress = {
             { src: "/pages/mattress/brochure/folding/pu-foam-core.webp", label: "PU foam", alt: "The white PU foam inside the blue cover" },
             { src: "/pages/mattress/brochure/folding/waterproof-cover.webp", label: "Waterproof", alt: "Water standing in drops on the blue cover" },
           ],
-          about: "Folding mattresses are remote conveniences, used in hospitals, hotels and even homes. These light, ergonomic, waterproof mattresses are popular in the healthcare industry because of their comfort and varied uses. Hospital beds usually carry such mattresses because of their flexibility in height, foot and body contour adjustments, which gives comfort to the patient. They are usually made from mid-density PU foams on the softer side.",
+          about: "Folding mattresses are handy conveniences, used in hospitals, hotels and even homes. These light, ergonomic, waterproof mattresses are popular in the healthcare industry because of their comfort and varied uses. Hospital beds usually carry such mattresses because of their flexibility in height, foot and body contour adjustments, which gives comfort to the patient. They are usually made from mid-density PU foams on the softer side.",
           sizeTitle: "Mattress size",
           sizes: [
             ["Large", "L 79 × W 68 inch", "2 inch"],
@@ -876,7 +882,7 @@ const mattress = {
             ["Small", "L 36 × W 72 inch", "2 inch"],
           ],
           listTitle: "Benefits of Folding Mattress",
-          list: ["Super soft", "Extra sturdy", "Brilliant absorbing quality", "Quick dry feature", "Fade resistant", "Colour retaining features", "Generously large for full-body coverage"],
+          list: ["Extra sturdy", "Easy to set up and store", "Light weight", "Fade resistant", "Colour retaining features"],
           chips: { title: "Uses", items: ["Bedridden patients", "Postoperative patients", "Hotel extra guest bed", "Remote camping"] },
           marks: ["Nylon", "Breathable", "Reduces perspiration", "Waterproof"],
           pair: [
@@ -903,6 +909,7 @@ const mattress = {
         rating: 4.5,
         reviews: 76,
         specs: ["Soft foam", "Microfibre fill", "Easy fit"],
+        bands: { featureSlides: { heading: "Experience you", accent: "can feel." } },
         highlights: ["Instant comfort upgrade", "Washable cover options"],
         defaultSize: "Queen",
         brochure: {
@@ -911,7 +918,7 @@ const mattress = {
           accent: "extra comfort",
           quote: "Mattress toppers are the ideal solution for your comfort. If your current mattress is still in good condition but you want a little extra comfort, they fit simply and neatly over your existing mattress, so they can make an immediate difference to the overall feel of your mattress.",
           banner: { src: "/pages/mattress/brochure/topper/laying-a-topper-on-a-mattress.webp", alt: "Two hands laying a white quilted topper over a mattress" },
-          features: ["Export standard thread count and construction", "Wrinkle resistance", "Unparallel texture"],
+          features: ["Export standard thread count and construction", "Wrinkle resistant", "Unparalleled texture"],
           image: { src: "/products/mattress/topper-hover-elegant-bedroom.webp", alt: "Two folded Karmo mattress toppers, one navy and one cream with red flowers, on a made bed", badge: "Toshok" },
           gallery: [
             { src: "/pages/mattress/brochure/topper/rolled-toppers-navy-and-cream.webp", alt: "Two rolled Karmo mattress toppers, one navy print and one cream with pink flowers", caption: "Rolls up to store", fit: "contain" },
@@ -925,7 +932,7 @@ const mattress = {
             ["Small", "L 36 × W 72 inch", "2 inch"],
           ],
           listTitle: "Specifications",
-          list: ["Natural softness", "Fragrance-free", "High quality cotton", "Tricot fabric", "Dust and germ free", "100% high quality cotton fabrics", "Washable", "High-density foam"],
+          list: ["Natural softness", "Fragrance-free", "Tricot fabric", "Dust and germ free", "100% high quality cotton fabrics", "Washable", "High-density foam"],
           marks: ["Long lasting", "Anti allergic", "Soft & natural", "Quality certified"],
           pair: [
             { src: "/pages/mattress/brochure/topper/cream-floral-topper-corner-folded.webp", alt: "Karmo mattress topper in cream cloth with pink flowers, one corner folded back", caption: "Quilted, with a soft foam inside", fit: "contain" },

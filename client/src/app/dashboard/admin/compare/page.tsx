@@ -9,15 +9,17 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { LuArrowRight, LuGlobe, LuLayers, LuMap, LuMapPin, LuPackage, LuStore, LuTrendingUp, LuTrophy, LuUsers, LuWallet, LuX } from 'react-icons/lu';
+import DownloadMenu from '@/components/admin/DownloadMenu';
 import PageGuide from '@/components/admin/PageGuide';
 import { Card, PageHeader, cx, taka } from '@/components/admin/ui';
 import { groupPlaces, type Zone } from '@/lib/orderPlaces';
 import { getDivision } from '@/lib/bdGeo';
 import { paymentMethodLabel } from '@/lib/orderStatus';
+import { sumOf, type ReportSpec } from '@/lib/reportFile';
 import { partName, typeColor, typeName } from '@/lib/productTypes';
 import { useGetBreakdownQuery, useGetSalesQuery, type IBreakdown } from '@/redux/api/reportApi';
 import FilterBar from '../analytics/_components/FilterBar';
-import { SOURCE_NAME, useReportFilters, type Filters } from '../analytics/_components/filters';
+import { SOURCE_NAME, useFilterWords, useReportFilters, type Filters } from '../analytics/_components/filters';
 import { Delta, Facts, Find, Pick, RankTable, Seg, num, ordersText, pct, sortRows, type Col, type Sort } from '../analytics/_components/parts';
 import { fmtPeriod, periodBefore } from '../analytics/_components/period';
 
@@ -125,6 +127,7 @@ const MAX_PICKED = 4;
 export default function ComparePage() {
     const filters = useReportFilters();
     const { range, set, query, zones, ownZones } = filters;
+    const words = useFilterWords(filters.f, zones);
     const [dim, setDim] = useState<Dim>('district');
     const [sort, setSort] = useState<Sort<Key>>({ key: 'n', dir: 'desc' });
     const [picked, setPicked] = useState<string[]>([]);
@@ -171,11 +174,40 @@ export default function ComparePage() {
     const dates = r ? fmtPeriod(r.from, r.to) : '';
     const beforeText = before ? fmtPeriod(before.from, before.to) : '';
 
+    /** The list as it stands on screen (order, search, other dates), and the ticked rows side by side. */
+    const report = (): ReportSpec | null => {
+        if (!shown.length) return null;
+        const more = shown.some((x) => x.sub);
+        const as = (c: Col<Row, Key>) => (c.money ? 'money' as const : 'num' as const);
+        const cell = (c: Col<Row, Key>, x?: Row) => (x ? c.get(x) : 0);
+        // An order with two products stands in two rows, so those orders are not added up.
+        const add = (c: Col<Row, Key>, list: Row[]) => (c.key === 'average' ? (sumOf(list, (x) => x.sold) && !isProduct ? Math.round(sumOf(list, (x) => x.value) / sumOf(list, (x) => x.sold)) : null) : isProduct && c.key === 'n' ? null : sumOf(list, c.get));
+        const olds = shown.map((x) => oldRows.get(x.key)).filter((x): x is Row => !!x);
+        return {
+            name: `karmo-compare-${dimLabel.toLowerCase().replace(/ /g, '-')}-${r?.from || range.from}-to-${r?.to || range.to}`,
+            title: `Compare — ${dimLabel}`, period: comparing ? `${dates}, next to ${beforeText}` : dates,
+            filters: [...words, find.trim() && `Search: ${find.trim()}`],
+            sections: [
+                {
+                    title: `By ${dimLabel.toLowerCase()}`, note: `Sorted by ${by.label.toLowerCase()}`,
+                    columns: [{ label: 'SL', type: 'num' }, { label: dimLabel }, ...(more ? [{ label: dim === 'customer' ? 'Phone' : dim === 'thana' ? 'District' : dim === 'district' ? 'Division' : 'About' }] : []),
+                        ...cols.map((c) => ({ label: c.label, type: as(c) })), ...(comparing ? cols.map((c) => ({ label: `${c.label} before`, type: as(c) })) : [])],
+                    rows: shown.map((x, i) => [i + 1, x.label, ...(more ? [x.sub || ''] : []), ...cols.map((c) => cell(c, x)), ...(comparing ? cols.map((c) => cell(c, oldRows.get(x.key))) : [])]),
+                    total: ['', 'Total', ...(more ? [''] : []), ...cols.map((c) => add(c, shown)), ...(comparing ? cols.map((c) => add(c, olds)) : [])],
+                },
+                ...(chosen.length > 1 ? [{
+                    title: 'Side by side', columns: [{ label: dimLabel }, ...full.map((c) => ({ label: c.label, type: as(c) }))], rows: chosen.map((x) => [x.label, ...full.map((c) => c.get(x))]),
+                }] : []),
+            ],
+            notes: [isProduct && 'Product money is after discount, without delivery. One order can hold several products, so its orders are not added up.', dim === 'thana' && came > written && `${num(written)} of ${ordersText(came)} have a thana written.`],
+        };
+    };
+
     const DATE = 'h-9 w-full rounded-md border border-gray-200 bg-white px-2 text-sm text-gray-700 outline-none focus:border-gray-500';
     return (
         <div className={cx('transition-opacity', (isFetching || old.isFetching) && !isLoading && 'opacity-70')}>
             <PageHeader title="Compare" subtitle={`Where, what and who is ahead${dates ? ` · ${dates}` : ''}`}
-                actions={<div className="[&>button]:!h-9 [&>button]:!rounded-md"><PageGuide page="compare" /></div>} />
+                actions={<div className="flex flex-wrap gap-2 [&>button]:!h-9 [&>button]:!rounded-md"><PageGuide page="compare" /><DownloadMenu report={report} disabled={!shown.length || !r || (!!before && !comparing)} /></div>} />
 
             <FilterBar {...filters} sellable={r?.sellable} />
 

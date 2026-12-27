@@ -19,9 +19,9 @@ function useEdited(sections) {
   return sections.map((s) => [s, useSection(s.key, s.defaults)]);
 }
 
-export default function CmsDivisionPage({ page }) {
+export default function CmsDivisionPage({ page, children }) {
   const { data, sections } = PAGES[page];
   const edited = useEdited(sections);
   const merged = edited.reduce((acc, [s, value]) => s.apply(acc, value), data);
-  return <DivisionPage data={merged} />;
+  return <DivisionPage data={merged}>{children}</DivisionPage>;
 }

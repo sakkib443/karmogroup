@@ -19,14 +19,14 @@ const hometex = {
         id: "comforter-1",
         bg: "/pages/hometex/orange-patchwork-comforter-bedroom.webp",
         alt: "Orange patchwork Karmo comforter on a bed in a sunlit room with an arched window",
-        headline: "Moments that make a house",
+        headline: "Where Comfort meets Elegance",
         align: "left",
       },
       {
         id: "comforter-2",
         bg: "/pages/hometex/hometex-first-sub/woman-asleep-aqua-comforter.webp",
         alt: "A woman asleep under an aqua quilted Karmo comforter with white paisley",
-        headline: "BREATHABLE WARMTH",
+        headline: "HOME BEGINS HERE",
         align: "right",
         contentClassName: "pt-[18vh]",
       }
@@ -42,7 +42,7 @@ const hometex = {
     },
     {
       id: "trusted",
-      title: "Trusted By Million",
+      title: "Trusted By Millions",
       note: "families worldwide.",
       icon: "/shared/trust/cartoon-v3/trusted-v3.webp",
     },
@@ -131,9 +131,9 @@ const hometex = {
       offsetY: "8rem",
       image: "/pages/hometex/woman-hugging-coral-floral-comforter.webp",
       alt: "A woman resting her head on a coral floral Karmo comforter in soft window light",
-      headingLead: "Designed",
+      headingLead: "Crafted",
       headingAccent: "to",
-      headingEnd: "endure",
+      headingEnd: "Last",
     },
     inside: {
       hideText: true,

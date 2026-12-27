@@ -9,8 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { LuChevronDown, LuInfo, LuTriangleAlert } from 'react-icons/lu';
 import { SearchInput, SelectPill, cx } from '@/components/admin/ui';
 import { PRODUCT_TYPES } from '@/lib/productTypes';
-import { store } from '@/redux/store';
-import { API_URL } from '@/config/api';
+import { fetchFile, saveBlob } from '@/lib/reportFile';
 import { accountsParams, type AccountsQuery, type AccountsSource } from '@/redux/api/accountsApi';
 import { useGetVendorsQuery } from '@/redux/api/vendorApi';
 import RangeBar, { startRange, type RangeState } from '../../analytics/_components/RangeBar';
@@ -238,16 +237,22 @@ export const errorText = (e: unknown, fallback = 'Something went wrong. Try agai
 /* ─── File download (with the staff member's token) ──────── */
 
 export async function downloadFile(path: string, params: Record<string, unknown>, filename: string) {
-    const token = store.getState().auth.token || localStorage.getItem('token');
     const qs = new URLSearchParams(accountsParams(params));
-    const res = await fetch(`${API_URL}${path}${qs.toString() ? `?${qs}` : ''}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new Error(`Download failed (${res.status})`);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
+    const res = await fetchFile(`${path}${qs.toString() ? `?${qs}` : ''}`);
+    saveBlob(await res.blob(), filename);
+}
+
+/** The filters in use, in words, for the top of a downloaded file. */
+export function useFilterWords(f: AccountsFilters, opts: { products?: boolean; checks?: boolean } = {}): string[] {
+    const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
+    const picked = f.source !== 'own' ? f.vendors.map((id) => vendors.find((v) => v._id === id)?.name || 'Vendor').join(', ') : '';
+    return [
+        f.source === 'own' ? 'Sold by: Karmo own' : picked ? `Vendor: ${picked}` : f.source === 'vendor' ? 'Sold by: all vendors' : '',
+        opts.products && f.division !== 'all' ? `Product type: ${DIVISIONS.find((d) => d.value === f.division)?.label || f.division}` : '',
+        opts.products && f.q.trim() ? `Product: ${f.q.trim()}` : '',
+        opts.checks !== false && !f.withCourier ? 'Courier charge not taken off the profit' : '',
+        opts.checks !== false && !f.withGateway ? 'Gateway charge not taken off the profit' : '',
+    ].filter(Boolean);
 }
 
 export const ACCOUNT_LABEL: Record<string, string> = {

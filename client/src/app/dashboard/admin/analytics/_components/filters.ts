@@ -7,7 +7,9 @@
 import { useMemo, useState } from 'react';
 import { DEFAULT_ZONES, type Zone } from '@/lib/orderPlaces';
 import { districtTerms, divisionTerms, getDistrict, getDivision, zoneTerms } from '@/lib/bdGeo';
-import { PART_RULES } from '@/lib/productTypes';
+import { PART_RULES, productOptions } from '@/lib/productTypes';
+import { paymentMethodLabel } from '@/lib/orderStatus';
+import { useGetVendorsQuery } from '@/redux/api/vendorApi';
 import { useGetZonesQuery } from '@/redux/api/shippingApi';
 import type { AnalyticsQuery } from '@/redux/api/reportApi';
 import { startRange, type RangeState } from './RangeBar';
@@ -57,4 +59,20 @@ export function useReportFilters() {
         setRange: (x: RangeState) => save({ ...state, range: x }),
         set: (patch: Partial<Filters>) => save({ ...state, f: { ...f, ...patch } }),
     };
+}
+
+/** The filters in use, in words, for the top of a downloaded file. */
+export function useFilterWords(f: Filters, zones: Zone[]): string[] {
+    const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
+    const on = (key: keyof Filters, label: string, name: (v: string) => string | undefined) => (f[key] === 'all' ? '' : `${label}: ${name(f[key]) || f[key]}`);
+    return [
+        on('division', 'Product', (v) => productOptions().find((o) => o.value === v)?.label.trim()),
+        on('vendor', 'Vendor', (v) => VENDOR_GROUPS.find((g) => g.value === v)?.label || vendors.find((x) => x._id === v)?.name),
+        on('source', 'Source', (v) => SOURCE_NAME[v]),
+        on('paymentMethod', 'Payment', paymentMethodLabel),
+        on('zone', 'Zone', (v) => zones.find((z) => z._id === v)?.name),
+        on('geoDivision', 'Division', (v) => getDivision(v)?.name),
+        on('district', 'District', (v) => getDistrict(v)?.name),
+        on('thana', 'Thana', (v) => v),
+    ].filter(Boolean);
 }

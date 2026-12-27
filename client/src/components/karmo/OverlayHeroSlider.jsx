@@ -850,6 +850,11 @@ export default function OverlayHeroSlider({
                         >
                           {s.headingLead}
                         </Heading>
+                        {s.sub ? (
+                          <p className="mt-3 text-[12px] font-medium leading-snug tracking-[0.04em] text-white [text-shadow:0_1px_14px_rgba(0,0,0,0.7)] sm:text-[15px]">
+                            {s.sub}
+                          </p>
+                        ) : null}
                       </motion.div>
                     ) : (
                       <>

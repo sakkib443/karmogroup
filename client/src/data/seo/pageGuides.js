@@ -39,7 +39,7 @@ const mattressGuide = {
   id: "mattress-guide",
   table: {
     heading: "Karmo Mattress Price List in Bangladesh (2026)",
-    note: "Queen size (69 × 81 inch) prices with today's offer. Single bed (36 × 75), double bed (48 × 75), king size (72 × 80) and custom sizes are priced on each mattress page.",
+    note: "Queen size (69 × 81 inch) prices. Other sizes are priced on each mattress page.",
     columns: ["Mattress", "Thickness", "Build & feel", "Queen size price"],
     rows: beds.map((p) => ({
       name: p.name,
@@ -49,35 +49,29 @@ const mattressGuide = {
       was: p.was,
     })),
   },
-  guide: {
-    heading: "How to choose the best mattress for you",
-    paragraphs: [
-      "Start with how you sleep. If you wake up with back pain or sleep on your back, a firm mattress keeps your spine straight: the Karmo Orthopedic Mattress has a firm rebonded core made for posture support. If you share the bed or sleep on your side, a pocket spring mattress lets each spring move on its own, so you feel less of your partner turning at night.",
-      "Think about the weather. Bangladesh is warm and humid for most of the year, so air flow matters. A spring mattress breathes better than a solid block of foam. Bonnell spring uses linked open coils and costs less; pocket spring wraps every spring on its own, so the bed moves less when someone turns.",
-      "Measure your bed frame before you order. The common sizes are single bed (36 × 75 inch, about 3 × 6¼ ft), double bed (48 × 75 inch, about 4 × 6¼ ft), queen (69 × 81 inch, about 5¾ × 6¾ ft) and king size (72 × 80 inch, about 6 × 6⅔ ft). A king size mattress suits two adults who want room to turn. If your frame is different, choose Custom on the mattress page and the price follows your size.",
-      "Then set your budget. Foam mattresses such as the Karmo King and Prestige give everyday comfort at the lowest price, while the 13-inch pocket spring mattresses give hotel-style comfort; the Euro Top Pocket Spring adds a memory foam layer on top. A Karmo Mattress Topper adds a soft layer to a firm bed for a small cost.",
-    ],
-  },
   faqs: [
     {
       q: "What is the mattress price in Bangladesh?",
-      a: `A queen size Karmo mattress costs from ${money(cheapest)} for the Karmo King Mattress up to ${money(dearest)} for a 13-inch pocket spring mattress, and the Karmo Mattress Topper starts at ${money(topper)}. The price changes with size and thickness; every mattress page shows the price for your size.`,
+      a: `Queen size: from ${money(cheapest)} to ${money(dearest)}. Topper from ${money(topper)}.`,
     },
     {
       q: "Which mattress is best for back pain?",
-      a: `A firm mattress that keeps your spine straight. The Karmo Orthopedic Mattress (from ${money(ortho)} in queen size) has a firm rebonded core built for posture support. Not sure which one suits you? Call us and our team will help you choose.`,
+      a: `Ask your doctor first. Many people prefer a firm mattress, such as the Karmo Orthopedic (from ${money(ortho)}).`,
+    },
+    {
+      q: "What are the mattress sizes in Bangladesh?",
+      a: "Single 36 × 75, double 48 × 75, queen 69 × 81 and king 72 × 80 inches.",
     },
     {
       q: "Can I order a mattress in my own size?",
-      a: "Yes. Pick Custom on the mattress page and enter your size in inches; the price updates at once.",
+      a: "Yes. Pick Custom on the mattress page and enter your size in inches.",
     },
     DELIVERY,
   ],
   bangla: {
     heading: "ম্যাট্রেসের দাম কত? (২০২৬)",
     paragraphs: [
-      `কারমো মেট্রেসের দাম শুরু ${bn(cheapest)} টাকা থেকে (কুইন সাইজের Karmo King ম্যাট্রেস)। অর্থোপেডিক ম্যাট্রেসের দাম ${bn(ortho)} টাকা, পকেট স্প্রিং ম্যাট্রেস ${bn(pocketFrom)} টাকা থেকে, আর ম্যাট্রেস টপারের দাম ${bn(topper)} টাকা।`,
-      "খাটের ম্যাট্রেস বা জাজিম কেনার আগে খাটের মাপ নিয়ে নিন: মাপ অনুযায়ী ম্যাট্রেস ও জাজিমের দাম বদলায়। প্রতিটা ম্যাট্রেসের পেজে নিজের মাপ বেছে নিলেই ম্যাট্রেস এর দাম দেখা যাবে। কোমর ব্যথা থাকলে শক্ত অর্থোপেডিক ম্যাট্রেস ভালো। সারা বাংলাদেশে ডেলিভারি হয়, ক্যাশ অন ডেলিভারিতে।",
+      `কারমো ম্যাট্রেস ও জাজিমের দাম ${bn(cheapest)} টাকা থেকে। অর্থোপেডিক ${bn(ortho)}, পকেট স্প্রিং ${bn(pocketFrom)} থেকে, টপার ${bn(topper)} টাকা। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।`,
     ],
   },
 };
