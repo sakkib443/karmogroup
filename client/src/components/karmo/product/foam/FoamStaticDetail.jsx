@@ -12,6 +12,7 @@ import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { quoteFoamSetUnit } from "@/components/karmo/product/catalogueQuote";
 import { useTrackViewItem } from "@/lib/useTrackViewItem";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const MAX_QTY = 99;
 
@@ -82,7 +83,7 @@ export default function FoamStaticDetail({ product }) {
 
           <p className="body-copy mt-8 text-[12px] font-bold uppercase tracking-[0.28em] text-brand">Karmo Foam</p>
           <h1 className="display mt-3 text-[3.4rem] font-bold uppercase leading-[0.9] tracking-[-0.03em] text-ink sm:text-[4.6rem]">
-            Poly
+            <TwoTone>Poly</TwoTone>
           </h1>
           <p className="display mt-3 text-[1.35rem] font-medium uppercase tracking-[0.08em] text-ink/70">
             Standard grade

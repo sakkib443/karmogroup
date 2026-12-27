@@ -23,7 +23,7 @@ export default function CertifiedBy() {
 
   return (
     <section
-      className="relative overflow-hidden bg-[#0a0a0a] pt-12 pb-12 md:pt-14 md:pb-14 lg:pt-16 lg:pb-16"
+      className="relative overflow-hidden bg-[#0a0a0a] pt-8 pb-8 md:pt-14 md:pb-14 lg:pt-16 lg:pb-16"
       aria-label="Awards and certifications"
     >
       <span
@@ -59,7 +59,7 @@ export default function CertifiedBy() {
 
         <motion.ul
           variants={group}
-          className={`mt-12 grid grid-cols-1 sm:mt-14 md:mt-16 md:grid-cols-2 ${
+          className={`mt-5 grid grid-cols-2 sm:mt-14 md:mt-16 md:grid-cols-2 ${
             pillars.length === 3 ? "lg:grid-cols-3" : pillars.length >= 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
           }`}
         >
@@ -67,7 +67,7 @@ export default function CertifiedBy() {
             <motion.li
               key={`${i}-${title}`}
               variants={fade}
-              className={`relative flex flex-col items-center px-5 py-8 text-center md:px-8 md:py-10 lg:px-10 lg:py-2 xl:px-12 ${
+              className={`relative flex flex-col items-center px-2 py-4 text-center md:px-8 md:py-10 lg:px-10 lg:py-2 xl:px-12 ${
                 i < pillars.length - 1 ? "border-b border-white/20" : ""
               } ${i < 2 ? "md:border-b md:border-white/20" : "md:border-b-0"} lg:border-b-0`}
             >
@@ -79,7 +79,7 @@ export default function CertifiedBy() {
                   } ${i < pillars.length - 1 ? "lg:block" : "lg:hidden"}`}
                 />
               ) : null}
-              <div className="relative flex h-[13.5rem] w-[13.5rem] items-center justify-center sm:h-[15.5rem] sm:w-[15.5rem] lg:h-[17rem] lg:w-[17rem]">
+              <div className="relative flex h-[7rem] w-[7rem] items-center justify-center sm:h-[15.5rem] sm:w-[15.5rem] lg:h-[17rem] lg:w-[17rem]">
                 {image?.src ? (
                   <Image
                     src={image.src}
@@ -92,10 +92,10 @@ export default function CertifiedBy() {
                   />
                 ) : null}
               </div>
-              <h3 className="display mt-5 text-[0.78rem] font-bold uppercase tracking-[0.12em] text-white sm:mt-6">
+              <h3 className="display mt-3 text-[0.66rem] sm:text-[0.78rem] font-bold uppercase tracking-[0.12em] text-white sm:mt-6">
                 {title}
               </h3>
-              <p className="body-copy mt-2.5 max-w-[18rem] text-[13px] leading-[1.65] text-white/70 sm:text-[14px]">
+              <p className="body-copy mt-1.5 max-w-[18rem] text-[10.5px] leading-[1.45] sm:mt-2.5 sm:leading-[1.65] text-white/70 sm:text-[14px]">
                 {body}
               </p>
             </motion.li>

@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import FootwearFoamBanner from "@/components/karmo/division/FootwearFoamBanner";
 import { group, rise, VIEWPORT } from "@/components/karmo/motion";
 import { footwearFoams } from "@/data/divisions/foamFootwear";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The four footwear foams of the menu, one section each, under the two big pictures (client, 22 Dec 2026).
@@ -29,7 +30,6 @@ function FoamSection({ foam, index, last }) {
   const reduce = useReducedMotion();
   const reveal = reduce ? {} : { initial: "hidden", whileInView: "show" };
   const flip = index % 2 === 1;
-  const number = String(index + 1).padStart(2, "0");
 
   return (
     <section
@@ -40,11 +40,11 @@ function FoamSection({ foam, index, last }) {
       <motion.header variants={group} {...reveal} viewport={VIEWPORT} className="flex flex-col items-center px-5 pb-9 pt-12 text-center sm:pt-14 lg:pb-12 lg:pt-20">
         <motion.p variants={rise} className="flex items-center gap-4 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">
           <span aria-hidden className="h-px w-12 bg-brand" />
-          Footwear foam {number}
+          Footwear foam
           <span aria-hidden className="h-px w-12 bg-brand" />
         </motion.p>
         <motion.h2 variants={rise} id={`${foam.id}-title`} className="display section-heading title-card-line mt-4 uppercase text-ink">
-          {foam.lead} <span className="text-brand">{foam.accent}</span>
+          <TwoTone>{foam.lead} <span className="text-brand">{foam.accent}</span></TwoTone>
         </motion.h2>
         <motion.span variants={rise} aria-hidden className="mt-5 block h-[3px] w-16 bg-brand" />
       </motion.header>
@@ -53,12 +53,9 @@ function FoamSection({ foam, index, last }) {
         {/* Pictures */}
         <motion.div variants={group} {...reveal} viewport={VIEWPORT} className={`min-w-0 ${flip ? "lg:order-2" : ""}`}>
           {/* Every picture zooms in slowly under the mouse, like the category tiles; nothing lies over the pictures
-              but the number and the small labels (client, 23 Dec 2026). */}
+              but the small labels (client, 23 Dec 2026; numbers removed 28 Dec 2026). */}
           <motion.div variants={rise} className="group relative aspect-[4/3] overflow-hidden bg-[#f3efe8]">
             <Image src={foam.image} alt={foam.alt} fill sizes="(min-width: 1024px) 46vw, 100vw" className={`object-cover transform-gpu [backface-visibility:hidden] [will-change:transform,scale] transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]`} />
-            <span aria-hidden className="display absolute bottom-3 left-4 text-[clamp(44px,5vw,88px)] font-semibold leading-none text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.35)]">
-              {number}
-            </span>
             {foam.badge && (
               <span className="absolute right-3 top-3 rounded-full bg-white/95 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand shadow-sm">
                 {foam.badge}
@@ -118,7 +115,7 @@ function FoamSection({ foam, index, last }) {
 
           {foam.rows && (
             <motion.div variants={rise} className="mt-7">
-              <h3 className="text-[17px] font-bold text-ink">{foam.rows.title}</h3>
+              <h3 className="text-[17px] font-bold text-ink"><TwoTone>{foam.rows.title}</TwoTone></h3>
               <dl className="mt-3 grid grid-cols-3 bg-white text-center ring-1 ring-ink/[0.08]">
                 {foam.rows.items.map(([k, v]) => (
                   <div key={k} className="border-r border-ink/10 px-2 py-3.5 last:border-0">
@@ -131,7 +128,7 @@ function FoamSection({ foam, index, last }) {
           )}
           {foam.chips && (
             <motion.div variants={rise} className="mt-7">
-              <h3 className="text-[17px] font-bold text-ink">{foam.chips.title}</h3>
+              <h3 className="text-[17px] font-bold text-ink"><TwoTone>{foam.chips.title}</TwoTone></h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {foam.chips.items.map((c) => (
                   <li key={c} className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold tabular-nums text-ink ring-1 ring-ink/[0.12]">{c}</li>
@@ -141,7 +138,7 @@ function FoamSection({ foam, index, last }) {
           )}
 
           <motion.div variants={rise} className="mt-7">
-            <h3 className="text-[17px] font-bold text-ink">{foam.listTitle}</h3>
+            <h3 className="text-[17px] font-bold text-ink"><TwoTone>{foam.listTitle}</TwoTone></h3>
             <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
               {foam.list.map((item) => (
                 <li key={item} className="flex gap-2.5 text-[15px] leading-snug text-ink/80">

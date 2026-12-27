@@ -87,7 +87,7 @@ export default function OrdersBySource({ r }: { r: TrackingOverview }) {
                 </table>
             </div>
             {channel !== 'all' && NOTE[channel] && <p className="mt-3 text-xs text-gray-400">{NOTE[channel]}</p>}
-            <p className="mt-3 text-[11px] leading-snug text-gray-400">Ad = the link was tagged as paid (utm_medium cpc, paid…) or had a Google or TikTok ad click ID. To tell every ad apart, add UTM tags to each ad&apos;s link; the Setup guide shows how.</p>
+            <p className="mt-3 text-[11px] leading-snug text-gray-400">Ad = the link was tagged as paid (utm_medium cpc, paid…) or had a Google or TikTok ad click ID. To tell every ad apart, add UTM tags to each ad&apos;s link.</p>
         </Panel>
     );
 }

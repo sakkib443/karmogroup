@@ -5,8 +5,8 @@ import React, { useState, useEffect, useMemo, useSyncExternalStore, Suspense } f
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-    LuPlus, LuStore, LuEye, LuExternalLink, LuStickyNote, LuX, LuPackage, LuBarcode, LuReceiptText, LuRepeat,
-    LuCheck, LuCopy, LuZap, LuFileText, LuTruck, LuArrowRight, LuSlidersHorizontal, LuColumns3, LuArrowUp,
+    LuPlus, LuListChecks, LuStore, LuEye, LuExternalLink, LuStickyNote, LuX, LuPackage, LuTag, LuReceiptText, LuRepeat,
+    LuCheck, LuCopy, LuZap, LuFileText, LuTruck, LuArrowRight, LuSlidersHorizontal, LuArrowUp,
     LuArrowDown, LuChevronsUpDown, LuChevronDown, LuBan, LuWallet, LuMapPin, LuClipboardList, LuSend,
 } from 'react-icons/lu';
 import {
@@ -31,7 +31,7 @@ import type { FileFormat } from '@/lib/reportFile';
 import { dateRange } from './_components/dateRange';
 import { ORDER_STATUS_CONFIG, ORDER_VIEWS, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
 import {
-    PageHeader, Btn, SearchInput, SelectPill, TableCard, TR, EmptyRow, SkeletonRows, LoadFailed, RowMenu, Modal,
+    PageHeader, Btn, SearchInput, SelectPill, EmptyRow, SkeletonRows, LoadFailed, RowMenu, Modal,
     TEXTAREA, taka, cx,
 } from '@/components/admin/ui';
 import { Dropdown, MenuItem, MenuLabel, MenuDivider, PillSelect, type PillOption } from '@/components/admin/orders/OrderListUi';
@@ -45,6 +45,7 @@ import { useGetVendorsQuery, useLazyGetVendorChallanQuery, useSetOrderAdvanceMut
 import { VendorBadge } from '@/components/admin/vendors/vendorUi';
 import { openVendorChallan } from '@/components/admin/orders/orderPapers';
 import { useViewRole } from '@/components/admin/viewRole';
+import { useProductPicture } from '@/components/admin/orders/productPicture';
 
 /* ─── Small corners ──────────────────────────────────────── */
 
@@ -112,11 +113,14 @@ const SORTS = [
     { value: 'orderId', label: 'Order no: low to high' },
 ];
 
-/** The table's columns, in the order the desk reads them. # and the checkbox always show. */
+/** What the list can show, in the order the desk reads it: the tick boxes above the list. Several choices share one column of the table (GROUPS), so it fits the screen. */
 const COLUMNS = [
+    { key: 'product', label: 'Product' },
+    { key: 'order', label: 'Order no' },
     { key: 'date', label: 'Date' },
-    { key: 'order', label: 'Order No' },
-    { key: 'customer', label: 'Customer' },
+    { key: 'customer', label: 'Name' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'place', label: 'Location' },
     { key: 'vendor', label: 'Vendor' },
     { key: 'payment', label: 'Payment' },
     { key: 'amount', label: 'Amount' },
@@ -127,8 +131,11 @@ const COLUMNS = [
     { key: 'editedBy', label: 'Edited by' },
 ] as const;
 type ColKey = (typeof COLUMNS)[number]['key'];
+const GROUPS: Record<'order' | 'customer' | 'money' | 'state', ColKey[]> = {
+    order: ['order', 'date', 'vendor'], customer: ['customer', 'phone', 'place'], money: ['amount', 'payment'], state: ['status', 'next'],
+};
 /** Columns that start switched off. A saved view that never knew a column gets its default. */
-const DEFAULT_HIDDEN: ColKey[] = ['statusBy', 'editedBy'];
+const DEFAULT_HIDDEN: ColKey[] = ['tracking', 'statusBy', 'editedBy'];
 
 // Every tile is one status's own count from GET /orders/admin/stats — none of them adds statuses up.
 const TILES = ['all', ...ORDER_DESK_STEPS, 'hold', 'delivered', 'cancelled', 'returned'];
@@ -162,6 +169,9 @@ function parseView(raw: string) {
     };
 }
 
+/** Nothing is left to do on these, so the list shows only their status. */
+const NO_NEXT = ['hold', 'cancelled', 'returned', 'refunded'];
+
 /* ─── Helpers ────────────────────────────────────────────── */
 
 const customerName = (o: any) =>
@@ -187,10 +197,12 @@ const trackingLink = (o: any): { code: string; carrier: string; href: string } |
 };
 /** Timeline lines that are a real order status (backend ORDER_STATUSES); every other line is an edit or note. */
 const REAL_STATUSES = new Set([
-    'pending', 'confirmed', 'factory', 'challan_ready', 'courier_entry', 'shipped',
+    'pending', 'confirmed', 'factory', 'courier_entry', 'shipped', 'challan_ready',
     'delivered', 'cancelled', 'returned', 'refunded', 'hold',
     'processing', 'on_the_way', 'out_for_delivery', 'delivery_attempt',
 ]);
+/** With the courier, or about to be: these have a courier label. */
+const LABEL_STATUSES = ['courier_entry', 'shipped', 'on_the_way', 'out_for_delivery', 'delivery_attempt'];
 /** Not edits: what the system, the courier or the customer wrote on its own. */
 const NOT_EDITS = new Set(['incomplete', 'sms', 'scan_alert']);
 /** The newest timeline line that matches, by time (lines are pushed in order, so the last wins ties). */
@@ -204,7 +216,6 @@ const lastLine = (o: any, pick: (status: string) => boolean) => {
 };
 const statusChange = (o: any) => lastLine(o, (s) => REAL_STATUSES.has(s));
 const lastEdit = (o: any) => lastLine(o, (s) => !!s && !REAL_STATUSES.has(s) && !NOT_EDITS.has(s));
-const pieces = (o: any) => (o.items || []).reduce((n: number, it: any) => n + (Number(it.quantity) || 0), 0);
 /** An order is copied (summary / details) only once the customer has confirmed it. */
 const canCopy = (o: any) => (o.status || 'pending') !== 'pending';
 
@@ -284,6 +295,20 @@ function NextArrow({ to, onClick, disabled }: { to: string; onClick: () => void;
         </button>
     );
 }
+
+/** A product's picture; a parcel sign when there is none, or when it does not load. */
+function ProductPicture({ src, name, className }: { src?: string; name?: string; className?: string }) {
+    const [broken, setBroken] = useState(false);
+    return (
+        <span className={cx('flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-gray-50 text-gray-300', className)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {src && !broken ? <img src={src} alt={name || ''} loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : <LuPackage size={18} />}
+        </span>
+    );
+}
+
+/** One order in the list: its own white box, with a gap to the next. */
+const ROW = 'transition-colors [&>td]:border-y [&>td:first-child]:rounded-l-md [&>td:first-child]:border-l [&>td:last-child]:rounded-r-md [&>td:last-child]:border-r';
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -410,6 +435,7 @@ function OrdersPageInner() {
         thana: thana !== 'all' ? thana : undefined,
         zonePlaces,
     });
+    const pictureOf = useProductPicture();
     const { data: statsData } = useGetOrderStatsQuery({});
     // Marketplaces (Othoba, CartUp…) for the filter and the badges; deleted ones stay on old orders by name.
     const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
@@ -479,7 +505,10 @@ function OrdersPageInner() {
         : DATE_PRESETS.find((d) => d.value === datePreset)?.label || 'All time';
     // The factory sees no prices, so the Payment and Amount columns are not there for it.
     const show = (k: ColKey) => !hidden.has(k) && (seeMoney || (k !== 'payment' && k !== 'amount'));
-    const colCount = 3 + COLUMNS.filter((c) => show(c.key)).length;
+    const columnChoices = COLUMNS.filter((c) => seeMoney || (c.key !== 'payment' && c.key !== 'amount'));
+    const showGroup = (g: keyof typeof GROUPS) => GROUPS[g].some(show);
+    const colCount = 2 + (Object.keys(GROUPS) as (keyof typeof GROUPS)[]).filter(showGroup).length
+        + (['product', 'tracking', 'statusBy', 'editedBy'] as ColKey[]).filter(show).length;
 
     // Any change of filter goes back to the first page and starts a fresh selection.
     const resetPage = () => { setExtraPages(0); setSelected(new Set()); };
@@ -751,8 +780,8 @@ function OrdersPageInner() {
         saveView({ hidden: Array.from(next) });
     };
 
-    const th = 'px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap';
-    const td = cx('px-3 text-sm text-gray-700 align-middle', dense ? 'py-2' : 'py-3.5');
+    const th = 'px-2.5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap';
+    const td = cx('px-2.5 text-sm text-gray-700 align-middle', dense ? 'py-2' : 'py-4');
 
     /** A header that sorts by its column; clicking again flips the direction. */
     const sortTh = (text: string, field: string, { right = false, firstDesc = false } = {}) => {
@@ -793,6 +822,11 @@ function OrdersPageInner() {
 
     const waiting = (text: string) => <span className="text-xs text-gray-400">{text}</span>;
 
+    /** The courier label of one order, in a print preview. */
+    const labelBtn = (o: any) => (
+        <button type="button" className={ACTION_OUTLINE} onClick={() => setPrintJob({ kind: 'labels', ids: [o._id] })}><LuTag size={13} /> Label</button>
+    );
+
     /** The one thing to do next at the order desk, by status and by who is looking. */
     const nextStep = (o: any) => {
         const busy = busyId === o._id;
@@ -823,43 +857,34 @@ function OrdersPageInner() {
                         </div>
                     );
                 }
-                if (role === 'factory') {
-                    return <Link href="/dashboard/admin/factory" className={ACTION_OUTLINE}><LuBarcode size={13} /> Scan</Link>;
-                }
                 return can(role, 'viewPapers') ? papersMenu(o) : waiting('With the factory');
             case 'factory':
-                if (role === 'factory') {
-                    return <Link href="/dashboard/admin/factory" className={ACTION_OUTLINE}><LuBarcode size={13} /> Scan</Link>;
-                }
                 return (
                     <div className="flex items-center gap-1.5">
                         {can(role, 'viewPapers') && papersMenu(o)}
-                        {mayMove(o, 'challan_ready') && <NextArrow to="challan_ready" disabled={busy} onClick={() => move(o, 'challan_ready')} />}
+                        {mayMove(o, 'courier_entry') && <NextArrow to="courier_entry" disabled={busy} onClick={() => move(o, 'courier_entry')} />}
                     </div>
-                );
-            case 'challan_ready':
-                if (!mayMove(o, 'courier_entry')) return can(role, 'viewPapers') ? papersMenu(o) : waiting('Ready for the courier');
-                return (
-                    <ActionBtn disabled={busy} onClick={() => move(o, 'courier_entry')}>
-                        Courier entry <LuArrowRight size={13} />
-                    </ActionBtn>
                 );
             case 'courier_entry':
                 if (!can(role, 'courier')) return waiting('Booking with the courier');
                 return (
-                    <ActionBtn icon={<LuTruck size={13} />} disabled={busy} onClick={() => pathao(o)}>
-                        {busy ? 'Sending…' : 'Send with Pathao'}
-                    </ActionBtn>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <ActionBtn icon={<LuTruck size={13} />} disabled={busy} onClick={() => pathao(o)}>
+                            {busy ? 'Sending…' : 'Send with Pathao'}
+                        </ActionBtn>
+                        {labelBtn(o)}
+                    </div>
                 );
             case 'shipped':
             case 'delivered': {
                 const cid = consignment(o);
-                return cid ? (
+                return (
                     <div className="text-xs leading-tight">
-                        <p className="font-medium text-gray-700">{o.carrier || 'Courier'} · {cid}</p>
-                        {o.courierStatus && <p className="mt-0.5 text-gray-400">{o.courierStatus}</p>}
+                        {cid ? <p className="font-medium text-gray-700">{o.carrier || 'Courier'} · {cid}</p> : <p className="text-gray-400">Handed to courier</p>}
+                        {cid && o.courierStatus && <p className="mt-0.5 text-gray-400">{o.courierStatus}</p>}
+                        {o.status === 'shipped' && can(role, 'courier') && <div className="mt-1.5">{labelBtn(o)}</div>}
                     </div>
-                ) : <span className="text-xs text-gray-400">Handed to courier</span>;
+                );
             }
             default:
                 return <span className="text-xs text-gray-300">—</span>;
@@ -896,7 +921,8 @@ function OrdersPageInner() {
         <RowMenu buttonClassName={SQ} items={[
             { label: 'Open full page', icon: <LuExternalLink size={15} />, href: `/dashboard/admin/orders/${o._id}` },
             { label: 'Add note', icon: <LuStickyNote size={15} />, hidden: !can(role, 'note'), onClick: () => { setNoteFor(o); setNoteText(''); } },
-            { label: 'Memo & challans (view)', icon: <LuFileText size={15} />, hidden: !can(role, 'viewPapers') || o.status === 'pending', onClick: () => papers(o, { kind: 'all' }) },
+            { label: 'Memo & challans', icon: <LuFileText size={15} />, hidden: !can(role, 'viewPapers') || o.status === 'pending', onClick: () => papers(o, { kind: 'all' }) },
+            { label: 'Courier label', icon: <LuTag size={15} />, hidden: !can(role, 'courier') || !LABEL_STATUSES.includes(o.status), onClick: () => setPrintJob({ kind: 'labels', ids: [o._id] }) },
             { label: 'Print invoice', icon: <LuReceiptText size={15} />, hidden: !seeMoney, onClick: () => setPrintJob({ kind: 'invoices', ids: [o._id] }) },
             { label: 'Vendor challan', icon: <LuFileText size={15} />, hidden: !o.vendor || !can(role, 'vendor'), onClick: () => vendorChallan(o) },
             { label: Number(o.advancePaid) > 0 ? 'Change advance' : 'Add advance', icon: <LuWallet size={15} />, hidden: !can(role, 'payment') || ['paid', 'refunded'].includes(o.paymentStatus) || o.status === 'cancelled', onClick: () => askAdvance(o) },
@@ -904,14 +930,27 @@ function OrdersPageInner() {
         ]} />
     );
 
-    const itemsLine = (o: any) => {
-        const items = o.items || [];
-        if (!items.length) return null;
-        const more = items.length - 1;
+    /** What was ordered, with its picture: up to two products, then how many more. */
+    const productLines = (o: any) => {
+        const items: any[] = o.items || [];
+        if (!items.length) return <span className="text-xs text-gray-300">—</span>;
+        const box = dense ? 'h-10 w-10' : items.length > 1 ? 'h-14 w-14' : 'h-[72px] w-[72px]';
         return (
-            <p className="mt-0.5 max-w-[230px] truncate text-xs text-gray-500" title={items.map((it: any) => `${it.quantity} × ${it.name}`).join('\n')}>
-                {pieces(o)} pc{pieces(o) === 1 ? '' : 's'} · {items[0].name}{more > 0 ? ` +${more}` : ''}
-            </p>
+            <div className="space-y-2" title={items.map((it) => `${it.quantity} × ${it.name}`).join('\n')}>
+                {items.slice(0, 2).map((it, k) => (
+                    <div key={it._id || k} className="flex items-center gap-3">
+                        <ProductPicture key={pictureOf(it)} src={pictureOf(it)} name={it.name} className={box} />
+                        <div className="min-w-0 max-w-[180px]">
+                            <p className="line-clamp-2 text-sm font-semibold leading-5 text-gray-900">{it.name}</p>
+                            <p className="mt-0.5 truncate text-xs leading-4 text-gray-500">
+                                <b className="font-semibold text-gray-700">{it.quantity} pc{Number(it.quantity) === 1 ? '' : 's'}</b>
+                                {[it.size, it.color].filter(Boolean).map((x) => ` · ${x}`).join('')}
+                            </p>
+                        </div>
+                    </div>
+                ))}
+                {items.length > 2 && <p className="text-xs font-medium text-gray-500">+{items.length - 2} more</p>}
+            </div>
         );
     };
 
@@ -1001,6 +1040,36 @@ function OrdersPageInner() {
                 title="Orders"
                 subtitle="Every sales order — from the store and taken by phone — from first call to the courier."
                 actions={<>
+                    {/* What the list shows: tick to show, untick to hide. Remembered in this browser. */}
+                    <Dropdown
+                        ariaLabel="Show in list"
+                        width={320}
+                        align="right"
+                        buttonClassName="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:border-gray-300 hover:bg-gray-50"
+                        button={<><LuListChecks size={16} className="text-[var(--color-primary)]" /> Show in list</>}
+                    >
+                        {() => <>
+                            <div className="grid grid-cols-2" role="group" aria-label="Show in the list">
+                                {columnChoices.map((c) => (
+                                    <label key={c.key} className={cx(c.key === 'statusBy' || c.key === 'editedBy' ? 'hidden lg:flex' : 'flex', 'cursor-pointer select-none items-center gap-2.5 rounded px-2.5 py-2 text-sm hover:bg-gray-50', show(c.key) ? 'text-gray-900' : 'text-gray-500')}>
+                                        <input type="checkbox" checked={show(c.key)} onChange={() => toggleCol(c.key)}
+                                            className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
+                                        {c.label}
+                                    </label>
+                                ))}
+                            </div>
+                            <MenuDivider />
+                            <div className="flex items-center justify-between">
+                                <label className="flex cursor-pointer select-none items-center gap-2.5 rounded px-2.5 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                                    <input type="checkbox" checked={dense} onChange={() => saveView({ dense: !dense })}
+                                        className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
+                                    Small rows
+                                </label>
+                                <button type="button" onClick={() => saveView({ hidden: [...DEFAULT_HIDDEN], dense: false })}
+                                    className="rounded px-2.5 py-2 text-sm font-semibold text-[var(--color-primary)] hover:underline">Reset</button>
+                            </div>
+                        </>}
+                    </Dropdown>
                     {can(role, 'fraud') && <PageGuide page="orders" />}
                     {can(role, 'export') && (
                         <ExportMenu baseParams={exportBase} screenRange={range} screenLabel={screenLabel} activeFilters={exportFilters} total={meta.total || 0} />
@@ -1010,7 +1079,7 @@ function OrdersPageInner() {
             />
 
             {/* Status tiles — one per step; colour only in the small dot */}
-            <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-6 2xl:grid-cols-11">
+            <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-5 2xl:grid-cols-10">
                 {TILES.map((key) => {
                     const active = statusFilter === key;
                     const value = key === 'all' ? stats.total : stats[key];
@@ -1020,34 +1089,36 @@ function OrdersPageInner() {
                             type="button"
                             onClick={() => { setStatusFilter(active && key !== 'all' ? 'all' : key); resetPage(); }}
                             className={cx(
-                                'rounded-md border bg-white px-3.5 py-3 text-left transition',
-                                active ? 'border-gray-900 shadow-[0_0_0_1px_#111827]' : 'border-gray-200 hover:border-gray-300',
+                                'rounded-md border px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition',
+                                active ? 'border-gray-900 shadow-[0_0_0_1px_#111827]' : 'border-gray-200/80 hover:border-gray-300',
                             )}
+                            style={{ background: key === 'all' ? '#F9FAFB' : `${statusColor(key)}0D` }}
                         >
                             <p className="flex items-center gap-1.5 truncate text-xs font-medium text-gray-500">
                                 {key !== 'all' && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: statusColor(key) }} />}
                                 {tileLabel(key)}
                             </p>
-                            <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-gray-900">{Number(value || 0).toLocaleString('en-IN')}</p>
+                            <p className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-gray-900">{Number(value || 0).toLocaleString('en-IN')}</p>
                         </button>
                     );
                 })}
             </div>
 
             {/* Main filters */}
-            <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
-                <Search className="lg:w-80" value={search} onChange={withReset(setSearch)} placeholder="Order no, customer, phone, consignment…" />
+            <div className="mb-3 rounded-md border border-gray-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <div className="flex flex-col gap-2 p-3 lg:flex-row lg:flex-wrap lg:items-center">
+                <Search className="lg:min-w-52 lg:flex-1" value={search} onChange={withReset(setSearch)} placeholder="Order no, customer, phone, consignment…" />
                 <div className="inline-flex h-9 shrink-0 self-start rounded-md border border-gray-200 bg-white p-0.5 lg:self-auto" role="group" aria-label="Day">
                     {DATE_TABS.map((t) => (
                         <button key={t.value} type="button" aria-pressed={datePreset === t.value}
                             onClick={() => withReset(setDatePreset)(datePreset === t.value ? 'all' : t.value)}
-                            className={cx('rounded px-4 text-sm font-semibold transition',
+                            className={cx('rounded px-3 text-sm font-medium transition',
                                 datePreset === t.value ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-50')}>
                             {t.label}
                         </button>
                     ))}
                 </div>
-                <Select ariaLabel="Date" className="lg:w-44"
+                <Select ariaLabel="Date" className="lg:w-32"
                     value={DATE_TABS.some((t) => t.value === datePreset) ? '' : datePreset}
                     onChange={withReset(setDatePreset)}
                     options={DATE_TABS.some((t) => t.value === datePreset) ? [{ value: '', label: 'Other dates' }, ...DATE_RANGES] : DATE_RANGES} />
@@ -1067,7 +1138,7 @@ function OrdersPageInner() {
                 <Dropdown
                     ariaLabel="Vendor"
                     width={240}
-                    buttonClassName="inline-flex h-9 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-gray-100 px-4 text-sm text-gray-800 transition lg:w-48"
+                    buttonClassName="inline-flex h-9 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-gray-100 px-4 text-sm text-gray-800 transition lg:w-40"
                     button={<>
                         <span className="flex min-w-0 items-center gap-2"><LuStore size={14} className="shrink-0 text-gray-500" /><span className={cx('truncate', vendorPicks.length > 0 && 'font-semibold')}>{vendorPicks.length === 0 ? 'All vendors' : vendorPicks.length === 1 ? vendorLabel : `${vendorPicks.length} vendors`}</span></span>
                         <LuChevronsUpDown size={14} className="shrink-0 text-gray-500" />
@@ -1088,9 +1159,6 @@ function OrdersPageInner() {
                         </>}
                     </>}
                 </Dropdown>
-                <Select ariaLabel="Sort" className="lg:w-52" value={sort} onChange={withReset(setSort)}
-                    options={seeMoney ? SORTS : SORTS.filter((s) => !s.value.endsWith('total'))} />
-
                 <div className="flex items-center gap-2 lg:ml-auto">
                     <Button
                         icon={<LuSlidersHorizontal size={15} />}
@@ -1102,37 +1170,9 @@ function OrdersPageInner() {
                             <span className={cx('ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded px-1.5 text-[11px]', showFilters ? 'bg-white text-gray-900' : 'bg-gray-900 text-white')}>{advancedCount}</span>
                         )}
                     </Button>
-                    <Dropdown
-                        ariaLabel="Customize columns"
-                        width={240}
-                        align="right"
-                        buttonClassName="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-800 transition hover:bg-gray-50"
-                        button={<><LuColumns3 size={15} /> Columns</>}
-                    >
-                        {() => <>
-                            <MenuLabel>Show columns</MenuLabel>
-                            {COLUMNS.filter((c) => seeMoney || (c.key !== 'payment' && c.key !== 'amount')).map((c) => (
-                                <label key={c.key} className="flex cursor-pointer items-center gap-2.5 rounded px-2.5 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                                    <input type="checkbox" checked={show(c.key)} onChange={() => toggleCol(c.key)}
-                                        className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
-                                    {c.label}
-                                </label>
-                            ))}
-                            <MenuDivider />
-                            <MenuLabel>Row height</MenuLabel>
-                            <div className="mx-2 mb-2 grid grid-cols-2 gap-1 rounded-md bg-gray-100 p-1">
-                                {[{ v: false, text: 'Comfortable' }, { v: true, text: 'Compact' }].map((opt) => (
-                                    <button key={opt.text} type="button" onClick={() => saveView({ dense: opt.v })}
-                                        className={cx('h-7 rounded text-xs font-medium transition', dense === opt.v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900')}>
-                                        {opt.text}
-                                    </button>
-                                ))}
-                            </div>
-                            <MenuDivider />
-                            <MenuItem onClick={() => saveView({ hidden: [...DEFAULT_HIDDEN], dense: false })}>Reset view</MenuItem>
-                        </>}
-                    </Dropdown>
                 </div>
+            </div>
+
             </div>
 
             {/* More filters */}
@@ -1178,7 +1218,11 @@ function OrdersPageInner() {
 
                     <div className="my-4 h-px bg-gray-100" />
                     <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Order</p>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <FilterField label="Sort by">
+                        <Select ariaLabel="Sort" value={sort} onChange={withReset(setSort)}
+                            options={seeMoney ? SORTS : SORTS.filter((s) => !s.value.endsWith('total'))} />
+                    </FilterField>
                     <FilterField label="Order status">
                         <Select ariaLabel="Order status" value={statusFilter} onChange={withReset(setStatusFilter)}
                             options={[{ value: 'all', label: 'All statuses' }, ...STATUS_OPTIONS]} />
@@ -1276,13 +1320,14 @@ function OrdersPageInner() {
                             <Dropdown ariaLabel="Papers" width={220} buttonClassName={DARK_BTN}
                                 button={<><LuFileText size={14} /> Papers <LuChevronDown size={13} /></>}>
                                 {(close) => <>
-                                    <MenuLabel>View copies</MenuLabel>
+                                    <MenuLabel>Papers</MenuLabel>
                                     <MenuItem icon={<LuZap size={14} />} onClick={() => { close(); bulkPapers('all'); }}>Memo + challans</MenuItem>
                                     <MenuItem icon={<LuReceiptText size={14} />} onClick={() => { close(); bulkPapers('memo'); }}>Memos only</MenuItem>
                                     <MenuItem icon={<LuFileText size={14} />} onClick={() => { close(); bulkPapers('challans'); }}>Challans only</MenuItem>
                                 </>}
                             </Dropdown>
                         )}
+                        {can(role, 'courier') && <button type="button" className={DARK_BTN} onClick={() => printSelected('labels')}><LuTag size={14} /> Courier labels</button>}
                         {seeMoney && <button type="button" className={DARK_BTN} onClick={() => printSelected('invoices')}><LuReceiptText size={14} /> Invoices</button>}
                         {can(role, 'export') && <DownloadMenu run={exportTicked} label="Export" className="!h-8 !bg-white/10 !px-3 !font-medium hover:!bg-white/20" />}
                         <button type="button" aria-label="Clear selection" onClick={clearSelection}
@@ -1294,9 +1339,9 @@ function OrdersPageInner() {
             )}
 
             {/* Desktop: table */}
-            <TableCard className={cx('hidden lg:block', SQ)} footer={null}>
-                <table className={cx('w-full', isFetching && !isLoading && 'opacity-60')}>
-                    <thead className="bg-gray-50/80">
+            <div className="-mx-1 hidden overflow-x-auto px-1 lg:block">
+                <table className={cx('w-full border-separate', dense ? 'border-spacing-x-0 border-spacing-y-1.5' : 'border-spacing-x-0 border-spacing-y-3', isFetching && !isLoading && 'opacity-60')}>
+                    <thead className="[&_th]:bg-gray-100/70 [&_th]:py-2.5! [&_th:first-child]:rounded-l-md [&_th:last-child]:rounded-r-md">
                         <tr>
                             <th className={`${th} w-10 pl-4`}>
                                 <input
@@ -1308,15 +1353,11 @@ function OrdersPageInner() {
                                     className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]"
                                 />
                             </th>
-                            <th className={`${th} w-10`}>#</th>
-                            {show('date') && sortTh('Date', 'createdAt', { firstDesc: true })}
-                            {show('order') && sortTh('Order No', 'orderId', { firstDesc: true })}
-                            {show('customer') && sortTh('Customer', 'shippingAddress.fullName')}
-                            {show('vendor') && <th className={th}>Vendor</th>}
-                            {show('payment') && <th className={th}>Payment</th>}
-                            {show('amount') && sortTh('Amount', 'total', { right: true, firstDesc: true })}
-                            {show('status') && <th className={th}>Status</th>}
-                            {show('next') && <th className={th}>Next step</th>}
+                            {show('product') && <th className={th}>Product</th>}
+                            {showGroup('order') && sortTh('Order', 'createdAt', { firstDesc: true })}
+                            {showGroup('customer') && sortTh('Customer', 'shippingAddress.fullName')}
+                            {showGroup('money') && sortTh(show('amount') ? 'Amount' : 'Payment', 'total', { firstDesc: true })}
+                            {showGroup('state') && <th className={th}>{show('status') ? 'Status' : 'Next step'}</th>}
                             {show('tracking') && <th className={th}>Tracking</th>}
                             {show('statusBy') && <th className={th}>Status changed by</th>}
                             {show('editedBy') && <th className={th}>Edited by</th>}
@@ -1336,8 +1377,8 @@ function OrdersPageInner() {
                             const m = money(o);
                             const isSel = selected.has(o._id);
                             return (
-                                <tr key={o._id} className={cx(TR, isSel && 'bg-[var(--color-primary-lightest)] hover:bg-[var(--color-primary-lightest)]')}>
-                                    <td className={cx(td, 'pl-4')}>
+                                <tr key={o._id} className={cx(ROW, isSel ? '[&>td]:border-[var(--color-primary-border)] [&>td]:bg-[var(--color-primary-lightest)]' : '[&>td]:border-gray-200 [&>td]:bg-white hover:[&>td]:border-gray-300')}>
+                                    <td className={cx(td, 'pl-4 text-center')}>
                                         <input
                                             type="checkbox"
                                             aria-label={`Select ${o.orderId}`}
@@ -1345,70 +1386,78 @@ function OrdersPageInner() {
                                             onChange={() => toggleOne(o._id)}
                                             className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]"
                                         />
+                                        <span className="mt-1 block text-xs tabular-nums text-gray-400">{i + 1}</span>
                                     </td>
-                                    <td className={cx(td, 'tabular-nums text-gray-400')}>{i + 1}</td>
-                                    {show('date') && (
-                                        <td className={cx(td, 'whitespace-nowrap')}>
-                                            <p className="font-medium text-gray-900">{fmtDay(o.createdAt)}</p>
-                                            <p className="mt-0.5 text-xs text-gray-400">
-                                                {fmtTime(o.createdAt)}
-                                                {isToday(o.createdAt) && <span className="ml-1.5 font-medium text-gray-600">· Today</span>}
-                                            </p>
-                                        </td>
-                                    )}
-                                    {show('order') && (
+                                    {show('product') && <td className={td}>{productLines(o)}</td>}
+                                    {showGroup('order') && (
                                         <td className={td}>
-                                            <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-900 hover:text-[var(--color-primary)]">{o.orderId}</Link>
-                                            {o.source === 'manual' && (
-                                                <span title={o.createdBy?.name ? `Added by ${o.createdBy.name}` : 'Added at the desk'}
-                                                    className="ml-1.5 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Manual</span>
+                                            {show('order') && (
+                                                <p className="flex items-center gap-1.5 whitespace-nowrap">
+                                                    <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-900 hover:text-[var(--color-primary)]">{o.orderId}</Link>
+                                                    {o.source === 'manual' && (
+                                                        <span title={o.createdBy?.name ? `Added by ${o.createdBy.name}` : 'Added at the desk'}
+                                                            className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">Manual</span>
+                                                    )}
+                                                </p>
                                             )}
-                                            {!dense && itemsLine(o)}
+                                            {show('date') && (
+                                                <p className="mt-0.5 whitespace-nowrap text-xs text-gray-500">
+                                                    {isToday(o.createdAt) ? <b className="font-semibold text-gray-700">Today</b> : fmtDay(o.createdAt)}, {fmtTime(o.createdAt)}
+                                                </p>
+                                            )}
+                                            {show('vendor') && (
+                                                <p className="mt-1 flex items-center gap-1.5 whitespace-nowrap">
+                                                    <VendorBadge name={o.vendorName} color={vendorColor(o)} />
+                                                    {o.vendorOrderId && <span className="text-xs text-gray-500" title="Vendor order ID">{o.vendorOrderId}</span>}
+                                                </p>
+                                            )}
                                             {orderChips(o)}
                                         </td>
                                     )}
-                                    {show('customer') && (
+                                    {showGroup('customer') && (
                                         <td className={td}>
-                                            <p className="max-w-[200px] truncate font-medium text-gray-900">{customerName(o)}</p>
-                                            {customerPhone(o) && (
-                                                <a href={`tel:${customerPhone(o)}`} className="mt-0.5 block text-xs text-gray-500 hover:text-[var(--color-primary)]">{customerPhone(o)}</a>
+                                            {show('customer') && <p className="max-w-[180px] truncate font-medium text-gray-900">{customerName(o)}</p>}
+                                            {show('phone') && customerPhone(o) && (
+                                                <a href={`tel:${customerPhone(o)}`} className="mt-0.5 block text-xs text-gray-600 hover:text-[var(--color-primary)]">{customerPhone(o)}</a>
                                             )}
-                                            {!dense && customerPlace(o) && <p className="max-w-[200px] truncate text-xs text-gray-400">{customerPlace(o)}</p>}
+                                            {show('place') && customerPlace(o) && <p className="mt-0.5 max-w-[180px] truncate text-xs text-gray-400" title={customerPlace(o)}>{customerPlace(o)}</p>}
                                         </td>
                                     )}
-                                    {show('vendor') && (
-                                        <td className={td}>
-                                            <VendorBadge name={o.vendorName} color={vendorColor(o)} />
-                                            {o.vendorOrderId && <p className="mt-1 font-mono text-xs text-gray-500" title="Vendor order ID">{o.vendorOrderId}</p>}
-                                        </td>
-                                    )}
-                                    {show('payment') && (
-                                        <td className={td}>
-                                            <span className="inline-flex items-center gap-1.5">{paymentPill(o)}<DemoMark order={o} /></span>
-                                            <p className="mt-1 text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : '—'}</p>
-                                            <UnfinishedPayment order={o} className="mt-0.5 w-[112px]" />
-                                        </td>
-                                    )}
-                                    {show('amount') && (
-                                        <td className={cx(td, 'whitespace-nowrap text-right')}>
-                                            <p className="font-semibold tabular-nums text-gray-900">{taka(o.total)}</p>
-                                            <p className="mt-0.5 text-xs">
-                                                {m.refunded ? <span className="text-gray-400">Refunded</span>
-                                                    : m.due > 0 ? <span className="text-amber-600">Due {taka(m.due)}</span>
-                                                        : m.short > 0 ? <span className="text-amber-600">{m.shortNote}</span>
-                                                            : <span className="text-gray-400">Settled</span>}
-                                            </p>
-                                            {o.paymentStatus !== 'paid' && Number(o.advancePaid) > 0 && (
-                                                <p className="mt-0.5 text-xs font-medium text-emerald-700">Adv. {taka(o.advancePaid)}</p>
+                                    {showGroup('money') && (
+                                        <td className={cx(td, 'whitespace-nowrap')}>
+                                            {show('amount') && (
+                                                <p className="tabular-nums">
+                                                    <b className="font-semibold text-gray-900">{taka(o.total)}</b>
+                                                    <span className="ml-1.5 text-xs">
+                                                        {m.refunded ? <span className="text-gray-400">Refunded</span>
+                                                            : m.due > 0 ? <span className="text-amber-600">Due {taka(m.due)}</span>
+                                                                : m.short > 0 ? <span className="text-amber-600">{m.shortNote}</span>
+                                                                    : <span className="text-gray-400">Settled</span>}
+                                                    </span>
+                                                </p>
                                             )}
+                                            {show('amount') && o.paymentStatus !== 'paid' && Number(o.advancePaid) > 0 && (
+                                                <p className="mt-0.5 text-xs font-medium text-emerald-700">Advance {taka(o.advancePaid)}</p>
+                                            )}
+                                            {show('payment') && <>
+                                                <p className={cx('flex items-center gap-1.5', show('amount') && 'mt-1.5')}>
+                                                    {paymentPill(o)}<DemoMark order={o} />
+                                                    <span className="text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : ''}</span>
+                                                </p>
+                                                <UnfinishedPayment order={o} className="mt-1 max-w-[180px] whitespace-normal" />
+                                            </>}
                                         </td>
                                     )}
-                                    {show('status') && <td className={td}>{statusPill(o)}</td>}
-                                    {show('next') && <td className={td}>{nextStep(o)}</td>}
+                                    {showGroup('state') && (
+                                        <td className={td}>
+                                            {show('status') && statusPill(o)}
+                                            {show('next') && !NO_NEXT.includes(o.status) && <div className={cx(show('status') && 'mt-1.5')}>{nextStep(o)}</div>}
+                                        </td>
+                                    )}
                                     {show('tracking') && <td className={td}>{trackingCell(o)}</td>}
                                     {show('statusBy') && <td className={td}>{byCell(statusChange(o), true)}</td>}
                                     {show('editedBy') && <td className={td}>{byCell(lastEdit(o), false)}</td>}
-                                    <td className={cx(td, 'whitespace-nowrap pr-3 text-right')}>
+                                    <td className={cx(td, 'whitespace-nowrap pl-0! pr-2! text-right')}>
                                         <Link href={`/dashboard/admin/orders/${o._id}`} aria-label="View order" title="View order" className={ICON_BTN}>
                                             <LuEye size={16} />
                                         </Link>
@@ -1420,7 +1469,7 @@ function OrdersPageInner() {
                         })}
                     </tbody>
                 </table>
-            </TableCard>
+            </div>
 
             {/* Phones & tablets: cards */}
             <div className="space-y-3 lg:hidden">
@@ -1445,26 +1494,27 @@ function OrdersPageInner() {
                                         <input type="checkbox" aria-label={`Select ${o.orderId}`} checked={isSel} onChange={() => toggleOne(o._id)}
                                             className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
                                         <div className="min-w-0">
-                                            <p className="text-xs text-gray-400">#{i + 1} · {fmtDay(o.createdAt)}, {fmtTime(o.createdAt)}</p>
-                                            <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-900">{o.orderId}</Link>
-                                            {itemsLine(o)}
+                                            <p className="text-xs text-gray-400">#{i + 1}{show('date') && ` · ${fmtDay(o.createdAt)}, ${fmtTime(o.createdAt)}`}</p>
+                                            {show('order') && <Link href={`/dashboard/admin/orders/${o._id}`} className="font-semibold text-gray-900">{o.orderId}</Link>}
                                             {orderChips(o)}
                                         </div>
                                     </div>
                                     <div className="flex shrink-0 items-center">
+                                        <Link href={`/dashboard/admin/orders/${o._id}`} aria-label="View order" className={ICON_BTN}><LuEye size={16} /></Link>
                                         {copyMenu(o)}
                                         {rowMenu(o)}
                                     </div>
                                 </div>
+                                {show('product') && <div className="mt-3">{productLines(o)}</div>}
                                 <div className="mt-3 flex items-end justify-between gap-3">
                                     <div className="min-w-0">
-                                        <p className="truncate text-sm font-medium text-gray-900">{customerName(o)}</p>
+                                        {show('customer') && <p className="truncate text-sm font-medium text-gray-900">{customerName(o)}</p>}
                                         <p className="truncate text-xs text-gray-400">
-                                            {customerPhone(o) && <a href={`tel:${customerPhone(o)}`} className="text-gray-500">{customerPhone(o)}</a>}
-                                            {customerPlace(o) && ` · ${customerPlace(o)}`}
+                                            {show('phone') && customerPhone(o) && <a href={`tel:${customerPhone(o)}`} className="text-gray-500">{customerPhone(o)}</a>}
+                                            {show('place') && customerPlace(o) && `${show('phone') && customerPhone(o) ? ' · ' : ''}${customerPlace(o)}`}
                                         </p>
                                     </div>
-                                    {seeMoney && (
+                                    {show('amount') && (
                                         <div className="shrink-0 text-right">
                                             <p className="font-semibold text-gray-900">{taka(o.total)}</p>
                                             {!m.refunded && <p className={cx('text-xs', m.due > 0 || m.short > 0 ? 'text-amber-600' : 'text-gray-400')}>{m.due > 0 ? `Due ${taka(m.due)}` : m.short > 0 ? m.shortNote : 'Settled'}</p>}
@@ -1472,13 +1522,14 @@ function OrdersPageInner() {
                                     )}
                                 </div>
                                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
-                                    {statusPill(o)}
-                                    {o.vendorName && <VendorBadge name={`${o.vendorName}${o.vendorOrderId ? ` · ${o.vendorOrderId}` : ''}`} color={vendorColor(o)} />}
-                                    {seeMoney && paymentPill(o)}
-                                    {seeMoney && <DemoMark order={o} />}
-                                    {seeMoney && <span className="text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : ''}</span>}
-                                    {seeMoney && <UnfinishedPayment order={o} />}
-                                    <div className="ml-auto">{nextStep(o)}</div>
+                                    {show('status') && statusPill(o)}
+                                    {show('vendor') && o.vendorName && <VendorBadge name={`${o.vendorName}${o.vendorOrderId ? ` · ${o.vendorOrderId}` : ''}`} color={vendorColor(o)} />}
+                                    {show('payment') && paymentPill(o)}
+                                    {show('payment') && <DemoMark order={o} />}
+                                    {show('payment') && <span className="text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : ''}</span>}
+                                    {show('payment') && <UnfinishedPayment order={o} />}
+                                    {show('tracking') && trackingLink(o) && trackingCell(o)}
+                                    {show('next') && <div className="ml-auto">{nextStep(o)}</div>}
                                 </div>
                             </div>
                         );

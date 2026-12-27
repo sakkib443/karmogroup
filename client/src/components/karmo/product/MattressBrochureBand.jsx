@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * A product's own page of the Karmo mattress brochure, laid out in the site's style: its name in the
@@ -40,7 +41,7 @@ export default function MattressBrochureBand({ product }) {
           <span aria-hidden className="h-px w-12 bg-brand" />
         </motion.p>
         <motion.h2 variants={rise} id={`${id}-title`} className="display section-heading title-card-line mt-4 uppercase text-ink">
-          {b.lead} <span className="text-brand">{b.accent}</span>
+          <TwoTone>{b.lead} <span className="text-brand">{b.accent}</span></TwoTone>
         </motion.h2>
         <motion.span variants={rise} aria-hidden className="mt-5 block h-[3px] w-16 bg-brand" />
         <motion.p variants={rise} className="body-copy mt-6 max-w-[52rem] text-[15px] leading-[1.75] text-ink/75 lg:text-[17px]">
@@ -57,7 +58,6 @@ export default function MattressBrochureBand({ product }) {
       <motion.ul variants={group} {...reveal} viewport={VIEWPORT} className="grid bg-[#20242c] text-white sm:grid-cols-3">
         {b.features.map((f, i) => (
           <motion.li key={f} variants={rise} className="flex items-center gap-4 border-b border-white/10 px-5 py-5 last:border-0 sm:border-b-0 sm:border-r sm:px-6 lg:px-10 lg:py-7">
-            <span aria-hidden className="display text-[26px] font-semibold leading-none text-brand lg:text-[32px]">{String(i + 1).padStart(2, "0")}</span>
             <span className="text-[14px] font-semibold leading-snug lg:text-[16px]">{f}</span>
           </motion.li>
         ))}
@@ -129,7 +129,7 @@ export default function MattressBrochureBand({ product }) {
           </motion.div>
 
           <motion.div variants={rise} className="mt-7">
-            <h3 className="text-[17px] font-bold text-ink">{b.listTitle}</h3>
+            <h3 className="text-[17px] font-bold text-ink"><TwoTone>{b.listTitle}</TwoTone></h3>
             <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
               {b.list.map((item) => (
                 <li key={item} className="flex gap-2.5 text-[15px] leading-snug text-ink/80">
@@ -142,7 +142,7 @@ export default function MattressBrochureBand({ product }) {
 
           {b.chips && (
             <motion.div variants={rise} className="mt-7">
-              <h3 className="text-[17px] font-bold text-ink">{b.chips.title}</h3>
+              <h3 className="text-[17px] font-bold text-ink"><TwoTone>{b.chips.title}</TwoTone></h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {b.chips.items.map((c) => (
                   <li key={c} className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-ink ring-1 ring-ink/[0.12]">{c}</li>

@@ -13,6 +13,7 @@ import { useGlobal, CmsText } from "@/cms/CmsProvider";
 import { imageStyle } from "@/cms/core";
 import { orderContact, contact as contactSection, telHref } from "@/cms/pages/global";
 import { orderContactOver } from "@/components/karmo/product/productBands";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Order guide + contact — content from the client's live site, rebuilt to
@@ -27,10 +28,10 @@ const ORANGE = "#FF9A1F";
 /* Icon box sizes by step (the third icon is drawn larger, the fourth smaller). The
    steps' words and icons: Admin → Site content → Brand & contact → How to order. */
 const ICON_SIZES = [
-  "h-[4.65rem] w-[4.65rem] lg:h-[5.15rem] lg:w-[5.15rem]",
-  "h-[4.65rem] w-[4.65rem] lg:h-[5.15rem] lg:w-[5.15rem]",
-  "h-[4.35rem] w-[4.35rem] lg:h-[4.85rem] lg:w-[4.85rem]",
-  "h-[5.25rem] w-[5.25rem] lg:h-24 lg:w-24",
+  "h-[3.3rem] w-[3.3rem] sm:h-[4.65rem] sm:w-[4.65rem] lg:h-[5.15rem] lg:w-[5.15rem]",
+  "h-[3.3rem] w-[3.3rem] sm:h-[4.65rem] sm:w-[4.65rem] lg:h-[5.15rem] lg:w-[5.15rem]",
+  "h-[3.1rem] w-[3.1rem] sm:h-[4.35rem] sm:w-[4.35rem] lg:h-[4.85rem] lg:w-[4.85rem]",
+  "h-[3.6rem] w-[3.6rem] sm:h-[5.25rem] sm:w-[5.25rem] lg:h-24 lg:w-24",
 ];
 
 function LeafRule({ align = "start" }) {
@@ -66,8 +67,8 @@ function ColumnHeading({ eyebrow, title, accent, size }) {
         {eyebrow}
       </span>
       <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-        <CmsText value={title} size={size} />{" "}
-        <CmsText className="text-brand" value={accent} size={size} />
+        <TwoTone><CmsText value={title} size={size} />{" "}
+        <CmsText className="text-brand" value={accent} size={size} /></TwoTone>
       </h2>
       <LeafRule />
     </div>
@@ -102,7 +103,7 @@ export default function OrderAndContact({ textureSlides = false, band }) {
   const ordered = steps.length === 4 ? [steps[0], steps[2], steps[1], steps[3]] : steps;
 
   return (
-    <section className="relative overflow-hidden py-16 lg:py-24">
+    <section className="relative overflow-hidden py-10 sm:py-16 lg:py-24">
       {textureSlides ? (
         <TextureSlides lighter />
       ) : (
@@ -125,7 +126,7 @@ export default function OrderAndContact({ textureSlides = false, band }) {
           variants={group}
           {...reveal}
           viewport={VIEWPORT}
-          className="grid gap-14 lg:grid-cols-2 lg:gap-16 xl:gap-24"
+          className="grid gap-9 sm:gap-14 lg:grid-cols-2 lg:gap-16 xl:gap-24"
         >
           {/* ── Order steps ─────────────────────────────────────────────── */}
           <motion.div variants={fade} {...reveal} viewport={VIEWPORT}>
@@ -138,7 +139,7 @@ export default function OrderAndContact({ textureSlides = false, band }) {
 
             {/* 2×2 aligned rows: 01|03 on top, 02|04 below — shared row height
                 keeps the horizontal rules level even when copy lengths differ. */}
-            <div className="relative mt-10 grid grid-cols-1 gap-x-8 sm:grid-cols-2 sm:grid-rows-2">
+            <div className="relative mt-5 grid grid-cols-1 sm:mt-10 gap-x-8 sm:grid-cols-2 sm:grid-rows-2">
               <span
                 aria-hidden
                 className="pointer-events-none absolute bottom-8 top-8 left-10 hidden w-px bg-ink/10 sm:block lg:left-[2.75rem]"
@@ -150,11 +151,11 @@ export default function OrderAndContact({ textureSlides = false, band }) {
               {ordered.map((step, index) => (
                 <div
                   key={step.n}
-                  className={`relative flex items-start gap-4 py-5 lg:gap-5 ${
+                  className={`relative flex items-start gap-4 py-2.5 sm:py-5 lg:gap-5 ${
                     index < 2 ? "border-b border-ink/8" : ""
                   }`}
                 >
-                  <span className="relative z-[1] flex h-[5rem] w-[5rem] shrink-0 items-center justify-center overflow-visible bg-white lg:h-[5.5rem] lg:w-[5.5rem]">
+                  <span className="relative z-[1] flex h-14 w-14 shrink-0 sm:h-[5rem] sm:w-[5rem] items-center justify-center overflow-visible bg-white lg:h-[5.5rem] lg:w-[5.5rem]">
                     {step.icon?.src ? (
                       <Image
                         src={step.icon.src}
@@ -168,11 +169,8 @@ export default function OrderAndContact({ textureSlides = false, band }) {
                     ) : null}
                   </span>
                   <div className="min-w-0 pt-1">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand/80">
-                      Step {step.n}
-                    </span>
                     <h3 className="display mt-1.5 text-[1rem] font-bold uppercase tracking-[0.04em] text-ink lg:text-[1.05rem]">
-                      {step.title}
+                      <TwoTone>{step.title}</TwoTone>
                     </h3>
                     <p className="body-copy mt-1.5 text-[13px] leading-relaxed text-ink/55 lg:text-[14px]">
                       {step.body}

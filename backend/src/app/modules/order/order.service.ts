@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { ANY_STATUS, INCOMPLETE, Order, ORDER_STATUSES, ORDER_STATUS_LABEL } from './order.model';
+import { ANY_STATUS, AT_COURIER_ENTRY, INCOMPLETE, shownStatus, Order, ORDER_STATUSES, ORDER_STATUS_LABEL } from './order.model';
 import CourierService from '../courier/courier.service';
 import { Product } from '../product/product.model';
 import { User } from '../user/user.model';
@@ -897,6 +897,7 @@ const OrderService = {
         if (risk && risk !== 'all') and.push(riskFilter(String(risk)));
         // ?ids=a,b,c — the orders ticked in the list.
         if (ids) and.push({ _id: { $in: String(ids).split(',').filter((x) => /^[a-f\d]{24}$/i.test(x)) } });
+        if (rest.status === 'courier_entry') { and.push({ status: { $in: AT_COURIER_ENTRY } }); delete rest.status; }
         const group = viewMatch(view);
         if (group) and.push(group);
         if (and.length) where.$and = and;
@@ -1992,9 +1993,10 @@ const OrderService = {
 
         // One count per status (zero when none), plus the total.
         const stats: Record<string, number> = { total: 0 };
-        for (const s of ORDER_STATUSES) stats[s] = 0;
+        for (const s of ORDER_STATUSES) if (s !== 'challan_ready') stats[s] = 0;
         for (const c of counts as any[]) {
-            stats[c._id] = c.n;
+            const s = shownStatus(c._id);
+            stats[s] = (stats[s] || 0) + c.n;
             stats.total += c.n;
         }
         return {

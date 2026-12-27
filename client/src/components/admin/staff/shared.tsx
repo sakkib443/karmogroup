@@ -62,7 +62,7 @@ export function StaffTabs() {
 export const JOB_GROUPS: { key: string; label: string; text: string; icon: IconType; tint: string; roles: StaffRole[] }[] = [
     { key: 'management', label: 'Management', text: 'Run the shop', icon: LuShieldCheck, tint: 'bg-violet-50 text-violet-700', roles: ['superadmin', 'admin', 'manager'] },
     { key: 'orders', label: 'Orders & calls', text: 'Call customers, confirm and send orders', icon: LuPhoneCall, tint: 'bg-blue-50 text-blue-700', roles: ['online_sales', 'agency'] },
-    { key: 'factory', label: 'Factory', text: 'Scan products out and issue challans', icon: LuFactory, tint: 'bg-teal-50 text-teal-700', roles: ['factory'] },
+    { key: 'factory', label: 'Factory', text: 'Make and pack the orders', icon: LuFactory, tint: 'bg-teal-50 text-teal-700', roles: ['factory'] },
     { key: 'accounts', label: 'Accounts', text: 'Keep the books', icon: LuWallet, tint: 'bg-emerald-50 text-emerald-700', roles: ['accounts'] },
     { key: 'hr', label: 'HR', text: 'Job posts and applications', icon: LuUsersRound, tint: 'bg-amber-50 text-amber-700', roles: ['hr'] },
 ];
@@ -75,7 +75,7 @@ export const ROLE_ICON: Record<StaffRole, IconType> = {
 export const JOB_WORK: { key: string; label: string; text: string; role: StaffRole[]; metrics: (keyof StaffCounts)[] }[] = [
     { key: 'agency', label: 'Call centre', text: 'Calls that ended in a confirmation or a cancellation, and SMS sent.', role: ['agency'], metrics: ['confirmed', 'cancelled', 'hold', 'sms'] },
     { key: 'online_sales', label: 'Online sales', text: 'Orders taken, confirmed, cancelled and edited, and parcels sent.', role: ['online_sales'], metrics: ['taken', 'confirmed', 'cancelled', 'edited', 'shipped', 'returns'] },
-    { key: 'factory', label: 'Factory', text: 'Pieces scanned out and challans issued.', role: ['factory'], metrics: ['scans', 'challans'] },
+    { key: 'factory', label: 'Factory', text: 'Notes written on orders.', role: ['factory'], metrics: ['notes'] },
     { key: 'accounts', label: 'Accounts', text: 'Cashbook, courier payouts and vendor payments entered.', role: ['accounts'], metrics: ['money', 'payments'] },
     { key: 'hr', label: 'HR', text: 'Job posts written and applications handled.', role: ['hr'], metrics: ['hiring'] },
     { key: 'management', label: 'Management', text: 'Order work done by managers and admins themselves.', role: ['superadmin', 'admin', 'manager'], metrics: ['taken', 'confirmed', 'cancelled', 'shipped', 'payments'] },
@@ -258,7 +258,7 @@ export const PAGES: { path: string; label: string }[] = [
     { path: '', label: 'Dashboard' }, { path: '/orders', label: 'Orders' }, { path: '/orders/new', label: 'New order (by hand)' },
     { path: '/incomplete-orders', label: 'Incomplete orders' }, { path: '/returns', label: 'Returns' }, { path: '/courier', label: 'Courier' },
     { path: '/courier-payouts', label: 'Courier payouts' }, { path: '/fraud-check', label: 'Fraud check' }, { path: '/sms', label: 'SMS' },
-    { path: '/factory', label: 'Factory scan' }, { path: '/products', label: 'Products' }, { path: '/products/moderation', label: 'Product approvals' },
+    { path: '/products', label: 'Products' }, { path: '/products/moderation', label: 'Product approvals' },
     { path: '/reviews', label: 'Reviews' }, { path: '/coupons', label: 'Coupons' }, { path: '/offers', label: 'Offers' },
     { path: '/customers', label: 'Customers' }, { path: '/inquiries', label: 'Inquiries' }, { path: '/analytics', label: 'Sales reports' },
     { path: '/compare', label: 'Compare' }, { path: '/payments', label: 'Payments' }, { path: '/accounts', label: 'Accounts' },
@@ -271,8 +271,8 @@ export const PAGES: { path: string; label: string }[] = [
 export const ACTIONS: { key: OrderAction; label: string }[] = [
     { key: 'confirm', label: 'Confirm / cancel orders' }, { key: 'createOrder', label: 'Take orders by hand' },
     { key: 'editOrder', label: 'Edit an order' }, { key: 'sms', label: 'Send SMS' }, { key: 'note', label: 'Write notes' },
-    { key: 'scan', label: 'Factory scan' }, { key: 'issueChallan', label: 'Issue challans' }, { key: 'issueMemo', label: 'Issue memo' },
-    { key: 'viewPapers', label: 'See challans & memos' }, { key: 'reprint', label: 'Duplicate challan / memo' },
+    { key: 'issueMemo', label: 'Issue memo' },
+    { key: 'viewPapers', label: 'Download challans, see memos' }, { key: 'reprint', label: 'Duplicate memo' },
     { key: 'courier', label: 'Book the courier' }, { key: 'payment', label: 'Mark paid / advance' }, { key: 'refund', label: 'Refunds' },
     { key: 'paymentAttempts', label: 'See payment attempts' }, { key: 'vendor', label: 'Marketplace / vendor' },
     { key: 'fraud', label: 'Fraud verdicts & blocks' }, { key: 'export', label: 'Export orders' },

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 
 import { rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { CmsText } from "@/cms/CmsProvider";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The centred heading over a homepage band (Our Divisions, Shop by material):
@@ -30,8 +31,8 @@ export default function SectionHeading({ eyebrow, title, titleAccent, titleSize,
           letterSpacing: "-0.015em",
         }}
       >
-        <CmsText value={title} size={titleSize} />{" "}
-        <CmsText className="text-brand" value={titleAccent} size={titleSize} />
+        <TwoTone><CmsText value={title} size={titleSize} />{" "}
+        <CmsText className="text-brand" value={titleAccent} size={titleSize} /></TwoTone>
       </h2>
       <span aria-hidden className="mx-auto mt-3.5 flex items-center justify-center gap-1.5">
         <span className="h-[2px] w-8 bg-brand" />

@@ -143,7 +143,7 @@ function FoamSpecLayout({ reveal, c }) {
       variants={group}
       {...reveal}
       viewport={VIEWPORT}
-      className="relative z-[2] mx-auto flex min-h-[inherit] w-full max-w-[1600px] flex-col justify-center gap-6 px-6 py-10 text-white sm:px-8 sm:py-12 lg:gap-8 lg:px-12 lg:py-14 xl:px-16 [@media(max-height:800px)]:gap-5 [@media(max-height:800px)]:py-8"
+      className="relative z-[2] mx-auto flex min-h-[inherit] w-full max-w-[1600px] flex-col justify-center gap-4 px-5 py-7 text-white sm:gap-6 sm:px-8 sm:py-12 lg:gap-8 lg:px-12 lg:py-14 xl:px-16 [@media(max-height:800px)]:gap-5 [@media(max-height:800px)]:py-8"
     >
       <div className="grid min-h-0 items-center gap-6 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:gap-10 [@media(max-height:800px)]:gap-5">
         {/* Left — copy, claim cards, stats */}
@@ -210,7 +210,7 @@ function FoamSpecLayout({ reveal, c }) {
         >
           <FootwearMicroCallout parentRef={parentRef} heelRef={heelRef} circleRef={circleRef} />
 
-          <div className="relative h-[min(46svh,28rem)] w-full max-w-[44rem] lg:h-[min(52svh,34rem)]">
+          <div className="relative h-[230px] sm:h-[min(46svh,28rem)] w-full max-w-[44rem] lg:h-[min(52svh,34rem)]">
             {c.shoe?.src ? (
               <Image
                 src={c.shoe.src}

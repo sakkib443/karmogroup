@@ -6,6 +6,8 @@ export type Range = { from: string; to: string };
 
 export interface ISalesReport {
     from: string; to: string; days: number;
+    /** One or two days, hour by hour up to now ("2026-12-28T14"); empty over more days. */
+    hourly: { date: string; orders: number; revenue: number }[];
     totals: {
         orders: number; sold: number; soldValue: number; average: number;
         delivered: number; deliveredValue: number; cancelled: number; cancelledValue: number;
@@ -42,7 +44,7 @@ export interface ISalesReport {
 export type AnalyticsQuery = Range & {
     division?: string; part?: string; parts?: string; vendor?: string; source?: string; paymentMethod?: string;
     places?: string; thana?: string; zonePlaces?: string;
-    /** The dates to compare with (periodBefore): the ▲ / ▼ on Analytics and Compare's "the time before" use the same ones. */
+    /** The dates to compare with (periodBefore): for the ▲ / ▼ on Analytics. */
     beforeFrom?: string; beforeTo?: string;
 };
 
@@ -68,7 +70,7 @@ export interface IBreakdown {
 }
 
 export interface IOrderRow {
-    orderId: string; createdAt: string; status: string; source: string; paymentMethod: string; paymentStatus: string;
+    _id: string; orderId: string; createdAt: string; status: string; source: string; paymentMethod: string; paymentStatus: string;
     vendor: string; vendorOrderId: string; name?: string; phone?: string; city?: string; area?: string; address?: string;
     items: { name: string; quantity: number }[]; amount: number; delivery: number; discount: number; total: number;
 }
@@ -110,10 +112,11 @@ export interface IPaymentsReport {
  */
 export interface IVendorsSold { orders: number; value: number; goods: number; commission: number; karmoGets: number; collectedByVendors: number }
 
-/** The dashboard home page (GET /reports/overview): today, and the last 7 / 30 days — the period is the Sales report for those days. */
+/** The dashboard home page (GET /reports/overview): today, and the last 1 / 2 / 7 / 30 days — the period is the Sales report for those days. */
 export interface IOverview {
     days: number;
     today: { placed: number; placedValue: number; cancelled: number; pending: number; hold: number; inProcess: number; onTheWay: number; delivered: number; deliveredValue: number };
+    /** One row a day; for 1 and 2 days one row an hour ("2026-12-28T14"), up to now. */
     daily: { date: string; orders: number; revenue: number }[];
     period: {
         from: string; to: string; orders: number; soldOrders: number; pending: number; pendingValue: number; hold: number; holdValue: number;
@@ -126,7 +129,7 @@ export interface IOverview {
 
 export const reportApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
-        getOverview: builder.query<{ data: IOverview }, 7 | 30>({
+        getOverview: builder.query<{ data: IOverview }, 1 | 2 | 7 | 30>({
             query: (days) => ({ url: '/reports/overview', params: { days } }),
             providesTags: ['Analytics', 'Orders'],
         }),
@@ -147,6 +150,11 @@ export const reportApi = baseApi.injectEndpoints({
             query: (params) => ({ url: '/reports/orders', params }),
             keepUnusedDataFor: 0,
         }),
+        /** One page of the same orders, for the list on Analytics. */
+        getReportOrderPage: builder.query<{ data: { from: string; to: string; rows: IOrderRow[] } }, AnalyticsQuery & { page: number; limit: number; status?: string }>({
+            query: (params) => ({ url: '/reports/orders', params }),
+            providesTags: ['Analytics', 'Orders'],
+        }),
         getStaffReport: builder.query<{ data: IStaffReport }, Range>({
             query: (params) => ({ url: '/reports/staff', params }),
             providesTags: ['Analytics', 'Orders'],
@@ -163,4 +171,4 @@ export const reportApi = baseApi.injectEndpoints({
     }),
 });
 
-export const { useGetOverviewQuery, useGetSalesQuery, useGetBreakdownQuery, useLazyGetReportOrdersQuery, useGetPaymentsQuery, useGetStaffReportQuery, useGetStaffLogQuery, useGetMineQuery } = reportApi;
+export const { useGetOverviewQuery, useGetSalesQuery, useGetBreakdownQuery, useLazyGetReportOrdersQuery, useGetReportOrderPageQuery, useGetPaymentsQuery, useGetStaffReportQuery, useGetStaffLogQuery, useGetMineQuery } = reportApi;

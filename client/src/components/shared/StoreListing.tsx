@@ -9,6 +9,7 @@ import { useGetProductsQuery, useGetBrandsQuery } from '@/redux/api/productApi';
 import { useGetCategoriesQuery } from '@/redux/api/categoryApi';
 import NewProductCard from '@/components/shared/NewProductCard';
 import { FiChevronDown, FiX, FiSearch, FiFilter, FiStar } from 'react-icons/fi';
+import TwoTone from "@/components/karmo/TwoTone";
 
 const LIMIT = 24;
 
@@ -606,7 +607,7 @@ const StoreListing: React.FC<StoreListingProps> = ({
                         ) : products.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-24 text-center bg-white rounded-md border border-gray-100">
                                 <div className="text-6xl mb-4">🔍</div>
-                                <h3 className="text-lg font-bold text-gray-700 mb-1">{emptyTitle}</h3>
+                                <h3 className="text-lg font-bold text-gray-700 mb-1"><TwoTone>{emptyTitle}</TwoTone></h3>
                                 <p className="text-sm text-gray-400 mb-6">Try adjusting your filters or search term</p>
                                 {hasActiveFilters && (
                                     <button
@@ -700,7 +701,7 @@ const StoreListing: React.FC<StoreListingProps> = ({
                         style={{ animation: 'slideInLeft 0.22s ease-out' }}
                     >
                         <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-base font-extrabold text-gray-900">Filters</h3>
+                            <h3 className="text-base font-extrabold text-gray-900"><TwoTone>Filters</TwoTone></h3>
                             <button
                                 onClick={() => setShowMobileFilter(false)}
                                 className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 transition-colors text-gray-500"

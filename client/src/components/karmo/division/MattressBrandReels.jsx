@@ -9,6 +9,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * "Our mattress brands" as a reel band — the same shell as the home page's
@@ -157,8 +158,8 @@ export default function MattressBrandReels({
           </p>
 
           <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-            <span className="block sm:whitespace-nowrap">{titleLine1}</span>
-            <span className="block text-brand sm:whitespace-nowrap">{titleLine2}</span>
+            <TwoTone><span className="block sm:whitespace-nowrap">{titleLine1}</span>
+            <span className="block text-brand sm:whitespace-nowrap">{titleLine2}</span></TwoTone>
           </h2>
 
           {kicker ? (

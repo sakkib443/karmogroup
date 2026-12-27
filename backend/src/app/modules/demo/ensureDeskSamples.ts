@@ -51,8 +51,7 @@ const STATUSES = [
     'pending', 'pending', 'pending', 'pending',
     'confirmed', 'confirmed', 'confirmed',
     'factory', 'factory',
-    'challan_ready', 'challan_ready',
-    'courier_entry', 'courier_entry',
+    'courier_entry', 'courier_entry', 'courier_entry', 'courier_entry',
     'shipped', 'shipped', 'shipped',
     'delivered', 'delivered', 'delivered', 'delivered',
     'on_the_way', 'out_for_delivery',
@@ -60,7 +59,7 @@ const STATUSES = [
     'returned', 'refunded',
 ] as const;
 
-const PAST = new Set(['factory', 'challan_ready', 'courier_entry', 'shipped', 'delivered', 'on_the_way', 'out_for_delivery', 'returned']);
+const PAST = new Set(['factory', 'courier_entry', 'shipped', 'delivered', 'on_the_way', 'out_for_delivery', 'returned']);
 
 export async function ensureDeskSamples(): Promise<void> {
     if (config.env !== 'production') return;
@@ -137,9 +136,6 @@ export async function ensureDeskSamples(): Promise<void> {
         const timeline = [by(manual ? agency : desk, manual ? 'Taken over the phone.' : 'Order placed on the website.', at, 'pending')];
         if (status !== 'pending') timeline.push(by(desk, 'Confirmed with the customer.', later(3600_000), 'confirmed'));
         if (PAST.has(status)) timeline.push(by(factory, 'Sent to the factory.', later(7200_000), 'factory'));
-        if (['challan_ready', 'courier_entry', 'shipped', 'delivered', 'on_the_way', 'out_for_delivery', 'returned'].includes(status)) {
-            timeline.push(by(factory, 'Challan issued.', later(10800_000), 'challan_ready'));
-        }
         if (['shipped', 'delivered', 'on_the_way', 'out_for_delivery', 'returned'].includes(status)) {
             timeline.push(by(agency, 'Handed to the courier.', later(14400_000), 'shipped'));
         }

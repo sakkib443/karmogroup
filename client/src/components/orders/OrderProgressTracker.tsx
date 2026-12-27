@@ -55,7 +55,7 @@ const STATUS_INDEX: Record<string, number> = {
     pending: 0,
     confirmed: 1,
     factory: 2,
-    challan_ready: 2,
+    challan_ready: 3,
     processing: 2,
     courier_entry: 3,
     shipped: 4,
@@ -67,7 +67,8 @@ const STATUS_INDEX: Record<string, number> = {
 
 // Milestone key → the timeline statuses that fulfil it (for per-step timestamps)
 const KEY_ALIASES: Record<string, string[]> = {
-    factory: ['factory', 'challan_ready', 'processing'],
+    factory: ['factory', 'processing'],
+    courier_entry: ['courier_entry', 'challan_ready'],
     shipped: ['shipped', 'on_the_way', 'out_for_delivery', 'delivery_attempt'],
 };
 

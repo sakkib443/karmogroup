@@ -28,6 +28,7 @@ import {
 } from 'react-icons/fa';
 import { FaXTwitter, FaTiktok } from 'react-icons/fa6';
 import { useTrackViewItem } from '@/lib/useTrackViewItem';
+import TwoTone from "@/components/karmo/TwoTone";
 
 export default function ProductDetailsPage() {
     const { slug } = useParams();
@@ -185,7 +186,7 @@ export default function ProductDetailsPage() {
             <div style={{ minHeight: '100vh', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <div style={{ textAlign: 'center', padding: '4rem 2rem', background: '#fff', borderRadius: '6px', maxWidth: '380px', margin: '0 auto', border: '1px solid #e5e7eb' }}>
                     <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>😕</div>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#111', marginBottom: '0.5rem' }}>Product Not Found</h2>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#111', marginBottom: '0.5rem' }}><TwoTone>Product Not Found</TwoTone></h2>
                     <p style={{ color: '#6b7280', marginBottom: '1.5rem', fontSize: '14px' }}>This product may have been removed or is no longer available.</p>
                     <Link href="/" style={{ padding: '0.625rem 1.5rem', background: 'var(--color-primary)', color: '#fff', borderRadius: '6px', fontWeight: 600, textDecoration: 'none', fontSize: '14px' }}>Go to Homepage</Link>
                 </div>
@@ -473,7 +474,7 @@ export default function ProductDetailsPage() {
                         {/* ════ COLUMN 2 — Buy box (~37%) ════ */}
                         <div className="pd-col-info" style={{ flex: '0 0 37%', maxWidth: '37%', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', padding: '16px 18px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                             {/* Title */}
-                            <h1 className="pd-title" style={{ fontSize: '18px', fontWeight: 700, color: '#111', margin: '0 0 8px', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{product.name}</h1>
+                            <h1 className="pd-title" style={{ fontSize: '18px', fontWeight: 700, color: '#111', margin: '0 0 8px', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><TwoTone>{product.name}</TwoTone></h1>
                             {product.tagline && <p style={{ fontSize: '13px', color: 'var(--color-primary)', fontWeight: 500, margin: '0 0 8px' }}>{product.tagline}</p>}
 
                             {/* Rating row */}
@@ -649,7 +650,7 @@ export default function ProductDetailsPage() {
                     {/* ════ BELOW: Product details (full-width) ════ */}
                     <div style={{ marginTop: '10px', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                         <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f0f0' }}>
-                            <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#111', margin: 0 }}>Product details of {product.name}</h2>
+                            <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#111', margin: 0 }}><TwoTone>Product details of {product.name}</TwoTone></h2>
                         </div>
                         <div style={{ padding: '18px 22px', position: 'relative' }}>
                             <div style={{ maxHeight: detailsExpanded ? 'none' : '420px', overflow: 'hidden', position: 'relative' }}>
@@ -658,7 +659,7 @@ export default function ProductDetailsPage() {
                                     <div style={{ marginBottom: '20px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                                             <span style={{ width: '3px', height: '16px', background: 'var(--color-primary)', borderRadius: '2px', display: 'inline-block', flexShrink: 0 }} />
-                                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0 }}>Highlights</h3>
+                                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0 }}><TwoTone>Highlights</TwoTone></h3>
                                         </div>
                                         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                             {product.highlights.map((h: string, i: number) => (
@@ -675,7 +676,7 @@ export default function ProductDetailsPage() {
                                     <div style={{ marginBottom: '20px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                                             <span style={{ width: '3px', height: '16px', background: 'var(--color-primary)', borderRadius: '2px', display: 'inline-block', flexShrink: 0 }} />
-                                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0 }}>Specifications</h3>
+                                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0 }}><TwoTone>Specifications</TwoTone></h3>
                                         </div>
 
                                         {keySpecs.length > 0 && (
@@ -732,7 +733,7 @@ export default function ProductDetailsPage() {
                     {/* ════ BELOW: Ratings & Reviews (full-width) ════ */}
                     <div id="pd-reviews" style={{ marginTop: '10px', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                         <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f0f0' }}>
-                            <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#111', margin: 0 }}>Ratings &amp; Reviews of {product.name}</h2>
+                            <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#111', margin: 0 }}><TwoTone>Ratings &amp; Reviews of {product.name}</TwoTone></h2>
                         </div>
                         <div style={{ padding: '18px 22px' }}>
                             {/* Average + breakdown */}
@@ -862,7 +863,7 @@ export default function ProductDetailsPage() {
                                 <div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <span style={{ width: '3px', height: '16px', background: 'var(--color-primary)', borderRadius: '2px', display: 'inline-block', flexShrink: 0 }} />
-                                        <h2 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0 }}>You may also like</h2>
+                                        <h2 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0 }}><TwoTone>You may also like</TwoTone></h2>
                                     </div>
                                     {product?.category?.name && <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px', paddingLeft: '11px' }}>More from <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>{product.category.name}</span></p>}
                                 </div>
@@ -887,7 +888,7 @@ export default function ProductDetailsPage() {
                                 <button onClick={() => setShowRatingModal(false)} style={{ position: 'absolute', top: '12px', right: '12px', width: '30px', height: '30px', borderRadius: '50%', background: '#f3f4f6', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                     <LuX size={15} />
                                 </button>
-                                <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '0 0 14px', color: '#111' }}>Ratings & Reviews</h3>
+                                <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '0 0 14px', color: '#111' }}><TwoTone>Ratings & Reviews</TwoTone></h3>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '18px', padding: '14px', background: '#f9fafb', borderRadius: '6px' }}>
                                     <div style={{ textAlign: 'center' }}>
                                         <div style={{ fontSize: '34px', fontWeight: 800, color: '#111' }}>{product.rating?.toFixed(1) || '0.0'}</div>
@@ -1025,7 +1026,7 @@ export default function ProductDetailsPage() {
                             <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: '6px', padding: '20px', maxWidth: '560px', width: '100%', maxHeight: '80vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
                                     <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0, display: 'flex', alignItems: 'center', gap: '7px' }}>
-                                        <LuDownload size={15} /> Download Images
+                                        <TwoTone><LuDownload size={15} /> Download Images</TwoTone>
                                     </h3>
                                     <button onClick={() => setShowDownloadModal(false)} style={{ background: '#f3f4f6', border: 'none', borderRadius: '50%', width: '30px', height: '30px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LuX size={15} /></button>
                                 </div>
@@ -1051,7 +1052,7 @@ export default function ProductDetailsPage() {
                         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }} onClick={() => { setShowInquiryModal(false); setInquirySuccess(false); }}>
                             <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: '6px', padding: '20px', maxWidth: '460px', width: '100%', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                                    <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0, display: 'flex', alignItems: 'center', gap: '7px' }}><LuMessageSquare size={15} /> Send Inquiry</h3>
+                                    <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111', margin: 0, display: 'flex', alignItems: 'center', gap: '7px' }}><TwoTone><LuMessageSquare size={15} /> Send Inquiry</TwoTone></h3>
                                     <button onClick={() => { setShowInquiryModal(false); setInquirySuccess(false); }} style={{ background: '#f3f4f6', border: 'none', borderRadius: '50%', width: '30px', height: '30px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LuX size={15} /></button>
                                 </div>
                                 <div style={{ display: 'flex', gap: '10px', padding: '10px', background: '#f9fafb', borderRadius: '6px', marginBottom: '14px' }}>

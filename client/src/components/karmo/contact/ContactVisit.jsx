@@ -7,6 +7,7 @@ import { FiArrowRight, FiClock, FiMapPin } from "react-icons/fi";
 import { contactVisit } from "@/components/karmo/contact/contactData";
 import LeafRule from "@/components/karmo/about/LeafRule";
 import { rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Visit us (#address). The head office on a Google map, edge to edge and one
@@ -47,7 +48,7 @@ export default function ContactVisit({ office, hours = [] }) {
           >
             <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-brand">{c.eyebrow}</span>
             <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-              {c.titleLead} <span className="text-brand">{c.titleAccent}</span>
+              <TwoTone>{c.titleLead} <span className="text-brand">{c.titleAccent}</span></TwoTone>
             </h2>
             <LeafRule align="left" className="mt-4" />
 

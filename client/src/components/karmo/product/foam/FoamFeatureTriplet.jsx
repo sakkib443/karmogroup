@@ -9,6 +9,7 @@ import LazyVideo from "@/components/karmo/LazyVideo";
 import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
 import ContourSeatScene from "@/components/karmo/product/foam/ContourSeatScene";
 import { bandOf } from "@/components/karmo/product/productBands";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Foam detail — three equal parts side by side, the mattress page's comfort band
@@ -115,7 +116,7 @@ export default function FoamFeatureTriplet({ product }) {
               "Tested in our lab. Proven to bounce back." */}
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{b.eyebrow}</p>
           <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-            {`${b.heading} `}<span className="text-brand">{b.accent}</span>
+            <TwoTone>{`${b.heading} `}<span className="text-brand">{b.accent}</span></TwoTone>
           </h2>
         </div>
       </div>

@@ -4,7 +4,7 @@
 /**
  * One dashboard per staff role — everyone signs in to their own work first.
  *   agency        the call queue: confirm or cancel, then send the SMS
- *   factory       challans waiting to be scanned and issued
+ *   factory       what to make, and its challans
  *   online_sales  the order desk, their own work and their team's (SalesHome.tsx)
  *   accounts      today's money and whether the books match
  *   hr            hiring and staff (HrHome.tsx)
@@ -17,7 +17,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/redux/store';
 import { useViewRole } from '@/components/admin/viewRole';
 import {
-    LuPhoneCall, LuScanBarcode, LuUndo2,
+    LuPhoneCall, LuUndo2,
     LuPackageCheck, LuShoppingCart, LuShoppingBasket, LuUsers, LuChartColumn,
 } from 'react-icons/lu';
 import { useGetAdminOrdersQuery, useGetOrderStatsQuery } from '@/redux/api/orderApi';
@@ -30,7 +30,7 @@ import AgencyHome from '@/components/admin/dashboards/AgencyHome';
 import FactoryHome from '@/components/admin/dashboards/FactoryHome';
 import ManagerHome from '@/components/admin/dashboards/ManagerHome';
 import HrHome from '@/components/admin/dashboards/HrHome';
-import { OrderPipeline, OrdersTrend, Panel, Shortcuts, TodayCards } from '@/components/admin/dashboards/OrdersOverview';
+import { LIVE, OrderPipeline, OrdersTrend, Panel, Shortcuts, TodayCards } from '@/components/admin/dashboards/OrdersOverview';
 
 const ORDERS = '/dashboard/admin/orders';
 
@@ -115,9 +115,9 @@ function EmptyState({ icon, children }: { icon: React.ReactNode; children: React
 /** Every order is in exactly one step, so the steps add up to All orders. */
 export function OverviewDashboard() {
     const { role } = useViewRole();
-    const { data: statsRes } = useGetOrderStatsQuery({});
-    const { data: pendingRes } = useGetAdminOrdersQuery({ status: 'pending', limit: 6, sort: 'createdAt' });
-    const { data: readyRes } = useGetAdminOrdersQuery({ status: 'challan_ready', limit: 6, sort: 'updatedAt' });
+    const { data: statsRes } = useGetOrderStatsQuery({}, LIVE);
+    const { data: pendingRes } = useGetAdminOrdersQuery({ status: 'pending', limit: 6, sort: 'createdAt' }, LIVE);
+    const { data: readyRes } = useGetAdminOrdersQuery({ status: 'courier_entry', limit: 6, sort: 'updatedAt' }, LIVE);
     const s = statsRes?.data || {};
     const pending: any[] = pendingRes?.data || [];
     const ready: any[] = readyRes?.data || [];
@@ -127,11 +127,10 @@ export function OverviewDashboard() {
             <Hello subtitle="The order desk at a glance."
                 actions={<>
                     <Btn icon={<LuShoppingCart size={15} />} href={ORDERS}>Orders</Btn>
-                    <Btn icon={<LuScanBarcode size={15} />} href="/dashboard/admin/factory">Factory scan</Btn>
-                    <Btn variant="primary" icon={<LuChartColumn size={15} />} href="/dashboard/admin/analytics">Sales reports</Btn>
+                    <Btn variant="primary" icon={<LuChartColumn size={15} />} href="/dashboard/admin/analytics">Analytics</Btn>
                 </>} />
 
-            {/* Today first, then the running 7 / 30 days day by day (super admin, admin, manager). */}
+            {/* Today first, then the running days (super admin, admin, manager). */}
             <TodayCards />
             <OrdersTrend />
 
@@ -143,8 +142,8 @@ export function OverviewDashboard() {
                     {pending.length === 0 ? <EmptyState icon={<LuPhoneCall size={26} />}>No pending orders.</EmptyState>
                         : pending.map((o) => <OrderRow key={o._id} o={o} badge={false} right={<span className="text-[15px] font-semibold tabular-nums text-gray-900">{taka(o.total)}</span>} />)}
                 </Panel>
-                <Panel title="Ready for the courier" description="Every challan issued"
-                    actions={<Btn variant="ghost" href={`${ORDERS}?status=challan_ready`}>See all</Btn>}>
+                <Panel title="Ready for the courier" description="At courier entry, not sent yet"
+                    actions={<Btn variant="ghost" href={`${ORDERS}?status=courier_entry`}>See all</Btn>}>
                     {ready.length === 0 ? <EmptyState icon={<LuPackageCheck size={26} />}>Nothing ready yet.</EmptyState>
                         : ready.map((o) => <OrderRow key={o._id} o={o} badge={false} right={<span className="text-[15px] font-semibold tabular-nums text-gray-900">{taka(o.total)}</span>} />)}
                 </Panel>

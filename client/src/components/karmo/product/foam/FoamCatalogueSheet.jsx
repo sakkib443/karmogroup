@@ -1,3 +1,5 @@
+import TwoTone from "@/components/karmo/TwoTone";
+
 /**
  * Catalogue facts for one furniture foam. Measurements sit in plates,
  * technical numbers in a single row, features as a numbered strip.
@@ -39,7 +41,7 @@ export default function FoamCatalogueSheet({ catalogue }) {
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand">Karmo Foam Catalogue</p>
             <h2 className="mt-2 text-[1.7rem] font-bold uppercase leading-none tracking-[0.02em] text-ink sm:text-[2.1rem]">
-              {catalogue.grade}
+              <TwoTone>{catalogue.grade}</TwoTone>
             </h2>
           </div>
           <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink/55">
@@ -101,7 +103,6 @@ export default function FoamCatalogueSheet({ catalogue }) {
           <ol className="mt-10 grid gap-px overflow-hidden border border-ink/10 bg-ink/10 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((feature, index) => (
               <li key={feature} className="flex items-baseline gap-3 bg-white px-4 py-4">
-                <span className="text-[12px] font-bold tabular-nums text-brand">{String(index + 1).padStart(2, "0")}</span>
                 <span className="text-[14px] font-medium text-ink/80">{feature}</span>
               </li>
             ))}

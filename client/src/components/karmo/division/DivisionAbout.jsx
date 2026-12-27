@@ -10,6 +10,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import OverlayHeroSlider from "@/components/karmo/OverlayHeroSlider";
 import HometexLoungeSlider from "@/components/karmo/HometexLoungeSlider";
 import { MATTRESS_VEIL } from "@/components/karmo/chrome/mattressHeroVeil";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const ORANGE = "#FF9A1F";
 
@@ -151,8 +152,8 @@ export default function DivisionAbout({
         {/* ── Left: copy ─────────────────────────────────────────────────── */}
         <motion.div variants={fade}>
           <h2 className="display section-heading title-card-line uppercase text-ink">
-            {headingLead}{" "}
-            <span className="text-brand">{headingAccent}</span>
+            <TwoTone>{headingLead}{" "}
+            <span className="text-brand">{headingAccent}</span></TwoTone>
           </h2>
           <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.22em] text-ink/55">
             {kicker}

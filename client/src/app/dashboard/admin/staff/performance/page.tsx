@@ -180,13 +180,12 @@ export default function StaffPerformancePage() {
 
             {isError ? <LoadError what="the numbers" onRetry={refetch} /> : (
                 <div className={cx('space-y-4 transition-opacity', isFetching && !isLoading && 'opacity-70')}>
-                    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+                    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
                         <Tile label="People who worked" value={<>{n(worked)} <span className="text-sm font-normal text-gray-500">of {n(rows.length)}</span></>} hint={`${n(t?.total)} actions in all`} loading={isLoading} />
                         <Tile label="Orders taken" value={n(t?.taken)} hint={tk(t?.takenValue)} tone="blue" loading={isLoading} title={metricOf('taken').hint} />
                         <Tile label="Confirmed" value={n(t?.confirmed)} hint={tk(t?.confirmedValue)} tone="green" loading={isLoading} title={metricOf('confirmed').hint} />
                         <Tile label="Cancelled" value={n(t?.cancelled)} hint={`${n(t?.hold)} put on hold`} tone="red" loading={isLoading} title={metricOf('cancelled').hint} />
                         <Tile label="Sent to courier" value={n(t?.shipped)} hint={`${n(t?.returns)} returns`} tone="violet" loading={isLoading} title={metricOf('shipped').hint} />
-                        <Tile label="Factory scans" value={n(t?.scans)} hint={`${n(t?.challans)} challans`} tone="teal" loading={isLoading} title={metricOf('scans').hint} />
                     </div>
 
                     <Panel title="Who did the most" description="All recorded work added together. Jobs differ, so compare people inside their own job below.">

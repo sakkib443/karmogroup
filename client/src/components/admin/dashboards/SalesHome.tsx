@@ -64,10 +64,10 @@ export default function SalesHome({ hello: Hello }: {
                 </>} />
 
             <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <TodayCard label="Awaiting confirmation" value={sv('pending')} tone="bg-[#d44348]" icon={<LuPhoneCall size={18} />}
+                <TodayCard label="Pending orders" value={sv('pending')} tone="bg-[#d44348]" icon={<LuPhoneCall size={18} />}
                     hint={statsRes ? `Call the customer${s.hold ? ` · ${n(s.hold)} on hold` : ''}` : ' '} href={`${ORDERS}?status=pending`} />
-                <TodayCard label="Ready to pack" value={sv('challan_ready')} tone="bg-amber-500" icon={<LuPackageCheck size={18} />}
-                    hint={statsRes ? `${n((s.confirmed || 0) + (s.factory || 0))} more at the factory` : ' '} href={`${ORDERS}?status=challan_ready`} />
+                <TodayCard label="At the factory" value={sv('factory')} tone="bg-amber-500" icon={<LuPackageCheck size={18} />}
+                    hint={statsRes ? `${n(s.confirmed || 0)} confirmed, to send` : ' '} href={`${ORDERS}?status=factory`} />
                 <TodayCard label="Courier entry" value={sv('courier_entry')} tone="bg-violet-500" icon={<LuTruck size={18} />}
                     hint="Book the parcel" href={`${ORDERS}?status=courier_entry`} />
                 <TodayCard label="On the way" value={sv('shipped')} tone="bg-emerald-500" icon={<LuSend size={18} />}
@@ -100,7 +100,7 @@ export default function SalesHome({ hello: Hello }: {
 
             <div className="mb-5 grid gap-5 xl:grid-cols-3">
                 <Queue title="Waiting for a call" description="Oldest first" status="pending" sort="createdAt" empty="No pending orders." />
-                <Queue title="Ready to pack" description="Every challan issued" status="challan_ready" sort="updatedAt" empty="Nothing ready yet." />
+                <Queue title="At the factory" description="Move them to courier entry when the goods are ready" status="factory" sort="updatedAt" empty="Nothing at the factory." />
                 <Queue title="Courier entry" description="Book them and they move to Shipped" status="courier_entry" sort="updatedAt" empty="No parcels waiting for the courier." />
             </div>
 

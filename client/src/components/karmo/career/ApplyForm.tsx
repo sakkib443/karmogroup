@@ -15,6 +15,7 @@ import {
 
 import { useApplyForJobMutation } from "@/redux/api/jobApi";
 import { uploadCareerFile, prettySize, MAX_FILE_BYTES } from "./uploadFile";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The four-step application form.
@@ -205,7 +206,7 @@ export default function ApplyForm({ job }: { job: any }) {
                     <FiCheck className="text-2xl" />
                 </span>
                 <h3 className="display mt-5 text-[1.3rem] font-bold uppercase text-ink">
-                    Application received
+                    <TwoTone>Application received</TwoTone>
                 </h3>
                 <p className="body-copy mx-auto mt-2 max-w-md text-[14px] leading-[1.7] text-ink/60">
                     Thank you for applying for <strong>{job.title}</strong>. Our HR team reviews every

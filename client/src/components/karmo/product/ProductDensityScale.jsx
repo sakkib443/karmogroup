@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 export default function ProductDensityScale({ highlight = "Firm support" }) {
   const reduceMotion = useReducedMotion();
@@ -27,7 +28,7 @@ export default function ProductDensityScale({ highlight = "Firm support" }) {
           variants={fade}
           className="display mx-auto mt-3 max-w-3xl text-[1.55rem] font-bold uppercase leading-[1.12] tracking-[0.02em] text-ink sm:text-[1.9rem] lg:text-[2.2rem]"
         >
-          From soft seating to extra firm
+          <TwoTone>From soft seating to extra firm</TwoTone>
         </motion.h2>
         <motion.p
           variants={fade}

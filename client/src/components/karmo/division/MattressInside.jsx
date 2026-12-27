@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Brochure intersections — exploded layers left, pocket cutaway right,
@@ -42,8 +43,8 @@ export default function MattressInside({
 
         <div className="flex flex-col justify-center bg-white px-6 py-10 sm:px-8 lg:px-9 lg:py-12">
           <h2 className="display section-heading title-card-line uppercase text-ink">
-            {heading}{" "}
-            {accent && <span className="text-brand">{accent}</span>}
+            <TwoTone>{heading}{" "}
+            {accent && <span className="text-brand">{accent}</span>}</TwoTone>
           </h2>
           {body && (
             <p className="body-copy mt-3 max-w-md text-[13px] leading-relaxed text-ink/60 sm:text-[14px]">

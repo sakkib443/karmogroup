@@ -5,6 +5,7 @@ import Image from "next/image";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
+import { HeroButton } from "@/components/karmo/ViewProducts";
 
 /**
  * Pillow page hero — two slides that cross-fade on their own (client, 7 Dec 2026).
@@ -21,6 +22,7 @@ const SLIDES = [
     src: "/pages/hometex/pillow/pillow-banner.webp",
     alt: "Grey sofa piled with white Karmo pillows and a knit throw in a sunlit living room",
     title: "ELEVATE YOUR SLEEP",
+    line: "Head pillow, side pillow and cushion, delivered all over Bangladesh.",
     align: "center",
     position: "object-center",
   },
@@ -30,6 +32,7 @@ const SLIDES = [
     src: "/pages/hometex/pillow/videos/karmo-fibre-pillow-hero-poster.webp",
     alt: "Soft fibre clouds drifting around two white Karmo pillows on a bed",
     title: "SOFT AS A CLOUD",
+    line: "Soft fibre pillows and cushions, with combo offers for the family.",
     align: "center",
     position: "object-center",
   },
@@ -82,7 +85,7 @@ export default function PillowHero() {
   return (
     <section
       aria-labelledby="pillow-title"
-      className="relative isolate h-[calc(100dvh-112px)] overflow-hidden bg-[#efe6dc]"
+      className="relative isolate h-[min(112vw,62svh)] min-h-[360px] overflow-hidden md:h-[calc(100dvh-112px)] md:min-h-0 bg-[#efe6dc]"
     >
       {/* Both pictures stay mounted and cross-fade, so the switch never flashes. */}
       {SLIDES.map((s, i) => (
@@ -114,7 +117,7 @@ export default function PillowHero() {
         className={`absolute inset-0 flex flex-col px-6 sm:px-10 lg:px-14 xl:px-20 ${
           slide.align === "left"
             ? "items-start justify-center"
-            : "items-center justify-start pt-[14vh] lg:pt-[15vh]"
+            : "items-center justify-start pt-[min(20vh,24vw)] lg:pt-[15vh]"
         }`}
       >
         <AnimatePresence mode="wait">
@@ -140,6 +143,7 @@ export default function PillowHero() {
             {slide.title}
           </HeroHeading>
         </AnimatePresence>
+        <HeroButton line={slide.line} className={`mt-4 ${slide.align === "left" ? "text-left" : "text-center"}`} />
       </div>
 
       {/* The same pager as the home page banner: arrows either side of thin bars, the live one red (client, 24 Dec 2026). */}

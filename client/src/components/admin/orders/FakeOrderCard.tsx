@@ -11,7 +11,7 @@ import { FakeOrderModal, RISK_TITLE, RiskReasons, needsCheck, showsFakeCard, use
 
 /**
  * The order page's fake-order card: how risky, why, and the answer after calling the
- * customer. Nothing on a clean order (Order Actions still has "Mark as fake order").
+ * customer. Nothing on a clean order (the page still has "Mark as fake order" under More options).
  * The agency only sees the warning, to ask the right things on the call; the rest judge it.
  */
 export default function FakeOrderCard({ order }: { order: FakeTarget & { risk?: IOrderRisk } }) {

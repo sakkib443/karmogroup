@@ -5,6 +5,7 @@ import HeroSearchHeading from "@/components/karmo/chrome/HeroSearchHeading";
 import PillowHero from "@/components/karmo/division/PillowHero";
 import PillowProducts from "@/components/karmo/division/pillow/PillowProducts";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
+import { HeroProducts, HashScroll } from "@/components/karmo/ViewProducts";
 import { pillowShopItems } from "@/components/karmo/product/pillow/pillowDetailData";
 import { cardsWithOverrides } from "@/components/karmo/product/productOverrides";
 import { getProductOverrides } from "@/components/karmo/product/productOverridesServer";
@@ -84,7 +85,9 @@ export default async function PillowRoute() {
       {/* The pillow page keeps its own first banner (client, 14 Dec 2026). */}
       <div className="relative">
         <HeroSearchHeading />
-        <PillowHero />
+        <HeroProducts value>
+          <PillowHero />
+        </HeroProducts>
       </div>
       <DivisionFeatures items={hometex.features} />
       <PillowTiles items={FOUR} label="Karmo pillow designs" />
@@ -94,6 +97,8 @@ export default async function PillowRoute() {
       <PillowTiles items={THREE} label="More Karmo pillow comfort" />
       {/* The client's pillow in the air with silk (Pillow folder, 23 Dec 2026); was the suitcase, shown on the detail pages too. */}
       <PillowClosingBanner image={`${P}/karmo-pillow-silk-breeze-wide-v2.webp`} alt="A white Karmo pillow floating in a sunlit room with silk ribbons and feathers" position="object-[72%_center] md:object-right" heading={"Soft as a breeze,\nlight as silk"} />
+      <HashScroll />
+      <div id="products" aria-hidden className="scroll-mt-[7.5rem]" />
       <PillowProducts items={items} />
       <PageGuide guide={PAGE_GUIDES["/hometex/pillow"]} />
       <OrderAndContact />

@@ -2,7 +2,7 @@
 /**
  * The paperwork the order desk hands around: a plain-text summary to paste into
  * WhatsApp, the customer's cash memo, one delivery challan per factory division
- * (Office Copy + Factory Copy side by side), and piece labels for the factory to scan.
+ * (Office Copy + Factory Copy side by side).
  * Papers open in a print window — "Save as PDF" there is the download.
  *
  * Originals are issued once, on the server (the order desk's Issue buttons). Everything
@@ -56,7 +56,6 @@ const shortDate = (d: unknown) => {
 };
 const addressOf = (a: any) => [a?.address, a?.area, a?.city].filter(Boolean).join(', ');
 const lineSpec = (it: any) => [it?.size, it?.color].filter(Boolean).join(' · ');
-const describe = (it: any) => `${it?.name || ''}${lineSpec(it) ? ` (${lineSpec(it)})` : ''}`;
 const isPaid = (o: any) => o?.paymentStatus === 'paid';
 /** Money in and still due — worked out on the server (report/sales.ts receivedOf / dueOf), only shown here. */
 const advanceOf = (o: any) => Number(o?.received) || 0;
@@ -357,11 +356,6 @@ tr.tot td { font-weight: 700; }
 .wm span { transform: rotate(-22deg); color: rgba(0,0,0,.07); font: 900 22px Arial, sans-serif; text-align: center; white-space: nowrap; }
 /* Everything sits over the watermark — except the corner tag, which stays absolutely placed. */
 .copy > *:not(.wm):not(.tag) { position: relative; z-index: 1; }
-.stamp { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
-  font: 900 64px Arial, sans-serif; color: rgba(200,0,0,.14); transform: rotate(-22deg); letter-spacing: .08em; z-index: 6; }
-.stamp small { font-size: 16px; letter-spacing: .1em; }
-.stamp.dup { color: rgba(200,0,0,.2); }
-.issued { font: 9.5px Arial, sans-serif; color: #555; text-align: right; margin-top: 1mm; }
 `;
 
 /** The lines of one challan: from the order's job (with the reserved number) or, before confirmation, from its items. */
@@ -393,7 +387,7 @@ function challanCopy(o: any, division: string, job: any, which: 'Office Copy' | 
         <div class="idrow">
             <div class="no">No: ${esc(no)}</div>
             <div class="bc">${job?.challanNo ? barcode(job.challanNo) : ''}<span>${esc(job?.challanNo || '')}</span></div>
-            <div class="dt">Date: <u>${shortDate(job?.issuedAt)}</u></div>
+            <div class="dt">Date: <u>${shortDate(o?.confirmedAt || o?.createdAt)}</u></div>
         </div>
         <div class="party">
             <div><b>Name:</b> <span class="v">${esc(a.fullName)}</span></div>
@@ -409,32 +403,16 @@ function challanCopy(o: any, division: string, job: any, which: 'Office Copy' | 
         </table>
         <div class="words"><b>In Words:</b> <span class="v">${esc(inWords(qty))} Pcs Only</span></div>
         <div class="sign"><div>Receiver's</div><div>Checked by</div><div>Store Incharge</div></div>
-        ${job?.issuedAt ? `<div class="issued">Issued ${fmtDate(job.issuedAt)}${job.issuedBy?.name ? ` by ${esc(job.issuedBy.name)}` : ''}</div>` : ''}
     </div>`;
 }
 
-function challanSheet(o: any, division: string, job: any, origin: string, mode: PaperMode, note = '') {
+function challanSheet(o: any, division: string, job: any, origin: string) {
     return `<section class="sheet">
         <div class="cut"></div>
         ${challanCopy(o, division, job, 'Office Copy', origin)}
         ${challanCopy(o, division, job, 'Factory Copy', origin)}
-        ${stamp(mode, note)}
     </section>`;
 }
-
-/* ─── Piece labels (stickers the factory scans) ──────────── */
-
-const LABEL_CSS = `
-@page { size: A4 portrait; margin: 8mm; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: Arial, "Nirmala UI", sans-serif; color: #111; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
-.lbl { border: 1px dashed #999; padding: 2.5mm; height: 38mm; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; }
-.lbl .top { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; }
-.lbl .name { font-size: 10px; line-height: 1.25; max-height: 2.5em; overflow: hidden; }
-.lbl svg { width: 100%; height: 12mm; display: block; }
-.lbl .code { text-align: center; font: 700 11px monospace; letter-spacing: .12em; }
-`;
 
 /* ─── Opening the print window ───────────────────────────── */
 
@@ -453,31 +431,15 @@ export function openMemo(order: any, mode: PaperMode = 'view', note = '') {
     printWindow(`${ref} Memo${mode === 'duplicate' ? ' (Duplicate)' : mode === 'view' ? ' (View copy)' : ''}`, MEMO_CSS, memoPage(order, window.location.origin, mode, note));
 }
 
-/** One division's challan — Office Copy and Factory Copy on one landscape page. */
-export function openChallan(order: any, job: any, mode: PaperMode = 'view', note = '') {
+/** One division's challan — Office Copy and Factory Copy on one landscape page, as often as needed. */
+export function openChallan(order: any, job: any) {
     const ref = order?.orderId || 'Order';
     const division = job?.division || 'general';
     printWindow(
-        `${ref} Challan ${job?.challanNo || divisionLabel(division)}${mode === 'duplicate' ? ' (Duplicate)' : mode === 'view' ? ' (View copy)' : ''}`,
+        `${ref} Challan ${job?.challanNo || divisionLabel(division)}`,
         CHALLAN_CSS,
-        challanSheet(order, division, job, window.location.origin, mode, note),
+        challanSheet(order, division, job, window.location.origin),
     );
-}
-
-/** Stickers with one barcode per piece, for the factory to put on each product and scan. */
-export function openPieceLabels(order: any, job: any) {
-    const lines: any[] = job?.lines || [];
-    const byIndex = new Map<number, any>(lines.map((l: any) => [l.itemIndex, l]));
-    const labels = (job?.units || []).map((u: any) => {
-        const l = byIndex.get(u.itemIndex) || {};
-        return `<div class="lbl">
-            <div class="top"><span>KARMO · ${esc(divisionLabel(job.division))}</span><span>#${esc(order?.orderId)}</span></div>
-            <div class="name">${esc(describe(l))}</div>
-            ${barcode(u.code)}
-            <div class="code">${esc(u.code)}</div>
-        </div>`;
-    }).join('');
-    printWindow(`${job?.challanNo || ''} piece labels`, LABEL_CSS, `<div class="grid">${labels}</div>`);
 }
 
 /**
@@ -492,7 +454,7 @@ export function memoDocumentHtml(orders: any[], origin: string): string {
 <body>${orders.map((o) => memoPage(o, origin, 'view')).join('')}</body></html>`;
 }
 
-/* ─── From lists: always view copies ─────────────────────── */
+/* ─── From lists: memos as view copies, challans as they are ─────────────────────── */
 
 export type PaperKind = { kind: 'all' } | { kind: 'memo' } | { kind: 'challan'; division: string };
 
@@ -503,8 +465,8 @@ export function openOrderPapers(order: any, paper: PaperKind): void {
     const origin = window.location.origin;
     const ref = order?.orderId || 'Order';
     if (paper.kind === 'memo') return openMemo(order, 'view');
-    if (paper.kind === 'challan') return openChallan(order, jobFor(order, paper.division) || { division: paper.division }, 'view');
-    const challans = orderDivisions(order).map((d) => challanSheet(order, d, jobFor(order, d) || { division: d }, origin, 'view')).join('');
+    if (paper.kind === 'challan') return openChallan(order, jobFor(order, paper.division) || { division: paper.division });
+    const challans = orderDivisions(order).map((d) => challanSheet(order, d, jobFor(order, d) || { division: d }, origin)).join('');
     printWindow(`${ref} papers (View copy)`, MEMO_CSS + CHALLAN_CSS.replace('@page { size: A4 landscape; margin: 6mm; }', ''),
         memoPage(order, origin, 'view') + challans);
 }
@@ -517,11 +479,11 @@ export function openOrdersPapers(orders: any[], paper: 'all' | 'memo' | 'challan
         return;
     }
     if (paper === 'challans') {
-        const body = orders.map((o) => orderDivisions(o).map((d) => challanSheet(o, d, jobFor(o, d) || { division: d }, origin, 'view')).join('')).join('');
-        printWindow(`Challans - ${orders.length} orders (View copy)`, CHALLAN_CSS, body);
+        const body = orders.map((o) => orderDivisions(o).map((d) => challanSheet(o, d, jobFor(o, d) || { division: d }, origin)).join('')).join('');
+        printWindow(`Challans - ${orders.length} orders`, CHALLAN_CSS, body);
         return;
     }
-    const body = orders.map((o) => memoPage(o, origin, 'view') + orderDivisions(o).map((d) => challanSheet(o, d, jobFor(o, d) || { division: d }, origin, 'view')).join('')).join('');
+    const body = orders.map((o) => memoPage(o, origin, 'view') + orderDivisions(o).map((d) => challanSheet(o, d, jobFor(o, d) || { division: d }, origin)).join('')).join('');
     printWindow(`Papers - ${orders.length} orders (View copy)`, MEMO_CSS + CHALLAN_CSS.replace('@page { size: A4 landscape; margin: 6mm; }', ''), body);
 }
 

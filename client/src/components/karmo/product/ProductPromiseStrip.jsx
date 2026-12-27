@@ -7,6 +7,7 @@ import PagePath from "@/components/karmo/chrome/PagePath";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 
 import { FOAM_PROMISES, MATTRESS_PROMISES } from "@/components/karmo/product/productBands";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Four service claims under the buy box — illustrated icons (cartoon-v3),
@@ -55,7 +56,7 @@ export default function ProductPromiseStrip({ items, trail } = {}) {
               />
             </span>
             <h3 className="display mt-1.5 text-[0.72rem] font-bold uppercase leading-snug tracking-[0.08em] text-ink xl:text-[0.78rem]">
-              {item.title}
+              <TwoTone>{item.title}</TwoTone>
             </h3>
             <p className="body-copy mx-auto mt-1 max-w-[11rem] text-[12px] leading-[1.5] text-ink/55 xl:text-[12.5px]">
               {item.note}

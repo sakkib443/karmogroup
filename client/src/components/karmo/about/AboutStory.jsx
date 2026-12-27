@@ -54,9 +54,6 @@ export default function AboutStory() {
                 aria-hidden
                 className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"
               />
-              <span className="absolute top-4 left-4 text-[12px] font-semibold tabular-nums tracking-[0.2em] text-white/80 lg:top-6 lg:left-6">
-                {d.index}
-              </span>
               <span className="absolute inset-x-4 bottom-4 text-white lg:inset-x-6 lg:bottom-6">
                 <span className="display block text-[clamp(1rem,0.8rem+0.9vw,1.6rem)] font-semibold uppercase leading-tight tracking-[0.02em]">
                   {d.name}

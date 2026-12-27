@@ -9,6 +9,7 @@ import { toast } from 'react-hot-toast';
 import NewProductCard from '@/components/shared/NewProductCard';
 import { useAppSelector } from '@/redux';
 import { useGetWishlistQuery } from '@/redux/api/userApi';
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Storefront wishlist page (Daraz-style).
@@ -85,7 +86,7 @@ export default function WishlistStorefrontPage() {
                         <LuHeart size={18} className="text-[var(--color-primary)]" />
                     </span>
                     <div className="min-w-0">
-                        <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">My Wishlist</h1>
+                        <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight"><TwoTone>My Wishlist</TwoTone></h1>
                         <p className="text-[12px] text-slate-400">
                             {count} item{count !== 1 ? 's' : ''} saved
                         </p>
@@ -121,7 +122,7 @@ export default function WishlistStorefrontPage() {
             ) : count === 0 ? (
                 <div className="bg-white rounded-lg shadow-sm p-10 sm:p-14 text-center">
                     <LuHeart size={48} className="mx-auto text-slate-200 mb-4" />
-                    <h3 className="text-lg font-bold text-slate-700 mb-1">Your wishlist is empty</h3>
+                    <h3 className="text-lg font-bold text-slate-700 mb-1"><TwoTone>Your wishlist is empty</TwoTone></h3>
                     <p className="text-sm text-slate-400 mb-5">Save items you love so you can find them later.</p>
                     <Link
                         href="/"

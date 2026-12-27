@@ -16,7 +16,7 @@ import { useGetAllReviewsQuery } from '@/redux/api/reviewApi';
 import { useGetFraudOrdersQuery } from '@/redux/api/fraudApi';
 import { useGetIncompleteOrdersQuery } from '@/redux/api/checkoutApi';
 import { Btn } from '@/components/admin/ui';
-import { OrderPipeline, OrdersTrend, Panel, Shortcuts, TodayCards } from '@/components/admin/dashboards/OrdersOverview';
+import { LIVE, OrderPipeline, OrdersTrend, Panel, Shortcuts, TodayCards } from '@/components/admin/dashboards/OrdersOverview';
 import { LINE, LatestChanges, Queue, TeamToday } from '@/components/admin/dashboards/DeskPanels';
 import { STAFF_ROOT, n } from '@/components/admin/staff/shared';
 
@@ -62,7 +62,7 @@ export default function ManagerHome({ hello: Hello }: {
     hello: React.ComponentType<{ subtitle: React.ReactNode; actions?: React.ReactNode }>;
 }) {
     const me = useSelector((s: RootState) => s.auth.user);
-    const { data } = useGetOrderStatsQuery({});
+    const { data } = useGetOrderStatsQuery({}, LIVE);
     const s: Record<string, number> = data?.data || {};
 
     return (
@@ -71,7 +71,7 @@ export default function ManagerHome({ hello: Hello }: {
                 actions={<>
                     <Btn icon={<LuShoppingCart size={15} />} href={ORDERS}>Orders</Btn>
                     {me?.id && <Btn icon={<LuUserCog size={15} />} href={`${STAFF_ROOT}/${me.id}`}>My report</Btn>}
-                    <Btn icon={<LuChartColumn size={15} />} href={`${ADMIN}/analytics`}>Sales reports</Btn>
+                    <Btn icon={<LuChartColumn size={15} />} href={`${ADMIN}/analytics`}>Analytics</Btn>
                     <Btn variant="primary" icon={<LuPlus size={15} />} href={`${ORDERS}/new`}>Add order</Btn>
                 </>} />
 
@@ -82,7 +82,7 @@ export default function ManagerHome({ hello: Hello }: {
             <div className="mb-5 grid gap-5 xl:grid-cols-3">
                 <NeedsAttention />
                 <Queue title="Waiting for a call" description="Oldest first" status="pending" sort="createdAt" empty="No pending orders." />
-                <Queue title="Ready for the courier" description="Every challan issued" status="challan_ready" sort="updatedAt" empty="Nothing ready yet." />
+                <Queue title="Ready for the courier" description="At courier entry, not sent yet" status="courier_entry" sort="updatedAt" empty="Nothing ready yet." />
             </div>
 
             <div className="grid gap-5 xl:grid-cols-2">

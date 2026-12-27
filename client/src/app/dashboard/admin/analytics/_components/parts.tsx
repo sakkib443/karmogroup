@@ -1,6 +1,6 @@
 "use client";
 
-/** The pieces Analytics and Compare are made of: facts strip, switch, meters, the ranked table and the CSV file. */
+/** The pieces Analytics and Compare are made of: switch, the ranked table and the CSV file. */
 import React from 'react';
 import { LuArrowDown, LuArrowUp, LuChevronDown, LuSearch, LuTrendingDown, LuTrendingUp } from 'react-icons/lu';
 import { cx, taka } from '@/components/admin/ui';
@@ -25,22 +25,6 @@ export function Delta({ now, before }: { now?: number; before?: number }) {
 }
 
 export const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-8 text-center text-sm text-gray-400">{children}</p>;
-
-/** One strip of headline numbers. */
-export type Fact = { label: string; value: React.ReactNode; note?: React.ReactNode; icon?: React.ReactNode };
-export function Facts({ items }: { items: Fact[] }) {
-    return (
-        <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-gray-200 bg-gray-200 lg:grid-cols-4">
-            {items.map((x) => (
-                <div key={x.label} className="min-w-0 bg-white px-4 py-3.5">
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500">{x.icon}{x.label}</p>
-                    <p className="mt-1.5 line-clamp-2 text-base font-semibold leading-tight sm:text-lg text-gray-900" title={typeof x.value === 'string' ? x.value : undefined}>{x.value}</p>
-                    <div className="mt-1 flex min-h-4 flex-wrap items-center gap-x-1.5 text-xs text-gray-500">{x.note}</div>
-                </div>
-            ))}
-        </div>
-    );
-}
 
 export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; label?: string }) {
     return (
@@ -87,42 +71,6 @@ const Bar = ({ width, color }: { width: number; color: string }) => (
     </div>
 );
 
-/** Name and number over a bar, for short lists. Pressing a row can filter or open something. */
-export type Meter = { key: string; label: React.ReactNode; value: number; text?: string; sub?: string; color?: string; active?: boolean; onClick?: () => void; parts?: { key: string; label: string; text: string }[] };
-export function Meters({ rows, empty = 'Nothing in this period.' }: { rows: Meter[]; empty?: string }) {
-    if (!rows.length) return <Empty>{empty}</Empty>;
-    const max = Math.max(...rows.map((r) => r.value), 1);
-    const total = rows.reduce((a, r) => a + r.value, 0);
-    return (
-        <ul className="space-y-1">
-            {rows.map((r) => {
-                const body = (
-                    <>
-                        <span className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-                            <span className="min-w-0 truncate text-gray-800">{r.label}{r.sub && <span className="ml-1.5 text-xs text-gray-400">{r.sub}</span>}</span>
-                            <span className="shrink-0 font-medium tabular-nums text-gray-900">{r.text ?? num(r.value)}<span className="ml-1.5 inline-block w-8 text-right text-xs font-normal text-gray-400">{pct(r.value, total)}%</span></span>
-                        </span>
-                        <Bar width={(r.value / max) * 100} color={r.color || (r.value === max ? TOP : REST)} />
-                    </>
-                );
-                return (
-                    <li key={r.key}>
-                        {r.onClick ? (
-                            <button type="button" onClick={r.onClick} aria-pressed={!!r.active}
-                                className={cx('-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left transition hover:bg-gray-50', r.active && 'bg-red-50 hover:bg-red-50')}>{body}</button>
-                        ) : <div className="py-2">{body}</div>}
-                        {!!r.parts?.length && (
-                            <ul className="mb-2 space-y-1 border-l border-gray-200 pl-3 text-xs">
-                                {r.parts.map((p) => <li key={p.key} className="flex justify-between gap-3"><span className="truncate text-gray-500">{p.label}</span><span className="shrink-0 tabular-nums text-gray-700">{p.text}</span></li>)}
-                            </ul>
-                        )}
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
-
 /* ─── Ranked table ───────────────────────────────────────── */
 
 export type Sort<K extends string> = { key: K; dir: 'desc' | 'asc' };
@@ -138,11 +86,11 @@ export const sortRows = <T, K extends string>(rows: T[], cols: Col<T, K>[], sort
  * it; a second press turns the order round. `all` is what the bar and share are measured
  * against, so searching does not change them.
  */
-export function RankTable<T, K extends string>({ rows, all = rows, cols, sort, onSort, id, name, nameLabel, extra, total, picked, onPick, pickFull, empty, start = 15, showShare = true }: {
+export function RankTable<T, K extends string>({ rows, all = rows, cols, sort, onSort, id, name, nameLabel, extra, total, empty, start = 15, showShare = true }: {
     rows: T[]; all?: T[]; cols: Col<T, K>[]; sort: Sort<K>; onSort: (s: Sort<K>) => void;
     id: (r: T) => string; name: (r: T) => React.ReactNode; nameLabel: string;
     extra?: { label: string; cell: (r: T) => React.ReactNode }[];
-    total?: number; picked: string[]; onPick: (id: string) => void; pickFull: boolean; empty: string; start?: number; showShare?: boolean;
+    total?: number; empty: string; start?: number; showShare?: boolean;
 }) {
     const [open, setOpen] = React.useState(false);
     const col = cols.find((c) => c.key === sort.key)!;
@@ -155,7 +103,7 @@ export function RankTable<T, K extends string>({ rows, all = rows, cols, sort, o
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead><tr className="text-left">
-                        <th className={TH}><span className="block w-14">#</span></th>
+                        <th className={TH}><span className="block w-7">#</span></th>
                         <th className={cx(TH, 'pr-4')}>{nameLabel}</th>
                         {cols.map((c) => {
                             const on = c.key === sort.key;
@@ -174,14 +122,9 @@ export function RankTable<T, K extends string>({ rows, all = rows, cols, sort, o
                     </tr></thead>
                     <tbody>{(open ? rows : rows.slice(0, start)).map((r, i) => {
                         const v = col.get(r);
-                        const on = picked.includes(id(r));
                         return (
-                            <tr key={id(r)} className={cx('border-b border-gray-100 last:border-0', on ? 'bg-red-50' : 'hover:bg-gray-50')}>
-                                <td className="py-2.5 align-top">
-                                    <label className={cx('flex items-center gap-2 text-xs leading-5 text-gray-400', !on && pickFull ? 'cursor-not-allowed' : 'cursor-pointer')}>
-                                        <input type="checkbox" checked={on} disabled={!on && pickFull} onChange={() => onPick(id(r))} aria-label="Put side by side" className="h-4 w-4 accent-[#d44348]" />{i + 1}
-                                    </label>
-                                </td>
+                            <tr key={id(r)} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
+                                <td className="py-2.5 align-top text-xs leading-5 text-gray-400">{i + 1}</td>
                                 <td className="w-full min-w-[170px] py-2.5 pr-4">
                                     <div className="mb-1.5 leading-5 text-gray-900">{name(r)}</div>
                                     <Bar width={(v / max) * 100} color={v === max ? TOP : REST} />

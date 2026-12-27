@@ -6,6 +6,7 @@ import { motion, useInView, useReducedMotion } from "framer-motion";
 
 import { beamOf } from "@/components/karmo/division/FoamBeams";
 import { group, rise, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /* The spot on the foam the zoom starts from, in % of the stage (the band itself from 1024px up). */
 const MARK = { wide: [51, 63], small: [12, 16] };
@@ -53,8 +54,8 @@ function Copy({ badge, title, accent, body, points }) {
         {badge}
       </motion.p>
       <motion.h2 variants={rise} className="display section-heading title-card-line mt-3 uppercase text-ink">
-        <span className="block">{title}</span>
-        <span className="block text-brand">{accent}</span>
+        <TwoTone><span className="block">{title}</span>
+        <span className="block text-brand">{accent}</span></TwoTone>
       </motion.h2>
       <motion.p variants={rise} className="body-copy mt-4 whitespace-pre-line text-[15px] leading-[1.6] text-ink">
         {body}

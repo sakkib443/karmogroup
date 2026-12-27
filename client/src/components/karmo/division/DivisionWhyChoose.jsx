@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * "Why choose …" band — a centred heading over three captioned image columns
@@ -31,7 +32,7 @@ export default function DivisionWhyChoose({ heading, items = [], hover = true })
             className="mx-auto mb-4 px-4 sm:px-6 lg:px-8"
           >
             <h2 className="display text-center text-[clamp(1.5rem,3vw,2.5rem)] font-semibold uppercase tracking-wider text-[#17191c]">
-              {heading}
+              <TwoTone>{heading}</TwoTone>
             </h2>
           </motion.div>
         ) : null}
@@ -62,7 +63,7 @@ export default function DivisionWhyChoose({ heading, items = [], hover = true })
               {item.title ? (
                 <div className="px-4 pb-2 pt-4 text-center">
                   <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#17191c] sm:text-[12px]">
-                    {item.title}
+                    <TwoTone>{item.title}</TwoTone>
                   </h3>
                 </div>
               ) : null}

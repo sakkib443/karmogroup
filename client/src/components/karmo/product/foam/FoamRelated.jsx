@@ -4,6 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getFoamProductDetail, getFoamProductSlugs } from "@/components/karmo/product/foamProductDetailData";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const taka = (n) => `৳${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
 
@@ -22,7 +23,7 @@ export default function FoamRelated({ current }) {
           <div>
             <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-brand">More foam</span>
             <h2 className="display title-card-line mt-2 uppercase text-ink" style={{ fontSize: "clamp(1.4rem, 1.05rem + 1.2vw, 2rem)", fontWeight: 350, lineHeight: 1.08 }}>
-              Other <span className="text-brand">grades</span>
+              <TwoTone>Other <span className="text-brand">grades</span></TwoTone>
             </h2>
           </div>
           <Link href="/foam/furniture#foam-offers" className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink underline decoration-ink/20 underline-offset-4 hover:decoration-brand">

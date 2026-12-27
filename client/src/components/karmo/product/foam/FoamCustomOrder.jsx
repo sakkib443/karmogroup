@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import { FiCheck, FiX } from "react-icons/fi";
 
 import { useCreateInquiryMutation } from "@/redux/api/inquiryApi";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const BN = { fontFamily: "var(--font-bangla)" };
 const bn = (v) => String(v).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -117,7 +118,7 @@ export default function FoamCustomOrder({ product, cuts = [], sets = 0, onClose 
         {sent ? (
           <div role="status" className="pt-3 text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#16a34a] text-white"><FiCheck size={28} /></span>
-            <h2 id="foam-custom-title" style={BN} className="mt-4 text-[22px] font-bold leading-snug text-ink">আপনার অর্ডার আমরা পেয়েছি</h2>
+            <h2 id="foam-custom-title" style={BN} className="mt-4 text-[22px] font-bold leading-snug text-ink"><TwoTone>আপনার অর্ডার আমরা পেয়েছি</TwoTone></h2>
             <p className="mb-3 mt-2 text-[15px] text-[#555]">আপনি এই ফোম অর্ডার করেছেন:</p>
             {list}
             <p className="mt-4 text-[16px] font-medium leading-[1.65] text-[#222]">আমরা আপনাকে কল করে দাম জানিয়ে দেব। ধন্যবাদ।</p>
@@ -125,7 +126,7 @@ export default function FoamCustomOrder({ product, cuts = [], sets = 0, onClose 
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
-            <h2 id="foam-custom-title" style={BN} className="pr-9 text-[21px] font-bold leading-snug text-ink">{sets ? "ফোম অর্ডার" : "কাস্টম সাইজ অর্ডার"}</h2>
+            <h2 id="foam-custom-title" style={BN} className="pr-9 text-[21px] font-bold leading-snug text-ink"><TwoTone>{sets ? "ফোম অর্ডার" : "কাস্টম সাইজ অর্ডার"}</TwoTone></h2>
             <p className="mb-4 mt-1 text-[15px] leading-[1.6] text-[#555]">আপনার তথ্য দিন, আমরা কল করে দাম জানিয়ে দেব।</p>
             {list}
             <div className="mt-4 space-y-3">

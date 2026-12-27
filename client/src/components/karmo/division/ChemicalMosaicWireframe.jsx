@@ -9,6 +9,7 @@ import {
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import ImagePlaceholder from "./ImagePlaceholder";
 import WireframeProductCard from "./WireframeProductCard";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Wireframe for a Chemicals & Polymers section page, built to the exact
@@ -92,7 +93,7 @@ function CertCardBox({ item }) {
       </span>
       <div className="min-w-0">
         <h3 className="display text-[13px] font-bold uppercase tracking-[0.04em] text-[#0b1a33]">
-          {PLACEHOLDER_HEADING}
+          <TwoTone>{PLACEHOLDER_HEADING}</TwoTone>
         </h3>
         <p className="body-copy mt-1 text-[12px] leading-[1.5] text-[#0b1a33]/62">
           {PLACEHOLDER_BODY}
@@ -149,7 +150,7 @@ export default function ChemicalMosaicWireframe({
                 <ImagePlaceholder label="Icon" fill />
               </span>
               <h3 className="display mt-2.5 text-[0.72rem] font-bold uppercase leading-snug tracking-[0.08em] text-ink xl:text-[0.78rem]">
-                {PLACEHOLDER_LABEL}
+                <TwoTone>{PLACEHOLDER_LABEL}</TwoTone>
               </h3>
             </div>
           ))}
@@ -160,7 +161,7 @@ export default function ChemicalMosaicWireframe({
       <section className="mb-1.5 w-full overflow-hidden bg-[#f7f7f8]">
         <div className="flex flex-col py-5 sm:py-6 lg:py-7">
           <h2 className="display section-heading title-card-line shrink-0 px-4 text-center uppercase text-[#0b1a33] sm:px-8 lg:px-12">
-            {PLACEHOLDER_HEADING}
+            <TwoTone>{PLACEHOLDER_HEADING}</TwoTone>
           </h2>
           <div className="mt-4 grid w-full grid-cols-1 gap-[6px] sm:mt-5 sm:grid-cols-3">
             {Array.from({ length: recommendedCount }).map((_, i) => (
@@ -234,7 +235,7 @@ export default function ChemicalMosaicWireframe({
             {PLACEHOLDER_LABEL}
           </span>
           <h2 className="display section-heading title-card-line mt-4 uppercase text-ink">
-            {PLACEHOLDER_HEADING}
+            <TwoTone>{PLACEHOLDER_HEADING}</TwoTone>
           </h2>
           <p className="body-copy mx-auto mt-4 max-w-2xl text-[14px] leading-[1.65] text-ink/60 sm:text-[15px]">
             {PLACEHOLDER_BODY}

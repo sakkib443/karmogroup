@@ -19,7 +19,7 @@ import CourierTabs from '@/components/admin/courier/CourierTabs';
 import { useViewRole } from '@/components/admin/viewRole';
 import { toast } from 'react-hot-toast';
 import {
-    LuTruck, LuRefreshCw, LuPackage, LuExternalLink, LuX, LuPhone, LuUndo2, LuWallet,
+    LuTruck, LuRefreshCw, LuPackage, LuExternalLink, LuX, LuPhone, LuUndo2, LuWallet, LuTag,
 } from 'react-icons/lu';
 import {
     useGetCourierPackagesQuery,
@@ -37,6 +37,7 @@ import {
 import { getStatusConfig, paymentMethodLabel } from '@/lib/orderStatus';
 import OrderItemsPreview from '@/components/shared/OrderItemsPreview';
 import BookCourierModal from '@/components/admin/courier/BookCourierModal';
+import PrintOrdersModal from '@/components/admin/print/PrintOrdersModal';
 import PageGuide from '@/components/admin/PageGuide';
 import { StepTile } from '@/components/admin/dashboards/OrdersOverview';
 import { PARCEL_COLOR } from '@/components/admin/tones';
@@ -50,7 +51,7 @@ type TabKey = CourierTab | 'all';
 
 /** The tabs, in the order a parcel moves through them. */
 const TABS: { key: TabKey; label: string; about: string }[] = [
-    { key: 'new', label: 'Not ready', about: 'Still with the order desk or the factory (Pending → Challan Ready). They come to Ready to ship once moved to Courier Entry.' },
+    { key: 'new', label: 'Not ready', about: 'Still with the order desk or the factory (Pending → Factory). They come to Ready to ship once moved to Courier Entry.' },
     { key: 'ready', label: 'Ready to ship', about: 'At Courier Entry, waiting to go out. Send them with Pathao or Steadfast — the longest-waiting first.' },
     { key: 'sent', label: 'Sent to courier', about: 'Booked with the courier, waiting for them to pick it up.' },
     { key: 'in_transit', label: 'In transit', about: 'On the way to the customer. Parcels marked shipped by hand, without a booking here, are here too.' },
@@ -99,6 +100,8 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<Record<string, ICourierPackage>>({});
+    /** The orders whose courier labels are open in the print preview. */
+    const [labelIds, setLabelIds] = useState<string[]>([]);
 
     const { data, isLoading, isFetching, isError, refetch } = useGetCourierPackagesQuery({
         tab: tab !== 'all' ? tab : undefined,
@@ -133,6 +136,10 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
     const active = TABS.find((t) => t.key === tab)!;
 
     /* ─── Selection ─── */
+    const labelIcon = (p: ICourierPackage) => (
+        <button type="button" title="Courier label" aria-label={`Courier label of ${p.orderNo}`} onClick={() => setLabelIds([p.orderId])}
+            className="inline-flex rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><LuTag size={15} /></button>
+    );
     const canTick = (p: ICourierPackage) =>
         BULK_TABS.includes(tab) && ((p.tab === 'ready' && !p.booked) || (p.booked && !FINISHED.includes(p.status)));
     const tickable = rows.filter(canTick);
@@ -375,7 +382,10 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
                         <span className="text-gray-300">To collect: <b className="text-white">{taka(selectedList.reduce((s, p) => s + (p.codAmount || 0), 0))}</b></span>
                         <button type="button" onClick={clearSelection} className="inline-flex items-center gap-1 text-xs text-gray-300 hover:text-white"><LuX size={13} /> clear</button>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Btn icon={<LuTag size={15} />} onClick={() => setLabelIds(selectedList.map((p) => p.orderId))} className="!bg-white/10 !text-white !border-white/20 hover:!bg-white/20">
+                            Print {selectedList.length} label{selectedList.length === 1 ? '' : 's'}
+                        </Btn>
                         {toBook.length > 0 && (['pathao', 'steadfast'] as Carrier[]).filter((c) => !only || c === only).map((c) => (
                             <Btn key={c} variant="primary" icon={<LuPackage size={15} />} onClick={() => doBulkBook(c)} disabled={!available[c] || booking}
                                 title={available[c] ? undefined : `${c === 'pathao' ? 'Pathao' : 'Steadfast'} is not connected yet`}>
@@ -435,7 +445,8 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
                                 <td className={TD}>{amountCell(p)}</td>
                                 <td className={TD}>{statusCell(p)}</td>
                                 <td className={TD}>{action(p)}</td>
-                                <td className={cx(TD, 'text-right')}>
+                                <td className={cx(TD, 'whitespace-nowrap text-right')}>
+                                    {BULK_TABS.includes(p.tab) && labelIcon(p)}
                                     <Link href={`/dashboard/admin/orders/${p.orderId}`} title="Open order" className="inline-flex rounded-full p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
                                         <LuExternalLink size={15} />
                                     </Link>
@@ -478,13 +489,14 @@ function CourierBoard({ start, startCarrier }: { start: TabKey; startCarrier: Ca
                             <OrderItemsPreview items={p.items} totalCount={p.itemCount} />
                             <div className="flex items-end justify-between gap-3">
                                 {statusCell(p)}
-                                {action(p)}
+                                <span className="flex items-center gap-1">{BULK_TABS.includes(p.tab) && labelIcon(p)}{action(p)}</span>
                             </div>
                         </div>
                     ))}
                 </div>
             </TableCard>
 
+            <PrintOrdersModal job={labelIds.length ? { kind: 'labels', ids: labelIds } : null} onClose={() => setLabelIds([])} />
             <BookCourierModal key={bookTarget?.packageId || 'none'} pkg={bookTarget} isBooking={bookingOne} available={available} onClose={() => setBookTarget(null)} onConfirm={confirmBook} prefer={only} />
         </div>
     );

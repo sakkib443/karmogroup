@@ -6,6 +6,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import FirmnessKettlebells from "@/components/karmo/product/FirmnessKettlebells";
 import { bandOf } from "@/components/karmo/product/productBands";
 import LazyBackground from "@/components/karmo/LazyBackground";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Firmness scale band — short centred heading, then a full-bleed graphic
@@ -54,7 +55,7 @@ export default function ProductFirmnessScale({ highlight = "Medium Firm", band }
           variants={fade}
           className="display mx-auto mt-3 max-w-3xl text-[1.55rem] font-bold uppercase leading-[1.12] tracking-[0.02em] text-ink sm:text-[1.9rem] lg:text-[2.2rem]"
         >
-          {b.heading}
+          <TwoTone>{b.heading}</TwoTone>
         </motion.h2>
         <motion.p
           variants={fade}

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Build 5 layer — full-width construction breakdown under the firmness band.
@@ -54,8 +55,8 @@ export default function ProductLayers() {
             Build 5 layer
           </p>
           <h2 className="display mt-1.5 text-[1.35rem] font-light uppercase leading-[1.12] tracking-[0.01em] text-ink sm:text-[1.55rem] lg:text-[1.75rem]">
-            Inside every{" "}
-            <span className="font-bold text-brand">Karmo mattress</span>
+            <TwoTone>Inside every{" "}
+            <span className="font-bold text-brand">Karmo mattress</span></TwoTone>
           </h2>
         </motion.div>
 
@@ -89,7 +90,7 @@ export default function ProductLayers() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-[14px] font-bold leading-snug text-brand sm:text-[15px]">
-                    {layer.title}
+                    <TwoTone>{layer.title}</TwoTone>
                   </h3>
                   <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink/55 sm:text-[13px]">
                     {layer.body}

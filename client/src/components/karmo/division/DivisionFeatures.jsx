@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import PagePath from "@/components/karmo/chrome/PagePath";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Trust strip — built to match the homepage `StandardStrip`: illustrated badge
@@ -40,16 +41,16 @@ export default function DivisionFeatures({ items = [] }) {
         variants={group}
         {...reveal}
         viewport={VIEWPORT}
-        className={`grid w-full grid-cols-2 gap-5 px-6 py-8 md:gap-7 md:px-10 md:py-10 lg:gap-0 lg:px-16 lg:py-12 ${columns}`}
+        className={`grid w-full grid-cols-3 gap-x-2 gap-y-4 px-3 py-5 md:gap-7 md:px-10 md:py-10 lg:gap-0 lg:px-16 lg:py-12 ${columns}`}
       >
         {items.map((item, i) => {
           const smaller = SMALLER_ICON_IDS.has(item.id);
           const larger = LARGER_ICON_IDS.has(item.id);
           const iconClass = smaller
-            ? "h-[78px] w-[78px] object-contain sm:h-[86px] sm:w-[86px]"
+            ? "h-[48px] w-[48px] object-contain sm:h-[86px] sm:w-[86px]"
             : larger
-              ? "h-[82px] w-[82px] object-contain sm:h-[92px] sm:w-[92px]"
-              : "h-20 w-20 object-contain sm:h-[5.5rem] sm:w-[5.5rem]";
+              ? "h-[52px] w-[52px] object-contain sm:h-[92px] sm:w-[92px]"
+              : "h-[50px] w-[50px] object-contain sm:h-[5.5rem] sm:w-[5.5rem]";
           const iconPx = smaller ? 86 : larger ? 92 : 88;
 
           return (
@@ -62,7 +63,7 @@ export default function DivisionFeatures({ items = [] }) {
                 i > 0 ? "lg:border-l lg:border-ink/10" : ""
               }`}
             >
-              <span className="mx-auto flex h-20 w-20 items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 sm:h-[5.5rem] sm:w-[5.5rem]">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 sm:h-[5.5rem] sm:w-[5.5rem]">
                 <Image
                   src={item.icon}
                   alt=""
@@ -72,10 +73,10 @@ export default function DivisionFeatures({ items = [] }) {
                   className={iconClass}
                 />
               </span>
-              <h3 className="display mt-2.5 text-[0.72rem] font-bold uppercase leading-snug tracking-[0.08em] text-ink xl:text-[0.78rem]">
-                {item.title}
+              <h3 className="display mt-2 text-[0.62rem] sm:text-[0.72rem] font-bold uppercase leading-snug tracking-[0.08em] text-ink xl:text-[0.78rem]">
+                <TwoTone>{item.title}</TwoTone>
               </h3>
-              <p className="body-copy mx-auto mt-1.5 max-w-[11rem] text-[12px] leading-[1.55] text-ink/55 xl:text-[12.5px]">
+              <p className="body-copy mx-auto mt-1 max-w-[11rem] text-[10.5px] leading-[1.4] sm:mt-1.5 sm:text-[12px] sm:leading-[1.55] text-ink/55 xl:text-[12.5px]">
                 {item.note}
               </p>
             </motion.li>

@@ -26,6 +26,7 @@ import {
     formatExperience,
     daysLeft,
 } from "./careerConstants";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * One posting, with the application form beneath it.
@@ -54,7 +55,7 @@ function Prose({ title, html }: { title: string; html?: string }) {
     if (!html || !html.trim()) return null;
     return (
         <div className="border-t border-ink/8 pt-5 first:border-0 first:pt-0">
-            <h2 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink">{title}</h2>
+            <h2 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink"><TwoTone>{title}</TwoTone></h2>
             <div
                 className="body-copy career-prose mt-2 text-[14px] leading-[1.75] text-ink/70"
                 dangerouslySetInnerHTML={{ __html: html }}
@@ -71,7 +72,7 @@ export default function JobDetail({ slug, title }: { slug: string; title: string
         return (
             <div className="shell py-20">
                 {/* The page is served in this state, so search engines get its heading here. */}
-                <h1 className="sr-only">{title}</h1>
+                <h1 className="sr-only"><TwoTone>{title}</TwoTone></h1>
                 <div className="mx-auto h-8 w-2/3 animate-pulse rounded bg-cream" />
                 <div className="mx-auto mt-4 h-64 animate-pulse rounded-lg bg-cream" />
             </div>
@@ -82,7 +83,7 @@ export default function JobDetail({ slug, title }: { slug: string; title: string
         return (
             <div className="shell py-24 text-center">
                 <h1 className="display text-[1.5rem] font-bold uppercase text-ink">
-                    Position not found
+                    <TwoTone>Position not found</TwoTone>
                 </h1>
                 <p className="body-copy mx-auto mt-3 max-w-md text-[14.5px] text-ink/55">
                     This posting may have been filled or closed. Have a look at what else is open.
@@ -121,7 +122,7 @@ export default function JobDetail({ slug, title }: { slug: string; title: string
                                 {job.isUrgent && <span className="rounded-sm bg-red-50 px-1.5 py-0.5 text-red-600">Urgent</span>}
                                 {closed && <span className="rounded-sm bg-slate-100 px-1.5 py-0.5 text-slate-600">Closed</span>}
                             </div>
-                            <h1 className="mt-1.5 text-[1.5rem] font-bold leading-tight text-ink lg:text-[1.85rem]">{job.title}</h1>
+                            <h1 className="mt-1.5 text-[1.5rem] font-bold leading-tight text-ink lg:text-[1.85rem]"><TwoTone>{job.title}</TwoTone></h1>
                             <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink/55">
                                 {job.location ? <li className="flex items-center gap-1.5"><FiMapPin className="text-ink/35" />{job.location}</li> : null}
                                 <li className="flex items-center gap-1.5"><FiBriefcase className="text-ink/35" />{labelOf(EMPLOYMENT_TYPES, job.employmentType)}</li>
@@ -154,7 +155,7 @@ export default function JobDetail({ slug, title }: { slug: string; title: string
 
                         {job.skills?.length > 0 && (
                             <div className="border-t border-ink/8 pt-5">
-                                <h2 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink">Skills</h2>
+                                <h2 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink"><TwoTone>Skills</TwoTone></h2>
                                 <ul className="mt-2.5 flex flex-wrap gap-1.5">
                                     {job.skills.map((sk: string) => (
                                         <li key={sk} className="rounded-md border border-ink/10 px-2.5 py-1 text-[12.5px] text-ink/70">{sk}</li>
@@ -165,7 +166,7 @@ export default function JobDetail({ slug, title }: { slug: string; title: string
 
                         {/* ── Apply ──────────────────────────────────────── */}
                         <div id="apply" className="scroll-mt-[130px] border-t border-ink/8 pt-7">
-                            <h2 className="text-[1.2rem] font-bold text-ink">Apply for this position</h2>
+                            <h2 className="text-[1.2rem] font-bold text-ink"><TwoTone>Apply for this position</TwoTone></h2>
                             <p className="body-copy mt-1 text-[13.5px] text-ink/55">
                                 No account needed — fill in your details and attach your CV.
                             </p>
@@ -174,7 +175,7 @@ export default function JobDetail({ slug, title }: { slug: string; title: string
                                 {closed ? (
                                     <div className="rounded-lg border border-ink/12 bg-cream/40 p-6 text-center">
                                         <h3 className="display text-[1.1rem] font-bold uppercase text-ink">
-                                            Applications are closed
+                                            <TwoTone>Applications are closed</TwoTone>
                                         </h3>
                                         <p className="body-copy mx-auto mt-2 max-w-md text-[14px] text-ink/55">
                                             {expired
@@ -198,7 +199,7 @@ export default function JobDetail({ slug, title }: { slug: string; title: string
                     {/* ── Sidebar ────────────────────────────────────────── */}
                     <aside className="lg:sticky lg:top-[130px] lg:self-start">
                         <div className="rounded-lg border border-ink/10 bg-white p-5">
-                            <h2 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink">Job summary</h2>
+                            <h2 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink"><TwoTone>Job summary</TwoTone></h2>
                             <div className="mt-2">
                                 <Meta icon={FiMapPin} label="Location" value={job.location} />
                                 <Meta icon={FiBriefcase} label="Job type" value={labelOf(EMPLOYMENT_TYPES, job.employmentType)} />

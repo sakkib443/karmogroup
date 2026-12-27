@@ -20,6 +20,7 @@ import {
   FiStar,
   FiTag,
 } from "react-icons/fi";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /** An icon for each line, picked from its label / words (falls back to its section's icon). */
 const ICON_RULES = [
@@ -78,7 +79,7 @@ export default function ProductDescription({ description }) {
           <div className="min-h-0 overflow-hidden" aria-hidden={!open} inert={!open}>
             <div className="pb-10 pt-1">
               <div className="max-w-3xl">
-                <h2 className="display text-[1.5rem] font-semibold leading-tight text-ink sm:text-[1.8rem]">{description.title}</h2>
+                <h2 className="display text-[1.5rem] font-semibold leading-tight text-ink sm:text-[1.8rem]"><TwoTone>{description.title}</TwoTone></h2>
                 <p className="body-copy mt-3 text-[15px] leading-[1.7] text-ink/65">{description.intro}</p>
               </div>
               {description.sections.map((section) => {
@@ -87,7 +88,7 @@ export default function ProductDescription({ description }) {
                   <div key={section.heading} className="mt-8">
                     <div className="flex items-center gap-3">
                       <SectionIcon size={18} className="shrink-0 text-brand" aria-hidden />
-                      <h3 className="display text-[1.05rem] font-semibold uppercase tracking-[0.06em] text-ink">{section.heading}</h3>
+                      <h3 className="display text-[1.05rem] font-semibold uppercase tracking-[0.06em] text-ink"><TwoTone>{section.heading}</TwoTone></h3>
                       <span className="h-px flex-1 bg-ink/10" aria-hidden />
                     </div>
                     {/spec/i.test(section.heading) ? (
@@ -130,7 +131,7 @@ export default function ProductDescription({ description }) {
                 <div className="mt-8">
                   <div className="flex items-center gap-3">
                     <FiStar size={18} className="shrink-0 text-brand" aria-hidden />
-                    <h3 className="display text-[1.05rem] font-semibold uppercase tracking-[0.06em] text-ink">You may also like</h3>
+                    <h3 className="display text-[1.05rem] font-semibold uppercase tracking-[0.06em] text-ink"><TwoTone>You may also like</TwoTone></h3>
                     <span className="h-px flex-1 bg-ink/10" aria-hidden />
                   </div>
                   <ul className="mt-4 grid max-w-3xl gap-x-6 sm:grid-cols-2">

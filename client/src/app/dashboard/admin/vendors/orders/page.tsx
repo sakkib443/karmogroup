@@ -21,7 +21,6 @@ const STATUSES = [
     { value: 'pending', label: 'Pending' },
     { value: 'confirmed', label: 'Confirmed' },
     { value: 'factory', label: 'Factory' },
-    { value: 'challan_ready', label: 'Challan ready' },
     { value: 'courier_entry', label: 'Courier entry' },
     { value: 'shipped', label: 'Shipped' },
     { value: 'delivered', label: 'Delivered' },

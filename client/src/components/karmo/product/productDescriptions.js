@@ -3,6 +3,7 @@
  * comes from the catalogue data or copy Karmo supplied; nothing is made up per product.
  * Shape: { title, intro, sections: [{ heading, items: [{ label?, text }] }] }
  */
+import { MATTRESS_DESCRIPTIONS } from "./mattressBrochureText";
 
 /** "৳ 2,200 (regular ৳ 3,150)"; empty when the price is not set. */
 const priceRow = (now, was) => (now ? (was && was !== now ? `${now} (regular ${was})` : now) : null);
@@ -11,23 +12,35 @@ const mattressSizes = (sizes) => (sizes || []).filter((s) => s.id !== "custom").
 
 const facts = (rows) => rows.filter(([, text]) => text).map(([label, text]) => ({ label, text }));
 
-/** Copy supplied by Karmo for the comforter range. */
+/** The comforter range, in the words of the Karmo brochure (owner, 28 Dec 2026). */
 export function comforterDescription(product) {
   return {
     title: `KARMO ${product.line}`,
     intro:
-      "Experience ultimate luxury and sensational comfort with the KARMO Premium Comforter. Expertly crafted to deliver a peaceful, cozy sleep experience in all seasons, this comforter combines elegance, durability, and superior functionality, making it the perfect choice for homes, hotels, hospitals, and modern apartments, especially in air-conditioned rooms and during winter.",
+      "KARMO Comforter gives you luxury in sensational comfort. It is made with exclusive fabrics and fashionable quilting, giving you a sensational softness and an amazing, comfortable sleep. A sheath of our comforters on a cozy winter morning never felt like home before.",
     sections: [
       {
-        heading: "Key Features & Benefits",
-        items: facts([
-          ["Premium Outer Fabric", "Crafted from high-quality 100% polyester microfiber (virgin fibre), with a buffed finish that offers an exceptionally soft touch, elegant look and long-lasting durability."],
-          ["Finest Inner Filling", "Features 220 GSM (8 oz) Composite Processed Microfiber Padding, ensuring consistent loft, natural softness, smoothness, and superior warmth without feeling heavy."],
-          ["Dry Comfort Technology", "Advanced breathable filling helps reduce humidity, keeping the comforter dry, fresh, and comfortable all night long."],
-          ["Hygienic & Safe", "Designed with anti-allergic and anti-dust properties, along with smudge-free printing and a fragrance-free finish for healthy and comfortable sleep."],
-          ["Aesthetic & Modern Design", "Features fashionable quilting and attractive modern patterns that seamlessly complement any bedroom interior."],
-          ["Durable & Easy Care", "Built for everyday use without losing its shape or softness. Washable and easy to maintain (dry wash recommended for long-lasting freshness)."],
-        ]),
+        heading: "Key Features",
+        items: [
+          "Used in all seasons, specially for air-conditioned rooms and winter",
+          "Soft and comfortable",
+          "Anti-allergic and anti-dust",
+          "Warmth",
+          "Soft fibre padding",
+          "Comfortable and hygienic",
+          "Washable",
+        ].map((text) => ({ text })),
+      },
+      {
+        heading: "Fabric & Filling",
+        items: [
+          "Comes with 100% polyester microfibre (virgin fibre) or cotton twill",
+          "Natural softness and cool sensation",
+          "Fragrance-free",
+          "Smudge free printing",
+          "Buffed up Sunfluorized fabrics",
+          "220 GSM (8 oz) microfibre padding",
+        ].map((text) => ({ text })),
       },
       {
         heading: "Specifications",
@@ -39,6 +52,7 @@ export function comforterDescription(product) {
           ["Filling", "220 GSM (8 oz) microfiber padding"],
           ["Season", "All seasons: AC rooms in summer, winter nights"],
           ["Care", "Washable; dry wash recommended"],
+          ["Usage", "Home, hotel, hospital, apartments"],
           ["Sold as", "1 piece"],
           ["Price", priceRow(product.now, product.was)],
         ]),
@@ -66,14 +80,17 @@ export function foamDescription(product) {
 }
 
 export function mattressDescription(product) {
+  /* The brochure's words for this mattress; one without a brochure entry lists its layers. */
+  const brochure = MATTRESS_DESCRIPTIONS[product.slug];
+  const layers = {
+    heading: "What's Inside",
+    items: (product.build?.layers || []).map((layer) => ({ label: layer.title, text: layer.body })),
+  };
   return {
     title: product.name,
-    intro: product.description,
+    intro: brochure?.intro || product.description,
     sections: [
-      {
-        heading: "What's Inside",
-        items: (product.build?.layers || []).map((layer) => ({ label: layer.title, text: layer.body })),
-      },
+      ...(brochure?.sections || [layers]),
       {
         heading: "Specifications",
         items: facts([
@@ -86,19 +103,38 @@ export function mattressDescription(product) {
           ["Price", product.priceLabel ? `${product.priceLabel} for queen size${product.wasLabel && product.wasLabel !== product.priceLabel ? ` (regular ${product.wasLabel})` : ""}` : null],
         ]),
       },
-      ...(product.featureBands?.length
+      ...(!brochure && product.featureBands?.length
         ? [{ heading: "Key Features", items: product.featureBands.map((f) => ({ label: f.title, text: f.body })) }]
         : []),
     ],
   };
 }
 
+/** Pillows and cushions, in the words of the Karmo brochure (owner, 28 Dec 2026). */
 export function pillowDescription(product, feelLabel) {
   const cushion = product.kind === "cushion";
+  const micro = !cushion && product.line === "Plush";
+  const about = micro
+    ? "Virgin Feathertouch Microfibre: for a rather wholesome feeling, we have brought out a premium segment in our pillows, catering to most corporate hotels, for our customers to enjoy a blissful night. Our microfibres give the best plush sensation you can imagine."
+    : "Karmo offers you more than just pillows. We have come a long way in introducing Hollow Conjugated Siliconized Polyester Staple Fibre pillows for the first time in Bangladesh. Our fibres are all hollow, giving seamless absorption and bounce back.";
   return {
     title: product.name,
-    intro: product.summary,
+    intro: [product.summary, about].filter(Boolean).join(" "),
     sections: [
+      {
+        heading: "Key Features",
+        items: [
+          "High-quality product",
+          micro ? "Virgin micro fibre" : "Made with washable HCS fibre",
+          !cushion && "Supports your upper back, neck and head",
+          "Durable and fashionable",
+          "Comfortable and hygienic for health",
+          !cushion && "100% cotton fabric cover",
+          "Washable",
+        ]
+          .filter(Boolean)
+          .map((text) => ({ text })),
+      },
       {
         heading: "Specifications",
         items: facts([
@@ -107,7 +143,9 @@ export function pillowDescription(product, feelLabel) {
           ["Size", product.size],
           ["Feel", feelLabel],
           ["Sold as", product.pieces > 1 ? `${product.pieces} pieces` : "1 piece"],
-          ["Fill", cushion ? "Hollow conjugated fibre" : product.line === "Plush" ? "Microfibre" : product.line === "RelaxTime" ? "Hollow fibre" : null],
+          ["Fill", cushion ? "Hollow conjugated fibre" : micro ? "Microfibre" : product.line === "RelaxTime" ? "Hollow fibre" : null],
+          ["Shell", cushion ? null : "110 GSM cotton fabric"],
+          ["Usage", "Home, hotel, hospital, apartments"],
           ["Price", priceRow(product.now, product.was)],
         ]),
       },

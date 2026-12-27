@@ -4,6 +4,7 @@
  */
 
 import Image from "next/image";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const STAR = "#FF9A1F";
 const EMPTY = "#E4E0DA";
@@ -48,7 +49,7 @@ export default function MattressReviews({
           {eyebrow}
         </p>
         <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-          {headingLead} <span className="text-brand">{headingAccent}</span>
+          <TwoTone>{headingLead} <span className="text-brand">{headingAccent}</span></TwoTone>
         </h2>
         {note ? (
           <p className="body-copy mt-3 max-w-lg text-[14px] leading-[1.65] text-ink/60">

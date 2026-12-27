@@ -102,7 +102,12 @@ export async function trackingOverview(daysRaw: unknown, opts: { from?: unknown;
             { $group: { _id: { p: '$platform', k: '$kind', s: '$status' }, n: { $sum: 1 } } },
         ]),
         TrackingDay.find({ _id: { $gte: firstDay, $lte: lastDay } }).lean(),
-        TrackingVisitor.countDocuments({ day: { $gte: firstDay, $lte: lastDay }, ...visMatch }),
+        // Different people in the period: someone who came on three days counts once.
+        TrackingVisitor.aggregate([
+            { $match: { day: { $gte: firstDay, $lte: lastDay }, ...visMatch } },
+            { $group: { _id: '$v' } },
+            { $count: 'n' },
+        ]).then((r: any[]) => Number(r[0]?.n) || 0),
         TrackingProductDay.aggregate([
             { $match: { day: { $gte: firstDay, $lte: lastDay } } },
             { $group: { _id: '$product', name: { $last: '$name' }, views: { $sum: { $ifNull: [field('views'), 0] } }, carts: { $sum: { $ifNull: [field('carts'), 0] } } } },

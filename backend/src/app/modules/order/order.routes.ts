@@ -3,7 +3,7 @@ import OrderController from './order.controller';
 import { authMiddleware, authorizeRoles } from '../../middlewares/auth';
 import validateRequest from '../../middlewares/validateRequest';
 import {
-    createOrderValidation, updateOrderStatusValidation, scanValidation, reasonValidation, smsValidation, staffOrderValidation, editOrderValidation,
+    createOrderValidation, updateOrderStatusValidation, reasonValidation, smsValidation, staffOrderValidation, editOrderValidation,
 } from './order.validation';
 import { R } from '../../constants/roles';
 
@@ -23,9 +23,8 @@ router.get('/my', authMiddleware, OrderController.getMyOrders);
 router.post('/', authMiddleware, validateRequest(createOrderValidation), OrderController.create);
 router.patch('/:id/cancel', authMiddleware, OrderController.cancel);
 
-// ── Factory: scan pieces out ─────────────────────
-router.get('/factory/queue', authMiddleware, authorizeRoles(...R.scanners), OrderController.factoryQueue);
-router.post('/factory/scan', authMiddleware, authorizeRoles(...R.scanners), validateRequest(scanValidation), OrderController.factoryScan);
+// ── Factory: the challans to work on ─────────────
+router.get('/factory/queue', authMiddleware, authorizeRoles(...R.factoryQueue), OrderController.factoryQueue);
 
 // ── Order desk (staff) ───────────────────────────
 // Manual orders (phone / walk-in): super admin, admin, manager and online sales.
@@ -56,9 +55,7 @@ router.patch('/admin/:id/payment', authMiddleware, authorizeRoles(...R.orderMone
 router.patch('/admin/:id/tracking', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.updateOrderTracking);
 router.post('/admin/:id/pathao', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.sendWithPathao);
 
-// Paperwork — each original once; duplicates by an admin, with a reason.
-router.post('/admin/:id/jobs/:jobId/issue', authMiddleware, authorizeRoles(...R.challanIssuers), OrderController.issueChallan);
-router.post('/admin/:id/jobs/:jobId/reprint', authMiddleware, authorizeRoles(...R.orderMoney), validateRequest(reasonValidation), OrderController.reprintChallan);
+// The memo: its original once; a duplicate with a reason.
 router.post('/admin/:id/memo/issue', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.issueMemo);
 router.post('/admin/:id/memo/reprint', authMiddleware, authorizeRoles(...R.orderMoney), validateRequest(reasonValidation), OrderController.reprintMemo);
 

@@ -6,6 +6,7 @@ import { FiSearch, FiLoader, FiArrowLeft } from "react-icons/fi";
 
 import { useLazyTrackApplicationQuery } from "@/redux/api/jobApi";
 import { APPLICATION_STATUSES, STATUS_TONE } from "./careerConstants";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Status lookup by tracking ID — the only thing a candidate gets instead of an
@@ -47,7 +48,7 @@ export default function TrackApplication() {
                 </Link>
 
                 <h1 className="display section-heading mt-4 uppercase text-ink">
-                    Track your application
+                    <TwoTone>Track your application</TwoTone>
                 </h1>
                 <p className="body-copy mt-3 text-[15px] leading-[1.75] text-ink/55">
                     Enter the tracking ID you received when you applied — it looks like

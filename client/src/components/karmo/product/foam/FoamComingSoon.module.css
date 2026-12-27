@@ -10,8 +10,8 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes shine {
-  0%, 24%, 100% { color: #1d1d1f; }
-  10% { color: #d44348; }
+  0%, 24%, 100% { color: var(--ink, #1d1d1f); }
+  10% { color: var(--shine, #d44348); }
 }
 
 .ring { transform-origin: 60px 60px; animation: turn 16s linear infinite; }

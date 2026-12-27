@@ -12,6 +12,7 @@ import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
 import { useTrackViewItem } from "@/lib/useTrackViewItem";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /* Sections shared by the pillow and comforter detail pages. */
 
@@ -91,7 +92,7 @@ export function BuyBox({ crumb, title, price, was, summary, photos, specs, cart,
           </div>
 
           <div className="w-full max-w-[580px]">
-            <h1 className="display uppercase text-ink" style={{ ...TITLE, letterSpacing: "0.05em", fontSize: "clamp(1.5rem, 1.1rem + 1.35vw, 2.3rem)" }}>{title}</h1>
+            <h1 className="display uppercase text-ink" style={{ ...TITLE, letterSpacing: "0.05em", fontSize: "clamp(1.5rem, 1.1rem + 1.35vw, 2.3rem)" }}><TwoTone>{title}</TwoTone></h1>
             <p className="display mt-4 flex items-baseline gap-3 text-[1.9rem] font-medium tabular-nums text-brand">
               {formatTaka(price)}
               {was > price ? <s className="text-[1.15rem] font-normal text-ink/45">{formatTaka(was)}</s> : null}
@@ -151,7 +152,7 @@ export function TestBand({ lead, accent, tests, square = false }) {
       <div className="relative overflow-hidden px-6 py-9 text-center lg:py-11">
         <Image src="/products/mattress/mosaic/karmo-pattern-texture.webp" alt="" aria-hidden fill sizes="100vw" className="object-cover opacity-[0.07]" />
         <h2 className="display relative uppercase text-ink" style={TITLE}>
-          {lead} <span className="text-brand">{accent}</span>
+          <TwoTone>{lead} <span className="text-brand">{accent}</span></TwoTone>
         </h2>
       </div>
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">

@@ -176,23 +176,6 @@ const OrderController = {
         sendResponse(res, { statusCode: 200, success: true, message: 'Factory queue', data });
     }),
 
-    factoryScan: catchAsync(async (req: Request, res: Response) => {
-        const data = await OrderDesk.scan(viewerOf(req), req.body.code, req.body.method);
-        sendResponse(res, { statusCode: 200, success: true, message: `Scanned ${data.code}`, data });
-    }),
-
-    issueChallan: catchAsync(async (req: Request, res: Response) => {
-        const v = viewerOf(req);
-        const { order, ready } = await OrderDesk.issueChallan(v, req.params.id, req.params.jobId);
-        sendResponse(res, { statusCode: 200, success: true, message: ready ? 'Challan issued — order is Challan Ready' : 'Challan issued', data: present(order, v) });
-    }),
-
-    reprintChallan: catchAsync(async (req: Request, res: Response) => {
-        const v = viewerOf(req);
-        const order = await OrderDesk.reprintChallan(v, req.params.id, req.params.jobId, req.body.reason);
-        sendResponse(res, { statusCode: 200, success: true, message: 'Duplicate allowed', data: present(order, v) });
-    }),
-
     issueMemo: catchAsync(async (req: Request, res: Response) => {
         const v = viewerOf(req);
         const order = await OrderDesk.issueMemo(v, req.params.id);

@@ -9,6 +9,7 @@ import {
     savedForLaterReducer
 } from './slices';
 
+import { setupListeners } from '@reduxjs/toolkit/query';
 import { baseApi } from './api/baseApi';
 import { accountMiddleware } from './accountMiddleware';
 import { marketingMiddleware } from './marketingMiddleware';
@@ -33,6 +34,9 @@ export const store = configureStore({
     devTools: process.env.NODE_ENV !== 'production',
 });
 
+
+// Lets a query with `skipPollingIfUnfocused` rest while its browser tab is hidden.
+setupListeners(store.dispatch);
 
 // Infer types from store
 export type RootState = ReturnType<typeof store.getState>;

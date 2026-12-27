@@ -8,6 +8,7 @@ import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
 import HeroImage from "@/components/karmo/HeroImage";
 import { focusX } from "@/lib/phoneCrop";
+import { HeroButton, useHeroProducts } from "@/components/karmo/ViewProducts";
 
 /**
  * Division hero — the shared carousel for every category page (Foam, HomeTex,
@@ -33,7 +34,7 @@ import { focusX } from "@/lib/phoneCrop";
 const EASE = [0.22, 1, 0.36, 1];
 const ACCENT = "#FF9A1F";
 /* Matches homepage Hero — fills the screen under the fixed header. */
-const VIEW_H = "h-[calc(100svh-112px+5px)] min-h-[calc(100svh-112px+5px)]";
+const VIEW_H = "h-[min(112vw,62svh)] min-h-[360px] md:h-[calc(100svh-112px+5px)] md:min-h-[calc(100svh-112px+5px)]";
 
 /* Below `lg` everything is centred and stacked, so alignment only forks on
    desktop. `center` is the odd one out — it stays centred at every width.
@@ -360,6 +361,7 @@ export default function DivisionBanner({
 }) {
   const HeroTag = useHeroTag() === "h2" ? "h2" : "h1";
   const reduce = useReducedMotion();
+  const sells = useHeroProducts();
   const [active, setActive] = useState(0);
 
   const go = useCallback(
@@ -470,7 +472,7 @@ export default function DivisionBanner({
           >
             {/* blockLeft: the block stays on its side but its lines read left-aligned (Comforter, client 7 Dec 2026). */}
             <div className={slide.blockLeft ? "flex flex-col items-start text-left" : "contents"}>
-            <HeroTag className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`} style={lightWash}>
+            <HeroTag className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! max-sm:whitespace-normal max-sm:leading-snug! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`} style={lightWash}>
               {slide.headline || headline}
             </HeroTag>
             {/* Optional per-slide subtitle + button (Comforter, client 7 Dec 2026). */}
@@ -479,7 +481,8 @@ export default function DivisionBanner({
                 {slide.subtitle}
               </p>
             )}
-            {slide.cta?.href && (
+            <HeroButton line={slide.line} className="mt-6" />
+            {slide.cta?.href && !sells && (
               <Link
                 href={slide.cta.href}
                 className="mt-7 inline-flex h-[48px] items-center gap-2 bg-brand px-8 text-[12px] font-bold uppercase tracking-[0.1em] text-white transition-colors duration-300 hover:bg-brand-dark"
@@ -555,7 +558,7 @@ export default function DivisionBanner({
           transition={{ duration: 0.6, ease: EASE }}
           className="shell relative z-[1] flex h-full flex-col justify-center text-left"
         >
-          <HeroTag className="mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)]">
+          <HeroTag className="mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! max-sm:whitespace-normal max-sm:leading-snug! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)]">
             {headline}
           </HeroTag>
         </motion.div>

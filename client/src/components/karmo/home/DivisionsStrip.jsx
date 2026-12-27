@@ -42,14 +42,14 @@ function DivisionCard({ division }) {
         {/* Hover: dim wash + inset white frame + centred name */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-500 ease-out group-hover:bg-black/40"
+          className="pointer-events-none absolute inset-0 bg-black/0 max-md:bg-black/25 transition-colors duration-500 ease-out group-hover:bg-black/40"
         />
         <span
           aria-hidden
           className="pointer-events-none absolute inset-[12%] border border-white/0 transition-all duration-500 ease-out group-hover:border-white/95 sm:inset-[14%] lg:inset-[15%]"
         />
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="display translate-y-1 text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
+          <span className="display translate-y-1 px-2 text-center max-md:translate-y-0 max-md:opacity-100 text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
             {division.name}
           </span>
         </span>

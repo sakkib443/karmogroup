@@ -5,6 +5,7 @@ import { LuX, LuUpload, LuCamera, LuSparkles, LuImage, LuTriangleAlert } from 'r
 import NewProductCard from '@/components/shared/NewProductCard';
 import { analyzeImageFile, colorHex } from '@/lib/imageAnalysis';
 import { useGetImageSearchStatusQuery, useImageSearchMutation } from '@/redux/api/imageSearchApi';
+import TwoTone from "@/components/karmo/TwoTone";
 
 type Phase = 'idle' | 'analyzing' | 'results' | 'error';
 
@@ -101,7 +102,7 @@ const ImageSearchModal: React.FC<{ open: boolean; onClose: () => void }> = ({ op
                             <LuCamera size={18} className="text-white" />
                         </span>
                         <div>
-                            <h2 className="text-base font-bold text-gray-900 leading-tight">Search by Image</h2>
+                            <h2 className="text-base font-bold text-gray-900 leading-tight"><TwoTone>Search by Image</TwoTone></h2>
                             <p className="text-[11px] text-gray-400 flex items-center gap-1">
                                 <LuSparkles size={11} className="text-[var(--color-primary)]" />
                                 {aiEnabled ? `AI Visual Search${providerLabel ? ` · ${providerLabel}` : ''}` : 'Smart visual match'}
@@ -129,7 +130,7 @@ const ImageSearchModal: React.FC<{ open: boolean; onClose: () => void }> = ({ op
                             <span className="w-16 h-16 rounded-2xl bg-[var(--color-primary)]/10 flex items-center justify-center mb-4">
                                 <LuUpload size={26} className="text-[var(--color-primary)]" />
                             </span>
-                            <h3 className="text-base font-bold text-gray-800 mb-1">Drop an image or click to upload</h3>
+                            <h3 className="text-base font-bold text-gray-800 mb-1"><TwoTone>Drop an image or click to upload</TwoTone></h3>
                             <p className="text-[13px] text-gray-400 max-w-xs">
                                 Snap or upload a photo of a product and we&apos;ll find the closest matches in the store.
                             </p>
@@ -235,7 +236,7 @@ const ImageSearchModal: React.FC<{ open: boolean; onClose: () => void }> = ({ op
                             <span className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mb-4">
                                 <LuTriangleAlert size={24} className="text-red-500" />
                             </span>
-                            <h3 className="text-base font-bold text-gray-700 mb-1">Something went wrong</h3>
+                            <h3 className="text-base font-bold text-gray-700 mb-1"><TwoTone>Something went wrong</TwoTone></h3>
                             <p className="text-sm text-gray-400 mb-5">{errorMsg || 'Please try another image.'}</p>
                             <button onClick={reset} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: 'var(--color-primary)' }}>
                                 Try again

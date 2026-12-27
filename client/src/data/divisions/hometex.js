@@ -17,6 +17,7 @@ const hometex = {
     slides: [
       {
         id: "comforter-1",
+        line: "Karmo comforters and pillows, delivered all over Bangladesh.",
         bg: "/pages/hometex/orange-patchwork-comforter-bedroom.webp",
         alt: "Orange patchwork Karmo comforter on a bed in a sunlit room with an arched window",
         headline: "Where Comfort meets Elegance",
@@ -24,6 +25,7 @@ const hometex = {
       },
       {
         id: "comforter-2",
+        line: "Comforter, pillow and cushion for every bedroom.",
         bg: "/pages/hometex/hometex-first-sub/woman-asleep-aqua-comforter.webp",
         alt: "A woman asleep under an aqua quilted Karmo comforter with white paisley",
         headline: "HOME BEGINS HERE",

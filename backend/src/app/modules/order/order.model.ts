@@ -2,10 +2,18 @@ import { Schema, model } from 'mongoose';
 
 /**
  * Karmo's order desk, in the order an order moves through it: placed on the site,
- * confirmed by phone, sent to the factory, challans printed, entered with the
- * courier, and handed over (shipped).
+ * confirmed by phone, sent to the factory, entered with the courier, and handed
+ * over (shipped).
  */
-export const ORDER_FLOW = ['pending', 'confirmed', 'factory', 'challan_ready', 'courier_entry', 'shipped'] as const;
+export const ORDER_FLOW = ['pending', 'confirmed', 'factory', 'courier_entry', 'shipped'] as const;
+
+/**
+ * Waiting for the courier. 'challan_ready' was a step of its own before it; the orders still
+ * saved with it are at Courier Entry everywhere: shown, counted and booked as such.
+ */
+export const AT_COURIER_ENTRY = ['courier_entry', 'challan_ready'];
+/** A saved status as the pages show it. */
+export const shownStatus = (s: string) => (s === 'challan_ready' ? 'courier_entry' : s);
 
 /** Every status an order can hold: the flow, what happens after it, and the older courier steps kept for existing data. */
 export const ORDER_STATUSES = [
@@ -13,7 +21,7 @@ export const ORDER_STATUSES = [
     'delivered', 'cancelled', 'returned', 'refunded',
     // Put aside for now (the customer asked to wait, stock, a question) — not a sale until it moves on.
     'hold',
-    'processing', 'on_the_way', 'out_for_delivery', 'delivery_attempt',
+    'challan_ready', 'processing', 'on_the_way', 'out_for_delivery', 'delivery_attempt',
 ] as const;
 
 /**

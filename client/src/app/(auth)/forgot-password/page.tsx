@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useForgotPasswordMutation } from '@/redux/api/authApi';
 import { toast } from 'react-hot-toast';
 import { LuMail, LuArrowRight, LuArrowLeft, LuCircleCheck } from 'react-icons/lu';
+import TwoTone from "@/components/karmo/TwoTone";
 
 const inputCls =
     'w-full pl-11 pr-4 py-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15';
@@ -41,7 +42,7 @@ const ForgotPasswordPage = () => {
                         <div className="mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center bg-green-100">
                             <LuCircleCheck size={28} className="text-green-600" />
                         </div>
-                        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Check your email</h1>
+                        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight"><TwoTone>Check your email</TwoTone></h1>
                         <p className="mt-1.5 text-sm text-slate-500">
                             If an account exists for <span className="font-semibold text-slate-700">{email.trim()}</span>, we&apos;ve sent a link to reset your password.
                         </p>
@@ -65,7 +66,7 @@ const ForgotPasswordPage = () => {
             ) : (
                 <>
                     <div className="mb-6 text-center">
-                        <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight">Forgot password?</h1>
+                        <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight"><TwoTone>Forgot password?</TwoTone></h1>
                         <p className="mt-1.5 text-sm text-slate-500">Enter your email and we&apos;ll send you a reset link.</p>
                     </div>
 

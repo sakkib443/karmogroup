@@ -1,15 +1,15 @@
 /**
  * The order desk's role rules — who sees which orders, who may move them where, and
- * the once-only factory paperwork. docs/USER-ROLES.md is the plain-language version.
+ * the challans and the once-only memo. docs/USER-ROLES.md is the plain-language version.
  *
  *   agency        pending orders (+ the ones they handled today); confirm / cancel / SMS
- *   factory       confirmed orders of their divisions, no money; scan pieces out, issue challan
+ *   factory       confirmed orders of their divisions, no money; download their challans
  *   online_sales  the whole flow and payments that came in; no refunds, and nobody deletes an order
  *   manager       the whole flow except refunds and payments
  *   admin / superadmin  everything
  */
 import { paging } from '../../utils/paging';
-import { Order, nextInSeries, ORDER_STATUS_LABEL } from './order.model';
+import { Order, nextInSeries, shownStatus, ORDER_STATUS_LABEL } from './order.model';
 import AppError from '../../utils/AppError';
 import config from '../../config';
 import { ROLE_LABEL, divisionOf, divisionMeta, DIVISIONS, type Role } from '../../constants/roles';
@@ -53,7 +53,7 @@ export function scopeFor(v: Viewer): Record<string, any> {
         };
     }
     if (v.role === 'factory') {
-        const c: Record<string, any> = { status: { $in: ['confirmed', 'factory', 'challan_ready'] } };
+        const c: Record<string, any> = { status: { $in: ['confirmed', 'factory'] } };
         if (v.divisions?.length) c['items.division'] = { $in: lineDivisions(v.divisions) };
         return c;
     }
@@ -68,33 +68,21 @@ export async function assertVisible(orderId: string, v: Viewer) {
     if (!ok) throw new AppError(404, 'Order not found');
 }
 
-/** A challan as the desk shows it: its lines with how many pieces are scanned. */
+/** A challan as the desk shows it: its number and its lines. */
 function presentJob(job: any, items: any[]) {
-    const byItem = new Map<number, { total: number; scanned: number }>();
-    for (const u of job.units || []) {
-        const e = byItem.get(u.itemIndex) || { total: 0, scanned: 0 };
-        e.total += 1;
-        if (u.scannedAt) e.scanned += 1;
-        byItem.set(u.itemIndex, e);
-    }
-    const lines = [...byItem.entries()].map(([itemIndex, c]) => {
+    const byItem = new Map<number, number>();
+    for (const u of job.units || []) byItem.set(u.itemIndex, (byItem.get(u.itemIndex) || 0) + 1);
+    const lines = [...byItem.entries()].map(([itemIndex, quantity]) => {
         const it = items[itemIndex] || {};
-        return { itemIndex, name: it.name || '', size: it.size || '', color: it.color || '', quantity: c.total, scanned: c.scanned };
+        return { itemIndex, name: it.name || '', size: it.size || '', color: it.color || '', quantity };
     });
-    const unitsTotal = (job.units || []).length;
-    const unitsScanned = (job.units || []).filter((u: any) => u.scannedAt).length;
     return {
         _id: job._id,
         division: job.division,
         label: divisionMeta(job.division).label,
         challanNo: job.challanNo,
-        units: (job.units || []).map((u: any) => ({ code: u.code, itemIndex: u.itemIndex, scannedAt: u.scannedAt, scannedBy: u.scannedBy, method: u.method })),
         lines,
-        unitsTotal,
-        unitsScanned,
-        issuedAt: job.issuedAt,
-        issuedBy: job.issuedBy,
-        reprints: job.reprints || [],
+        unitsTotal: (job.units || []).length,
     };
 }
 
@@ -103,6 +91,7 @@ export function present(order: any, v: Viewer) {
     const o: any = typeof order?.toObject === 'function' ? order.toObject({ virtuals: true }) : { ...order };
     const items: any[] = o.items || [];
     o.jobs = (o.jobs || []).map((j: any) => presentJob(j, items));
+    o.status = shownStatus(o.status);
 
     // The order's money as every page shows it (report/sales.ts): what came in and what is still to come.
     o.received = receivedOf(o);
@@ -163,12 +152,15 @@ const STEPS: Record<string, Record<string, string[]>> = {
 const label = (s: string) => ORDER_STATUS_LABEL[s] || s;
 
 export function assertTransition(v: Viewer, order: any, to: string) {
-    const from = order.status;
+    const from = shownStatus(order.status);
+    if (to === 'challan_ready') throw new AppError(400, 'Challan Ready is no longer a step. Move the order to Courier Entry.');
     if (from === to) throw new AppError(400, `The order is already ${label(to)}`);
     if (isTop(v)) return;
 
-    const anyScanned = (order.jobs || []).some((j: any) => (j.units || []).some((u: any) => u.scannedAt));
-    if (to === 'cancelled' && anyScanned) {
+    // Older orders: a piece scanned out had left the factory while the order was still there.
+    const left = !['pending', 'hold', 'confirmed', 'factory'].includes(from)
+        || (order.jobs || []).some((j: any) => (j.units || []).some((u: any) => u.scannedAt));
+    if (to === 'cancelled' && left) {
         throw new AppError(403, 'Products have already left the factory for this order — only an admin can cancel it now');
     }
     if (v.role === 'manager' || v.role === 'online_sales') {
@@ -250,25 +242,13 @@ export function assertJobsOpen(order: any): void {
     }
 }
 
-/** Tell the admins about something that looks wrong. Never blocks the desk. */
-function alertAdmins(title: string, message: string, orderId: string) {
-    try {
-        const { NotificationService } = require('../notification/notification.service');
-        NotificationService.notifyAdmins({
-            type: 'scan_alert', title, message, link: '/dashboard/admin/orders/' + orderId, meta: { orderId },
-        }).catch(() => {});
-    } catch { /* ignore */ }
-}
-
 const when = (d?: Date) => (d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 
 export const OrderDesk = {
-    /** Factory queue: every challan the viewer may work on, oldest confirmed first. */
+    /** Factory queue: every challan the viewer may see until it goes to the courier, oldest confirmed first. */
     async factoryQueue(v: Viewer) {
-        const where: Record<string, any> = { status: { $in: ['confirmed', 'factory', 'challan_ready'] } };
+        const where: Record<string, any> = { status: { $in: ['confirmed', 'factory'] } };
         if (v.role === 'factory' && v.divisions?.length) where['items.division'] = { $in: lineDivisions(v.divisions) };
-        // Issued challans stay listed for three days, so the factory can see what left.
-        where.$or = [{ status: { $in: ['confirmed', 'factory'] } }, { updatedAt: { $gte: new Date(Date.now() - 3 * 864e5) } }];
 
         const orders = await Order.find(where).sort({ confirmedAt: 1, createdAt: 1 }).limit(300);
         const out: any[] = [];
@@ -289,110 +269,6 @@ export const OrderDesk = {
             }
         }
         return out;
-    },
-
-    /**
-     * Scan one piece out. A piece code (M1000-2) scans that piece; a challan code (M1000)
-     * scans the next piece still waiting. Each piece counts once — a repeat is refused,
-     * written to the order's log and reported to the admins.
-     */
-    async scan(v: Viewer, rawCode: string, method: 'scan' | 'manual' = 'scan') {
-        const code = String(rawCode || '').trim().toUpperCase();
-        if (!code) throw new AppError(400, 'Scan a barcode');
-        const unitMatch = /^([A-Z]\d+)-(\d+)$/.exec(code);
-        const challanNo = unitMatch ? unitMatch[1] : code;
-
-        const order: any = await Order.findOne({ 'jobs.challanNo': challanNo });
-        if (!order) throw new AppError(404, `No challan with the code ${code}`);
-        const job = order.jobs.find((j: any) => j.challanNo === challanNo);
-        if (v.role === 'factory' && !mayFactorySee(v, job.division)) throw new AppError(403, `${challanNo} is not one of your divisions`);
-
-        const refuse = async (message: string) => {
-            order.timeline.push({ status: 'scan_alert', note: `${code}: ${message}`, by: actorOf(v), createdAt: new Date() });
-            await order.save();
-            alertAdmins('Repeat scan', `${v.name || v.role} scanned ${code} again on ${order.orderId}: ${message}`, String(order._id));
-            throw new AppError(409, message);
-        };
-
-        if (job.issuedAt) await refuse(`Challan ${challanNo} was already issued (${when(job.issuedAt)}, ${job.issuedBy?.name || ''})`);
-        if (!['confirmed', 'factory'].includes(order.status)) throw new AppError(400, `Order ${order.orderId} is ${label(order.status)} — nothing to scan`);
-
-        let unit: any;
-        if (unitMatch) {
-            unit = job.units.find((u: any) => u.code === code);
-            if (!unit) throw new AppError(404, `No piece ${code} on challan ${challanNo}`);
-            if (unit.scannedAt) await refuse(`Piece ${code} was already scanned (${when(unit.scannedAt)}, ${unit.scannedBy?.name || ''})`);
-        } else {
-            unit = job.units.find((u: any) => !u.scannedAt);
-            if (!unit) await refuse(`Every piece on challan ${challanNo} is already scanned`);
-        }
-
-        unit.scannedAt = new Date();
-        unit.scannedBy = actorOf(v);
-        unit.method = method === 'manual' ? 'manual' : 'scan';
-
-        if (order.status === 'confirmed') {
-            order.status = 'factory';
-            order.timeline.push({ status: 'factory', note: `Factory started — challan ${challanNo}`, by: actorOf(v), createdAt: new Date() });
-        }
-        await order.save();
-
-        const presented = presentJob(job, order.items);
-        const item = order.items[unit.itemIndex];
-        return {
-            code: unit.code,
-            itemName: item?.name || '',
-            orderId: order.orderId,
-            orderObjectId: order._id,
-            remaining: presented.unitsTotal - presented.unitsScanned,
-            job: presented,
-        };
-    },
-
-    /** Issue a challan's original — once. Every piece must be scanned first (an admin may override). */
-    async issueChallan(v: Viewer, orderId: string, jobId: string) {
-        const order: any = await Order.findById(orderId);
-        if (!order) throw new AppError(404, 'Order not found');
-        const job = order.jobs.id(jobId);
-        if (!job) throw new AppError(404, 'Challan not found');
-        if (v.role === 'factory' && !mayFactorySee(v, job.division)) throw new AppError(403, 'Not one of your divisions');
-        if (job.issuedAt) {
-            throw new AppError(409, `Challan ${job.challanNo} was already issued on ${when(job.issuedAt)} by ${job.issuedBy?.name || 'someone'}. Ask an admin for a duplicate.`);
-        }
-        if (!['confirmed', 'factory'].includes(order.status)) throw new AppError(400, `Order is ${label(order.status)}`);
-
-        const waiting = job.units.filter((u: any) => !u.scannedAt).length;
-        if (waiting && !isTop(v)) throw new AppError(400, `${waiting} piece${waiting === 1 ? '' : 's'} on ${job.challanNo} not scanned yet`);
-
-        job.issuedAt = new Date();
-        job.issuedBy = actorOf(v);
-        if (order.status === 'confirmed') order.status = 'factory';
-        order.timeline.push({
-            status: 'challan_issued',
-            note: `Challan ${job.challanNo} issued${waiting ? ` without scanning ${waiting} piece(s)` : ''}`,
-            by: actorOf(v), createdAt: new Date(),
-        });
-        let ready = false;
-        if (order.jobs.every((j: any) => j.issuedAt)) {
-            order.status = 'challan_ready';
-            order.timeline.push({ status: 'challan_ready', note: 'Every challan issued', by: actorOf(v), createdAt: new Date() });
-            ready = true;
-        }
-        await order.save();
-        return { order, ready };
-    },
-
-    /** A duplicate of an issued challan — admin only, with a reason, marked DUPLICATE on paper. */
-    async reprintChallan(v: Viewer, orderId: string, jobId: string, reason: string) {
-        const order: any = await Order.findById(orderId);
-        if (!order) throw new AppError(404, 'Order not found');
-        const job = order.jobs.id(jobId);
-        if (!job) throw new AppError(404, 'Challan not found');
-        if (!job.issuedAt) throw new AppError(400, 'This challan has not been issued yet — issue the original first');
-        job.reprints.push({ at: new Date(), by: actorOf(v), reason });
-        order.timeline.push({ status: 'challan_reprint', note: `Duplicate of ${job.challanNo}: ${reason}`, by: actorOf(v), createdAt: new Date() });
-        await order.save();
-        return order;
     },
 
     /** Issue the customer's memo — once. */

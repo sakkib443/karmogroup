@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 
 import { PINS } from "@/components/karmo/product/ProductInside";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The looping film above the cross-section picture: the mattress sits closed, opens
@@ -77,8 +78,8 @@ export default function ProductInsideFilm({ product }) {
 
   const heading = (
     <h2 className="display uppercase text-ink" style={{ fontSize: "clamp(1.05rem, 2.1cqw, 2.3rem)", fontWeight: 350, lineHeight: 1.05, letterSpacing: "-0.01em" }}>
-      <span className="block">{build.title}</span>
-      <span className="mt-[0.12em] block text-brand">{build.accent}</span>
+      <TwoTone><span className="block">{build.title}</span>
+      <span className="mt-[0.12em] block text-brand">{build.accent}</span></TwoTone>
     </h2>
   );
 
@@ -151,7 +152,7 @@ export default function ProductInsideFilm({ product }) {
                   {i + 1}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="font-bold uppercase text-ink" style={{ fontSize: "clamp(10px, 0.95cqw, 17px)", letterSpacing: "0.08em", lineHeight: 1.2 }}>{layer.title}</h3>
+                  <h3 className="font-bold uppercase text-ink" style={{ fontSize: "clamp(10px, 0.95cqw, 17px)", letterSpacing: "0.08em", lineHeight: 1.2 }}><TwoTone>{layer.title}</TwoTone></h3>
                   <p className="text-ink/60" style={{ fontSize: "clamp(9.5px, 0.85cqw, 15px)", lineHeight: 1.3 }}>{layer.body}</p>
                 </div>
               </div>
@@ -186,7 +187,7 @@ export default function ProductInsideFilm({ product }) {
             <li key={layer.title} className="flex items-center gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center bg-brand text-[11px] font-bold text-white">{i + 1}</span>
               <div>
-                <h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink">{layer.title}</h3>
+                <h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink"><TwoTone>{layer.title}</TwoTone></h3>
                 <p className="text-[12.5px] leading-snug text-ink/60">{layer.body}</p>
               </div>
             </li>

@@ -16,6 +16,7 @@ import {
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Order guide + contact — content from the client's live site, rebuilt to
@@ -87,8 +88,8 @@ function ColumnHeading({ eyebrow, title, accent }) {
         {eyebrow}
       </span>
       <h2 className="display mt-3 text-[1.55rem] font-light uppercase leading-[1.15] tracking-[0.01em] text-ink lg:text-[1.85rem]">
-        {title}{" "}
-        <span className="font-bold text-brand">{accent}</span>
+        <TwoTone>{title}{" "}
+        <span className="font-bold text-brand">{accent}</span></TwoTone>
       </h2>
       <LeafRule />
     </div>
@@ -154,11 +155,8 @@ export default function OrderAndContact({ texture = false }) {
                         <step.icon className="text-[18px]" strokeWidth={2.2} />
                       </span>
                       <div className="min-w-0 pt-0.5">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand/80">
-                          Step {step.n}
-                        </span>
                         <h3 className="display mt-1.5 text-[1rem] font-bold uppercase tracking-[0.04em] text-ink lg:text-[1.05rem]">
-                          {step.title}
+                          <TwoTone>{step.title}</TwoTone>
                         </h3>
                         <p className="body-copy mt-1.5 text-[13px] leading-relaxed text-ink/55 lg:text-[14px]">
                           {step.body}

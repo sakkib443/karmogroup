@@ -108,7 +108,7 @@ export default function PartnerPromoBand() {
           initial={reduceMotion ? false : "hidden"}
           whileInView="show"
           viewport={VIEWPORT}
-          className="relative col-span-full min-h-[min(52svh,360px)] border border-ink/8 bg-white md:min-h-[460px] lg:col-span-1 lg:min-h-[460px] xl:min-h-[500px]"
+          className="relative col-span-full min-h-[250px] border border-ink/8 bg-white md:min-h-[460px] lg:col-span-1 lg:min-h-[460px] xl:min-h-[500px]"
         >
           {c.emi?.src ? (
             <Image

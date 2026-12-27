@@ -2,40 +2,37 @@
 "use client";
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import {
     LuCheck, LuCopy, LuArrowRight, LuUndo2, LuTruck, LuX, LuEye, LuFileText, LuReceiptText, LuCopyPlus,
-    LuScanBarcode, LuShieldCheck, LuLock, LuPrinter,
+    LuShieldCheck, LuPrinter, LuDownload, LuTag,
 } from 'react-icons/lu';
 import { toast } from 'react-hot-toast';
 import { copyText as copyClipboard } from '@/lib/copyText';
 import {
-    useUpdateOrderStatusMutation, useSendWithPathaoMutation, useIssueMemoMutation, useReprintMemoMutation,
-    useIssueChallanMutation, useReprintChallanMutation,
+    useUpdateOrderStatusMutation, useIssueMemoMutation, useReprintMemoMutation,
 } from '@/redux/api/orderApi';
 import { useViewRole } from '@/components/admin/viewRole';
-import { ORDER_DESK_STEPS, STATUS_COLOR as STEP_COLOR, getStatusConfig } from '@/lib/orderStatus';
+import { FORWARD_STEPS, ORDER_DESK_STEPS, statusProgressIndex, STATUS_COLOR as STEP_COLOR, getStatusConfig } from '@/lib/orderStatus';
 import { can, nextStatuses } from '@/components/admin/access';
 import { Btn, Modal, Field, TEXTAREA, cx } from '@/components/admin/ui';
 import { CancelOrderModal, SmsButton } from './OrderActions';
-import { orderSummaryText, orderDivisions, divisionLabel, openOrderPapers, openMemo, openChallan, openPieceLabels } from './orderPapers';
+import { orderSummaryText, orderDivisions, divisionLabel, openOrderPapers, openMemo, openChallan } from './orderPapers';
+import PrintOrdersModal from '@/components/admin/print/PrintOrdersModal';
 import { SURFACE } from '@/components/admin/dashboards/OrdersOverview';
 
 /** What the step means for whoever is at the desk. */
 const STEP_HINT: Record<string, string> = {
-    pending: 'New order from the website. Call the customer, check the size and price, then confirm.',
-    confirmed: 'Confirmed with the customer. Copy the summary for the team, then send it to the factory.',
-    factory: 'At the factory. Each piece is scanned out, then its division’s challan is issued — once.',
-    challan_ready: 'Every challan is issued. When the goods are packed, move the order to courier entry.',
-    courier_entry: 'Ready for the courier. Send it with Pathao to book the parcel — the order then moves to Shipped.',
-    shipped: 'Handed to the courier.',
+    pending: 'Call the customer, check the size and price, then confirm.',
+    confirmed: 'Confirmed. Now send it to the factory.',
+    factory: 'Being made. When the goods are ready, move it to courier entry.',
+    courier_entry: 'Goods are ready. Now send the parcel to the courier.',
+    shipped: 'On its way with the courier.',
 };
-const FACTORY_HINT = 'Scan every piece at the scan station, then issue the challan. Each challan is issued once.';
+const FACTORY_HINT = 'Download the challan, then make and pack what is on it.';
 
 const NEXT_LABEL: Record<string, string> = {
     confirmed: 'Send to factory',
-    factory: 'Mark challan ready',
-    challan_ready: 'Move to courier entry',
+    factory: 'Move to courier entry',
 };
 
 const ALL = [...ORDER_DESK_STEPS, 'delivered', 'cancelled', 'returned', 'refunded'];
@@ -48,26 +45,24 @@ const tryOpen = (fn: () => void) => {
     try { fn(); } catch (e) { toast.error((e as Error).message || 'Could not open the paper'); }
 };
 
-type Reprint = { kind: 'memo' } | { kind: 'challan'; job: any };
-
-export default function OrderPipeline({ order }: { order: any }) {
+/** Where the order stands and the next thing to do. `onSend` opens the page's "Send to courier" check. */
+export default function OrderPipeline({ order, onSend }: { order: any; onSend: () => void }) {
     const { role } = useViewRole();
     const [updateStatus, { isLoading: isMoving }] = useUpdateOrderStatusMutation();
-    const [sendWithPathao, { isLoading: isBooking }] = useSendWithPathaoMutation();
     const [issueMemo, { isLoading: isIssuingMemo }] = useIssueMemoMutation();
     const [reprintMemo, { isLoading: isReprintingMemo }] = useReprintMemoMutation();
-    const [issueChallan] = useIssueChallanMutation();
-    const [reprintChallan, { isLoading: isReprintingChallan }] = useReprintChallanMutation();
     const [copied, setCopied] = useState(false);
     const [cancelOpen, setCancelOpen] = useState(false);
-    const [issuingJob, setIssuingJob] = useState<string | null>(null);
-    const [reprint, setReprint] = useState<Reprint | null>(null);
+    const [reprint, setReprint] = useState(false);
+    const [labelOpen, setLabelOpen] = useState(false);
     const [reason, setReason] = useState('');
 
     const status: string = order?.status || 'pending';
     const idx = ORDER_DESK_STEPS.indexOf(status);
     const onDesk = idx >= 0;
-    const busy = isMoving || isBooking;
+    const busy = isMoving;
+    // Every step to Delivered; none for an order that ended another way.
+    const at = statusProgressIndex(status);
     const allowed = nextStatuses(role, status, ALL);
     const may = (to: string) => allowed.includes(to);
     const isFactory = role === 'factory';
@@ -93,17 +88,7 @@ export default function OrderPipeline({ order }: { order: any }) {
         }
     };
 
-    const pathao = async () => {
-        try {
-            const res = await sendWithPathao(order._id).unwrap();
-            const cid = (res?.data as any)?.consignmentId;
-            toast.success(cid ? `Sent with Pathao — consignment ${cid}` : 'Sent with Pathao');
-        } catch (e) {
-            toast.error(apiError(e, 'Pathao did not take the parcel'), { duration: 7000 });
-        }
-    };
-
-    /* ── Paperwork: originals once, view copies any time, duplicates by an admin ── */
+    /* ── The memo: its original once, view copies any time, a duplicate with a reason ── */
 
     const doIssueMemo = async () => {
         if (!window.confirm('Issue the memo now? The original prints once — after that only view copies, or a duplicate from an admin.')) return;
@@ -116,42 +101,15 @@ export default function OrderPipeline({ order }: { order: any }) {
         }
     };
 
-    const doIssueChallan = async (job: any) => {
-        const waiting = (job.unitsTotal || 0) - (job.unitsScanned || 0);
-        const msg = waiting > 0
-            ? `${waiting} piece(s) on ${job.challanNo} are not scanned. Issue the challan anyway? (admins only)`
-            : `Issue challan ${job.challanNo}? The original prints once.`;
-        if (!window.confirm(msg)) return;
-        setIssuingJob(job._id);
-        try {
-            const res: any = await issueChallan({ id: order._id, jobId: job._id }).unwrap();
-            toast.success(res?.message || 'Challan issued');
-            const fresh = res?.data || order;
-            const freshJob = (fresh.jobs || []).find((j: any) => j._id === job._id) || job;
-            tryOpen(() => openChallan(fresh, freshJob, 'original'));
-        } catch (e) {
-            toast.error(apiError(e, 'Could not issue the challan'), { duration: 6000 });
-        } finally {
-            setIssuingJob(null);
-        }
-    };
-
     const submitReprint = async () => {
         if (!reprint) return;
         const why = reason.trim();
         if (why.length < 3) { toast.error('Write why a duplicate is needed'); return; }
         try {
-            if (reprint.kind === 'memo') {
-                const res: any = await reprintMemo({ id: order._id, reason: why }).unwrap();
-                tryOpen(() => openMemo(res?.data || order, 'duplicate', why));
-            } else {
-                const res: any = await reprintChallan({ id: order._id, jobId: reprint.job._id, reason: why }).unwrap();
-                const fresh = res?.data || order;
-                const freshJob = (fresh.jobs || []).find((j: any) => j._id === reprint.job._id) || reprint.job;
-                tryOpen(() => openChallan(fresh, freshJob, 'duplicate', why));
-            }
+            const res: any = await reprintMemo({ id: order._id, reason: why }).unwrap();
+            tryOpen(() => openMemo(res?.data || order, 'duplicate', why));
             toast.success('Duplicate recorded on the order');
-            setReprint(null);
+            setReprint(false);
             setReason('');
         } catch (e) {
             toast.error(apiError(e, 'Could not make the duplicate'));
@@ -163,14 +121,14 @@ export default function OrderPipeline({ order }: { order: any }) {
     const hint = isFactory && ['confirmed', 'factory'].includes(status) ? FACTORY_HINT : STEP_HINT[status];
 
     // Papers show once the order is confirmed, to whoever may see them.
-    const showPapers = idx >= 1 && (can(role, 'viewPapers') || can(role, 'issueMemo') || can(role, 'issueChallan'));
+    const showPapers = idx >= 1 && (can(role, 'viewPapers') || can(role, 'issueMemo'));
     const memo = order?.memo || {};
 
     return (
         <section className={SURFACE}>
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3">
                 <div>
-                    <h2 className="text-[15px] font-semibold text-gray-900">Order desk</h2>
+                    <h2 className="text-[15px] font-semibold text-gray-900">Order progress</h2>
                     <p className="text-xs text-gray-500">{onDesk ? hint : `This order is ${getStatusConfig(status).label.toLowerCase()}.`}</p>
                 </div>
                 <div className="flex items-center gap-4">
@@ -194,13 +152,13 @@ export default function OrderPipeline({ order }: { order: any }) {
             </header>
 
             {/* Steps */}
-            {onDesk && <ol className="flex gap-1 overflow-x-auto px-5 pt-5 [scrollbar-width:none]">
-                {ORDER_DESK_STEPS.map((step, i) => {
-                    const reached = onDesk && i <= idx;
-                    const current = i === idx;
+            {at >= 0 && <ol className="flex gap-1 overflow-x-auto px-5 py-5 [scrollbar-width:none]">
+                {FORWARD_STEPS.map((step, i) => {
+                    const reached = i <= at;
+                    const current = i === at;
                     const color = STEP_COLOR[step];
                     return (
-                        <li key={step} className="flex min-w-[104px] flex-1 flex-col gap-2">
+                        <li key={step} className="flex min-w-[96px] flex-1 flex-col gap-2">
                             <div className="h-1.5 rounded-full" style={{ background: reached ? color : '#E5E7EB' }} />
                             <span
                                 className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold"
@@ -220,7 +178,7 @@ export default function OrderPipeline({ order }: { order: any }) {
             </ol>}
 
             {/* What to do now */}
-            <div className="flex flex-wrap items-center gap-2 px-5 py-4 empty:hidden [&_button]:rounded-md! [&_a]:rounded-md!">
+            <div className={cx('flex flex-wrap items-center gap-2 px-5 pb-5 empty:hidden [&_button]:rounded-md! [&_a]:rounded-md!', at < 0 && 'pt-4')}>
                 {status === 'pending' && (<>
                     {may('confirmed') && (
                         <button type="button" disabled={busy} onClick={() => move('confirmed', 'Order confirmed')}
@@ -238,26 +196,11 @@ export default function OrderPipeline({ order }: { order: any }) {
                     {!may('confirmed') && <p className="text-sm text-gray-500">Waiting for the call centre to confirm.</p>}
                 </>)}
 
-                {(idx >= 1 || status === 'cancelled') && can(role, 'sms') && <SmsButton order={order} />}
-
-                {idx >= 1 && (
-                    <button type="button" onClick={copySummary}
-                        className="inline-flex h-10 items-center gap-2 rounded-md bg-[#2373B5] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d6199]">
-                        {copied ? <LuCheck size={15} /> : <LuCopy size={15} />} Copy Summary
-                    </button>
-                )}
-
-                {isFactory && ['confirmed', 'factory'].includes(status) && (
-                    <Link href="/dashboard/admin/factory"
-                        className="inline-flex h-10 items-center gap-2 rounded-md bg-gray-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-700">
-                        <LuScanBarcode size={16} /> Open scan station
-                    </Link>
-                )}
-
-                {status === 'courier_entry' && can(role, 'courier') && (
-                    <button type="button" disabled={busy} onClick={pathao}
-                        className="inline-flex h-10 items-center gap-2 rounded-md border border-gray-400 bg-gray-100 px-5 text-sm font-semibold text-gray-800 shadow-sm transition hover:bg-gray-200 disabled:opacity-50">
-                        <LuTruck size={16} /> {isBooking ? 'Sending…' : 'Send with Pathao'}
+                {status === 'courier_entry' && can(role, 'courier') && !order?.consignmentId && (
+                    <button type="button" disabled={busy} onClick={onSend}
+                        className="inline-flex h-10 items-center gap-2 rounded-md px-5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:opacity-50"
+                        style={{ background: STEP_COLOR.shipped }}>
+                        <LuTruck size={16} /> Send to courier
                     </button>
                 )}
 
@@ -269,34 +212,41 @@ export default function OrderPipeline({ order }: { order: any }) {
                     </button>
                 )}
 
+                {(idx >= 1 || status === 'cancelled') && can(role, 'sms') && <SmsButton order={order} />}
+
+                {idx >= 1 && (
+                    <button type="button" onClick={copySummary}
+                        className="inline-flex h-10 items-center gap-2 rounded-md border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                        {copied ? <LuCheck size={15} /> : <LuCopy size={15} />} Copy summary
+                    </button>
+                )}
+
+                {['courier_entry', 'shipped'].includes(status) && can(role, 'courier') && (
+                    <button type="button" onClick={() => setLabelOpen(true)}
+                        className="inline-flex h-10 items-center gap-2 rounded-md border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                        <LuTag size={15} /> Courier label
+                    </button>
+                )}
+
                 {status === 'courier_entry' && may('shipped') && (
                     <button type="button" disabled={busy}
-                        onClick={() => { if (window.confirm('Mark shipped without booking through Pathao?')) move('shipped', 'Marked shipped'); }}
+                        onClick={() => { if (window.confirm('Mark shipped without booking a courier here?')) move('shipped', 'Marked shipped'); }}
                         className="text-xs font-medium text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline disabled:opacity-50">
                         Shipped another way
                     </button>
                 )}
 
-                {status === 'shipped' && order?.consignmentId && (
-                    <p className="text-sm text-gray-700">
-                        {order.carrier || 'Courier'} consignment <b className="font-semibold">{order.consignmentId}</b>
-                        {order.courierStatus ? ` · ${order.courierStatus}` : ''}
-                    </p>
-                )}
             </div>
 
             {/* Papers */}
             {showPapers && (
-                <div className="border-t border-gray-100 px-5 py-5">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h3 className="text-sm font-semibold text-gray-900">Memo &amp; challans</h3>
-                            <p className="text-xs text-gray-500">Originals print once. View copies are marked VIEW COPY; duplicates need an admin and a reason.</p>
-                        </div>
+                <div className="border-t border-gray-100 px-5 py-4">
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-gray-900">Memo &amp; challans</h3>
                         {can(role, 'viewPapers') && !isFactory && (
                             <button type="button" onClick={() => tryOpen(() => openOrderPapers(order, { kind: 'all' }))}
                                 className="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
-                                <LuPrinter size={14} /> All view copies
+                                <LuPrinter size={14} /> All papers
                             </button>
                         )}
                     </div>
@@ -321,56 +271,30 @@ export default function OrderPipeline({ order }: { order: any }) {
                                     <SmallBtn onClick={() => tryOpen(() => openMemo(order, 'view'))}><LuEye size={13} /> View</SmallBtn>
                                 )}
                                 {memo.issuedAt && can(role, 'reprint') && (
-                                    <SmallBtn onClick={() => { setReason(''); setReprint({ kind: 'memo' }); }}><LuCopyPlus size={13} /> Duplicate</SmallBtn>
+                                    <SmallBtn onClick={() => { setReason(''); setReprint(true); }}><LuCopyPlus size={13} /> Duplicate</SmallBtn>
                                 )}
                             </PaperRow>
                         )}
 
                         {/* Challans — one per division, numbered by the server */}
-                        {jobs.length > 0 ? jobs.map((job) => {
-                            const total = job.unitsTotal || 0;
-                            const scanned = job.unitsScanned || 0;
-                            const allScanned = total > 0 && scanned >= total;
-                            const top = role === 'superadmin' || role === 'admin';
-                            return (
-                                <PaperRow
-                                    key={job._id}
-                                    icon={<LuFileText size={16} />}
-                                    title={`Challan ${job.challanNo || ''}`}
-                                    sub={job.label || divisionLabel(job.division)}
-                                    state={job.issuedAt
-                                        ? <Issued at={job.issuedAt} by={job.issuedBy?.name} reprints={job.reprints?.length || 0} />
-                                        : (
-                                            <span className={cx('inline-flex items-center gap-1.5 text-xs font-medium', allScanned ? 'text-emerald-700' : 'text-amber-700')}>
-                                                <LuScanBarcode size={13} /> {scanned}/{total} pieces scanned
-                                            </span>
-                                        )}
-                                >
-                                    {!job.issuedAt && can(role, 'issueChallan') && (allScanned || top) && (
-                                        <SmallBtn primary disabled={issuingJob === job._id} onClick={() => doIssueChallan(job)}>
-                                            <LuShieldCheck size={13} /> {issuingJob === job._id ? 'Issuing…' : 'Issue challan'}
-                                        </SmallBtn>
-                                    )}
-                                    {!job.issuedAt && !allScanned && can(role, 'issueChallan') && !top && (
-                                        <span className="inline-flex items-center gap-1 text-xs text-gray-400"><LuLock size={12} /> Scan every piece first</span>
-                                    )}
-                                    {!job.issuedAt && can(role, 'scan') && (
-                                        <SmallBtn onClick={() => tryOpen(() => openPieceLabels(order, job))}><LuPrinter size={13} /> Piece labels</SmallBtn>
-                                    )}
-                                    {can(role, 'viewPapers') && (
-                                        <SmallBtn onClick={() => tryOpen(() => openChallan(order, job, 'view'))}><LuEye size={13} /> View</SmallBtn>
-                                    )}
-                                    {job.issuedAt && can(role, 'reprint') && (
-                                        <SmallBtn onClick={() => { setReason(''); setReprint({ kind: 'challan', job }); }}><LuCopyPlus size={13} /> Duplicate</SmallBtn>
-                                    )}
-                                </PaperRow>
-                            );
-                        }) : orderDivisions(order).map((d) => (
-                            // Older orders (before challan numbers) — view copies only.
+                        {jobs.length > 0 ? jobs.map((job) => (
+                            <PaperRow
+                                key={job._id}
+                                icon={<LuFileText size={16} />}
+                                title={`Challan ${job.challanNo || ''}`}
+                                sub={job.label || divisionLabel(job.division)}
+                                state={<span className="text-xs text-gray-500">{job.unitsTotal} {job.unitsTotal === 1 ? 'piece' : 'pieces'}</span>}
+                            >
+                                {can(role, 'viewPapers') && (
+                                    <SmallBtn onClick={() => tryOpen(() => openChallan(order, job))}><LuDownload size={13} /> Challan PDF</SmallBtn>
+                                )}
+                            </PaperRow>
+                        )) : orderDivisions(order).map((d) => (
+                            // Older orders (before challan numbers).
                             <PaperRow key={d} icon={<LuFileText size={16} />} title="Challan" sub={divisionLabel(d)}
                                 state={<span className="text-xs text-gray-400">Older order — no challan number</span>}>
                                 {can(role, 'viewPapers') && (
-                                    <SmallBtn onClick={() => tryOpen(() => openOrderPapers(order, { kind: 'challan', division: d }))}><LuEye size={13} /> View</SmallBtn>
+                                    <SmallBtn onClick={() => tryOpen(() => openOrderPapers(order, { kind: 'challan', division: d }))}><LuDownload size={13} /> Challan PDF</SmallBtn>
                                 )}
                             </PaperRow>
                         ))}
@@ -378,18 +302,20 @@ export default function OrderPipeline({ order }: { order: any }) {
                 </div>
             )}
 
+            <PrintOrdersModal job={labelOpen ? { kind: 'labels', ids: [order._id] } : null} onClose={() => setLabelOpen(false)} />
+
             {cancelOpen && <CancelOrderModal order={order} open onClose={() => setCancelOpen(false)} />}
 
             <Modal
-                open={!!reprint}
-                onClose={() => setReprint(null)}
-                title={reprint?.kind === 'memo' ? 'Duplicate memo' : `Duplicate challan ${reprint?.kind === 'challan' ? reprint.job.challanNo : ''}`}
+                open={reprint}
+                onClose={() => setReprint(false)}
+                title="Duplicate memo"
                 subtitle="The paper prints marked DUPLICATE, and the reason is saved on the order."
                 width="max-w-md"
                 footer={<>
-                    <Btn onClick={() => setReprint(null)}>Cancel</Btn>
-                    <Btn variant="primary" onClick={submitReprint} disabled={isReprintingMemo || isReprintingChallan}>
-                        {isReprintingMemo || isReprintingChallan ? 'Saving…' : 'Print duplicate'}
+                    <Btn onClick={() => setReprint(false)}>Cancel</Btn>
+                    <Btn variant="primary" onClick={submitReprint} disabled={isReprintingMemo}>
+                        {isReprintingMemo ? 'Saving…' : 'Print duplicate'}
                     </Btn>
                 </>}
             >
@@ -406,7 +332,7 @@ function PaperRow({ icon, title, sub, state, children }: {
     icon: React.ReactNode; title: string; sub?: string; state: React.ReactNode; children: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center">
             <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-600">{icon}</span>
                 <div className="min-w-0">

@@ -13,6 +13,7 @@ import {
     formatExperience,
     daysLeft,
 } from "./careerConstants";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The public vacancy list: a short header with three filters, then the openings.
@@ -56,7 +57,7 @@ function JobCard({ job }: { job: any }) {
             </div>
 
             <h3 className="mt-2 text-[16px] font-semibold leading-snug text-ink transition-colors group-hover:text-brand">
-                {job.title}
+                <TwoTone>{job.title}</TwoTone>
             </h3>
 
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink/55">
@@ -111,7 +112,7 @@ export default function CareerList() {
                 <div className="shell py-9 lg:py-11">
                     <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-brand">Careers</span>
                     <h1 className="display mt-2 text-[1.6rem] font-bold uppercase leading-tight text-ink lg:text-[2rem]">
-                        Work with Karmo Group
+                        <TwoTone>Work with Karmo Group</TwoTone>
                     </h1>
                     <p className="body-copy mt-2 max-w-xl text-[14px] leading-[1.7] text-ink/55">
                         Six decades of foam, mattress, HomeTex and chemicals — find your role and apply online in minutes.

@@ -22,6 +22,7 @@ import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
 import { FOAM_PIECES, FOAM_SET_PARTS, foamPieceLabel, foamSetDims, foamSetLabel, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
 import FoamCustomOrder from "@/components/karmo/product/foam/FoamCustomOrder";
 import { useTrackViewItem } from "@/lib/useTrackViewItem";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -334,7 +335,7 @@ export default function FoamHero({ product }) {
             </div>
 
             <h1 className="display mt-2 text-[1.7rem] font-light uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[2.1rem]">
-              {title}
+              <TwoTone>{title}</TwoTone>
             </h1>
 
             {/* Rating removed; the catalogue's "NO FILLER" seal instead (client, 2 Dec 2026): a red

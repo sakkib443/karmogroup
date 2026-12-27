@@ -1,4 +1,4 @@
-import { Order } from '../order/order.model';
+import { AT_COURIER_ENTRY, Order, shownStatus } from '../order/order.model';
 import { onOrderStatus } from '../tracking/tracking.events';
 import { Product } from '../product/product.model';
 import AppError from '../../utils/AppError';
@@ -20,7 +20,7 @@ export type Carrier = 'pathao' | 'steadfast';
 
 const IN_TRANSIT = ['shipped', 'on_the_way', 'out_for_delivery', 'delivery_attempt'];
 const FINISHED = ['delivered', 'cancelled', 'returned', 'refunded'];
-const BEFORE_COURIER = ['pending', 'hold', 'confirmed', 'factory', 'challan_ready', 'processing'];
+const BEFORE_COURIER = ['pending', 'hold', 'confirmed', 'factory', 'processing'];
 
 // Courier words, as Steadfast (snake_case) and Pathao (Title Case) write them.
 const RX_SENT = '^(|pending|in_review|pickup.*|.*approval_pending|order.?created|assigned.?for.?pickup)$';
@@ -35,7 +35,7 @@ const TAB_EXPR = {
     $switch: {
         branches: [
             { case: { $in: ['$status', BEFORE_COURIER] }, then: 'new' },
-            { case: { $eq: ['$status', 'courier_entry'] }, then: 'ready' },
+            { case: { $in: ['$status', AT_COURIER_ENTRY] }, then: 'ready' },
             { case: { $eq: ['$status', 'delivered'] }, then: 'delivered' },
             { case: { $in: ['$status', ['returned', 'refunded']] }, then: 'returned' },
             { case: { $eq: ['$status', 'cancelled'] }, then: 'cancelled' },
@@ -98,7 +98,7 @@ function parcel(o: any) {
         courierCollected: typeof o.courierCollected === 'number' ? o.courierCollected : null,
         warnings: o.courierWarnings || [],
         paymentUnverified: unverifiedWallet(o),
-        status: o.status,
+        status: shownStatus(o.status),
         subtotal: o.total || 0,
         itemCount: (o.items || []).length,
         items: (o.items || []).slice(0, 4).map((it: any) => ({ thumbnail: it.thumbnail, name: it.name, quantity: it.quantity, color: it.color, size: it.size })),
@@ -131,7 +131,7 @@ function searchMatch(search?: string) {
 /** One courier's parcels, and the ready ones nobody has been given yet (either can take them). */
 function carrierMatch(carrier?: string) {
     if (carrier !== 'pathao' && carrier !== 'steadfast') return {};
-    return { $and: [{ $or: [{ carrier: new RegExp(carrier, 'i') }, { status: 'courier_entry', consignmentId: { $in: ['', null] } }] }] };
+    return { $and: [{ $or: [{ carrier: new RegExp(carrier, 'i') }, { status: { $in: AT_COURIER_ENTRY }, consignmentId: { $in: ['', null] } }] }] };
 }
 
 /* ─── Booking ──────────────────────────────────────────────── */
@@ -175,7 +175,7 @@ async function parcelWeight(order: any): Promise<{ kg: number; guessed: string[]
 /** Why this order cannot go to the courier now ('' = it can). */
 function blockReason(o: any): string {
     if (o.consignmentId) return `Already sent with ${o.carrier || 'the courier'} (${o.consignmentId})`;
-    if (o.status !== 'courier_entry') return 'Move the order to Courier Entry before sending it to the courier';
+    if (!AT_COURIER_ENTRY.includes(o.status)) return 'Move the order to Courier Entry before sending it to the courier';
     if (o.paymentStatus === 'refunded') return 'The money for this order was given back, so it cannot be sent out. Take a new order if the customer still wants the goods.';
     if (unverifiedWallet(o)) {
         const txn = o.transactionId || o.paymentDetails?.transactionId;
@@ -477,7 +477,7 @@ const CourierService = {
         const lockAt = new Date();
         const claimed: any = await Order.findOneAndUpdate(
             {
-                _id: orderId, status: 'courier_entry', consignmentId: { $in: ['', null] },
+                _id: orderId, status: { $in: AT_COURIER_ENTRY }, consignmentId: { $in: ['', null] },
                 $or: [{ courierBookingAt: null }, { courierBookingAt: { $lt: new Date(lockAt.getTime() - LOCK_MS) } }],
             },
             { $set: { courierBookingAt: lockAt } },

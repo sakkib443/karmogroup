@@ -12,6 +12,7 @@ import { imageStyle } from "@/cms/core";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
 import { sizes as section } from "@/cms/pages/home";
 import LazyBackground from "@/components/karmo/LazyBackground";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * How to choose the right mattress size — four size cards, each carrying its
@@ -54,8 +55,8 @@ export default function ShopBySize() {
           variants={fade}
           className="display section-heading title-card-line px-4 text-center uppercase text-ink sm:px-6"
         >
-          <CmsText value={c.title} size={c.titleSize} />{" "}
-          <CmsText className="text-brand" value={c.titleAccent} size={c.titleSize} />
+          <TwoTone><CmsText value={c.title} size={c.titleSize} />{" "}
+          <CmsText className="text-brand" value={c.titleAccent} size={c.titleSize} /></TwoTone>
         </motion.h2>
 
         {c.note ? (

@@ -16,6 +16,7 @@ import { getDisplayPrice } from '@/utils/offerPrice';
 import { useFreshPrices } from '@/components/payment/useFreshPrices';
 import { couponDiscountTotal, couponHasFreeShipping } from '@/lib/coupons';
 import { type LiveCoupon, useLiveCoupons } from '@/components/payment/useLiveCoupons';
+import TwoTone from "@/components/karmo/TwoTone";
 
 const SELECTED_STORAGE_KEY = 'karmogroup_selected_cart';
 // Lines the shopper left out, so "Back to bag" or a refresh does not tick them again.
@@ -381,7 +382,7 @@ const CartPage = () => {
         <section className="overflow-hidden rounded-md border border-ink/10 bg-white">
             <div className="flex items-center justify-between gap-3 border-b border-ink/8 px-5 py-4">
                 <h2 className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-ink">
-                    <LuHeart size={15} className="text-brand" /> Saved for later
+                    <TwoTone><LuHeart size={15} className="text-brand" /> Saved for later</TwoTone>
                 </h2>
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/40">{savedItems.length} item{savedItems.length > 1 ? 's' : ''}</span>
             </div>
@@ -422,7 +423,7 @@ const CartPage = () => {
                         <span className="mx-auto flex h-20 w-20 items-center justify-center bg-[#f5f3ef] text-ink/60">
                             <BagIcon className="h-11 w-11" />
                         </span>
-                        <h2 className="display mt-6 text-[1.35rem] font-light uppercase tracking-[0.02em] text-ink">Your bag is empty</h2>
+                        <h2 className="display mt-6 text-[1.35rem] font-light uppercase tracking-[0.02em] text-ink"><TwoTone>Your bag is empty</TwoTone></h2>
                         <LeafRule align="center" />
                         <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink/55">
                             Foam, mattresses and HomeTex — pick what fits your home and it waits here for you.
@@ -562,7 +563,7 @@ const CartPage = () => {
                         <div className="relative overflow-hidden rounded-md border border-ink/10 bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                             <div className="relative px-6 pb-6 pt-7">
                                 <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-brand">Summary</span>
-                                <h2 className="display mt-1.5 text-[1.3rem] font-light uppercase tracking-[0.02em] text-ink">Your order</h2>
+                                <h2 className="display mt-1.5 text-[1.3rem] font-light uppercase tracking-[0.02em] text-ink"><TwoTone>Your order</TwoTone></h2>
 
                                 {/* Free delivery progress */}
                                 {freeThreshold > 0 ? (
@@ -680,7 +681,7 @@ const CartPage = () => {
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/45 px-4" onClick={() => setDeleteConfirmId(null)}>
                     <div className="w-full max-w-sm rounded-md bg-white p-7 text-center" onClick={(e) => e.stopPropagation()}>
                         <span className="mx-auto flex h-14 w-14 items-center justify-center bg-[#f5f3ef] text-brand"><BagIcon className="h-8 w-8" /></span>
-                        <h3 className="display mt-5 text-[1.05rem] font-semibold uppercase tracking-[0.04em] text-ink">Remove this item?</h3>
+                        <h3 className="display mt-5 text-[1.05rem] font-semibold uppercase tracking-[0.04em] text-ink"><TwoTone>Remove this item?</TwoTone></h3>
                         <p className="mt-2 text-sm leading-relaxed text-ink/55">It leaves your bag. You can save it for later instead.</p>
                         <div className="mt-6 grid grid-cols-2 gap-2.5">
                             <button onClick={() => setDeleteConfirmId(null)} className="h-11 border border-ink/15 text-[11px] font-bold uppercase tracking-[0.14em] text-ink/70 transition-colors hover:border-ink/40">Keep it</button>

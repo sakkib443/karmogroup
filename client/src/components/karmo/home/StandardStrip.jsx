@@ -8,6 +8,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { useGlobal } from "@/cms/CmsProvider";
 import { imageStyle } from "@/cms/core";
 import { trust } from "@/cms/pages/global";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Home trust strip — cartoon pack only. Icons, titles and notes come from
@@ -17,11 +18,11 @@ import { trust } from "@/cms/pages/global";
 
 function IconGrid({ items }) {
   const box =
-    "aspect-square h-[5.5rem] w-[5.5rem] shrink-0 sm:h-24 sm:w-24";
+    "aspect-square h-[3.5rem] w-[3.5rem] shrink-0 sm:h-24 sm:w-24";
   const imgPx = 96;
 
   return (
-    <ul className="grid w-full grid-cols-2 gap-5 px-6 py-8 md:grid-cols-3 md:gap-7 md:px-10 md:py-10 lg:grid-cols-6 lg:gap-0 lg:px-16 lg:py-12">
+    <ul className="grid w-full grid-cols-3 gap-x-2 gap-y-4 px-3 py-5 md:grid-cols-3 md:gap-7 md:px-10 md:py-10 lg:grid-cols-6 lg:gap-0 lg:px-16 lg:py-12">
       {items.map(({ title, note, icon, badge }, i) => (
         <li
           key={`${i}-${title}`}
@@ -51,10 +52,10 @@ function IconGrid({ items }) {
               </span>
             ) : null}
           </span>
-          <h3 className="display mt-2.5 text-[0.72rem] font-bold uppercase leading-snug tracking-[0.08em] text-ink xl:text-[0.78rem]">
-            {title}
+          <h3 className="display mt-2 text-[0.62rem] sm:text-[0.72rem] font-bold uppercase leading-snug tracking-[0.08em] text-ink xl:text-[0.78rem]">
+            <TwoTone>{title}</TwoTone>
           </h3>
-          <p className="body-copy mx-auto mt-1.5 max-w-[11rem] text-[12px] leading-[1.55] text-ink/55 xl:text-[12.5px]">
+          <p className="body-copy mx-auto mt-1 max-w-[11rem] text-[10.5px] leading-[1.4] sm:mt-1.5 sm:text-[12px] sm:leading-[1.55] text-ink/55 xl:text-[12.5px]">
             {note}
           </p>
         </li>

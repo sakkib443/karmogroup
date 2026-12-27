@@ -19,11 +19,12 @@ import { toast } from "react-hot-toast";
 import { useAppDispatch } from "@/redux";
 import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
-import { getPricingRule } from "@/components/karmo/product/mattressPricing";
+import { sftRateOf, getPricingRule } from "@/components/karmo/product/mattressPricing";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
 import { heightOffered, offerPctOf, quoteMattressUnit } from "@/components/karmo/product/catalogueQuote";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { useTrackViewItem } from "@/lib/useTrackViewItem";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const DEFAULT_BUYBOX_ICONS = [
   {
@@ -301,6 +302,7 @@ export default function ProductHero({ product }) {
   );
 
   const unitPrice = quote.total || 0;
+  const unitRate = isFoam || !pricingRule ? 0 : Number(pricingRule.mode === "cft" ? pricingRule.cftRate : sftRateOf(pricingRule, Number(length) || 0, Number(width) || 0, Number(height) || 0)) || 0;
   // ViewContent for Meta, TikTok and GA4, at the price shown when the page opened.
   useTrackViewItem({ id: product.slug, name: product.name, price: unitPrice, category: product.division });
   const mrpUnit = quote.base || unitPrice;
@@ -549,7 +551,7 @@ export default function ProductHero({ product }) {
             </div>
 
             <h1 className="display mt-2.5 text-[1.7rem] font-light uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[2rem]">
-              {product.name}
+              <TwoTone>{product.name}</TwoTone>
             </h1>
 
             {product.description || product.line ? (
@@ -774,6 +776,13 @@ export default function ProductHero({ product }) {
               ) : (
               <>
               <div className={fixedPrice ? "" : "mt-4"}>
+                {/* The mattress rate of this size, large above the price (owner, 28 Dec 2026). */}
+                {unitRate ? (
+                  <p className="mb-3 inline-flex items-baseline gap-2 bg-gradient-to-r from-[#d4141c] to-[#f07f13] px-4 py-2 text-white">
+                    <span className="text-[1.7rem] font-extrabold leading-none tabular-nums">৳{unitRate.toLocaleString("en-IN")}</span>
+                    <span className="text-[15px] font-bold uppercase tracking-[0.08em]">/ {pricingRule.mode.toUpperCase()} Price</span>
+                  </p>
+                ) : null}
                 {savePct > 0 && lineMrp > lineTotal ? (
                   <s className="block text-[16px] tabular-nums text-[#9ca3af]">
                     {formatTaka(lineMrp)}
@@ -812,7 +821,7 @@ export default function ProductHero({ product }) {
 
               {pricingRule?.notes?.length ? (
                 <ul className="mt-3 space-y-1 border-t border-[#eee] pt-3">
-                  {pricingRule.notes.map((note) => (
+                  {pricingRule.notes.filter((note) => !(unitRate && /CFT Price\.$/.test(note) && !note.startsWith("Formula"))).map((note) => (
                     <li key={note} className="text-[13px] leading-[1.45] text-[#333]">
                       {note}
                     </li>

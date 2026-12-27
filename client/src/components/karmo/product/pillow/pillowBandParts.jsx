@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef } from "react";
 import { animate, useInView, useReducedMotion } from "framer-motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 export const BAND_H = "lg:h-[calc(100svh-32px)]";
 
@@ -62,9 +63,9 @@ export function Copy({ eyebrow, note, line1, line2, tagline, light = false, oneL
         className={`display section-heading title-card-line mt-3 uppercase ${oneLine ? "whitespace-nowrap" : ""} ${light ? "text-white" : "text-ink"}`}
         style={oneLine ? { fontSize: "clamp(1.6rem, 2.6vw, 3rem)" } : undefined}
       >
-        <span className={oneLine ? "whitespace-nowrap" : "block"}>{line1}</span>
+        <TwoTone off={light}><span className={oneLine ? "whitespace-nowrap" : "block"}>{line1}</span>
         {oneLine ? " " : null}
-        <span className={oneLine ? "whitespace-nowrap text-brand" : "block text-brand"}>{line2}</span>
+        <span className={oneLine ? "whitespace-nowrap text-brand" : "block text-brand"}>{line2}</span></TwoTone>
       </h2>
       <span className="mt-4 flex items-center gap-3">
         <span className="h-px w-10 bg-brand" />

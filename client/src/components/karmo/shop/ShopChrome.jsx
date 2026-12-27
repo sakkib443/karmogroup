@@ -9,6 +9,7 @@
 import Image from "next/image";
 import { LuShoppingBag, LuTruck, LuPackageCheck, LuCheck } from "react-icons/lu";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
+import TwoTone from "@/components/karmo/TwoTone";
 
 export const ORANGE = "#FF9A1F";
 
@@ -166,7 +167,7 @@ export function ShopHeader({ eyebrow, title, accent, sub, step = 1, aside }) {
             className="display title-card-line mt-1 uppercase text-ink"
             style={{ fontSize: "clamp(1.25rem, 1.05rem + 0.6vw, 1.6rem)", fontWeight: 350, lineHeight: 1.1, letterSpacing: "-0.01em" }}
           >
-            {title} {accent ? <span className="text-brand">{accent}</span> : null}
+            <TwoTone>{title} {accent ? <span className="text-brand">{accent}</span> : null}</TwoTone>
           </h1>
           {sub ? <p className="mt-1 text-[13px] text-ink/50">{sub}</p> : null}
           {aside}

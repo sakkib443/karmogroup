@@ -129,13 +129,6 @@ export const updateOrderStatusValidation = z.object({
     }),
 });
 
-export const scanValidation = z.object({
-    body: z.object({
-        code: z.string().min(1, 'Scan a barcode'),
-        method: z.enum(['scan', 'manual']).optional(),
-    }),
-});
-
 export const reasonValidation = z.object({
     body: z.object({
         reason: z.string().min(3, 'Say why a duplicate is needed'),

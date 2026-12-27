@@ -7,6 +7,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { HoverChrome, TallMorph } from "@/components/karmo/product/ProductBuildAside";
 import { bandOf } from "@/components/karmo/product/productBands";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Comfort — one Karmo mattress, three ways to rest. Three equal parts side by side:
@@ -50,7 +51,7 @@ export default function ProductFeatureSlides({ product }) {
         <div className="relative z-[1] px-6 py-9 text-center sm:px-10 lg:py-11">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{b.eyebrow}</p>
           <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-            {`${b.heading} `}<span className="text-brand">{b.accent}</span>
+            <TwoTone>{`${b.heading} `}<span className="text-brand">{b.accent}</span></TwoTone>
           </h2>
         </div>
       </div>

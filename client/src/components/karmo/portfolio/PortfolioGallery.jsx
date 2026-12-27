@@ -8,6 +8,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 
 import { portfolioFilters, portfolioItems } from "@/components/karmo/portfolio/portfolioData";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The gallery — a pill filter row (the foam categories' filter pattern, not
@@ -55,8 +56,8 @@ export default function PortfolioGallery() {
             What we make
           </span>
           <h2 className="display mt-2 text-[1.9rem] font-light uppercase leading-[1.12] tracking-[0.01em] text-ink lg:text-[2.4rem]">
-            Craft you can{" "}
-            <span className="font-bold text-brand">see and touch</span>
+            <TwoTone>Craft you can{" "}
+            <span className="font-bold text-brand">see and touch</span></TwoTone>
           </h2>
         </motion.div>
 

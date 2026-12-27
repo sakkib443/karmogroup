@@ -22,8 +22,8 @@ export interface OrderStatusConfig {
 }
 
 // ===== Single source of truth for the order lifecycle =====
-// Karmo's order desk runs pending → confirmed → factory → challan_ready →
-// courier_entry → shipped; the status dropdowns are built from this map, in this order.
+// Karmo's order desk runs pending → confirmed → factory → courier_entry →
+// shipped; the status dropdowns are built from this map, in this order.
 export const ORDER_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
     pending: {
         label: 'Pending',
@@ -45,13 +45,6 @@ export const ORDER_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
         badgeText: 'text-violet-700',
         dot: 'bg-violet-600',
         icon: FiPackage,
-    },
-    challan_ready: {
-        label: 'Challan Ready',
-        badgeBg: 'bg-red-50',
-        badgeText: 'text-red-700',
-        dot: 'bg-red-700',
-        icon: FiFileText,
     },
     courier_entry: {
         label: 'Courier Entry',
@@ -114,8 +107,10 @@ export const ORDER_VIEWS: Record<string, string> = {
     delivered_today: 'Delivered today',
 };
 
-/** The older courier steps. Not offered any more, but older orders and the courier sync still carry them. */
+/** The older steps. Not offered any more, but older orders and the courier sync still carry them. */
 const LEGACY_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
+    // Was a step of its own before Courier Entry; the server shows those orders at Courier Entry.
+    challan_ready: { label: 'Courier Entry', badgeBg: 'bg-lime-50', badgeText: 'text-lime-700', dot: 'bg-lime-500', icon: FiNavigation },
     processing: { label: 'Processing', badgeBg: 'bg-purple-50', badgeText: 'text-purple-700', dot: 'bg-purple-500', icon: FiPackage },
     on_the_way: { label: 'On The Way', badgeBg: 'bg-sky-50', badgeText: 'text-sky-700', dot: 'bg-sky-500', icon: FiNavigation },
     out_for_delivery: { label: 'Out For Delivery', badgeBg: 'bg-teal-50', badgeText: 'text-teal-700', dot: 'bg-teal-500', icon: FiTruck },
@@ -176,21 +171,20 @@ export const FORWARD_STEPS: string[] = [
     'pending',
     'confirmed',
     'factory',
-    'challan_ready',
     'courier_entry',
     'shipped',
     'delivered',
 ];
 
 /** The order desk's own steps — what staff move an order through before the courier takes over. */
-export const ORDER_DESK_STEPS: string[] = FORWARD_STEPS.slice(0, 6);
+export const ORDER_DESK_STEPS: string[] = FORWARD_STEPS.slice(0, 5);
 
 /** Each status's solid colour, as on the order desk sheet (desk steps first). */
 export const STATUS_COLOR: Record<string, string> = {
     pending: '#FF8C00',
     confirmed: '#0047FF',
     factory: '#6B00C2',
-    challan_ready: '#C00000',
+    challan_ready: '#33C200',
     courier_entry: '#33C200',
     shipped: '#E0002A',
     delivered: '#059669',
@@ -221,7 +215,7 @@ export function getStatusConfig(status: string): OrderStatusConfig {
 
 // Index within FORWARD_STEPS (-1 for terminal/branch states)
 export function statusProgressIndex(status: string): number {
-    return FORWARD_STEPS.indexOf(status);
+    return FORWARD_STEPS.indexOf(status === 'challan_ready' ? 'courier_entry' : status);
 }
 
 // ===== Payment method labels & badges =====

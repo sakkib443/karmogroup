@@ -1,6 +1,6 @@
 import { paging } from '../../utils/paging';
 import { Types } from 'mongoose';
-import { Order } from '../order/order.model';
+import { AT_COURIER_ENTRY, Order, shownStatus } from '../order/order.model';
 import { User } from '../user/user.model';
 import { Inquiry } from '../inquiry/inquiry.model';
 import { divisionOf, STAFF_ROLES } from '../../constants/roles';
@@ -350,6 +350,10 @@ const ReportService = {
                             delivered: count({ $eq: ['$status', 'delivered'] }), cancelled: count({ $eq: ['$status', 'cancelled'] }),
                         },
                     }],
+                    // The chart of one or two days: the same orders by the hour.
+                    ...(days <= 2 ? {
+                        hourly: [{ $group: { _id: { $dateToString: { format: '%Y-%m-%dT%H', date: '$createdAt', timezone: TZ } }, orders: { $sum: 1 }, revenue: money(sold) } }],
+                    } : {}),
                     divisions: [
                         { $match: { $expr: sold } },
                         { $unwind: '$items' },
@@ -430,6 +434,16 @@ const ReportService = {
             return { date, orders: d.orders || 0, sold: d.sold || 0, revenue: d.revenue || 0, delivered: d.delivered || 0, cancelled: d.cancelled || 0 };
         });
 
+        // One or two days: every hour from the first midnight, also the empty ones, up to now (two at
+        // least, to draw a line).
+        const byHour = new Map<string, any>((r.hourly || []).map((h: any) => [h._id, h]));
+        const passed = Math.floor((Math.min(Date.now(), end.getTime() - 1) - from.getTime()) / 3600e3) + 1;
+        const hourly: { date: string; orders: number; revenue: number }[] = days > 2 ? [] : Array.from({ length: Math.max(2, passed) }, (_, i) => {
+            const date = `${ymd(new Date(from.getTime() + i * 3600e3))}T${String(i % 24).padStart(2, '0')}`;
+            const h = byHour.get(date);
+            return { date, orders: h?.orders || 0, revenue: h?.revenue || 0 };
+        });
+
         // One row per staff member: what they took by phone and what they confirmed.
         const staff = new Map<string, any>();
         const row = (x: any) => {
@@ -460,6 +474,8 @@ const ReportService = {
             totals: { ...t, average: t.sold ? Math.round(t.soldValue / t.sold) : 0 },
             // null with a product picked.
             onDates: whole ? { delivered: deliveredNow!.n, deliveredValue: deliveredNow!.value, received: cashOf(true), refunded: cashOf(false) } : null,
+            // Empty over more than two days.
+            hourly,
             previous: { from: ymd(before.from), to: ymd(new Date(before.end.getTime() - DAY)), ...previous },
             daily,
             divisions: [...divMap.entries()].map(([division, v]) => ({ division, pieces: v.pieces, value: v.value, parts: [...v.parts.entries()].map(([part, x]) => ({ part, ...x })).sort(byValue) })).sort(byValue),
@@ -476,20 +492,24 @@ const ReportService = {
     },
 
     /**
-     * Every order behind Analytics' numbers, newest first, for its Excel download. `amount` is
-     * the money it counts for: with a product picked, that product's lines only.
+     * Every order behind Analytics' numbers, newest first: all of them for its Excel download, or
+     * one page (`page`, `limit`) of one step (`status`, several with commas) for the list on screen. `amount` is the money it counts for:
+     * with a product picked, that product's lines only.
      */
     async orders(q: Record<string, unknown>) {
         const { from, end } = await analyticsRange(q);
         const filters = salesFilter(q);
         const product = await productStages(q, from, end, partsOf(q));
+        if (q.status) filters.push({ status: { $in: String(q.status).split(',').flatMap((s) => (s === 'courier_entry' ? AT_COURIER_ENTRY : [s])) } });
+        const limit = Math.min(100, Math.floor(Number(q.limit)) || 0);
+        const skip = limit > 0 ? (Math.max(1, Math.floor(Number(q.page)) || 1) - 1) * limit : 0;
         const rows = await Order.aggregate([
             { $match: { createdAt: { $gte: from, $lt: end }, ...(filters.length ? { $and: filters } : {}) } },
             ...product,
-            { $sort: { createdAt: -1 } }, { $limit: 20000 },
+            { $sort: { createdAt: -1, _id: -1 } }, ...(skip ? [{ $skip: skip }] : []), { $limit: limit > 0 ? limit : 20000 },
             {
                 $project: {
-                    _id: 0, orderId: 1, createdAt: 1, status: 1, paymentMethod: 1, paymentStatus: 1, amount: 1, total: 1,
+                    _id: 1, orderId: 1, createdAt: 1, status: 1, paymentMethod: 1, paymentStatus: 1, amount: 1, total: 1,
                     delivery: { $ifNull: ['$shippingCost', 0] }, discount: { $ifNull: ['$discount', 0] }, source: { $ifNull: ['$source', 'website'] },
                     vendor: { $ifNull: ['$vendorName', ''] }, vendorOrderId: { $ifNull: ['$vendorOrderId', ''] },
                     name: '$shippingAddress.fullName', phone: '$shippingAddress.phone', city: '$shippingAddress.city', area: '$shippingAddress.area', address: '$shippingAddress.address',
@@ -497,7 +517,7 @@ const ReportService = {
                 },
             },
         ]);
-        return { from: ymd(from), to: ymd(new Date(end.getTime() - DAY)), rows };
+        return { from: ymd(from), to: ymd(new Date(end.getTime() - DAY)), rows: rows.map((o: any) => ({ ...o, status: shownStatus(o.status) })) };
     },
 
     /**
@@ -544,7 +564,7 @@ const ReportService = {
                     sources: [{ $group: { _id: { $ifNull: ['$source', 'website'] }, ...counts } }],
                     sellers: [{ $group: { _id: { $ifNull: ['$vendor', null] }, name: { $last: '$vendorName' }, ...counts } }],
                     payments: [{ $group: { _id: { $ifNull: ['$paymentMethod', 'cod'] }, ...counts } }],
-                    byStatus: [{ $group: { _id: '$status', n: { $sum: 1 } } }, { $sort: { n: -1 } }],
+                    byStatus: [{ $group: { _id: { $cond: [{ $in: ['$status', AT_COURIER_ENTRY] }, 'courier_entry', '$status'] }, n: { $sum: 1 } } }, { $sort: { n: -1 } }],
                     byHour: [{ $group: { _id: { $hour: { date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }],
                     byWeekday: [{ $group: { _id: { $dayOfWeek: { date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }],
                     cancelReasons: [
@@ -686,11 +706,11 @@ const ReportService = {
 
     /**
      * The dashboard home page (super admin, admin, manager): today at a glance, and the
-     * running 7 or 30 Dhaka days. The period IS the Analytics sales report for the same days
+     * running 1, 2, 7 or 30 Dhaka days (1 and 2: `daily` is hour by hour, up to now). The period IS the Analytics sales report for the same days
      * (this.sales), so the two pages always show the same numbers.
      */
     async overview(q: Record<string, unknown>) {
-        const days = Number(q.days) === 7 ? 7 : 30;
+        const days = [1, 2, 7].includes(Number(q.days)) ? Number(q.days) : 30;
         const today = dhakaDay();
         const periodFrom = new Date(today.getTime() - (days - 1) * DAY);
         const r = await this.sales({ from: ymd(periodFrom), to: ymd(today) }, { onDates: false });
@@ -721,7 +741,7 @@ const ReportService = {
                 inProcess: sum(IN_PROCESS), onTheWay: sum(ON_THE_WAY),
                 delivered: dl.n, deliveredValue: dl.value,
             },
-            daily: r.daily.map((d) => ({ date: d.date, orders: d.orders, revenue: d.revenue })),
+            daily: r.hourly.length ? r.hourly : r.daily.map((d) => ({ date: d.date, orders: d.orders, revenue: d.revenue })),
             period: {
                 from: r.from, to: r.to,
                 orders: t.orders, soldOrders: t.sold, pending: t.pending, pendingValue: t.pendingValue,

@@ -11,6 +11,7 @@ import { useGlobal, CmsText } from "@/cms/CmsProvider";
 import { imageStyle } from "@/cms/core";
 import { certified } from "@/cms/pages/global";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const BADGE_BG = "/pages/home/footwear/rolled-black-foam-bg.webp";
 
@@ -92,7 +93,7 @@ export default function AboutStrength() {
         >
           <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-ink/50">{c.eyebrow}</span>
           <h2 className="display section-heading title-card-line mt-2 uppercase text-ink">
-            {c.titleLead} <span className="text-brand">{c.titleAccent}</span>
+            <TwoTone>{c.titleLead} <span className="text-brand">{c.titleAccent}</span></TwoTone>
           </h2>
           <LeafRule align="left" className="mt-3" />
 

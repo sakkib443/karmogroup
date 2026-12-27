@@ -24,7 +24,7 @@ const GAP = "gap-1.5";
 /* Same desktop height as DivisionEditorials (Iconic brands band). */
 const BAND_H = "calc(100svh - 32px)";
 const VIEW_H =
-  "min-h-[min(52svh,420px)] md:h-[calc(100svh-32px)] md:min-h-[calc(100svh-32px)]";
+  "min-h-[min(46svh,340px)] md:h-[calc(100svh-32px)] md:min-h-[calc(100svh-32px)]";
 /* Half-height band for mattress explore row. */
 const VIEW_H_HALF =
   "min-h-[min(28svh,260px)] md:h-[calc(50svh-16px)] md:min-h-[calc(50svh-16px)]";

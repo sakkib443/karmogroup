@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Inside the mattress — the exploded cross-section picture as a full-width
@@ -43,8 +44,8 @@ export default function ProductInside({ product }) {
       className="display uppercase text-ink"
       style={{ fontSize: "clamp(1.05rem, 2.1cqw, 2.3rem)", fontWeight: 350, lineHeight: 1.05, letterSpacing: "-0.01em" }}
     >
-      <span className="block">{build.title}</span>
-      <span className="mt-[0.12em] block text-brand">{build.accent}</span>
+      <TwoTone><span className="block">{build.title}</span>
+      <span className="mt-[0.12em] block text-brand">{build.accent}</span></TwoTone>
     </h2>
   );
 
@@ -105,7 +106,7 @@ export default function ProductInside({ product }) {
                 </span>
                 <div className="min-w-0">
                   <h3 className="font-bold uppercase text-ink" style={{ fontSize: "clamp(10px, 0.95cqw, 17px)", letterSpacing: "0.08em", lineHeight: 1.2 }}>
-                    {layer.title}
+                    <TwoTone>{layer.title}</TwoTone>
                   </h3>
                   <p className="text-ink/60" style={{ fontSize: "clamp(9.5px, 0.85cqw, 15px)", lineHeight: 1.3 }}>
                     {layer.body}
@@ -140,7 +141,7 @@ export default function ProductInside({ product }) {
                 {i + 1}
               </span>
               <div>
-                <h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink">{layer.title}</h3>
+                <h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink"><TwoTone>{layer.title}</TwoTone></h3>
                 <p className="text-[12.5px] leading-snug text-ink/60">{layer.body}</p>
               </div>
             </li>

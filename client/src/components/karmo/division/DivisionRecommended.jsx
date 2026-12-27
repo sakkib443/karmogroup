@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Why-buy band under the icon strip — half-viewport tall, title + three
@@ -83,7 +84,7 @@ export default function DivisionRecommended({
           variants={fade}
           className="display section-heading title-card-line shrink-0 px-4 text-center uppercase text-[#0b1a33] sm:px-8 lg:px-12"
         >
-          {heading}
+          <TwoTone>{heading}</TwoTone>
         </motion.h2>}
 
         <div className={`${bare ? "" : "mt-4 sm:mt-5"} grid min-h-0 w-full flex-1 grid-cols-1 gap-[6px] ${columns.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"} ${tall ? "sm:[--tall-h:calc(100svh-50px)]" : ""}`}>

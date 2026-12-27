@@ -11,7 +11,7 @@ export default function PixelsPage() {
             <PageHeader
                 title="Facebook & TikTok"
                 subtitle="Meta (Facebook & Instagram) and TikTok ad tracking — which ads lead to sales."
-                actions={<div className="flex gap-2"><Btn href="/dashboard/admin/marketing/tracking/guide">Setup guide</Btn><Btn href="/dashboard/admin/marketing/tracking">Tracking report</Btn></div>}
+                actions={<Btn href="/dashboard/admin/marketing/tracking">Tracking report</Btn>}
             />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-6 lg:col-span-2">

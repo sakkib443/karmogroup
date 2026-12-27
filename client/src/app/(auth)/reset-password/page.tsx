@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useResetPasswordMutation } from '@/redux/api/authApi';
 import { toast } from 'react-hot-toast';
 import { LuLock, LuEye, LuEyeOff, LuArrowRight, LuCircleCheck, LuCircleAlert } from 'react-icons/lu';
+import TwoTone from "@/components/karmo/TwoTone";
 
 const inputCls =
     'w-full pl-11 pr-4 py-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15';
@@ -47,7 +48,7 @@ const ResetPasswordInner = () => {
                     <div className="mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center bg-green-100">
                         <LuCircleCheck size={28} className="text-green-600" />
                     </div>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Password updated</h1>
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight"><TwoTone>Password updated</TwoTone></h1>
                     <p className="mt-1.5 text-sm text-slate-500">Your password has been changed successfully.</p>
                     <Link
                         href="/login"
@@ -62,7 +63,7 @@ const ResetPasswordInner = () => {
                     <div className="mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center bg-red-100">
                         <LuCircleAlert size={28} className="text-red-600" />
                     </div>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Invalid reset link</h1>
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight"><TwoTone>Invalid reset link</TwoTone></h1>
                     <p className="mt-1.5 text-sm text-slate-500">This link is missing its token. Please request a new one.</p>
                     <Link
                         href="/forgot-password"
@@ -75,7 +76,7 @@ const ResetPasswordInner = () => {
             ) : (
                 <>
                     <div className="mb-6 text-center">
-                        <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight">Set a new password</h1>
+                        <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight"><TwoTone>Set a new password</TwoTone></h1>
                         <p className="mt-1.5 text-sm text-slate-500">Choose a strong password you don&apos;t use elsewhere.</p>
                     </div>
 

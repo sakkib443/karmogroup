@@ -29,6 +29,7 @@ import { findDistrict } from '@/lib/bdGeo';
 import { isThana, thanasOf } from '@/lib/bdThanas';
 import { trackBeginCheckout } from '@/lib/marketing';
 import { collectAttribution } from '@/lib/attribution';
+import TwoTone from "@/components/karmo/TwoTone";
 
 const PAY_NOTE: Record<string, string> = {
     cod: 'Pay when it arrives',
@@ -474,7 +475,7 @@ const CheckoutPage = () => {
                 <Link href="/cart" className="inline-flex items-center gap-1 text-[13px] text-ink/55 transition-colors hover:text-brand">
                     <LuChevronLeft size={15} /> Back to bag
                 </Link>
-                <h1 className="mt-2 text-[28px] font-bold tracking-tight text-ink sm:text-[34px]">Checkout</h1>
+                <h1 className="mt-2 text-[28px] font-bold tracking-tight text-ink sm:text-[34px]"><TwoTone>Checkout</TwoTone></h1>
 
                 <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_460px]">
                     {/* ══ LEFT — delivery, then payment ══ */}
@@ -761,7 +762,7 @@ function Section({ icon, title, note, right, className = '', children }: {
             <header className="flex items-center gap-3 border-b border-ink/8 px-5 py-4 sm:px-6">
                 <span className={iconTile(true)}>{icon}</span>
                 <div className="flex-1">
-                    <h2 className="text-[17px] font-semibold leading-tight text-ink">{title}</h2>
+                    <h2 className="text-[17px] font-semibold leading-tight text-ink"><TwoTone>{title}</TwoTone></h2>
                     {note ? <p className="mt-0.5 text-[13px] text-ink/55">{note}</p> : null}
                 </div>
                 {right}

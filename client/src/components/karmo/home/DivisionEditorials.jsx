@@ -10,6 +10,7 @@ import TextureSlides from "@/components/karmo/home/TextureSlides";
 import { useSection, CmsText } from "@/cms/CmsProvider";
 import { imageStyle } from "@/cms/core";
 import { editorials } from "@/cms/pages/home";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Home Two — third section. Screen-tall band: left tagline (shell-aligned) +
@@ -55,14 +56,14 @@ function Shot({ shot, slot }) {
 
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-500 ease-out group-hover:bg-black/45"
+        className="pointer-events-none absolute inset-0 bg-black/0 max-md:bg-black/25 transition-colors duration-500 ease-out group-hover:bg-black/45"
       />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-[10%] border-2 border-white/0 transition-all duration-500 ease-out group-hover:border-white/95 sm:inset-[12%] lg:inset-[13%]"
       />
       <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <span className="display translate-y-1 text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
+        <span className="display translate-y-1 px-2 text-center max-md:translate-y-0 max-md:opacity-100 text-[13px] font-semibold uppercase tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
           {shot.label}
         </span>
       </span>
@@ -84,7 +85,7 @@ export default function DivisionEditorials({ content }) {
   return (
     <section
       data-home-two-snap={content ? undefined : ""}
-      className="division-editorials relative mb-[6px] overflow-x-clip py-14 lg:overflow-visible lg:py-0"
+      className="division-editorials relative mb-[6px] overflow-x-clip py-8 sm:py-14 lg:overflow-visible lg:py-0"
       style={{
         ["--division-h"]: DESKTOP_H,
         backgroundColor: "#ffffff",
@@ -96,7 +97,7 @@ export default function DivisionEditorials({ content }) {
         variants={group}
         {...reveal}
         viewport={VIEWPORT}
-        className="relative z-[1] grid items-center gap-8 px-6 md:px-14 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.65fr)] lg:h-full lg:min-h-0 lg:items-stretch lg:gap-8 lg:px-0 lg:pl-[max(4rem,calc((100vw-1600px)/2+4rem))] lg:pr-0 xl:gap-10"
+        className="relative z-[1] grid items-center gap-5 px-5 sm:gap-8 sm:px-6 md:px-14 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.65fr)] lg:h-full lg:min-h-0 lg:items-stretch lg:gap-8 lg:px-0 lg:pl-[max(4rem,calc((100vw-1600px)/2+4rem))] lg:pr-0 xl:gap-10"
       >
         <motion.div
           variants={fade}
@@ -114,8 +115,8 @@ export default function DivisionEditorials({ content }) {
           </p>
 
           <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-            <CmsText as="span" className="block sm:whitespace-nowrap" value={c.titleLine1} size={c.titleLine1Size} />
-            <CmsText as="span" className="block text-brand sm:whitespace-nowrap" value={c.titleLine2} size={c.titleLine2Size} />
+            <TwoTone><CmsText as="span" className="block sm:whitespace-nowrap" value={c.titleLine1} size={c.titleLine1Size} />
+            <CmsText as="span" className="block text-brand sm:whitespace-nowrap" value={c.titleLine2} size={c.titleLine2Size} /></TwoTone>
           </h2>
 
           <span className="mt-4 flex items-center gap-3">

@@ -7,6 +7,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import TextureSlides from "@/components/karmo/home/TextureSlides";
 import { useSection, CmsText } from "@/cms/CmsProvider";
 import { partners } from "@/cms/pages/home";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The client roll — who Karmo actually supplies.
@@ -104,9 +105,9 @@ export default function Partners({ texture = true }) {
             {c.eyebrow}
           </span>
           <h2 className="display section-heading title-card-line mt-1 uppercase text-ink">
-            <CmsText value={c.titleBefore} size={c.titleBeforeSize} />{" "}
+            <TwoTone><CmsText value={c.titleBefore} size={c.titleBeforeSize} />{" "}
             <CmsText className="text-brand" value={c.titleAccent} size={c.titleBeforeSize} />{" "}
-            <CmsText value={c.titleAfter} size={c.titleBeforeSize} />
+            <CmsText value={c.titleAfter} size={c.titleBeforeSize} /></TwoTone>
           </h2>
         </motion.div>
       </motion.div>

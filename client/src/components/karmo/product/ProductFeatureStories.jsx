@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Helix-style feature story bands under the lifestyle slider —
@@ -77,7 +78,7 @@ export default function ProductFeatureStories() {
                 {band.eyebrow}
               </p>
               <h2 className="display mt-3 max-w-[16ch] text-[1.55rem] font-light uppercase leading-[1.12] tracking-[0.01em] text-ink sm:text-[1.85rem] lg:text-[2.1rem]">
-                {band.title}
+                <TwoTone>{band.title}</TwoTone>
               </h2>
               <p className="body-copy mt-4 max-w-md text-[15px] leading-relaxed text-ink/60">
                 {band.body}

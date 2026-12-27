@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FiChevronRight } from 'react-icons/fi';
 import { useGetCategoriesQuery } from '@/redux/api/categoryApi';
 import StoreListing from '@/components/shared/StoreListing';
+import TwoTone from "@/components/karmo/TwoTone";
 
 /** Normalize a category.parent (string id | populated object | null) to an id string. */
 const parentId = (parent: any): string =>
@@ -39,7 +40,7 @@ const CategoryPage: React.FC<{ slug: string }> = ({ slug }) => {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-[#F8FAFC]">
                 <div className="text-6xl mb-4">🗂️</div>
-                <h1 className="text-xl font-bold text-gray-800 mb-1">Category not found</h1>
+                <h1 className="text-xl font-bold text-gray-800 mb-1"><TwoTone>Category not found</TwoTone></h1>
                 <p className="text-sm text-gray-400 mb-6">We couldn&apos;t find a category for &quot;{slug}&quot;.</p>
                 <Link
                     href="/"
@@ -73,7 +74,7 @@ const CategoryPage: React.FC<{ slug: string }> = ({ slug }) => {
                     )}
                     <div>
                         <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight leading-tight">
-                            {category.name}
+                            <TwoTone>{category.name}</TwoTone>
                         </h1>
                         {category.productCount > 0 && (
                             <p className="text-xs text-gray-400 mt-0.5">{category.productCount.toLocaleString()} products</p>

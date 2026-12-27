@@ -7,7 +7,7 @@
  *   manager       operations lead; orders, products (no delete), customers, reports
  *   online_sales  after confirmation: challans, memo, courier, returns
  *   agency        call centre: confirms or cancels pending orders, sends the SMS
- *   factory       scans the products out and issues each challan once
+ *   factory       sees confirmed orders and downloads their challans, no prices
  *   accounts      accounts officer: the Accounts pages and payments received
  *   hr            job posts and applications (Career), and the staff below admin (Staff)
  *   user          customer
@@ -66,12 +66,11 @@ export const R = {
     admin: ['admin'] as Role[],
     ops: ['admin', 'manager'] as Role[],
     orderDesk: ['admin', 'manager', 'online_sales'] as Role[],
-    /** Record money that came in on an order, and print a duplicate challan or memo. Never a refund. */
+    /** Record money that came in on an order, and print a duplicate memo. Never a refund. */
     orderMoney: ['admin', 'manager', 'online_sales'] as Role[],
     confirmers: ['admin', 'manager', 'online_sales', 'agency'] as Role[],
     orderViewers: ['admin', 'manager', 'online_sales', 'agency', 'factory'] as Role[],
-    scanners: ['admin', 'factory'] as Role[],
-    challanIssuers: ['admin', 'manager', 'online_sales', 'factory'] as Role[],
+    factoryQueue: ['admin', 'factory'] as Role[],
     /** Job posts and applications. */
     hr: ['admin', 'hr'] as Role[],
     /** Add, block and delete staff accounts. Whose is checked per account (canManageUser). */

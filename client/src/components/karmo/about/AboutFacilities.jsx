@@ -80,7 +80,6 @@ export default function AboutFacilities() {
                 {u.status}
               </span>
               <span className="absolute inset-x-3 bottom-3 text-white sm:inset-x-5 sm:bottom-5">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">{u.n}</span>
                 <span className="display mt-1 block text-[clamp(1rem,0.8rem+0.9vw,1.6rem)] font-semibold uppercase leading-tight">
                   {u.title} <span className="font-normal text-white/70">· {u.place}</span>
                 </span>

@@ -8,6 +8,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { VideoTile } from "@/components/karmo/product/ProductBuildAside";
 import { bandOf } from "@/components/karmo/product/productBands";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Foam detail: the mattress page's "Inside every Karmo mattress" band, in foam (client, 28 Nov 2026).
@@ -137,7 +138,7 @@ export default function FoamTestingBand({ product }) {
           <div className="relative min-w-0 max-w-3xl">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{b.eyebrow}</p>
             <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-              {`${b.heading} `}<span className="text-brand">{b.accent}</span>
+              <TwoTone>{`${b.heading} `}<span className="text-brand">{b.accent}</span></TwoTone>
             </h2>
 
             <Link href="/contact" className="group mt-5 inline-flex items-center gap-3">

@@ -12,6 +12,7 @@ import { useSection, CmsText } from "@/cms/CmsProvider";
 import { reels } from "@/cms/pages/home";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { filmBySrc } from "@/data/films";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Home films / shorts band — same shell split as DivisionEditorials
@@ -156,8 +157,8 @@ export default function Reels() {
           </p>
 
           <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-            <CmsText as="span" className="block sm:whitespace-nowrap" value={c.titleLine1} size={c.titleLine1Size} />
-            <CmsText as="span" className="block text-brand sm:whitespace-nowrap" value={c.titleLine2} size={c.titleLine2Size} />
+            <TwoTone><CmsText as="span" className="block sm:whitespace-nowrap" value={c.titleLine1} size={c.titleLine1Size} />
+            <CmsText as="span" className="block text-brand sm:whitespace-nowrap" value={c.titleLine2} size={c.titleLine2Size} /></TwoTone>
           </h2>
 
           <span className="mt-4 flex items-center gap-3">

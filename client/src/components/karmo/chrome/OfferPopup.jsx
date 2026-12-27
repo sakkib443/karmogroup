@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FiCheck, FiX } from "react-icons/fi";
 
 import { OFFER_POPUP as O } from "@/data/offerPopup";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * A large offer card that opens once, the first time someone visits the site
@@ -24,6 +25,8 @@ export default function OfferPopup() {
 
   useEffect(() => {
     if (!O.enabled) return undefined;
+    /* A link straight to the products (a Facebook ad) shows them, not the offer card (owner, 28 Dec 2026). */
+    if (window.location.hash === "#products") return undefined;
     let seen = null;
     try {
       seen = localStorage.getItem(KEY);
@@ -111,7 +114,7 @@ export default function OfferPopup() {
             <div className="flex flex-col justify-center px-6 py-8 sm:px-9 sm:py-10">
               <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand">Karmo</p>
               <h2 className="display mt-2 text-[2rem] font-light uppercase leading-[1.05] text-ink sm:text-[2.5rem]">
-                {O.titleLead} <span className="block font-bold text-brand">{O.titleAccent}</span>
+                <TwoTone>{O.titleLead} <span className="block font-bold text-brand">{O.titleAccent}</span></TwoTone>
               </h2>
               <p className="body-copy mt-4 text-[15px] leading-relaxed text-ink/70">{O.text}</p>
               {O.points?.length ? (

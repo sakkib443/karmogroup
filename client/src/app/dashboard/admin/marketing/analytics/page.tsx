@@ -11,7 +11,7 @@ export default function AnalyticsSettingsPage() {
             <PageHeader
                 title="Google Analytics"
                 subtitle="Visitors, where they come from, and what they buy — Google Analytics 4."
-                actions={<div className="flex gap-2"><Btn href="/dashboard/admin/marketing/tracking/guide">Setup guide</Btn><Btn href="/dashboard/admin/marketing/tracking">Tracking report</Btn></div>}
+                actions={<Btn href="/dashboard/admin/marketing/tracking">Tracking report</Btn>}
             />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-6 lg:col-span-2">

@@ -10,7 +10,7 @@ import {
     LuUsers, LuHistory, LuShoppingCart, LuShoppingBasket, LuScale, LuChartColumn, LuStar, LuTicketPercent, LuUndo2, LuShieldAlert,
     LuStore, LuTruck, LuWallet, LuCreditCard, LuLandmark, LuLayoutTemplate, LuUser, LuUserCog,
     LuMessageSquare, LuBriefcase, LuFileText, LuCalendarClock,
-    LuScanBarcode, LuMessageSquareText, LuHouse, LuPalette, LuFiles, LuSlidersHorizontal, LuGlobe,
+    LuMessageSquareText, LuHouse, LuPalette, LuFiles, LuSlidersHorizontal, LuGlobe,
     LuPanelLeft, LuChevronRight, LuChevronDown, LuLogOut, LuX, LuEye, LuArrowLeft, LuGauge, LuBookOpen,
     LuTarget, LuActivity, LuRadar, LuChartLine, LuBookOpenCheck,
 } from 'react-icons/lu';
@@ -63,8 +63,6 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
             { name: 'Orders', href: '/dashboard/admin/orders', icon: LuShoppingCart },
             // Came to the checkout or the payment page, but did not order.
             { name: 'Incomplete orders', href: '/dashboard/admin/incomplete-orders', icon: LuShoppingBasket },
-            // Factory members scan products out here and issue each challan once.
-            { name: 'Factory scan', href: '/dashboard/admin/factory', icon: LuScanBarcode },
             { name: 'Fraud check', href: '/dashboard/admin/fraud-check', icon: LuShieldAlert },
             { name: 'SMS log', href: '/dashboard/admin/sms', icon: LuMessageSquareText },
         ],
@@ -170,14 +168,13 @@ const menuSections: { label: string; items: MenuItem[]; icon?: IconType; dropdow
         ],
     },
     {
-        // Facebook, TikTok and Google: the IDs and server keys, the report and the guide.
+        // Facebook, TikTok and Google: the IDs and server keys, and the report.
         // Super admin only (/marketing in access.ts).
         label: 'Ad tracking',
         icon: LuTarget,
         dropdown: true,
         items: [
             { name: 'Tracking report', href: '/dashboard/admin/marketing/tracking', icon: LuActivity },
-            { name: 'Setup guide', href: '/dashboard/admin/marketing/tracking/guide', icon: LuBookOpen },
             { name: 'Facebook & TikTok', href: '/dashboard/admin/marketing/pixels', icon: LuRadar },
             { name: 'Google Analytics', href: '/dashboard/admin/marketing/analytics', icon: LuChartLine },
         ],

@@ -7,6 +7,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { foamProductFeatures } from "@/components/karmo/product/foamProductDetailData";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const ORANGE = "#FF9A1F";
 
@@ -68,8 +69,8 @@ export default function ProductFoamBuildAside() {
           </p>
 
           <h2 className="display section-heading mt-3 uppercase text-ink">
-            <span className="block">Inside every</span>
-            <span className="block text-brand">Karmo foam</span>
+            <TwoTone><span className="block">Inside every</span>
+            <span className="block text-brand">Karmo foam</span></TwoTone>
           </h2>
 
           <LeafRule />

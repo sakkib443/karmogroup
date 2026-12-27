@@ -46,7 +46,7 @@ export const contact = {
     email: "info@karmogroup.com",
     address: "Ibrahim Chamber, 4th Floor\n95 Motijheel, Dhaka-1000, Bangladesh",
     hours: "Everyday 9 AM – 10 PM",
-    socials: { facebook: "#", instagram: "#", youtube: "#", tiktok: "#", linkedin: "#" },
+    socials: { facebook: "https://www.facebook.com/karmogroup", instagram: "https://www.instagram.com/karmogroup", youtube: "https://www.youtube.com/@karmo1965", tiktok: "https://www.tiktok.com/@karmo1965", linkedin: "#" },
   },
 };
 

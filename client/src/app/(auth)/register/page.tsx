@@ -19,6 +19,7 @@ import {
   LuCircleCheck,
 } from "react-icons/lu";
 import GoogleSignInButton from "@/components/shared/GoogleSignInButton";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const inputCls =
   "w-full pl-11 pr-4 py-3 rounded-none border border-ink/20 bg-white text-sm text-ink placeholder:text-ink/40 outline-none transition-colors focus:border-brand";
@@ -123,7 +124,7 @@ const RegisterPageInner = () => {
             Karmo
           </span>
           <h1 className="display mt-2 text-[1.45rem] font-light uppercase leading-[1.1] tracking-[0.01em] text-ink sm:text-[1.7rem]">
-            Verify your email
+            <TwoTone>Verify your email</TwoTone>
           </h1>
           <p className="mt-1.5 text-sm text-ink/50">
             We&apos;ve sent a verification link to{" "}
@@ -181,7 +182,7 @@ const RegisterPageInner = () => {
           Karmo
         </span>
         <h1 className="display mt-2 text-[1.55rem] font-light uppercase leading-[1.1] tracking-[0.01em] text-ink sm:text-[1.85rem]">
-          Create account
+          <TwoTone>Create account</TwoTone>
         </h1>
         <p className="mt-1.5 text-sm text-ink/50">
           Join Karmo for foam, mattress and HomeTex shopping.

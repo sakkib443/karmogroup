@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { group, rise, VIEWPORT } from "@/components/karmo/motion";
 import { LeafRule } from "@/components/karmo/division/DivisionProducts";
 import { useFootwear } from "@/components/karmo/division/footwearContent";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /** The catalogue's "Details of all density foam", with the widths and thicknesses beside it
  *  (client, 21 Dec 2026). A range button keeps its own grades lit and dims the rest, so the
@@ -22,7 +23,7 @@ export default function FootwearDensityChart() {
         <motion.div variants={rise}>
           <span className="text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">{texts.chartEyebrow}</span>
           <h2 className="display section-heading title-card-line mt-4 uppercase text-ink">
-            {`${texts.chartHeading} `}<span className="text-brand">{texts.chartAccent}</span>
+            <TwoTone>{`${texts.chartHeading} `}<span className="text-brand">{texts.chartAccent}</span></TwoTone>
           </h2>
           <LeafRule />
         </motion.div>
@@ -82,7 +83,7 @@ export default function FootwearDensityChart() {
             <Image src={densitySizes.picture.src} alt={densitySizes.picture.alt} fill sizes="(min-width: 1024px) 36vw, 100vw" className="object-cover" />
           </div>
           <div className="p-5 lg:p-6">
-            <h3 className="text-[17px] font-bold text-ink">Width by density</h3>
+            <h3 className="text-[17px] font-bold text-ink"><TwoTone>Width by density</TwoTone></h3>
             <dl className="mt-3 grid grid-cols-3 border border-ink/10 text-center">
               {densitySizes.widths.map(([d, w]) => (
                 <div key={d} className="flex flex-col-reverse border-r border-ink/10 px-1 py-3 last:border-0">
@@ -92,7 +93,7 @@ export default function FootwearDensityChart() {
               ))}
             </dl>
             <h3 className="mt-6 text-[17px] font-bold text-ink">
-              Thickness <span className="text-[14px] font-normal text-ink/60">in mm</span>
+              <TwoTone>Thickness <span className="text-[14px] font-normal text-ink/60">in mm</span></TwoTone>
             </h3>
             <ul className="mt-3 grid grid-cols-6 gap-1.5">
               {densitySizes.thickness.map((t) => (

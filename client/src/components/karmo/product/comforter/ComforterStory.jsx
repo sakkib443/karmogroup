@@ -15,6 +15,7 @@ import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
 import { HoverChrome } from "@/components/karmo/product/ProductBuildAside";
 import { BAND_H, Body, Copy, Rows } from "@/components/karmo/product/foam/FoamDetailSections";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const H = "/pages/hometex";
 const C = `${H}/comforter`;
@@ -74,7 +75,7 @@ function Strip({ eyebrow, lead, accent, pic, right = false, children }) {
       <div className="relative z-[1] px-6 py-9 text-center sm:px-10 sm:py-7 lg:py-8">
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand">{eyebrow}</p>
         <h2 className="display mt-3 text-[1.6rem] font-bold uppercase leading-[1.08] tracking-[0.01em] text-ink sm:text-[1.95rem] lg:text-[2.3rem]">
-          {lead} <span className="text-brand">{accent}</span>
+          <TwoTone>{lead} <span className="text-brand">{accent}</span></TwoTone>
         </h2>
         {children}
       </div>

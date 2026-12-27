@@ -436,7 +436,7 @@ export default function FoamPromise({
        cards are short. */
     <section
       ref={sectionRef}
-      className="relative bg-shade-deep py-24 lg:py-36"
+      className="relative bg-shade-deep py-10 sm:py-24 lg:py-36"
     >
       {/* A still under the film, never removed, so the band is never a black
           rectangle — not while the film buffers, not if it fails, and not for a
@@ -538,7 +538,7 @@ export default function FoamPromise({
             height however long the copy runs. Four homepage claims sit a
             little wider than the old three-up row. */}
         <div
-          className={`mx-auto mt-12 grid w-full grid-cols-1 items-stretch gap-5 sm:grid-cols-2 sm:gap-6 lg:mt-14 lg:gap-6 ${
+          className={`mx-auto mt-6 grid w-full grid-cols-2 items-stretch gap-2.5 sm:mt-12 sm:gap-6 lg:mt-14 lg:gap-6 ${
             claims.length >= 4
               ? "max-w-7xl lg:grid-cols-4"
               : "max-w-5xl lg:grid-cols-3"
@@ -548,19 +548,19 @@ export default function FoamPromise({
             <motion.div
               key={claim.id}
               variants={fade}
-              className={`flex h-full min-h-0 flex-col items-center border px-6 py-9 text-center lg:px-7 ${
+              className={`flex h-full min-h-0 flex-col items-center border px-3 py-4 text-center sm:px-6 sm:py-9 lg:px-7 ${
                 claim.solid ? "bg-white" : "bg-shade-deep/25"
               }`}
               style={{ borderColor: claim.solid ? "#ffffff" : ORANGE }}
             >
               <span
-                className={`flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full text-white ${claim.badge}`}
+                className={`flex h-12 w-12 shrink-0 sm:h-[70px] sm:w-[70px] items-center justify-center rounded-full text-white ${claim.badge}`}
               >
-                <claim.icon className="text-[32px]" />
+                <claim.icon className="text-[22px] sm:text-[32px]" />
               </span>
 
               <h3
-                className={`display mt-6 text-[18px] font-bold ${
+                className={`display mt-3 text-[14px] font-bold sm:mt-6 sm:text-[18px] ${
                   claim.solid ? "text-ink" : "text-white"
                 }`}
               >
@@ -568,7 +568,7 @@ export default function FoamPromise({
               </h3>
 
               <p
-                className={`body-copy mb-8 mt-4 text-[14px] leading-[1.75] ${
+                className={`body-copy mb-3 mt-2 text-[11.5px] leading-[1.55] sm:mb-8 sm:mt-4 sm:text-[14px] sm:leading-[1.75] ${
                   claim.solid ? "text-ink/60" : "text-white/85"
                 }`}
               >

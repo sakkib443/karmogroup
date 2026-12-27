@@ -20,6 +20,7 @@ import {
 import GoogleSignInButton from "@/components/shared/GoogleSignInButton";
 import { API_URL } from "@/config/api";
 import { isPanelPath, isStaffRole, panelPath } from "@/components/admin/access";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const inputCls =
   "w-full pl-11 pr-4 py-3 rounded-none border border-ink/20 bg-white text-sm text-ink placeholder:text-ink/40 outline-none transition-colors focus:border-brand";
@@ -152,7 +153,7 @@ const LoginPageInner = () => {
           Karmo
         </span>
         <h1 className="display mt-2 text-[1.55rem] font-light uppercase leading-[1.1] tracking-[0.01em] text-ink sm:text-[1.85rem]">
-          Welcome back
+          <TwoTone>Welcome back</TwoTone>
         </h1>
         <p className="mt-1.5 text-sm text-ink/50">
           Sign in to continue to your account.

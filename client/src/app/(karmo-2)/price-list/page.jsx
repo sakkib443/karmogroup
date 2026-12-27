@@ -6,6 +6,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/config/site";
 import { PAGE_GUIDES } from "@/data/seo/pageGuides";
 import { breadcrumbSchema, collectionSchema } from "@/lib/schema";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const PATH = "/price-list";
 const DESCRIPTION =
@@ -59,7 +60,7 @@ export default function PriceListRoute() {
       <PagePath trail={[["Price list"]]} />
 
       <header className="shell pb-10 pt-6 text-center md:pb-12 md:pt-8">
-        <h1 className="display text-[1.9rem] uppercase leading-tight text-ink sm:text-[2.5rem]">Karmo Price List 2026</h1>
+        <h1 className="display text-[1.9rem] uppercase leading-tight text-ink sm:text-[2.5rem]"><TwoTone>Karmo Price List 2026</TwoTone></h1>
         <p className="body-copy mx-auto mt-4 max-w-2xl text-[15.5px] leading-[1.75] text-ink/70">
           Every Karmo mattress, sofa foam, contour foam, comforter and pillow price, on one page. Each name opens its
           own page, and each section links to its full category.
@@ -84,7 +85,7 @@ export default function PriceListRoute() {
         <div className="shell space-y-14 lg:space-y-16">
           {SECTIONS.map((s) => (
             <section key={s.id} id={s.id} aria-labelledby={`${s.id}-heading`} className="min-w-0 scroll-mt-32">
-              <h2 id={`${s.id}-heading`} className={H2}>{s.heading}</h2>
+              <h2 id={`${s.id}-heading`} className={H2}><TwoTone>{s.heading}</TwoTone></h2>
               <PriceTable table={s.table} note={s.note ?? s.table.note} />
               <Link href={s.page} className="body-copy mt-4 inline-block text-[14px] font-semibold text-brand transition-colors hover:text-ink">
                 {s.more} &rarr;
@@ -94,7 +95,7 @@ export default function PriceListRoute() {
 
           {/* content-visibility: the Bangla font (~140 KB) is fetched only as this block nears the screen. */}
           <section lang="bn" className="border-l-[3px] border-brand bg-white px-6 py-6 [contain-intrinsic-size:auto_220px] [content-visibility:auto] sm:px-8">
-            <h2 className="text-[1.25rem] font-semibold leading-snug text-ink sm:text-[1.4rem]">কারমো পণ্যের দামের তালিকা ২০২৬</h2>
+            <h2 className="text-[1.25rem] font-semibold leading-snug text-ink sm:text-[1.4rem]"><TwoTone>কারমো পণ্যের দামের তালিকা ২০২৬</TwoTone></h2>
             <div className="mt-3 space-y-3 text-[15.5px] leading-[1.85] text-ink/75">
               <p>
                 এই পাতায় কারমো মেট্রেসের দাম, কারমো ফোমের দাম, আর বালিশ ও কমফোর্টারের দাম এক জায়গায় দেওয়া আছে, আজকের অফারসহ।

@@ -5,6 +5,7 @@ import { useReducedMotion } from "framer-motion";
 import { Row } from "@/components/karmo/home/Partners";
 import { partners } from "@/cms/pages/home";
 import { useFootwear } from "@/components/karmo/division/footwearContent";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /** The home page's logo files whose name (e.g. "bata") is in the list. Admin → Products picks from these. */
 export const PARTNER_LOGOS = partners.defaults.logos;
@@ -23,7 +24,7 @@ export default function FootwearPartners() {
       <div className="px-4 text-center">
         <span className="text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">{texts.partnersEyebrow}</span>
         <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-          {`${texts.partnersHeading} `}<span className="text-brand">{texts.partnersAccent}</span>
+          <TwoTone>{`${texts.partnersHeading} `}<span className="text-brand">{texts.partnersAccent}</span></TwoTone>
         </h2>
       </div>
       <div className="mt-8 space-y-3">

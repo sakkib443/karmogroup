@@ -9,6 +9,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const ORANGE = "#FF9A1F";
 
@@ -119,7 +120,7 @@ export default function PillowProducts({ items }) {
         <motion.div variants={fade}>
           <span className="text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">Best price</span>
           <h2 className="display section-heading title-card-line mt-4 uppercase text-ink">
-            Hot offer <span className="text-brand">for you</span>
+            <TwoTone>Hot offer <span className="text-brand">for you</span></TwoTone>
           </h2>
           <span aria-hidden className="mt-6 flex items-center justify-center gap-3">
             <span className="h-px w-16 sm:w-20" style={{ backgroundColor: ORANGE }} />

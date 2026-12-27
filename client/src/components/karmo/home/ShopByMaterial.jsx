@@ -44,7 +44,7 @@ function MaterialCard({ item, slot }) {
   return (
     <motion.article
       variants={fade}
-      className={`group relative overflow-hidden bg-[#EFE9E3] ${slot.ratio} ${slot.span} lg:aspect-auto lg:h-full`}
+      className={`group relative overflow-hidden bg-[#EFE9E3] max-md:aspect-square! ${slot.ratio} ${slot.span} lg:aspect-auto lg:h-full`}
     >
       <Link href={item.href || "#"} className="group relative block h-full overflow-hidden">
         {image.src ? (
@@ -63,7 +63,7 @@ function MaterialCard({ item, slot }) {
         {/* Dark overlay on hover */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-500 ease-out group-hover:bg-black/45"
+          className="pointer-events-none absolute inset-0 bg-black/0 max-md:bg-black/30 transition-colors duration-500 ease-out group-hover:bg-black/45"
         />
 
         {/* Inset white rectangle frame matching DivisionEditorials */}
@@ -74,7 +74,7 @@ function MaterialCard({ item, slot }) {
 
         {/* Content centered inside the rectangle frame on hover */}
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
-          <span className="flex flex-col items-center px-4 translate-y-1.5 opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
+          <span className="flex flex-col items-center px-1 translate-y-1.5 opacity-0 max-md:translate-y-0 max-md:opacity-100 md:px-4 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
             {/* Same hover type as the home MATTRESS tile (client, 6 Dec 2026): Josefin, 13/14/15px, semibold, 0.16em. */}
             <span className="display text-[13px] font-semibold uppercase leading-snug tracking-[0.16em] text-white sm:text-[14px] lg:text-[15px]">
               {item.name}
@@ -109,7 +109,7 @@ export default function ShopByMaterial() {
         variants={group}
         {...reveal}
         viewport={VIEWPORT}
-        className="relative z-[1] mt-6 grid gap-1 px-0 md:mt-8 md:gap-1.5 md:px-0 lg:aspect-[16/7.6] lg:grid-cols-[1.18fr_1.1fr_0.82fr] lg:grid-rows-[1fr_1fr]"
+        className="relative z-[1] mt-4 grid grid-cols-2 gap-1 px-0 md:mt-8 md:grid-cols-1 md:gap-1.5 md:px-0 lg:aspect-[16/7.6] lg:grid-cols-[1.18fr_1.1fr_0.82fr] lg:grid-rows-[1fr_1fr]"
       >
         {(c.cards || []).slice(0, SLOTS.length).map((item, i) => (
           <MaterialCard key={`${i}-${item.name}`} item={item} slot={SLOTS[i]} />

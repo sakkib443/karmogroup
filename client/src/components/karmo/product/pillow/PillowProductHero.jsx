@@ -13,6 +13,7 @@ import { FiArrowRight, FiChevronLeft, FiChevronRight, FiMinus, FiPlus, FiShoppin
 
 import { MAX_QTY, useBuy } from "@/components/karmo/product/HomeTexDetailSections";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const EASE = [0.22, 1, 0.36, 1];
 const ARROW = "absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm transition-opacity hover:text-brand focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100";
@@ -62,7 +63,7 @@ export default function PillowProductHero({ product, title, photos, facts, kinds
               <motion.div {...rise(0)}>
                 <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand">Karmo {product.line} <span className="text-ink/45">· Since 1965</span></p>
                 <h1 className="display mt-3 uppercase text-ink" style={{ fontSize: "clamp(1.7rem, 1rem + 2vw, 3.1rem)", fontWeight: 350, fontVariationSettings: '"wght" 350', letterSpacing: "0.05em", lineHeight: 1.08 }}>
-                  {title}
+                  <TwoTone>{title}</TwoTone>
                 </h1>
                 <div className="mt-3.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
                   <span className="display text-[2rem] font-semibold leading-none tabular-nums text-brand xl:text-[2.3rem]">{formatTaka(product.price)}</span>

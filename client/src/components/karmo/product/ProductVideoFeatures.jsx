@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Two feature bands — editorial split (media + copy), moderate height.
@@ -56,11 +57,8 @@ export default function ProductVideoFeatures({ features = [] }) {
                 variants={fade}
                 className="flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14 xl:px-16"
               >
-                <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
                 <h3 className="display mt-3 max-w-[16ch] text-[1.45rem] font-light uppercase leading-[1.12] tracking-[0.01em] text-ink sm:text-[1.7rem] lg:text-[1.9rem]">
-                  {feat.title}
+                  <TwoTone>{feat.title}</TwoTone>
                 </h3>
                 <p className="body-copy mt-4 max-w-md text-[14px] leading-relaxed text-ink/55 sm:text-[15px]">
                   {feat.body}

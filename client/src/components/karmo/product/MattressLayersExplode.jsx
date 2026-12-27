@@ -7,6 +7,7 @@ import { FiLayers } from "react-icons/fi";
 
 import { layersForProduct } from "@/components/karmo/product/mattressLayers";
 import { bandOf } from "@/components/karmo/product/productBands";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Inside the mattress — a realistic, always-open exploded view of the product's own
@@ -885,12 +886,8 @@ function AssembleStack({ layers, fabric, active, setActive, compact, open, slug,
           if (compact) {
             return (
               <motion.g key={`pin${i}`} {...fade}>
-                <circle cx={f1(ax)} cy={f1(ay)} r="4.5" fill={BRAND} stroke="#fff" strokeWidth="1.5" />
+                <circle cx={f1(ax)} cy={f1(ay)} r={on ? 8 : 4.5} fill={on ? "#1f2937" : BRAND} stroke="#fff" strokeWidth="1.5" />
                 <line x1={f1(ax)} y1={f1(ay)} x2={f1(ax - 22)} y2={f1(ay)} stroke={BRAND} strokeWidth="2" />
-                <rect x={f1(ax - 58)} y={f1(ay - 18)} width="36" height="36" fill={on ? "#1f2937" : BRAND} />
-                <text x={f1(ax - 40)} y={f1(ay + 7)} textAnchor="middle" fontSize="20" fontWeight="700" fill="#fff">
-                  {i + 1}
-                </text>
               </motion.g>
             );
           }
@@ -958,11 +955,7 @@ function StaticStack({ layers, fabric, active, setActive, compact, animate = fal
           return (
             <motion.g key={`pin${i}`} {...fade}>
               <line x1={f1(ax)} y1={f1(ay)} x2={f1(ax + 34)} y2={f1(ay)} stroke={BRAND} strokeWidth="2" />
-              <circle cx={f1(ax)} cy={f1(ay)} r="4.5" fill={BRAND} stroke="#fff" strokeWidth="1.5" />
-              <rect x={f1(ax + 36)} y={f1(ay - 18)} width="36" height="36" fill={on ? "#1f2937" : BRAND} />
-              <text x={f1(ax + 54)} y={f1(ay + 7)} textAnchor="middle" fontSize="20" fontWeight="700" fill="#fff">
-                {i + 1}
-              </text>
+              <circle cx={f1(ax)} cy={f1(ay)} r={on ? 8 : 4.5} fill={on ? "#1f2937" : BRAND} stroke="#fff" strokeWidth="1.5" />
             </motion.g>
           );
         }
@@ -990,12 +983,6 @@ function FrontLabel({ n, title, parts, on }) {
   return (
     <div className="min-w-0 cursor-default">
       <div className="flex items-center" style={{ gap: "1cqw" }}>
-        <span
-          className={`flex shrink-0 items-center justify-center font-bold text-white transition-colors ${on ? "bg-ink" : "bg-brand"}`}
-          style={{ width: "3cqw", height: "3cqw", minWidth: 24, minHeight: 24, fontSize: "clamp(11px, 1.45cqw, 17px)" }}
-        >
-          {n}
-        </span>
         <h3
           className={`whitespace-nowrap font-bold uppercase transition-colors ${on ? "text-brand" : "text-ink"}`}
           style={{ fontSize: "clamp(13px, 1.8cqw, 21px)", letterSpacing: "0.08em", lineHeight: 1.2 }}
@@ -1121,12 +1108,6 @@ export default function MattressLayersExplode({ product, assemble = false }) {
           className="absolute left-[30%] top-[12%] h-[76%] w-[50%] rounded-full blur-3xl"
           style={{ background: "radial-gradient(closest-side, rgba(255,255,255,0.9), rgba(255,255,255,0))" }}
         />
-        <span
-          className="display absolute -right-[2vw] bottom-[-6vw] select-none font-bold leading-none text-transparent"
-          style={{ fontSize: "clamp(10rem, 30vw, 30rem)", WebkitTextStroke: "2px rgba(200,40,40,0.07)" }}
-        >
-          {String(n).padStart(2, "0")}
-        </span>
       </div>
 
       {leader ? (
@@ -1159,12 +1140,12 @@ export default function MattressLayersExplode({ product, assemble = false }) {
               className="display mt-3 font-light uppercase leading-[1.1] tracking-[0.01em] text-ink"
               style={{ fontSize: "clamp(1.3rem, 0.25rem + 1.6vw, 2.25rem)" }}
             >
-              <span className="block whitespace-nowrap">{words.headingLead}</span>
-              <span className="block whitespace-nowrap font-bold text-brand">Karmo {name}</span>
+              <TwoTone><span className="block whitespace-nowrap">{words.headingLead}</span>
+              <span className="block whitespace-nowrap font-bold text-brand">Karmo {name}</span></TwoTone>
             </h2>
           ) : (
             <h2 className="display mt-3 text-[1.7rem] font-light uppercase leading-[1.05] tracking-[0.01em] text-ink sm:text-[2.1rem] lg:text-[2.6rem]">
-              {`${words.headingLead} `}<span className="block font-bold text-brand">Karmo {name}</span>
+              <TwoTone>{`${words.headingLead} `}<span className="block font-bold text-brand">Karmo {name}</span></TwoTone>
             </h2>
           )}
           <p className="body-copy mt-3 max-w-xl text-[15px] leading-relaxed text-ink/65">{spec.lead}</p>
@@ -1230,12 +1211,6 @@ export default function MattressLayersExplode({ product, assemble = false }) {
                     />
                   ) : (
                     <>
-                      <span
-                        className={`flex shrink-0 items-center justify-center font-bold text-white transition-colors ${active === i ? "bg-ink" : "bg-brand"}`}
-                        style={{ width: "3cqw", height: "3cqw", minWidth: 22, minHeight: 22, fontSize: "clamp(11px, 1.4cqw, 16px)" }}
-                      >
-                        {i + 1}
-                      </span>
                       <div className="min-w-0 cursor-default">
                         <h3
                           className={`whitespace-nowrap font-bold uppercase transition-colors ${active === i ? "text-brand" : "text-ink"}`}
@@ -1255,7 +1230,7 @@ export default function MattressLayersExplode({ product, assemble = false }) {
           </div>
         </div>
 
-        {/* ── Phones: drawing with numbered pins, list underneath ── */}
+        {/* ── Phones: drawing with pins, list underneath ── */}
         <div className="mt-6 md:hidden">
           <div className="relative mx-auto w-full" style={{ aspectRatio: `${COMPACT_W} / ${L.vbH}`, maxWidth: `calc(70svh * ${compactRatio.toFixed(4)})` }}>
             <Stack layers={layers} fabric={spec.fabric} active={active} setActive={setActive} compact animate={assemble} open={open} slug={product?.slug} front={spec.front} />
@@ -1270,7 +1245,6 @@ export default function MattressLayersExplode({ product, assemble = false }) {
                     active === i ? "border-brand bg-white" : "border-ink/10 bg-white/60"
                   }`}
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-brand text-[12px] font-bold text-white">{i + 1}</span>
                   <span className="min-w-0">
                     <span className="block text-[12px] font-bold uppercase tracking-[0.08em] text-ink">{layer.title}</span>
                     <span className="block text-[12.5px] leading-snug text-ink/60">{layer.note}</span>

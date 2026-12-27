@@ -10,6 +10,7 @@ import { contact as contactSection, telHref } from "@/cms/pages/global";
 import { contactDefaults } from "@/components/karmo/contact/contactData";
 import { BD_DISTRICTS } from "@/lib/bdGeo";
 import { bulkProducts } from "@/components/karmo/bulk/bulkOrderData";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * The bulk order form on /bulk-order. Sent with the site's contact-form hook to the admin's
@@ -243,7 +244,7 @@ export default function BulkOrderForm() {
       </form>
 
       <aside className="min-w-0 lg:col-span-4" aria-label="Other ways to order in bulk">
-        <h3 className="display title-card-line text-[1.1rem] uppercase leading-tight text-ink sm:text-[1.25rem]">Prefer to talk?</h3>
+        <h3 className="display title-card-line text-[1.1rem] uppercase leading-tight text-ink sm:text-[1.25rem]"><TwoTone>Prefer to talk?</TwoTone></h3>
         <p className="body-copy mt-3 text-[14.5px] leading-[1.75] text-ink/70">
           Call or WhatsApp the sales team with your product and quantity.
         </p>

@@ -207,9 +207,10 @@ const foamFurniture = {
         shade: "rgba(0,0,0,0.16)",
         /* Approved taglines (docs/copy/taglines.md, Generic) sliding in over the upper-left
            wall, one per stack, on the stacks' clock (client, 24 Nov 2026). */
-        taglines: ["The Journey Since 1965", "Largest Raw Material Stock", "International Quality Certified", "Redefining Everyday Comfort"],
-        taglinePlace: { left: "0", top: "22%", width: "60%" },
-        mobileTaglinePlace: { left: "0", top: "12%", width: "100%" },
+        /* One still line on the left; only the foam stacks change (owner, 28 Dec 2026). */
+        taglines: ["The Journey Since 1965"],
+        taglinePlace: { left: "0", top: "24%", width: "60%", align: "left" },
+        mobileTaglinePlace: { left: "0", top: "25%", width: "100%", align: "left" },
         /* Four stacks taking turns on that floor (glossy shadow under each): HD, Poly, 280, 1965. */
         productPlace: { width: "21vw", left: "13vw", bottom: "7%", eager: true },
         /* Phone framing (client, 23 Nov 2026): the model centred, a wider white floor along the

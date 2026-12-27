@@ -165,9 +165,8 @@ export function AdvanceRows({ order, canEdit }: { order: any; canEdit: boolean }
     const [method, setMethod] = useState<AdvanceMethod | ''>('');
     const [save, { isLoading }] = useSetOrderAdvanceMutation();
     const adv = Number(order.advancePaid) || 0;
-    // Money in and still due come from the server (report/sales.ts receivedOf / dueOf).
+    // Money in comes from the server (report/sales.ts receivedOf); the payment card shows what is still due.
     const collected = Number(order.courierCollected) || 0;
-    const due = Number(order.due) || 0;
     const settled = ['paid', 'refunded'].includes(order.paymentStatus) || order.status === 'cancelled';
     if (settled && !adv) return null;
 
@@ -180,7 +179,7 @@ export function AdvanceRows({ order, canEdit }: { order: any; canEdit: boolean }
     };
 
     return (
-        <div className="space-y-2 border-b border-gray-50 pb-3 text-sm">
+        <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-1.5 text-gray-500"><LuWallet size={13} /> Advance received</span>
                 {editing ? (
@@ -212,12 +211,7 @@ export function AdvanceRows({ order, canEdit }: { order: any; canEdit: boolean }
                     <span className="font-semibold text-emerald-700">{taka(collected)}</span>
                 </div>
             )}
-            {!settled && (
-                <div className="flex items-center justify-between gap-3">
-                    <span className="text-gray-500">{order.courierOutcome === 'partial' ? 'Due (part delivered — nothing more to collect)' : 'Due at delivery'}</span>
-                    <span className="font-semibold text-amber-700">{taka(due)}</span>
-                </div>
-            )}
+            {!settled && order.courierOutcome === 'partial' && <p className="text-xs text-gray-500">Part delivered — nothing more to collect.</p>}
         </div>
     );
 }

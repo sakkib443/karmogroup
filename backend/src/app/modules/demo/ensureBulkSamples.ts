@@ -112,10 +112,10 @@ const statusFor = (day: number): string => {
     const r = rand();
     if (day > 20) return r < 0.72 ? 'delivered' : r < 0.82 ? 'cancelled' : r < 0.9 ? 'returned' : r < 0.95 ? 'refunded' : 'shipped';
     if (day > 7) return r < 0.4 ? 'delivered' : r < 0.6 ? 'shipped' : r < 0.7 ? 'on_the_way' : r < 0.78 ? 'courier_entry' : r < 0.86 ? 'out_for_delivery' : r < 0.94 ? 'cancelled' : 'returned';
-    return r < 0.3 ? 'pending' : r < 0.5 ? 'confirmed' : r < 0.65 ? 'factory' : r < 0.77 ? 'challan_ready' : r < 0.87 ? 'courier_entry' : r < 0.95 ? 'shipped' : 'cancelled';
+    return r < 0.3 ? 'pending' : r < 0.5 ? 'confirmed' : r < 0.65 ? 'factory' : r < 0.87 ? 'courier_entry' : r < 0.95 ? 'shipped' : 'cancelled';
 };
 
-const PAST = new Set(['factory', 'challan_ready', 'courier_entry', 'shipped', 'delivered', 'on_the_way', 'out_for_delivery', 'returned', 'refunded']);
+const PAST = new Set(['factory', 'courier_entry', 'shipped', 'delivered', 'on_the_way', 'out_for_delivery', 'returned', 'refunded']);
 const HANDED = new Set(['shipped', 'delivered', 'on_the_way', 'out_for_delivery', 'returned', 'refunded']);
 
 export async function ensureBulkSamples(): Promise<void> {
@@ -229,7 +229,6 @@ export async function ensureBulkSamples(): Promise<void> {
         const timeline = [by(manual ? agency : desk, manual ? 'Taken over the phone.' : 'Order placed on the website.', at, 'pending')];
         if (status !== 'pending') timeline.push(by(desk, 'Confirmed with the customer.', later(3600_000), 'confirmed'));
         if (PAST.has(status)) timeline.push(by(factory, 'Sent to the factory.', later(7200_000), 'factory'));
-        if (PAST.has(status) && status !== 'factory') timeline.push(by(factory, 'Challan issued.', later(10800_000), 'challan_ready'));
         if (HANDED.has(status) || status === 'courier_entry') timeline.push(by(agency, 'Booked with the courier.', later(12600_000), 'courier_entry'));
         if (HANDED.has(status)) timeline.push(by(agency, 'Handed to the courier.', later(14400_000), 'shipped'));
         if (status === 'on_the_way') timeline.push(by(agency, 'Courier is on the way.', later(86400_000), 'on_the_way'));

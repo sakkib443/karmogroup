@@ -21,12 +21,12 @@ const WORK: Record<string, { key: keyof StaffCounts; label: string }[]> = {
     agency: [{ key: 'confirmed', label: 'Confirmed' }, { key: 'cancelled', label: 'Cancelled' }, { key: 'sms', label: 'SMS sent' }],
     online_sales: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }, { key: 'inquiries', label: 'Inquiries called' }],
     manager: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'inquiries', label: 'Inquiries called' }, { key: 'sms', label: 'SMS sent' }],
-    factory: [{ key: 'scans', label: 'Pieces scanned' }, { key: 'challans', label: 'Challans issued' }],
+    factory: [],
     // Order numbers mean nothing for these two; their work is on their own pages.
     accounts: [],
     hr: [],
-    admin: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }, { key: 'challans', label: 'Challans issued' }],
-    superadmin: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }, { key: 'challans', label: 'Challans issued' }],
+    admin: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }],
+    superadmin: [{ key: 'taken', label: 'Orders taken' }, { key: 'confirmed', label: 'Confirmed' }, { key: 'shipped', label: 'Sent to courier' }],
 };
 const PERIODS = [
     { key: 'today', label: 'Today', from: () => dhakaToday() },

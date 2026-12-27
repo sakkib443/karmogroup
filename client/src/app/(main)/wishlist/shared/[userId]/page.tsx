@@ -8,6 +8,7 @@ import { useParams } from 'next/navigation';
 import { LuHeart, LuCircleAlert } from 'react-icons/lu';
 import NewProductCard from '@/components/shared/NewProductCard';
 import { useGetSharedWishlistQuery } from '@/redux/api/userApi';
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Public, read-only shared wishlist: /wishlist/shared/[userId].
@@ -50,7 +51,7 @@ export default function SharedWishlistPage() {
                     <LuHeart size={18} className="text-[var(--color-primary)]" />
                 </span>
                 <div className="min-w-0">
-                    <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">Shared Wishlist</h1>
+                    <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight"><TwoTone>Shared Wishlist</TwoTone></h1>
                     <p className="text-[12px] text-slate-400">
                         {isLoading ? 'Loading…' : `${count} item${count !== 1 ? 's' : ''}`}
                     </p>
@@ -73,7 +74,7 @@ export default function SharedWishlistPage() {
             ) : isError ? (
                 <div className="bg-white rounded-lg shadow-sm p-10 sm:p-14 text-center">
                     <LuCircleAlert size={48} className="mx-auto text-slate-200 mb-4" />
-                    <h3 className="text-lg font-bold text-slate-700 mb-1">Wishlist not found</h3>
+                    <h3 className="text-lg font-bold text-slate-700 mb-1"><TwoTone>Wishlist not found</TwoTone></h3>
                     <p className="text-sm text-slate-400 mb-5">This shared wishlist link may be invalid or no longer available.</p>
                     <Link
                         href="/"
@@ -86,7 +87,7 @@ export default function SharedWishlistPage() {
             ) : count === 0 ? (
                 <div className="bg-white rounded-lg shadow-sm p-10 sm:p-14 text-center">
                     <LuHeart size={48} className="mx-auto text-slate-200 mb-4" />
-                    <h3 className="text-lg font-bold text-slate-700 mb-1">This wishlist is empty</h3>
+                    <h3 className="text-lg font-bold text-slate-700 mb-1"><TwoTone>This wishlist is empty</TwoTone></h3>
                     <p className="text-sm text-slate-400 mb-5">There are no saved items to show right now.</p>
                     <Link
                         href="/"

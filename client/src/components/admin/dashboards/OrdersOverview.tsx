@@ -4,7 +4,7 @@
  * The super admin / admin / manager dashboard's numbers, from GET /reports/overview (the
  * period there is Analytics' sales report for the same days, so both pages agree):
  *   TodayCards   — today at a glance (Dhaka day, midnight to midnight)
- *   OrdersTrend  — orders or sales per day for the running 7 or 30 days, a smooth area
+ *   OrdersTrend  — orders or sales per day for the running 7 or 30 days, or per hour for 1 or 2, a smooth area
  *                  chart, with that period's totals in the panel beside it
  * OrderPipeline (orders per step) and the pieces above also make up Analytics' Orders tab.
  */
@@ -63,8 +63,10 @@ export function Shortcuts({ links, className }: { links: { href: string; icon: R
 
 /* ─── Today ──────────────────────────────────────────────── */
 
-export function TodayCard({ label, value, hint, icon, tone, href }: {
+export function TodayCard({ label, value, hint, icon, tone, href, onClick }: {
     label: string; value: React.ReactNode; hint?: React.ReactNode; icon: React.ReactNode; tone: string; href?: string;
+    /** Instead of `href`, where the page shows those orders itself. */
+    onClick?: () => void;
 }) {
     const [from, to, ground, edge] = toneOf(tone);
     const body = (
@@ -80,20 +82,24 @@ export function TodayCard({ label, value, hint, icon, tone, href }: {
             {hint && (
                 <p className="mt-4 flex items-center justify-between gap-2 border-t border-gray-900/[0.06] pt-3 text-xs text-gray-600">
                     <span className="min-w-0">{hint}</span>
-                    {href && <LuArrowUpRight size={14} className="shrink-0 text-gray-400 transition-colors group-hover:text-gray-800" />}
+                    {(href || onClick) && <LuArrowUpRight size={14} className="shrink-0 text-gray-400 transition-colors group-hover:text-gray-800" />}
                 </p>
             )}
         </>
     );
     const cls = cx('group block p-5', SURFACE);
     const paint = { backgroundColor: ground, borderColor: edge };
+    if (onClick) return <button type="button" onClick={onClick} className={cx(cls, LIFT, 'w-full text-left')} style={paint}>{body}</button>;
     return href
         ? <Link href={href} className={cx(cls, LIFT)} style={paint}>{body}</Link>
         : <div className={cls} style={paint}>{body}</div>;
 }
 
+/** An open dashboard asks for new numbers every minute, but not while its tab is hidden. */
+export const LIVE = { pollingInterval: 60_000, skipPollingIfUnfocused: true };
+
 export function TodayCards() {
-    const { data, isLoading } = useGetOverviewQuery(30);
+    const { data, isLoading } = useGetOverviewQuery(30, LIVE);
     const t: Partial<NonNullable<typeof data>['data']['today']> = data?.data?.today || {};
     const v = (x: unknown) => (isLoading ? '…' : n(x));
     return (
@@ -104,7 +110,7 @@ export function TodayCards() {
                 href={`${ORDERS}?date=today`}
             />
             <TodayCard
-                label="Awaiting confirmation" value={v(t.pending)} tone="bg-amber-500" icon={<LuPhoneCall size={18} />}
+                label="Pending orders" value={v(t.pending)} tone="bg-amber-500" icon={<LuPhoneCall size={18} />}
                 hint={isLoading ? 'Waiting for the call' : `Waiting for the call${t.hold ? ` · ${n(t.hold)} on hold` : ''}`} href={`${ORDERS}?status=pending`}
             />
             <TodayCard
@@ -165,9 +171,15 @@ const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString
 /** "2026-10" → "Oct 26" (Analytics' long ranges are drawn month by month). */
 const monthLabel = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 
-/** Orders or sales per day (or per month with `by="month"`), as a smooth area chart. */
+/** "2026-12-28T14" → "2 pm". */
+const hourOf = (key: string) => Number(key.slice(11));
+const hourText = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}`;
+/** An hour under the chart; midnight carries the day's name. */
+const hourLabel = (key: string) => (hourOf(key) ? hourText(hourOf(key)) : key.slice(0, 10) === TODAY() ? 'Today' : dayLabel(key.slice(0, 10)));
+
+/** Orders or sales per day (per month or hour with `by`), as a smooth area chart. */
 export function DailyChart({ daily, metric, by = 'day', height = 280, money = 'Sales', noun }: {
-    daily: { date: string; orders: number; revenue: number }[]; metric: 'orders' | 'revenue'; by?: 'day' | 'month'; height?: number;
+    daily: { date: string; orders: number; revenue: number }[]; metric: 'orders' | 'revenue'; by?: 'day' | 'month' | 'hour'; height?: number;
     /** What `revenue` is called here. */
     money?: string;
     /** Counts something other than orders ("Applications"): no money line. */
@@ -199,7 +211,8 @@ export function DailyChart({ daily, metric, by = 'day', height = 280, money = 'S
     const area = pts.length ? `${line} L${pts[pts.length - 1].x},${y(0)} L${pts[0].x},${y(0)} Z` : '';
     /* As many date labels as fit (~58px each, at most 8), so they never run into each other on a phone. */
     const fit = Math.max(2, Math.min(8, Math.floor(innerW / 58)));
-    const every = Math.max(1, Math.ceil(daily.length / fit));
+    const least = Math.max(1, Math.ceil(daily.length / fit));
+    const every = by === 'hour' ? [1, 2, 3, 4, 6, 12].find((k) => k >= least) || 24 : least;
     const fmt = metric === 'orders' ? (v: number) => n(v) : compactTaka;
     const allZero = values.every((v) => !v);
 
@@ -215,7 +228,7 @@ export function DailyChart({ daily, metric, by = 'day', height = 280, money = 'S
     return (
         <div ref={wrap} className="relative w-full min-w-0 overflow-hidden">
             <svg width={w} height={H} className="block" onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img"
-                aria-label={`${metric === 'orders' ? noun || 'Orders' : money} per day`}>
+                aria-label={`${metric === 'orders' ? noun || 'Orders' : money} per ${by}`}>
                 <defs>
                     <linearGradient id="dash-area" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={BRAND} stopOpacity={0.3} />
@@ -230,7 +243,7 @@ export function DailyChart({ daily, metric, by = 'day', height = 280, money = 'S
                 ))}
                 {daily.map((d, i) => (i % every === 0 || i === daily.length - 1) && (i === daily.length - 1 || x(daily.length - 1) - x(i) >= 62) ? (
                     <text key={d.date} x={x(i)} y={H - 8} textAnchor={i === daily.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'} fontSize="11" fill="#9ca3af">
-                        {by === 'month' ? monthLabel(d.date) : d.date === TODAY() ? 'Today' : dayLabel(d.date)}
+                        {by === 'month' ? monthLabel(d.date) : by === 'hour' ? hourLabel(d.date) : d.date === TODAY() ? 'Today' : dayLabel(d.date)}
                     </text>
                 ) : null)}
                 <path d={area} fill="url(#dash-area)" />
@@ -244,7 +257,7 @@ export function DailyChart({ daily, metric, by = 'day', height = 280, money = 'S
             </svg>
 
             {allZero && (
-                <p className="pointer-events-none absolute inset-x-0 top-[42%] text-center text-sm text-gray-400">No {(noun || 'Orders').toLowerCase()} in these days yet.</p>
+                <p className="pointer-events-none absolute inset-x-0 top-[42%] text-center text-sm text-gray-400">No {(noun || 'Orders').toLowerCase()} {by === 'hour' ? 'in these hours' : 'in these days'} yet.</p>
             )}
 
             {h && hover != null && (
@@ -254,7 +267,7 @@ export function DailyChart({ daily, metric, by = 'day', height = 280, money = 'S
                 >
                     <p className="font-semibold text-gray-900">{by === 'month'
                         ? new Date(`${h.date}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-                        : new Date(`${h.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+                        : `${new Date(`${h.date.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}${by === 'hour' ? `, ${hourText(hourOf(h.date))} – ${hourText(hourOf(h.date) + 1)}` : ''}`}</p>
                     <p className="mt-1 flex justify-between gap-4 text-gray-600"><span>{noun || 'Orders'}</span><span className="font-semibold text-gray-900">{n(h.orders)}</span></p>
                     {!noun && <p className="flex justify-between gap-4 text-gray-600"><span>{money}</span><span className="font-semibold text-gray-900">{taka(h.revenue)}</span></p>}
                 </div>
@@ -308,33 +321,39 @@ export function Collected({ pct }: { pct: number }) {
 }
 
 export function OrdersTrend() {
-    const [days, setDays] = useState<7 | 30>(30);
+    const [days, setDays] = useState<1 | 2 | 7 | 30>(30);
     const [metric, setMetric] = useState<'orders' | 'revenue'>('orders');
-    const { data, isLoading, isFetching, isError } = useGetOverviewQuery(days);
+    const { data, isLoading, isError } = useGetOverviewQuery(days, LIVE);
     const o = data?.data;
     const daily = useMemo(() => o?.daily || [], [o]);
     const p: Partial<NonNullable<typeof o>['period']> = o?.period || {};
     const vendors = o?.vendors;
-    const range = o ? `${dayLabel(p.from || '')} → ${dayLabel(p.to || '')}` : '';
+    // The words follow the numbers on screen: the last ones stay until the new ones are in.
+    const shown = o?.days || days;
+    const hourly = shown <= 2;
+    const range = o ? (shown === 1 ? `Today, ${dayLabel(p.to || '')}` : `${dayLabel(p.from || '')} → ${dayLabel(p.to || '')}`) : '';
+    // The hour with the most orders (or sales), said in words above the hourly chart.
+    const top = hourly ? daily.reduce<(typeof daily)[number] | null>((a, d) => (d[metric] > (a?.[metric] || 0) ? d : a), null) : null;
+    const busiest = top && top.orders > 1 ? ` · most at ${hourText(hourOf(top.date))}${shown === 2 ? (top.date.slice(0, 10) === p.to ? ' today' : ' yesterday') : ''} (${metric === 'orders' ? n(top.orders) : taka(top.revenue)})` : '';
 
     return (
         <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
             {/* grid-cols-1 = minmax(0,1fr): the column follows the screen, not the chart's width. */}
-            <Panel title={metric === 'orders' ? 'Daily orders' : 'Daily sales'} description={range ? `${range}, last ${days} days` : 'Loading…'}
+            <Panel title={`${metric === 'orders' ? 'Orders' : 'Sales'} ${hourly ? 'by hour' : 'by day'}`} description={range ? (hourly ? `${range}${busiest}` : `${range}, last ${shown} days`) : 'Loading…'}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <Toggle value={days} onChange={setDays} options={[{ value: 7, label: '7 days' }, { value: 30, label: '30 days' }]} />
+                        <Toggle value={days} onChange={setDays} options={[{ value: 1, label: '1 day' }, { value: 2, label: '2 days' }, { value: 7, label: '7 days' }, { value: 30, label: '30 days' }]} />
                         <Toggle value={metric} onChange={setMetric} options={[{ value: 'orders', label: 'Orders' }, { value: 'revenue', label: 'Sales' }]} />
                     </div>
                 }>
-                <div className={cx('transition-opacity', isFetching && 'opacity-60')}>
-                    {isError ? <p className="py-24 text-center text-sm text-red-600">Could not load the chart.</p>
+                <div className={cx('transition-opacity', !!o && shown !== days && 'opacity-60')}>
+                    {isError && !o ? <p className="py-24 text-center text-sm text-red-600">Could not load the chart.</p>
                         : isLoading || !daily.length ? <div className="h-[250px] sm:h-[430px] animate-pulse rounded-md bg-gray-50" />
-                            : <DailyChart daily={daily} metric={metric} height={430} />}
+                            : <DailyChart daily={daily} metric={metric} by={hourly ? 'hour' : 'day'} height={430} />}
                 </div>
             </Panel>
 
-            <Panel title={`Last ${days} days`} description="Orders and money">
+            <Panel title={shown === 1 ? 'Today' : `Last ${shown} days`} description="Orders and money">
                 <p className="flex items-baseline gap-2">
                     <span className="text-[34px] font-semibold leading-none tracking-tight text-gray-900">{isLoading ? '…' : n(p.orders)}</span>
                     <span className="text-sm text-gray-500">{p.orders === 1 ? 'order' : 'orders'} · {n(p.pieces)} {p.pieces === 1 ? 'piece' : 'pieces'}</span>
@@ -360,13 +379,12 @@ export function OrdersTrend() {
 
 /* ─── Pipeline ───────────────────────────────────────────── */
 
-const PIPELINE: { key: string; label: string; of?: string[] }[] = [
+const PIPELINE: Step[] = [
     { key: 'all', label: 'All orders' },
     { key: 'pending', label: 'Pending' },
     { key: 'hold', label: 'Hold' },
     { key: 'confirmed', label: 'Confirmed' },
     { key: 'factory', label: 'Factory' },
-    { key: 'challan_ready', label: 'Challan ready' },
     { key: 'courier_entry', label: 'Courier entry' },
     { key: 'shipped', label: 'Shipped' },
     { key: 'out_on_road', label: 'On the way', of: ['on_the_way', 'out_for_delivery', 'delivery_attempt'] },
@@ -403,8 +421,11 @@ export function StepTile({ label, value, color, share, href, onClick, active, ma
 }
 
 /** Orders at every step. `query` is added to each step's link to the Orders page. */
-export function OrderPipeline({ total, count, query = '', description = 'Click a step to open those orders', className = 'mb-5' }: {
+export type Step = { key: string; label: string; of?: string[] };
+export function OrderPipeline({ total, count, query = '', description = 'All time. Click a step to open those orders', className = 'mb-5', active, onPick }: {
     total?: number; count: (status: string) => number; query?: string; description?: string; className?: string;
+    /** The page shows the step's orders itself: `active` is the one chosen. */
+    active?: string; onPick?: (step: Step) => void;
 }) {
     return (
         <Panel title="Order pipeline" description={description} className={className}>
@@ -416,7 +437,7 @@ export function OrderPipeline({ total, count, query = '', description = 'Click a
                     const share = total ? (Number(value || 0) / total) * 100 : 0;
                     const params = [p.key !== 'all' && `status=${p.key}`, query].filter(Boolean).join('&');
                     return (
-                        <StepTile key={p.key} href={params ? `${ORDERS}?${params}` : ORDERS} label={p.label} value={n(value)} color={color}
+                        <StepTile key={p.key} {...(onPick ? { onClick: () => onPick(p), active: active === p.key } : { href: params ? `${ORDERS}?${params}` : ORDERS })} label={p.label} value={n(value)} color={color}
                             share={p.key === 'all' ? 100 : share} />
                     );
                 })}

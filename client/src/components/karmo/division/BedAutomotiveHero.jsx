@@ -4,6 +4,7 @@ import HeroImage from "@/components/karmo/HeroImage";
 import { focusX } from "@/lib/phoneCrop";
 import { motion, useReducedMotion } from "framer-motion";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
+import { HeroButton } from "@/components/karmo/ViewProducts";
 
 /**
  * One banner, not a slider — the client asked to drop the automotive slide
@@ -25,7 +26,7 @@ export default function BedAutomotiveHero() {
   return (
     <section
       aria-label="Karmo bed and automotive foam"
-      className="relative isolate h-[calc(100vh-112px)] overflow-hidden bg-[#f7f8f8] text-[#17191c]"
+      className="relative isolate h-[min(112vw,62svh)] min-h-[360px] overflow-hidden md:h-[calc(100vh-112px)] md:min-h-0 bg-[#f7f8f8] text-[#17191c]"
     >
       {/* Fetched first; a phone gets only the slice it shows (HeroImage). */}
       <HeroImage
@@ -40,7 +41,7 @@ export default function BedAutomotiveHero() {
       {/* Dark overlay for text readability — unchanged, this part was fine. */}
       <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
 
-      <div className="absolute inset-0 flex flex-col items-start justify-center px-4 sm:px-8 lg:px-14 xl:px-20">
+      <div className="absolute inset-0 flex flex-col items-start justify-center px-4 max-md:pt-14 sm:px-8 lg:px-14 xl:px-20">
         <HeroHeading
           initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -49,7 +50,7 @@ export default function BedAutomotiveHero() {
              (`OverlayHeroSlider`'s title-card style) — this one had grown its
              own much larger, much heavier look (up to 3rem, font-semibold)
              that read as a different page. */
-          className="display whitespace-nowrap text-left uppercase text-white"
+          className="display max-sm:whitespace-normal whitespace-nowrap text-left uppercase text-white"
           style={{
             fontSize: "clamp(1.12rem, 0.92rem + 1.45vw, 2.4rem)",
             fontWeight: 350,
@@ -61,6 +62,7 @@ export default function BedAutomotiveHero() {
         >
           {SLIDE.title}
         </HeroHeading>
+        <HeroButton line="Sofa foam, bed foam and cushion foam of pure rubber grade. No fillers." className="mt-4" />
       </div>
     </section>
   );

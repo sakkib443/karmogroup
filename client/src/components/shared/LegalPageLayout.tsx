@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useGetLegalPageQuery } from '@/redux/api/siteContentApi';
+import TwoTone from "@/components/karmo/TwoTone";
 
 interface LegalPageProps {
     slug: string;
@@ -46,7 +47,7 @@ const LegalPageLayout = ({ slug, fallbackTitle, heading, fallbackContent }: Lega
             <div style={{ background: '#f5f6f7', borderBottom: '1px solid #ececec' }}>
                 <div className="legal-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', paddingTop: '28px', paddingBottom: '28px' }}>
                     <h1 style={{ fontSize: '20px', fontWeight: 700, color: '#2b2b2b', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>
-                        {title}
+                        <TwoTone>{title}</TwoTone>
                     </h1>
                     <nav style={{ fontSize: '12.5px', color: '#9a9a9a', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                         <Link href="/" style={{ color: '#9a9a9a', textDecoration: 'none' }}>Home</Link>
@@ -61,14 +62,14 @@ const LegalPageLayout = ({ slug, fallbackTitle, heading, fallbackContent }: Lega
                 <div className="legal-wrap">
                     {/* MAIN CONTENT */}
                     <main className="legal-main">
-                        <h2 className="legal-page-heading">{bigHeading}</h2>
+                        <h2 className="legal-page-heading"><TwoTone>{bigHeading}</TwoTone></h2>
                         <div className="legal-content" dangerouslySetInnerHTML={{ __html: content }} />
                     </main>
 
                     {/* PRODUCTS SIDEBAR */}
                     <aside className="legal-aside">
                         <div style={{ background: '#f7f7f8', border: '1px solid #ededed', padding: '24px 22px' }}>
-                            <h3 style={{ fontSize: '20px', fontWeight: 700, color: '#2b2b2b', margin: '0 0 20px' }}>Products</h3>
+                            <h3 style={{ fontSize: '20px', fontWeight: 700, color: '#2b2b2b', margin: '0 0 20px' }}><TwoTone>Products</TwoTone></h3>
                             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                                 {PRODUCTS.map((p, i) => (
                                     <li key={i} style={{ marginBottom: i < PRODUCTS.length - 1 ? '18px' : 0 }}>

@@ -7,6 +7,7 @@ import { TbCertificate, TbFeather, TbShieldCheck } from "react-icons/tb";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Mattress feature mosaic — Sleep Well claims (short) on top-left,
@@ -230,7 +231,7 @@ function CertCard({ item }) {
       </div>
       <div className="min-w-0">
         <h3 className="display text-[14px] font-bold uppercase leading-snug tracking-[0.04em] text-[#0b1a33] sm:text-[15px] lg:text-[16px]">
-          {item.title}
+          <TwoTone>{item.title}</TwoTone>
         </h3>
         <p className="body-copy mt-1.5 text-[12.5px] leading-[1.5] text-[#0b1a33]/62 sm:text-[13px]">
           {item.body}
@@ -247,8 +248,8 @@ function InsideIntroCard({ heading, accent, body }) {
       className={`flex flex-col justify-center px-5 py-5 sm:px-6 sm:py-6 ${LIGHT}`}
     >
       <h2 className="display section-heading title-card-line uppercase text-[#0b1a33]">
-        {heading}{" "}
-        {accent ? <span className="text-brand">{accent}</span> : null}
+        <TwoTone>{heading}{" "}
+        {accent ? <span className="text-brand">{accent}</span> : null}</TwoTone>
       </h2>
       {body ? (
         <p className="body-copy mt-2.5 text-[12.5px] leading-[1.5] text-[#0b1a33]/62 sm:text-[13px]">
@@ -640,7 +641,7 @@ function OrganizedLightCard({ item, reveal }) {
           className="display title-card-line uppercase text-[#0b1a33]"
           style={CARD_TYPE}
         >
-          {item.title}
+          <TwoTone>{item.title}</TwoTone>
         </h3>
         <p className="body-copy mt-1.5 text-[12.5px] leading-[1.5] text-[#0b1a33]/62 sm:text-[13px]">
           {item.overview}

@@ -8,7 +8,7 @@
 //   manager       operations lead: orders, products (no delete), customers, reports
 //   online_sales  after confirmation: challans, memo, courier, returns
 //   agency        call centre: confirms / cancels pending orders, sends the SMS
-//   factory       scans products out of the factory, issues each challan once
+//   factory       sees confirmed orders and downloads their challans, no prices
 //   accounts      accounts officer: the Accounts pages and payments received
 //   hr            job posts and applications (Career), and the staff below admin (Staff)
 
@@ -54,7 +54,7 @@ export const ROLE_HINT: Record<StaffRole, string> = {
     manager: 'Operations lead: the whole order flow, products (no delete), customers, reviews and reports.',
     online_sales: 'Takes phone and walk-in orders, then challans and memo, courier booking and returns.',
     agency: 'Calls new customers: confirms or cancels pending orders and sends the SMS. Nothing else.',
-    factory: 'Scans confirmed orders out of the factory and issues each challan once. Sees no prices.',
+    factory: 'Sees confirmed orders of their divisions and downloads the challans. Sees no prices.',
     accounts: 'Keeps the books: every Accounts page and payments received. Cannot delete a record or change opening balances.',
     hr: 'Runs hiring and looks after the staff: job posts, applications, staff accounts and what each person did.',
 };
@@ -66,14 +66,14 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
         'Money: Accounts overview, Courier payouts',
         'Users: add, edit, reset the password of, block and delete anyone (other super admins too)',
         'Every staff account, including who may see the money pages',
-        'Duplicate challans and memos',
+        'Duplicate memos',
     ],
     admin: [
         'The whole order flow, products (with delete), approvals, coupons, customers',
         'Payments, payment setup and refunds; store and shipping settings, site content, career',
         'Fraud check: mark orders fake or genuine, block a phone or IP',
         'Users: add, edit, reset the password of, block and delete customers, managers, online sales, agency, factory and HR members',
-        'Duplicate challans and memos, with a reason',
+        'Duplicate memos, with a reason',
         'Not: Accounts, Courier payouts; cannot touch other admins or super admins',
     ],
     manager: [
@@ -81,14 +81,14 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
         'Products: add and edit (no delete), reviews, inquiries',
         'Fraud check: mark orders fake or genuine, block a phone or IP',
         'Payments: mark an order paid, take an advance, see the report and each try to pay (no refunds)',
-        'Issue every challan and memo; print a duplicate with a reason',
+        'Download challans, issue the memo; print a duplicate memo with a reason',
         'Customers, sales reports, staff activity',
         'Not: settings, coupons, refunds, changing staff, money pages or accounts entries',
     ],
     online_sales: [
         'Every order, start to finish: add by hand, confirm, cancel, edit, move to any step, export',
         'Discounts and prices on an order; mark it paid or take an advance',
-        'Issue every challan and memo; print a duplicate with a reason',
+        'Download challans, issue the memo; print a duplicate memo with a reason',
         'Courier: book with Pathao / Steadfast, follow parcels, receive returns',
         'Inquiries, SMS',
         'Fraud check: mark orders fake or genuine, block a phone or IP',
@@ -103,8 +103,7 @@ export const ROLE_ACCESS: Record<StaffRole, string[]> = {
     ],
     factory: [
         'Confirmed orders of their divisions — names, sizes and quantities, no prices',
-        'Factory scan station: scan each product once',
-        'Issue each challan once, after every piece is scanned',
+        'Download the challans of those orders',
         'Not: pending orders, money, courier, any other menu, duplicates',
     ],
     accounts: [
@@ -132,7 +131,7 @@ const ROLE_PAGES: Record<string, string[]> = {
     manager: ['/', '/counters', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/products', '/reviews', '/customers', '/inquiries', '/analytics', '/compare', '/staff', '/payments', '/notifications', '/profile'],
     online_sales: ['/', '/orders', '/incomplete-orders', '/returns', '/sent-returned', '/courier', '/fraud-check', '/sms', '/inquiries', '/staff', '/notifications', '/profile'],
     agency: ['/', '/orders', '/sms', '/notifications', '/profile'],
-    factory: ['/', '/orders', '/factory', '/notifications', '/profile'],
+    factory: ['/', '/orders', '/notifications', '/profile'],
     accounts: ['/', '/accounts', '/payments', '/notifications', '/profile'],
     hr: ['/', '/jobs', '/staff', '/notifications', '/profile'],
 };
@@ -195,8 +194,6 @@ const ACTIONS = {
     note: ['superadmin', 'admin', 'manager', 'online_sales', 'agency', 'factory'],
     editOrder: ['superadmin', 'admin', 'manager', 'online_sales'],
     createOrder: ['superadmin', 'admin', 'manager', 'online_sales'],
-    scan: ['superadmin', 'admin', 'factory'],
-    issueChallan: ['superadmin', 'admin', 'manager', 'online_sales', 'factory'],
     issueMemo: ['superadmin', 'admin', 'manager', 'online_sales'],
     viewPapers: ['superadmin', 'admin', 'manager', 'online_sales', 'factory'],
     reprint: ['superadmin', 'admin', 'manager', 'online_sales'],
@@ -231,10 +228,13 @@ const STEPS: Record<string, Record<string, string[]>> = {
     agency: { pending: ['confirmed', 'cancelled', 'hold'], hold: ['pending', 'confirmed', 'cancelled'] },
 };
 
+/** Before the goods leave the factory: a manager or online sales may still cancel. */
+const STILL_HERE = ['pending', 'hold', 'confirmed', 'factory'];
+
 /** The statuses this role may move an order to from `from` (the server checks again). */
 export function nextStatuses(role: string | undefined, from: string, all: string[]): string[] {
     if (!role) return [];
     if (role === 'superadmin' || role === 'admin') return all.filter((s) => s !== from);
-    if (role === 'manager' || role === 'online_sales') return all.filter((s) => s !== from && s !== 'refunded');
+    if (role === 'manager' || role === 'online_sales') return all.filter((s) => s !== from && s !== 'refunded' && (s !== 'cancelled' || STILL_HERE.includes(from)));
     return STEPS[role]?.[from] || [];
 }

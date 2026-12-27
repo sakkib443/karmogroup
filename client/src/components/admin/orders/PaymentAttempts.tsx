@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { LuRefreshCw, LuUndo2 } from 'react-icons/lu';
+import { LuChevronDown, LuRefreshCw, LuUndo2 } from 'react-icons/lu';
 import { toast } from 'react-hot-toast';
 import { useGetOrderPaymentsQuery, useRecheckPaymentMutation, useRefundPaymentMutation, type IOrderPayment } from '@/redux/api/paymentApi';
 import { paymentMethodLabel } from '@/lib/orderStatus';
@@ -71,6 +71,7 @@ export default function PaymentAttempts({ order }: { order: { _id: string; order
     const { data, isError } = useGetOrderPaymentsQuery(order._id, { skip: !mayRead });
     const [recheck] = useRecheckPaymentMutation();
     const [busy, setBusy] = useState<string | null>(null);
+    const [open, setOpen] = useState(false);
     const [refunding, setRefunding] = useState<IOrderPayment | null>(null);
     const list = data?.data || [];
     if (!mayRead || (!list.length && !isError)) return null;
@@ -87,9 +88,11 @@ export default function PaymentAttempts({ order }: { order: { _id: string; order
     };
 
     return (
-        <div className="border-t border-gray-100 px-5 py-4">
-            <h3 className="text-sm font-semibold text-gray-900">Payment attempts</h3>
-            {isError ? <p className="mt-2 text-xs text-gray-400">Could not load the payment attempts.</p> : (
+        <div className="border-t border-gray-100 px-5 py-3">
+            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between text-sm font-semibold text-gray-900">
+                Payment attempts{list.length ? ` (${list.length})` : ''} <LuChevronDown size={15} className={`text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+            </button>
+            {!open ? null : isError ? <p className="mt-2 text-xs text-gray-400">Could not load the payment attempts.</p> : (
                 <ul className="mt-2 divide-y divide-gray-100">
                     {list.map((t) => {
                         const st = STATUS[t.status] || { label: t.status, tone: 'gray' as Tone };

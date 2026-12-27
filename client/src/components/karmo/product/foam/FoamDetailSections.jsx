@@ -28,6 +28,7 @@ import NoFillerRing from "@/components/karmo/product/foam/NoFillerRing";
 import FoamFeatureTriplet from "@/components/karmo/product/foam/FoamFeatureTriplet";
 import FoamTestingBand from "@/components/karmo/product/foam/FoamTestingBand";
 import { bandOf } from "@/components/karmo/product/productBands";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /* Same band height and gutter as the homepage. */
 export const BAND_H = "lg:h-[calc(100svh-32px)]";
@@ -60,9 +61,9 @@ export function Copy({ eyebrow, note, line1, line2, tagline, light = false, oneL
         className={`display section-heading title-card-line mt-3 uppercase ${oneLine ? "whitespace-nowrap" : ""} ${light ? "text-white" : "text-ink"}`}
         style={oneLine ? { fontSize: "clamp(1.6rem, 2.6vw, 3rem)" } : undefined}
       >
-        <span className={oneLine ? "whitespace-nowrap" : "block"}>{line1}</span>
+        <TwoTone off={light}><span className={oneLine ? "whitespace-nowrap" : "block"}>{line1}</span>
         {oneLine ? " " : null}
-        <span className={oneLine ? "whitespace-nowrap text-brand" : "block text-brand"}>{line2}</span>
+        <span className={oneLine ? "whitespace-nowrap text-brand" : "block text-brand"}>{line2}</span></TwoTone>
       </h2>
       <span className="mt-4 flex items-center gap-3">
         <span className="h-px w-10 bg-brand" />
@@ -529,7 +530,6 @@ function BuiltToLast({ catalogue }) {
         <ol className="mt-8 grid max-w-2xl gap-x-10 sm:grid-cols-2">
           {features.map((f, i) => (
             <li key={f} className="flex items-baseline gap-4 border-b border-white/20 py-3">
-              <span className="text-[12px] font-bold tabular-nums text-white/70">{String(i + 1).padStart(2, "0")}</span>
               <span className="text-[15px] font-semibold text-white">{f}</span>
             </li>
           ))}

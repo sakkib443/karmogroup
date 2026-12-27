@@ -1,5 +1,6 @@
 "use client";
 
+import TwoTone from "@/components/karmo/TwoTone";
 import Image from "next/image";
 
 import PagePath from "@/components/karmo/chrome/PagePath";
@@ -43,16 +44,16 @@ export default function FoamComingSoon({ foam: initial, trail, afterBanner }) {
       <PagePath trail={[...(trail || [["Foam", "/foam"], ["Bed & Automotive", "/foam/bed-automotive"]]), [foam.name.join(" ")]]} className="pt-5" />
       <section className="shell pb-16 pt-6 text-center lg:pb-20 lg:pt-5">
         <h1 className="text-[13px] font-semibold uppercase tracking-[0.3em] text-ink md:text-[15px]">
-          {lead} <span className="text-brand">{accent}</span>
+          <TwoTone>{lead} {accent ? <span>{accent}</span> : null}</TwoTone>
         </h1>
         {/* The size of every other section heading (client, 21 Dec 2026). */}
         <div className="mt-4 flex items-center justify-center gap-4">
         <FoamMark />
         <h2 aria-label="Coming Soon" className="display section-heading title-card-line flex gap-x-[0.3em] uppercase text-ink">
           {["Coming", "Soon"].map((word, w) => (
-            <span key={word} aria-hidden className="inline-block whitespace-nowrap">
+            <span key={word} aria-hidden className={`inline-block whitespace-nowrap ${w === 0 ? "text-brand" : ""}`}>
               {[...word].map((l, i) => (
-                <span key={i} className={css.letter} style={{ "--i": w * 6 + i }}>{l}</span>
+                <span key={i} className={css.letter} style={{ "--i": w * 6 + i, ...(w === 0 ? { "--ink": "#d44348", "--shine": "#1d1d1f" } : {}) }}>{l}</span>
               ))}
             </span>
           ))}

@@ -7,6 +7,7 @@ import LazyVideo from "@/components/karmo/LazyVideo";
 import useFilmRest from "@/components/karmo/useFilmRest";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
+import { HeroButton } from "@/components/karmo/ViewProducts";
 
 /**
  * A full-viewport video banner for the top of a division page — the video
@@ -178,7 +179,7 @@ export default function DivisionVideoHero({
     <section
       ref={sectionRef}
       aria-label={heading}
-      className={`relative isolate h-[calc(100vh-112px)] overflow-hidden text-white ${
+      className={`relative isolate h-[min(112vw,62svh)] min-h-[360px] overflow-hidden text-white md:h-[calc(100vh-112px)] md:min-h-0 ${
         image ? "bg-black" : "bg-[#f7f8f8]"
       }`}
     >
@@ -347,7 +348,7 @@ export default function DivisionVideoHero({
       {heading && (
         <div
           style={{ opacity: onFirst ? 1 : 0, transition: "opacity 1000ms ease-in-out", transform: headingShift }}
-          className={`absolute inset-0 z-[2] flex flex-col justify-center px-4 sm:px-8 lg:px-14 xl:px-20 ${
+          className={`pointer-events-none absolute inset-0 z-[2] flex flex-col justify-center px-4 sm:px-8 lg:px-14 xl:px-20 ${
             align === "left"
               ? "items-start text-left lg:pl-[max(3.5rem,calc((100vw-1600px)/2+4rem))]"
               : "items-center text-center"
@@ -361,7 +362,7 @@ export default function DivisionVideoHero({
                the one weight and size this site's video banners now share.
                Dead-centre both axes, at the client's ask — was right-aligned,
                vertically centred only. */
-            className="display whitespace-nowrap uppercase text-white"
+            className="display max-sm:whitespace-normal whitespace-nowrap uppercase text-white"
             style={{
               fontSize: "clamp(1.12rem, 0.92rem + 1.45vw, 2.4rem)",
               fontWeight: 350,
@@ -373,6 +374,7 @@ export default function DivisionVideoHero({
           >
             {heading}
           </HeroHeading>
+          {onFirst ? <HeroButton line="Poly, 280, 2001, HD, 4G, 1965 and Signature sofa foam sets." className="mt-4" /> : null}
         </div>
       )}
       {order.length > 1 ? (
@@ -506,10 +508,12 @@ export function TaglineCycler({ items, place, active, every = 3600, firstMs }) {
     const id = window.setTimeout(() => setCur((c) => (c + 1) % items.length), wait);
     return () => window.clearTimeout(id);
   }, [active, items.length, every, firstMs, cur]);
+  const left = place.align === "left";
+  const pad = left ? "px-4 sm:px-8 lg:px-14 xl:px-20 lg:pl-[max(3.5rem,calc((100vw-1600px)/2+4rem))] text-left" : "text-center";
   return (
     <div
       className="absolute"
-      style={{ left: place.left ?? "0", top: place.top ?? "22%", width: place.width ?? "60%", height: "2.4em", fontSize: "clamp(1.12rem, 0.92rem + 1.45vw, 2.4rem)" }}
+      style={{ left: place.left ?? "0", top: place.top ?? "22%", width: place.width ?? "60%", height: items.length > 1 ? "2.4em" : "1.1em", fontSize: "clamp(1.12rem, 0.92rem + 1.45vw, 2.4rem)" }}
     >
       {items.map((t, idx) => {
         const on = idx === cur;
@@ -519,7 +523,7 @@ export function TaglineCycler({ items, place, active, every = 3600, firstMs }) {
              Automotive heroes): white, light weight, wide tracking, soft dark shadow. */
           <p
             key={t}
-            className="display absolute inset-x-0 top-0 whitespace-nowrap text-center uppercase text-white"
+            className={`display absolute inset-x-0 top-0 whitespace-nowrap uppercase text-white ${pad}`}
             style={{
               fontWeight: 350,
               fontVariationSettings: '"wght" 350',
@@ -535,6 +539,7 @@ export function TaglineCycler({ items, place, active, every = 3600, firstMs }) {
           </p>
         );
       })}
+      {active ? <HeroButton line="Karmo sofa foam price in Bangladesh, in set and combo offers." className={`absolute inset-x-0 top-full mt-4 text-[16px] ${pad}`} /> : null}
     </div>
   );
 }

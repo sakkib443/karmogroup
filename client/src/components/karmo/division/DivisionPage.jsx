@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,6 +13,8 @@ import DivisionFeatures from "@/components/karmo/division/DivisionFeatures";
 import DivisionAbout from "@/components/karmo/division/DivisionAbout";
 import DivisionProducts from "@/components/karmo/division/DivisionProducts";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
+import { HeroProducts } from "@/components/karmo/ViewProducts";
+import { useHashScroll } from "@/components/karmo/useHashScroll";
 import StandardStrip from "@/components/karmo/home/StandardStrip";
 
 /* Sections only some categories have. Each is its own file, so a page downloads just the ones it shows
@@ -57,44 +59,6 @@ const MattressReviews = dynamic(() => import("@/components/karmo/division/Mattre
 const LOUNGE_HOVER_ZOOM =
   "[&_img]:transition-transform [&_video]:transition-transform [&_img]:duration-[1100ms] [&_video]:duration-[1100ms] [&_img]:ease-[cubic-bezier(0.22,1,0.36,1)] [&_video]:ease-[cubic-bezier(0.22,1,0.36,1)] hover:[&_img]:scale-[1.03] hover:[&_video]:scale-[1.03]";
 
-/** Scroll to `#hash` after navigation (Next client router often skips this). */
-function useHashScroll() {
-  useEffect(() => {
-    const go = () => {
-      const id = window.location.hash?.replace(/^#/, "");
-      if (!id) return;
-      const run = () => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-      };
-      /* Two frames + short delay so hero/images finish laying out. */
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          run();
-          window.setTimeout(run, 120);
-        });
-      });
-    };
-
-    /* A second click on the link of the section already in the address changes nothing there, so no
-       hashchange comes: scroll to it again ourselves. */
-    const again = (e) => {
-      const a = e.target.closest?.("a[href*='#']");
-      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (a.closest("[data-tap-opens]") && window.matchMedia("(hover: none)").matches) return;
-      if (a.hash && a.hash === window.location.hash && a.pathname === window.location.pathname) go();
-    };
-
-    go();
-    window.addEventListener("hashchange", go);
-    document.addEventListener("click", again);
-    return () => {
-      window.removeEventListener("hashchange", go);
-      document.removeEventListener("click", again);
-    };
-  }, []);
-}
 function ZonesIcon({ id, className = "" }) {
   const stroke = {
     fill: "none",
@@ -160,9 +124,11 @@ export default function DivisionPage({ data, children }) {
   /* The photo band in the middle of the page. A page that lifts its lounge band to the top as
      the hero (Bed & Automotive) names its middle band `loungeBand` instead. */
   const loungeBand = data.lounge?.asHero ? data.loungeBand : data.lounge;
+  const hasProducts = Boolean(data.setProducts || (data.products && !data.products.hidden));
 
   return (
     <>
+      <HeroProducts value={hasProducts}>
       <div className="relative">
       <HeroSearchHeading />
       {data.bedAutomotiveHero && <BedAutomotiveHero />}
@@ -175,6 +141,7 @@ export default function DivisionPage({ data, children }) {
         <DivisionAbout {...data.about} />
       )}
       </div>
+      </HeroProducts>
       {data.useHomeTrustStrip ? (
         <StandardStrip />
       ) : (
@@ -353,6 +320,7 @@ export default function DivisionPage({ data, children }) {
         </div>
       )}
       {/* Furniture: the plain Set Foam row above the combo offers (client, 21 Dec 2026). */}
+      {hasProducts && <div id="products" aria-hidden className="scroll-mt-[7.5rem]" />}
       {data.setProducts && <DivisionProducts {...data.setProducts} />}
       {data.products && !data.products.hidden ? (
         data.products.groups ? (

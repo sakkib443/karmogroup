@@ -12,6 +12,7 @@ import {
 import { useLazyTrackOrderQuery } from '@/redux/api/orderApi';
 import { getStatusConfig, paymentMethodLabel } from '@/lib/orderStatus';
 import OrderProgressTracker from '@/components/orders/OrderProgressTracker';
+import TwoTone from "@/components/karmo/TwoTone";
 
 /* ───────── Types of the public track contract ───────── */
 interface TimelineEntry {
@@ -133,7 +134,7 @@ function TrackOrderInner() {
                     >
                         <LuPackage size={26} strokeWidth={2} />
                     </div>
-                    <h1 className="text-2xl font-bold text-gray-900">Track Your Order</h1>
+                    <h1 className="text-2xl font-bold text-gray-900"><TwoTone>Track Your Order</TwoTone></h1>
                     <p className="text-sm text-gray-500 mt-1">
                         Enter your Order ID to see the latest delivery status.
                     </p>
@@ -241,7 +242,7 @@ function TrackOrderInner() {
 
                         {/* Order timeline */}
                         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-                            <h2 className="text-sm font-bold text-gray-900 mb-4">Order Timeline</h2>
+                            <h2 className="text-sm font-bold text-gray-900 mb-4"><TwoTone>Order Timeline</TwoTone></h2>
                             <Timeline entries={track.timeline || []} />
                         </div>
                     </div>

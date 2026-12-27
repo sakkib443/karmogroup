@@ -14,6 +14,7 @@ import LazyVideo from "@/components/karmo/LazyVideo";
 import HeroImage from "@/components/karmo/HeroImage";
 import { focusX } from "@/lib/phoneCrop";
 import { useHeroTag } from "@/components/karmo/chrome/pageHeading";
+import { HeroButton, useHeroProducts } from "@/components/karmo/ViewProducts";
 
 const EASE = [0.33, 1, 0.68, 1];
 const AUTOPLAY_MS = 5600;
@@ -450,6 +451,7 @@ export default function OverlayHeroSlider({
 }) {
   const heroTag = useHeroTag();
   const reduce = useReducedMotion();
+  const sells = useHeroProducts();
   const [active, setActive] = useState(0);
   const firstAdvanceDone = useRef(false);
   /* Slides whose pictures are on the page: the one showing, the ones already seen, and — a moment
@@ -510,7 +512,7 @@ export default function OverlayHeroSlider({
   const frameClass =
     frameClassName ||
     (size === "viewport"
-      ? "relative h-[min(78svh,620px)] min-h-[520px] w-full md:h-[calc(100svh-112px)] md:min-h-[calc(100svh-112px)]"
+      ? "relative h-[min(112vw,62svh)] min-h-[360px] w-full md:h-[calc(100svh-112px)] md:min-h-[calc(100svh-112px)]"
       : "relative h-[min(68svh,520px)] min-h-[420px] w-full md:h-auto md:min-h-0 md:aspect-[1916/821]");
 
   return (
@@ -778,7 +780,7 @@ export default function OverlayHeroSlider({
                     middle
                       ? "items-center justify-center"
                       : center
-                      ? "items-start justify-center pt-[min(30vh,13rem)] md:pt-[min(32vh,15rem)]"
+                      ? "items-start justify-center pt-[min(30vh,22vw)] md:pt-[min(32vh,15rem)]"
                       : titleCard && right
                         ? "items-center justify-end"
                       : s.valign === "top"
@@ -855,6 +857,7 @@ export default function OverlayHeroSlider({
                             {s.sub}
                           </p>
                         ) : null}
+                        {on ? <HeroButton line={s.line} className="mt-5" /> : null}
                       </motion.div>
                     ) : (
                       <>
@@ -909,8 +912,8 @@ export default function OverlayHeroSlider({
                             }}
                           >
                             <span className="inline whitespace-nowrap">
-                              {s.headingLead}{" "}
-                            </span>
+                              {s.headingLead}
+                            </span>{" "}
                             {hasAccent ? (
                               <span className="inline whitespace-nowrap text-brand">
                                 {s.headingAccent}
@@ -930,7 +933,8 @@ export default function OverlayHeroSlider({
                             {s.kicker}
                           </motion.p>
                         ) : null}
-                        {primary ? (
+                        {sells && on ? <HeroButton line={s.line} className="mt-5" /> : null}
+                        {primary && !sells ? (
                           <motion.div variants={copyItem}>
                             <Link
                               href={primary.href}

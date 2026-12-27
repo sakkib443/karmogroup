@@ -15,6 +15,7 @@ import {
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import LazyVideo from "@/components/karmo/LazyVideo";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Split under the About band. `#ECE5DE` fill so the block reads as its own
@@ -73,8 +74,8 @@ export default function DivisionSpotlight({
           className="flex flex-col justify-center px-6 py-16 md:px-14 lg:px-20 lg:py-24 xl:pl-[max(5rem,calc((100vw-1600px)/2+5rem))] xl:pr-12"
         >
           <h2 className="display section-heading title-card-line uppercase text-ink">
-            {headingLead}{" "}
-            <span className="text-brand">{headingAccent}</span>
+            <TwoTone>{headingLead}{" "}
+            <span className="text-brand">{headingAccent}</span></TwoTone>
           </h2>
 
           <ul className="mt-7 space-y-4">

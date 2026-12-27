@@ -10,6 +10,7 @@ import { BsWhatsapp } from "react-icons/bs";
 import { contactFaqs } from "@/components/karmo/contact/contactData";
 import LeafRule from "@/components/karmo/about/LeafRule";
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * FAQs (#faqs). At least one screen tall on a computer. Left: the heading and a
@@ -38,7 +39,7 @@ export default function ContactFaqs({ phone, waNumber }) {
         <motion.div variants={fade} className="lg:col-span-5">
           <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-brand">{c.eyebrow}</span>
           <h2 className="display section-heading title-card-line mt-3 uppercase text-ink">
-            {c.titleLead} <span className="text-brand">{c.titleAccent}</span>
+            <TwoTone>{c.titleLead} <span className="text-brand">{c.titleAccent}</span></TwoTone>
           </h2>
           <LeafRule align="left" className="mt-4" />
           <p className="body-copy mt-5 max-w-md text-[14.5px] leading-[1.7] text-ink/60">{c.lead}</p>
@@ -78,7 +79,6 @@ export default function ContactFaqs({ phone, waNumber }) {
         <motion.ul variants={fade} className="space-y-3 lg:col-span-7 lg:self-center">
           {c.items.map((f, i) => {
             const isOpen = open === i;
-            const n = String(i + 1).padStart(2, "0");
             return (
               <li
                 key={f.q}
@@ -96,7 +96,6 @@ export default function ContactFaqs({ phone, waNumber }) {
                     isOpen ? "border-brand" : "border-transparent"
                   }`}
                 >
-                  <span className="display w-8 shrink-0 text-[0.95rem] font-bold tabular-nums text-brand">{n}</span>
                   <span className="flex-1 text-[15px] font-semibold leading-snug text-ink sm:text-[16px]">{f.q}</span>
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center border transition-colors duration-300 ${
@@ -108,7 +107,7 @@ export default function ContactFaqs({ phone, waNumber }) {
                 </button>
                 <div className={`grid transition-[grid-template-rows] duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                   <div className="overflow-hidden">
-                    <p className="body-copy border-l-[3px] border-brand px-5 pb-5 pl-[4.25rem] text-[14px] leading-[1.75] text-ink/60 sm:px-6 sm:pl-[4.75rem]">
+                    <p className="body-copy border-l-[3px] border-brand px-5 pb-5 text-[14px] leading-[1.75] text-ink/60 sm:px-6">
                       {f.a}
                     </p>
                   </div>

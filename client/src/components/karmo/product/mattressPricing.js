@@ -5,18 +5,30 @@
 
 export const DISCOUNT_OPTIONS = [10, 15, 20, 25];
 
-/** Minimum billable footprint for CFT models (inch). */
+/** The smallest bill (inch), from the client's price list of 16-04-2025: "never billed below 78×36". */
 const MIN_BILL = { length: 78, width: 36 };
 
 /** Area threshold for Pillow / Euro Top SFT rate tiers (inch). */
 const SFT_TIER = { length: 78, width: 48 };
 
-function applyMinBill(length, width) {
-  if (length < MIN_BILL.length || width < MIN_BILL.width) {
+/**
+ * A footprint smaller than 78×36 is billed as 78×36; anything larger is billed at its own size.
+ * It goes by area: checking each side alone billed a 72×60 as a 78×36 (found 28 Dec 2026).
+ * `listed`: smaller sizes the price list does name, sold at their own price.
+ */
+function applyMinBill(length, width, listed = []) {
+  const long = Math.max(length, width);
+  const short = Math.min(length, width);
+  if (listed.some(([l, w]) => l === long && w === short)) return { length, width };
+  if (length * width < MIN_BILL.length * MIN_BILL.width) {
     return { length: MIN_BILL.length, width: MIN_BILL.width };
   }
   return { length, width };
 }
+
+/** The one size under 78×36 on the client's list: 72×36, spring mattresses only. */
+const SPRING_LISTED = [[72, 36]];
+const SPRING_MIN_NOTE = "Sizes below 78×36 inch are billed as 78×36 inch, except 72×36 inch.";
 
 function quoteSft(length, width, rate) {
   return (length * width) / 144 * rate;
@@ -34,6 +46,7 @@ function quoteCft(length, width, height, rate) {
  * @property {number} [heightMax]
  * @property {number[]} [heightOptions]
  * @property {boolean} [minBill]
+ * @property {number[][]} [listedSmall]  sizes under the minimum bill that have their own list price
  * @property {number} [cftRate]
  * @property {{ small: number, large: number }} [sftTiers]  SFT rate up to 78×48 inch / above it
  * @property {Record<string, number>} [heightRates]         SFT rate by height (inch)
@@ -46,7 +59,10 @@ export const PRICING_RULES = {
     mode: "sft",
     heightFixed: 12,
     sftTiers: { small: 1500, large: 1350 },
+    minBill: true,
+    listedSmall: SPRING_LISTED,
     notes: [
+      SPRING_MIN_NOTE,
       "Height is fixed at 12 inch.",
       "78×48 inch or smaller — ৳1500 / SFT; larger — ৳1350 / SFT.",
       "Formula: Length × Width ÷ 144 × SFT Price",
@@ -56,7 +72,10 @@ export const PRICING_RULES = {
     mode: "sft",
     heightFixed: 12,
     sftTiers: { small: 1400, large: 1250 },
+    minBill: true,
+    listedSmall: SPRING_LISTED,
     notes: [
+      SPRING_MIN_NOTE,
       "Height is fixed at 12 inch.",
       "78×48 inch or smaller — ৳1400 / SFT; larger — ৳1250 / SFT.",
       "Formula: Length × Width ÷ 144 × SFT Price",
@@ -66,7 +85,10 @@ export const PRICING_RULES = {
     mode: "sft",
     heightOptions: [8, 10],
     heightRates: { 8: 500, 10: 610 },
+    minBill: true,
+    listedSmall: SPRING_LISTED,
     notes: [
+      SPRING_MIN_NOTE,
       "8 inch height — ৳500 / SFT; 10 inch height — ৳610 / SFT.",
       "Formula: Length × Width ÷ 144 × SFT Price",
     ],
@@ -147,6 +169,7 @@ function notesOf(rule) {
   if (rule.mode === "sft") {
     if (rule.heightRates) out.push(Object.entries(rule.heightRates).map(([h, r]) => `${h} inch height — ${taka(r)} / SFT`).join("; ") + ".");
     else if (rule.sftTiers) out.push(`78×48 inch or smaller — ${taka(rule.sftTiers.small)} / SFT; larger — ${taka(rule.sftTiers.large)} / SFT.`);
+    if (rule.minBill) out.push(SPRING_MIN_NOTE);
     out.push("Formula: Length × Width ÷ 144 × SFT Price");
   } else {
     out.push(`${taka(rule.cftRate)} CFT Price.`);
@@ -274,7 +297,7 @@ export function quoteMattressPrice(
   }
 
   if (rule.minBill) {
-    ({ length: l, width: w } = applyMinBill(l, w));
+    ({ length: l, width: w } = applyMinBill(l, w, rule.listedSmall));
   }
 
   let rate = null;

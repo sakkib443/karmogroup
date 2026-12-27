@@ -1,5 +1,6 @@
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import ImagePlaceholder from "./ImagePlaceholder";
+import TwoTone from "@/components/karmo/TwoTone";
 
 /**
  * Low-fidelity layout for a Chemicals & Polymers section page — built for
@@ -70,7 +71,7 @@ export default function ChemicalSectionWireframe({
             <ImagePlaceholder label="Product photo" ratio="4/3" />
             <div>
               <h2 className="display text-[20px] font-bold uppercase tracking-[0.04em] text-ink">
-                {intro.heading}
+                <TwoTone>{intro.heading}</TwoTone>
               </h2>
               <p className="body-copy mt-3 text-[14px] leading-[1.7] text-ink/60">
                 {intro.body}
@@ -85,14 +86,14 @@ export default function ChemicalSectionWireframe({
         <section className="border-b border-ink/10 bg-[#faf9f7]">
           <div className="shell py-10 sm:py-14">
             <h2 className="display text-center text-[20px] font-bold uppercase tracking-[0.04em] text-ink">
-              Products
+              <TwoTone>Products</TwoTone>
             </h2>
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((p) => (
                 <div key={p.id} className="border border-ink/12 bg-white p-4">
                   <ImagePlaceholder label={p.name} ratio="1/1" />
                   <h3 className="display mt-4 text-[14px] font-bold uppercase tracking-[0.06em] text-ink">
-                    {p.name}
+                    <TwoTone>{p.name}</TwoTone>
                   </h3>
                   {p.note && (
                     <p className="body-copy mt-1.5 text-[12.5px] leading-[1.5] text-ink/55">

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useVerifyEmailMutation, useResendVerificationMutation } from '@/redux/api/authApi';
 import { toast } from 'react-hot-toast';
 import { LuCircleCheck, LuCircleX, LuMail, LuArrowRight, LuRefreshCw } from 'react-icons/lu';
+import TwoTone from "@/components/karmo/TwoTone";
 
 const inputCls =
     'w-full pl-11 pr-4 py-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15';
@@ -72,7 +73,7 @@ const VerifyEmailInner = () => {
                     <div className="mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--color-primary)]/10">
                         <span className="w-7 h-7 border-[3px] border-[var(--color-primary)]/30 border-t-[var(--color-primary)] rounded-full animate-spin" />
                     </div>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Verifying your email…</h1>
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight"><TwoTone>Verifying your email…</TwoTone></h1>
                     <p className="mt-1.5 text-sm text-slate-500">Hold on a moment while we confirm your address.</p>
                 </div>
             )}
@@ -82,7 +83,7 @@ const VerifyEmailInner = () => {
                     <div className="mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center bg-green-100">
                         <LuCircleCheck size={28} className="text-green-600" />
                     </div>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Email verified!</h1>
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight"><TwoTone>Email verified!</TwoTone></h1>
                     <p className="mt-1.5 text-sm text-slate-500">Your account is all set. You can now sign in.</p>
                     <Link
                         href="/login"
@@ -101,7 +102,7 @@ const VerifyEmailInner = () => {
                             <LuCircleX size={28} className="text-red-600" />
                         </div>
                         <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                            {status === 'missing' ? 'No verification token' : 'Verification failed'}
+                            <TwoTone>{status === 'missing' ? 'No verification token' : 'Verification failed'}</TwoTone>
                         </h1>
                         <p className="mt-1.5 text-sm text-slate-500">
                             {status === 'missing'

@@ -10,6 +10,7 @@ import {
   quoteMattressPrice,
   sizePresetsFor,
 } from "@/components/karmo/product/mattressPricing";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const ORANGE = "#FF9A1F";
 
@@ -517,22 +518,22 @@ export function FoamCatalogueCard({ item }) {
         />
       </Link>
 
-      <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 pt-3.5 sm:px-5">
-        <h3 className="text-[15px] font-bold leading-snug text-ink sm:text-[16px]">
+      <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-2.5 pt-2 sm:px-5 sm:pb-4 sm:pt-3.5">
+        <h3 className="text-[12.5px] font-bold leading-snug text-ink sm:text-[16px]">
           <Link href={href} className="transition-colors hover:text-brand">
             {item.name}
           </Link>
         </h3>
 
         {spec ? (
-          <p className="mt-1.5 text-[12px] font-medium leading-snug text-ink/50">
+          <p className="mt-1 text-[10.5px] font-medium leading-snug text-ink/50 sm:mt-1.5 sm:text-[12px]">
             {spec}
           </p>
         ) : null}
 
-        <div className="mt-3 flex items-end justify-between gap-3">
-          <p className="flex flex-wrap items-center gap-2">
-            <span className={`${item.now ? "text-[20px]" : "text-[17px]"} font-bold tabular-nums leading-none text-brand`}>
+        <div className="mt-2 flex items-end justify-between gap-3 sm:mt-3">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 sm:gap-2">
+            <span className={`${item.now ? "text-[16px] sm:text-[20px]" : "text-[14px] sm:text-[17px]"} font-bold tabular-nums leading-none text-brand`}>
               {item.now || "Price on call"}
             </span>
             {item.was ? (
@@ -547,16 +548,16 @@ export function FoamCatalogueCard({ item }) {
               </span>
             ) : null}
           </p>
-          <p className="mb-0.5 flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/45">
+          <p className="mb-0.5 flex shrink-0 items-center gap-1.5 text-[11px] max-sm:hidden font-semibold uppercase tracking-[0.08em] text-ink/45">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2F9E44]" />
             In stock
           </p>
         </div>
 
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-2.5 sm:pt-4">
           <Link
             href={href}
-            className="group/cta inline-flex h-11 w-full items-center justify-center gap-2.5 bg-brand text-[12px] font-bold uppercase tracking-[0.12em] text-white transition-colors duration-300 hover:bg-brand-dark"
+            className="group/cta inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap bg-brand text-[10.5px] font-bold uppercase tracking-[0.06em] sm:h-11 sm:gap-2.5 sm:text-[12px] sm:tracking-[0.12em] text-white transition-colors duration-300 hover:bg-brand-dark"
           >
             <Image
               src="/shared/trust/order-cartoon/cart-v2.webp"
@@ -608,35 +609,35 @@ function ComforterOfferCard({ item }) {
         ) : null}
       </Link>
 
-      <div className="flex min-h-0 flex-1 flex-col px-5 pb-5 pt-3.5 sm:px-6">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand">
+      <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-2.5 pt-2 sm:px-6 sm:pb-5 sm:pt-3.5">
+        <p className="text-[8.5px] font-bold uppercase tracking-[0.1em] text-brand sm:text-[10px] sm:tracking-[0.22em]">
           Karmo Comforter
         </p>
-        <h3 className="mt-1.5 text-[1.25rem] font-bold leading-tight tracking-tight text-ink sm:text-[1.35rem]">
+        <h3 className="mt-1 text-[0.9rem] font-bold leading-tight tracking-tight text-ink sm:mt-1.5 sm:text-[1.35rem]">
           <Link href={href} className="transition-colors hover:text-brand">
             {item.name}
           </Link>
         </h3>
         {item.line ? (
-          <p className="mt-2 text-[13px] leading-relaxed text-ink/55">{item.line}</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-ink/55 max-sm:hidden">{item.line}</p>
         ) : null}
 
-        <div className="mt-4 flex items-end justify-between gap-3">
-          <p className="flex items-baseline gap-2.5">
-            <span className="text-[1.55rem] font-bold tabular-nums leading-none text-brand">
+        <div className="mt-2 flex items-end justify-between gap-3 sm:mt-4">
+          <p className="flex flex-wrap items-baseline gap-x-1.5 sm:gap-x-2.5">
+            <span className="text-[1.1rem] sm:text-[1.55rem] font-bold tabular-nums leading-none text-brand">
               {item.now}
             </span>
             {item.was ? (
               <s className="text-[13px] tabular-nums text-ink/35">{item.was}</s>
             ) : null}
           </p>
-          <p className="mb-1 flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/45">
+          <p className="mb-1 flex shrink-0 items-center gap-1.5 text-[11px] max-sm:hidden font-semibold uppercase tracking-[0.08em] text-ink/45">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2F9E44]" />
             In stock
           </p>
         </div>
 
-        <ul className="mt-4 grid grid-cols-3 bg-[#f6f3ee]">
+        <ul className="mt-4 grid grid-cols-3 bg-[#f6f3ee] max-sm:hidden">
           {facts.map((fact) => (
             <li
               key={fact}
@@ -649,10 +650,10 @@ function ComforterOfferCard({ item }) {
           ))}
         </ul>
 
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-2.5 sm:pt-4">
           <Link
             href={href}
-            className="group/cta inline-flex h-12 w-full items-center justify-center gap-2.5 bg-brand text-[12px] font-bold uppercase tracking-[0.14em] text-white transition-colors duration-300 hover:bg-brand-dark"
+            className="group/cta inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap bg-brand text-[10.5px] font-bold uppercase tracking-[0.06em] sm:h-12 sm:gap-2.5 sm:text-[12px] sm:tracking-[0.14em] text-white transition-colors duration-300 hover:bg-brand-dark"
           >
             <Image
               src="/shared/trust/order-cartoon/cart-v2.webp"
@@ -772,8 +773,8 @@ export default function DivisionProducts({
             {eyebrow}
           </span>
           <h2 className="display section-heading title-card-line mt-4 uppercase text-ink">
-            {headingLead}{" "}
-            <span className="text-brand">{headingAccent}</span>
+            <TwoTone>{headingLead}{" "}
+            <span className="text-brand">{headingAccent}</span></TwoTone>
           </h2>
           {body ? (
             <p className="body-copy mx-auto mt-4 max-w-2xl text-[14px] leading-[1.65] text-ink/60 sm:text-[15px]">
@@ -802,7 +803,7 @@ export default function DivisionProducts({
             threeCol
               ? /* Mattress catalogue: two cards a row on phones too (client, 23 Nov 2026); tablet and
                    desktop unchanged. */
-                `relative z-[1] mx-auto grid w-full items-stretch ${catalogue ? "grid-cols-2 gap-3 px-3 sm:px-5" : "grid-cols-1 gap-5 px-5"} sm:grid-cols-2 sm:gap-6 md:px-8 lg:grid-cols-3 lg:px-10 ${
+                `relative z-[1] mx-auto grid w-full items-stretch ${catalogue || comforterGrid || foamGrid ? "grid-cols-2 gap-2.5 px-2.5 sm:px-5" : "grid-cols-1 gap-5 px-5"} sm:grid-cols-2 sm:gap-6 md:px-8 lg:grid-cols-3 lg:px-10 ${
                   comforterGrid
                     ? "max-w-[1540px] lg:gap-8 pt-4 sm:pt-6"
                     : `max-w-[1680px] lg:gap-7 ${catalogue ? "pt-2 sm:pt-3 lg:pt-3" : "pt-6 sm:pt-8 lg:pt-10"} ${foamGrid && centreLast ? LONE_LAST_CARD : ""}`

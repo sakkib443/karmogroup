@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { FiShoppingBag } from 'react-icons/fi';
+import TwoTone from "@/components/karmo/TwoTone";
 
 interface EmptyStateProps {
     title: string;
@@ -24,7 +25,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
             <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center text-gray-300 mb-6 border border-gray-100">
                 {icon}
             </div>
-            <h3 className="text-2xl font-bold text-gray-800 mb-2">{title}</h3>
+            <h3 className="text-2xl font-bold text-gray-800 mb-2"><TwoTone>{title}</TwoTone></h3>
             <p className="text-gray-500 max-w-md mb-8">
                 {description}
             </p>

@@ -325,21 +325,6 @@ export const orderApi = baseApi.injectEndpoints({
             query: () => ({ url: '/orders/factory/queue', method: 'GET' }),
             providesTags: ['Orders'],
         }),
-        // Scan one piece out — POST /api/orders/factory/scan
-        factoryScan: builder.mutation<{ message?: string; data?: { code: string; itemName: string; orderId: string; remaining: number } }, { code: string; method?: 'scan' | 'manual' }>({
-            query: (body) => ({ url: '/orders/factory/scan', method: 'POST', body }),
-            invalidatesTags: ['Orders'],
-        }),
-        // Issue a challan's original, once — POST /api/orders/admin/:id/jobs/:jobId/issue
-        issueChallan: builder.mutation<{ message?: string; data?: unknown }, { id: string; jobId: string }>({
-            query: ({ id, jobId }) => ({ url: `/orders/admin/${id}/jobs/${jobId}/issue`, method: 'POST' }),
-            invalidatesTags: ['Orders'],
-        }),
-        // Admin: allow a duplicate challan, with a reason
-        reprintChallan: builder.mutation<{ data?: unknown }, { id: string; jobId: string; reason: string }>({
-            query: ({ id, jobId, reason }) => ({ url: `/orders/admin/${id}/jobs/${jobId}/reprint`, method: 'POST', body: { reason } }),
-            invalidatesTags: ['Orders'],
-        }),
         // Issue the customer's memo, once
         issueMemo: builder.mutation<{ data?: unknown }, string>({
             query: (id) => ({ url: `/orders/admin/${id}/memo/issue`, method: 'POST' }),
@@ -382,9 +367,6 @@ export const {
     useGetSmsLogQuery,
     useGetMovementsQuery,
     useGetFactoryQueueQuery,
-    useFactoryScanMutation,
-    useIssueChallanMutation,
-    useReprintChallanMutation,
     useIssueMemoMutation,
     useReprintMemoMutation,
 } = orderApi;

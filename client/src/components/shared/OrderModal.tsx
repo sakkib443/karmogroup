@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from '@/redux';
 import { clearCart } from '@/redux/slices/cartSlice';
 import { loginSuccess } from '@/redux/slices/authSlice';
 import { toast } from 'react-hot-toast';
+import TwoTone from "@/components/karmo/TwoTone";
 
 interface OrderItem {
     product: string;
@@ -230,7 +231,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
                     <FiX size={16} />
                 </button>
 
-                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1a1a1a', margin: '0 0 4px' }}>Confirm Your Order</h2>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1a1a1a', margin: '0 0 4px' }}><TwoTone>Confirm Your Order</TwoTone></h2>
                 <p style={{ fontSize: '12px', color: '#888', margin: '0 0 24px' }}>Fill in your details to place the order</p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>

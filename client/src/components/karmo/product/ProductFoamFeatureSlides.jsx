@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { foamMorphSlides } from "@/components/karmo/product/foamProductDetailData";
+import TwoTone from "@/components/karmo/TwoTone";
 
 const EASE = [0.33, 1, 0.68, 1];
 const FIRST_HOLD_MS = 80;
@@ -149,8 +150,8 @@ export default function ProductFoamFeatureSlides() {
               Feel the density
             </p>
             <h2 className="display mt-3 text-[1.65rem] font-bold uppercase leading-[1.12] tracking-[0.02em] text-ink sm:text-[1.95rem] lg:text-[2.15rem]">
-              One Karmo foam.
-              <span className="mt-1 block text-brand">Three ways to sit.</span>
+              <TwoTone>One Karmo foam.
+              <span className="mt-1 block text-brand">Three ways to sit.</span></TwoTone>
             </h2>
             <p className="body-copy mt-5 text-[14.5px] leading-[1.7] text-ink/60 sm:text-[15px]">
               Lounge. Read. Rest deep. Same foam density from the same quiet
