@@ -13,9 +13,8 @@ import { useTrackPurchase } from './useTrackPurchase';
 /** Cash on delivery and "send money" orders end here: nothing more to pay online. */
 export function OrderPlaced({ id, orderNo, cod }: { id?: string; orderNo?: string; cod?: boolean }) {
     useBagDone(orderNo, true);
-    // Cash on delivery and "send money" orders end here: not a sale until staff confirm it,
-    // so this is OrderPlaced; our server sends the Purchase on confirming.
-    useTrackPurchase(orderNo, undefined, 'order_placed');
+    // Purchase, with the same event ID as our server's copy, so it counts once.
+    useTrackPurchase(orderNo);
     const first = useLastOrder(orderNo)?.to.name.trim().split(/\s+/)[0];
     // Opened without an order in the address: do not thank anyone for an order that may not exist.
     if (!id && !orderNo) {

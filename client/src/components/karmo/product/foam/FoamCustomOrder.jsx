@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { FiCheck, FiX } from "react-icons/fi";
 
+import { trackLead } from "@/lib/marketing";
 import { useCreateInquiryMutation } from "@/redux/api/inquiryApi";
 import TwoTone from "@/components/karmo/TwoTone";
 
@@ -89,6 +90,8 @@ export default function FoamCustomOrder({ product, cuts = [], sets = 0, onClose 
     try {
       await create({ name: form.name.trim(), phone, message, source: "product", page }).unwrap();
       setSent(true);
+      // Meta, TikTok and GA4: an interested customer (Lead), not a sale.
+      trackLead("price_request", { id: product.slug, name: product.name, category: product.division, quantity: sets || 1 });
     } catch (err) {
       setFailed(err?.status === 429
         ? "আপনার অর্ডার আমরা আগেই পেয়েছি। খুব শিগগিরই আপনাকে কল করব।"

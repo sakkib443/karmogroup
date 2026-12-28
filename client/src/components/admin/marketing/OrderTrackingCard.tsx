@@ -64,7 +64,7 @@ export default function OrderTrackingCard({ order }: { order: any }) {
                         {notWebsite ? (
                             <p className="text-gray-500">Not a website order: it is not sent to the ad platforms.</p>
                         ) : rows.length === 0 ? (
-                            <p className="text-gray-500">Nothing sent yet. A cash order is sent when it is confirmed; nothing is sent while tracking is off.</p>
+                            <p className="text-gray-500">Nothing sent yet. An order is sent as soon as it is placed; nothing is sent while tracking is off.</p>
                         ) : (
                             <ul className="space-y-1.5">
                                 {rows.map((r) => {

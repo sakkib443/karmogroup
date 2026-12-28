@@ -117,9 +117,9 @@ function Report({ r }: { r: TrackingOverview }) {
                 <TodayCard label="Visitors" value={n(f.visitors)} tone="bg-sky-500" icon={<LuUsers size={18} />}
                     hint={`${n(f.pageViews)} page views · bots left out: ${n(f.bots)}`} />
                 <TodayCard label="Website orders" value={n(f.orders)} tone="bg-[#d44348]" icon={<LuShoppingCart size={18} />}
-                    hint={`${pct(f.orders, f.visitors)}% of visitors ordered`} />
+                    hint={`${pct(f.orders, f.visitors)}% of visitors ordered · sent as Purchase`} />
                 <TodayCard label="Confirmed sales" value={n(f.confirmed)} tone="bg-emerald-500" icon={<LuCircleCheck size={18} />}
-                    hint={`${pct(f.confirmed, f.orders)}% of orders · sent as Purchase`} />
+                    hint={`${pct(f.confirmed, f.orders)}% of orders`} />
                 <TodayCard label="Waiting to be confirmed" value={n(r.waitingCod.count)} tone="bg-amber-500" icon={<LuPhoneCall size={18} />}
                     hint={`${taka(r.waitingCod.total)} not counted as sales yet`} href="/dashboard/admin/orders?status=pending" />
             </div>
@@ -180,7 +180,7 @@ function Report({ r }: { r: TrackingOverview }) {
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <OrdersBySource r={r} />
 
-                <Panel title="Waiting to be confirmed" description="Unpaid website orders. Confirming one sends its Purchase to Facebook, Google and TikTok."
+                <Panel title="Waiting to be confirmed" description="Unpaid website orders, still to be confirmed by phone. Their Purchase was already sent when they were placed."
                     actions={<Link href="/dashboard/admin/orders?status=pending" className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-gray-900">All <LuArrowUpRight size={13} /></Link>}>
                     {r.waitingCod.oldest.length === 0 ? (
                         <p className={EMPTY}>None waiting.</p>

@@ -13,13 +13,14 @@ import { TrackingLog, dhakaDay, noteHealth, type OrderEventKind, type Platform }
  * 1. Order events, from the saved order, so they count even when the customer's browser
  *    blocked the pixels or closed too early. Website orders only (not the desk's, not a
  *    marketplace's), each event sent once:
- *    - Purchase: a real sale. Paid online → when the order is placed. Cash on delivery or
- *      "send money" (not checked yet) → only when staff confirm it, so a fake or cancelled
- *      order is never counted as a sale. Event ID `purchase_<order number>`: a paid order's
- *      browser Purchase uses the same, so Meta and TikTok keep one.
+ *    - Purchase: as soon as the order is placed, however it is paid (the marketing team's
+ *      rule, 28 Dec 2026; cash on delivery used to wait until staff confirmed it). Event ID
+ *      `purchase_<order number>`: the browser's Purchase uses the same, so Meta and TikTok
+ *      keep one. A desk order still waits until it is confirmed or paid.
  *    - OrderDelivered (Meta, GA4): the courier delivered it, to see which ads bring real sales.
  *    - Refund (GA4): cancelled, returned or refunded after its Purchase was sent.
- * 2. sendBrowserEvent: the browser's ViewContent / AddToCart / InitiateCheckout / Contact,
+ * 2. sendBrowserEvent: the browser's PageView (Meta only) / ViewContent / AddToCart / InitiateCheckout / Contact /
+ *    Lead (a price request),
  *    passed on with the visitor's IP and browser, which a blocked pixel cannot send.
  *    Meta and TikTok only: GA4 has no way to merge two copies of those.
  */
@@ -115,9 +116,9 @@ async function sendOrderEvent(orderId: unknown, kind: OrderEventKind): Promise<v
     );
     if (!claim.modifiedCount) return;
 
-    // A paid order's Purchase happened when it was placed; a confirmed cash order's, now.
-    const placedPaid = kind === 'purchase' && order.paymentStatus === 'paid' && !SOLD.includes(order.status);
-    const time = Math.floor((placedPaid ? new Date(order.createdAt || Date.now()) : new Date()).getTime() / 1000);
+    // A sale happened when the order was placed; one only reported on confirming, now.
+    const placed = kind === 'purchase' && !SOLD.includes(order.status);
+    const time = Math.floor((placed ? new Date(order.createdAt || Date.now()) : new Date()).getTime() / 1000);
     const ev = await orderEvent(order, kind, time);
 
     const to = desk ? platformsFor(kind, cfg).filter((p) => p === 'meta') : platformsFor(kind, cfg);
@@ -174,13 +175,14 @@ export async function deliverOrderEvent(order: any, kind: OrderEventKind, platfo
 }
 
 /**
- * An order was placed (afterPlaced). Only a paid one is a sale yet; cash and "send money"
- * orders wait for staff to confirm them (onOrderStatus).
+ * An order was placed (afterPlaced): a sale, however it is paid. Not one already cancelled
+ * ("Send again" asks for any order), nor an unpaid desk order, which waits to be confirmed.
  */
 export async function sendOrderPurchase(orderId: unknown): Promise<void> {
     if (!Types.ObjectId.isValid(String(orderId))) return;
-    const order: any = await Order.findById(orderId).select('paymentStatus').lean();
-    if (order?.paymentStatus !== 'paid') return;
+    const order: any = await Order.findById(orderId).select('status paymentStatus source').lean();
+    if (!order || UNDONE.includes(order.status) || order.paymentStatus === 'refunded') return;
+    if (order.source === 'manual' && order.paymentStatus !== 'paid') return;
     await sendOrderEvent(orderId, 'purchase');
 }
 
@@ -193,8 +195,8 @@ export async function onOrderStatus(orderId: unknown, status: string): Promise<v
 
 /* ─── 2. The browser's events, passed on ─── */
 
-// PageView only counts visitors for the Tracking report; it is not passed on.
-const NAMES = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Contact'] as const;
+// PageView goes to Meta alone (TikTok's page view takes no event ID to merge two copies by).
+const NAMES = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Contact', 'Lead'] as const;
 type BrowserName = typeof NAMES[number];
 const EVENT_ID = /^[A-Za-z0-9_.:-]{8,80}$/;
 const VISITOR_ID = /^[a-z0-9]{12,40}$/;
@@ -228,7 +230,9 @@ export function cleanBrowserEvent(raw: any): (Omit<ShopEvent, 'person' | 'name'>
         }];
     }) : [];
     const value = Number(raw.value);
-    const contactMethod = name === 'Contact' && (raw.contactMethod === 'phone' || raw.contactMethod === 'whatsapp') ? raw.contactMethod : undefined;
+    // Contact: phone or WhatsApp. Lead: which form it was.
+    const METHODS: Partial<Record<BrowserName, string[]>> = { Contact: ['phone', 'whatsapp'], Lead: ['price_request', 'contact_form', 'chat'] };
+    const contactMethod = METHODS[name]?.includes(raw.contactMethod) ? raw.contactMethod as string : undefined;
     return {
         name,
         eventId,
@@ -250,11 +254,11 @@ export async function sendBrowserEvent(raw: unknown, client: { ip?: string; user
     if (!clean) return false;
     const { visitor, group, ...base } = clean;
     countSignal(base.name, base.items, visitor, group);
-    if (base.name === 'PageView') return true;
     // A developer's computer pointed at the live database passes nothing on either.
     if (!COUNTING) return true;
     const cfg = await trackingConfig();
     if (!cfg.secrets.meta && !cfg.secrets.tiktok) return true; // nothing to pass it on to
+    if (base.name === 'PageView' && !cfg.secrets.meta) return true;
     const ev: ShopEvent = { ...base, name: base.name, person: { ip: client.ip, userAgent: client.userAgent, externalId: client.userId, visitorId: visitor } };
     if (passing >= MAX_PASSING) return true;
     passing += 1;
@@ -271,7 +275,8 @@ export async function sendBrowserEvent(raw: unknown, client: { ip?: string; user
 }
 
 /** The visitor steps for the Tracking report: counters per day and per product, numbers only. */
-const STEP: Record<BrowserName, string> = { PageView: 'pageViews', ViewContent: 'productViews', AddToCart: 'addToCart', InitiateCheckout: 'checkouts', Contact: 'contacts' };
+// A Lead has no step of its own: every price request is already in the admin's Inquiries.
+const STEP: Partial<Record<BrowserName, string>> = { PageView: 'pageViews', ViewContent: 'productViews', AddToCart: 'addToCart', InitiateCheckout: 'checkouts', Contact: 'contacts' };
 /**
  * Counted on the live server only: a developer's computer can point at the live database,
  * and their own clicking must not show up in the shop's numbers.
@@ -280,7 +285,8 @@ export const COUNTING = process.env.NODE_ENV === 'production' || process.env.TRA
 function countSignal(name: BrowserName, items: ShopEvent['items'], visitor?: string, group?: Group): void {
     if (!COUNTING) return;
     const day = dhakaDay();
-    countDay(day, { [STEP[name]]: 1, ...(group ? { [`g.${group}.${STEP[name]}`]: 1 } : {}) });
+    const count = STEP[name];
+    if (count) countDay(day, { [count]: 1, ...(group ? { [`g.${group}.${count}`]: 1 } : {}) });
     if (visitor) countVisitor(day, visitor, group);
     if (name === 'ViewContent' || name === 'AddToCart') {
         const step = name === 'ViewContent' ? 'views' : 'carts';

@@ -102,6 +102,7 @@ export const ALERT_AFTER = 3;
 /** An answer that says the key itself is bad (Meta 190, TikTok 401xx, HTTP 401/403): no point waiting for 3. */
 const KEY_REFUSED = /(^|\D)(190|401|403|40001|40100|40105)(\D|$)|OAuthException|access token/i;
 
+const wroteFail: Partial<Record<Platform, number>> = {};
 export async function noteHealth(platform: Platform, r: SendResult, keyDead = false): Promise<void> {
     if (r.status === 'skipped') return;
     if (!loaded) {
@@ -112,16 +113,23 @@ export async function noteHealth(platform: Platform, r: SendResult, keyDead = fa
     if (r.status === 'sent') {
         if (!streak[platform]) return;
         streak[platform] = 0;
-        await TrackingSettings.updateOne({ _key: 'main' }, { $set: { [`health.${platform}.failStreak`]: 0, [`health.${platform}.lastOkAt`]: new Date() } });
+        await TrackingSettings.updateOne({ _key: 'main' }, { $set: { [`health.${platform}.failStreak`]: 0, [`health.${platform}.lastOkAt`]: new Date(), [`health.${platform}.checkOk`]: true } });
         return;
     }
     streak[platform] += 1;
     // A refused key raises the alert at once.
     if (keyDead || KEY_REFUSED.test(r.error || '')) streak[platform] = Math.max(streak[platform], ALERT_AFTER);
+    // The alert is up already: with every page view failing, write it down once a minute at most.
+    const now = Date.now();
+    if (streak[platform] > ALERT_AFTER && now - (wroteFail[platform] || 0) < 60_000) return;
+    wroteFail[platform] = now;
     await TrackingSettings.updateOne({ _key: 'main' }, {
         $set: { [`health.${platform}.failStreak`]: streak[platform], [`health.${platform}.lastError`]: r.error || '', [`health.${platform}.lastFailAt`]: new Date() },
     });
 }
+/** When "Test connection" was last pressed and how it went. */
+export const noteCheck = (platform: Platform, ok: boolean) =>
+    TrackingSettings.updateOne({ _key: 'main' }, { $set: { [`health.${platform}.checkedAt`]: new Date(), [`health.${platform}.checkOk`]: ok } });
 /** After the keys are saved: a new key starts with a clean record. */
 export async function resetHealth(): Promise<void> {
     for (const p of PLATFORMS) streak[p] = 0;

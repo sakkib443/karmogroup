@@ -100,7 +100,6 @@ export async function sweepMissed(by = 'sweep'): Promise<number> {
             updatedAt: { $lte: new Date(now - SETTLE_MS) },
             source: { $ne: 'manual' },
             vendor: null,
-            $or: [{ status: { $in: [...SOLD, ...UNDONE] } }, { paymentStatus: { $in: ['paid', 'refunded'] } }],
         }).select('status paymentStatus tracking risk orderId demoPayment').limit(500).lean();
         let fixed = 0;
         for (const o of orders) {
@@ -108,9 +107,8 @@ export async function sweepMissed(by = 'sweep'): Promise<number> {
             if (/^(TEST-|KRM-[BD]\d)/i.test(o.orderId || '') || o.demoPayment || o.risk?.verdict === 'fake') continue;
             const t = o.tracking || {};
             const sent = t.sent || {};
-            const sold = SOLD.includes(o.status) || o.paymentStatus === 'paid';
             // Cancelled, returned or refunded before it was reported: no late sale or delivery (as retryLog).
-            const needSale = sold && !undone(o) && !t.claimedAt;
+            const needSale = !undone(o) && !t.claimedAt;
             const needDelivered = o.status === 'delivered' && !undone(o) && t.claimedAt && !t.deliveredClaimedAt;
             const needRefund = undone(o) && sent.ga4?.status === 'sent' && !t.refundClaimedAt;
             // Claimed, but a platform switched on since has no answer at all (a failed one has its own retries).

@@ -12,7 +12,7 @@
 import { useEffect } from 'react';
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
-import { cleanMarketingIds, countPageView, trackContact, trackPageView, type MarketingIds } from '@/lib/marketing';
+import { cleanMarketingIds, countPageView, pageViewId, trackContact, trackPageView, type MarketingIds } from '@/lib/marketing';
 import { captureLanding, visitorId } from '@/lib/attribution';
 
 /** The last page counted, shared by both layouts' copies of this component. */
@@ -48,8 +48,10 @@ export default function MarketingTags({ ids: raw }: { ids: MarketingIds }) {
         if (lastPath === pathname) return;
         const first = lastPath === null;
         lastPath = pathname;
-        countPageView();
-        if (!first) trackPageView(pathname);
+        // One ID for the pixel's PageView and our server's copy of it.
+        const eventId = pageViewId(first);
+        countPageView(eventId);
+        if (!first) trackPageView(pathname, eventId);
     }, [pathname]);
 
     // Every phone and WhatsApp link on the shop, wherever it is (header, footer, product
@@ -88,10 +90,13 @@ window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);
                 </>
             )}
 
+            {/* disablePushState: the pixel would send its own PageView on every page change, with no
+                event ID; ours (trackPageView) carries the ID our server's copy uses. Started once. */}
             {metaPixelId && (
                 <Script id="meta-pixel" strategy="afterInteractive">{`
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init','${metaPixelId}',(function(){try{var v=localStorage.getItem('karmo_vid');return v?{external_id:v}:{}}catch(e){return {}}})());fbq('track','PageView');
+fbq.disablePushState=true;
+if(!window.__karmoPx){window.__karmoPx=1;fbq('init','${metaPixelId}',(function(){try{var v=localStorage.getItem('karmo_vid');return v?{external_id:v}:{}}catch(e){return {}}})());if(typeof window.__karmoPv!=='string')window.__karmoPv='pv_'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);fbq('track','PageView',{},{eventID:window.__karmoPv});}
 `}</Script>
             )}
 

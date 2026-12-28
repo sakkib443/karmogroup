@@ -106,7 +106,7 @@ export interface ShopEvent {
      * Meta's standard names, plus two of our own about an order after the sale:
      * OrderDelivered (Meta and GA4) and Refund (GA4 only; Meta and TikTok have none).
      */
-    name: 'Purchase' | 'ViewContent' | 'AddToCart' | 'InitiateCheckout' | 'Contact' | 'OrderDelivered' | 'Refund';
+    name: 'Purchase' | 'PageView' | 'ViewContent' | 'AddToCart' | 'InitiateCheckout' | 'Contact' | 'Lead' | 'OrderDelivered' | 'Refund';
     /** The same ID the browser used, so each platform keeps only one of the two. */
     eventId: string;
     /** Seconds since 1970, when it happened. */
@@ -125,6 +125,7 @@ export interface ShopEvent {
 
 const TIKTOK_NAME: Partial<Record<ShopEvent['name'], string>> = {
     Purchase: 'CompletePayment', ViewContent: 'ViewContent', AddToCart: 'AddToCart', InitiateCheckout: 'InitiateCheckout', Contact: 'Contact',
+    Lead: 'SubmitForm',
 };
 /** GA4 gets only what it can count once: the sale (by transaction_id), delivery and refund. */
 const GA4_NAME: Partial<Record<ShopEvent['name'], string>> = { Purchase: 'purchase', OrderDelivered: 'order_delivered', Refund: 'refund' };
@@ -175,7 +176,7 @@ export async function sendMeta(ev: ShopEvent, cfg: Config): Promise<SendResult> 
         ...(ev.attribution.fbc ? { fbc: ev.attribution.fbc } : {}),
     };
     const items = ev.items || [];
-    const custom_data: Record<string, unknown> = {
+    const custom_data: Record<string, unknown> = ev.name === 'PageView' ? {} : {
         currency: 'BDT',
         ...(ev.value !== undefined ? { value: Math.round(ev.value * 100) / 100 } : {}),
         ...(items.length ? {

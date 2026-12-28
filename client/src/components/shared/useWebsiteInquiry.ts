@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useCreateInquiryMutation } from '@/redux/api/inquiryApi';
+import { trackLead } from '@/lib/marketing';
 
 export type InquiryState = 'idle' | 'sending' | 'sent' | 'error';
 
@@ -22,6 +23,8 @@ export function useWebsiteInquiry(source: 'contact_form' | 'chat') {
         try {
             await create({ ...fields, source, page }).unwrap();
             setState('sent');
+            // Meta, TikTok and GA4: someone who wants to be contacted (Lead).
+            trackLead(source);
             return true;
         } catch (e) {
             setError((e as { data?: { message?: string } })?.data?.message || 'Could not send — please call us instead.');
