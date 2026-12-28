@@ -24,13 +24,13 @@ export function HeroButton({ line, className = "" }) {
   return (
     <div className={`pointer-events-auto ${className}`}>
       {line ? (
-        <p className="mb-4 text-[13px] font-medium normal-case leading-snug tracking-[0.02em] text-white sm:text-[16px]">
+        <p className="mb-4 text-[13px] font-medium normal-case leading-snug tracking-[0.02em] text-white max-md:mb-2.5 max-md:text-[12px] sm:text-[16px]">
           {line}
         </p>
       ) : null}
       <a
         href="#products"
-        className="inline-flex h-[44px] items-center gap-2 whitespace-nowrap bg-brand px-7 text-[12px] font-bold uppercase tracking-[0.1em] text-white transition-colors duration-300 hover:bg-brand-dark"
+        className="inline-flex h-[44px] items-center gap-2 whitespace-nowrap bg-brand px-7 text-[12px] font-bold uppercase tracking-[0.1em] text-white transition-colors duration-300 hover:bg-brand-dark max-md:h-9 max-md:px-4 max-md:text-[11px]"
       >
         View products
         <FiArrowDown className="text-[15px]" />

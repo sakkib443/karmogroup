@@ -109,13 +109,13 @@ export default function PromoTrio() {
             href={feature.button?.href || "#"}
             className="group absolute inset-0 z-20 flex flex-col items-end justify-start pt-8 pl-6 pr-6 text-right sm:pt-10 sm:pl-8 sm:pr-8 lg:pt-12 lg:pl-10 lg:pr-10 xl:pt-14 xl:pr-12"
           >
-            <div className="relative z-20 w-[min(22rem,40%)]">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
+            <div className="relative z-20">
+              <span className="block whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
                 {feature.eyebrow}
               </span>
               <h2 className="display section-heading title-card-line mt-2.5 uppercase text-white">
-                <CmsText as="span" className="block" value={feature.line1} size={feature.line1Size} />
-                <CmsText as="span" className="block" value={feature.line2} size={feature.line1Size} />
+                <CmsText as="span" className="block whitespace-nowrap" value={feature.line1} size={feature.line1Size} />
+                <CmsText as="span" className="block whitespace-nowrap" value={feature.line2} size={feature.line1Size} />
               </h2>
               {/* Shop now, like the two tiles on the right (client, 6 Dec 2026). */}
               <span className="mt-4 inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-white underline decoration-white/50 underline-offset-[5px] transition-colors group-hover:decoration-brand sm:mt-5">

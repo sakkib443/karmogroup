@@ -94,7 +94,7 @@ const page = {
   lounge: {
     ...hometex.lounge,
     /* A little taller than the template band, 1916/821 (client, 14 Dec 2026). */
-    frameClassName: "relative h-[min(71svh,545px)] min-h-[435px] w-full md:h-auto md:min-h-0 md:aspect-[1916/860]",
+    frameClassName: "relative aspect-square w-full md:aspect-[1916/860]",
     /* Picture remade wider and sharper with AI (3168px, was 1600px and cropped tight);
        master in karmo-library/05-originals-masters/comforter-blue-patchwork-ai-2026-12-07/. */
     slides: hometex.lounge.slides

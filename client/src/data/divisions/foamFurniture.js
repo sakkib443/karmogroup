@@ -210,7 +210,7 @@ const foamFurniture = {
         /* One still line on the left; only the foam stacks change (owner, 28 Dec 2026). */
         taglines: ["The Journey Since 1965"],
         taglinePlace: { left: "0", top: "24%", width: "60%", align: "left" },
-        mobileTaglinePlace: { left: "0", top: "25%", width: "100%", align: "left" },
+        mobileTaglinePlace: { left: "0", top: "12%", width: "100%", align: "left" },
         /* Four stacks taking turns on that floor (glossy shadow under each): HD, Poly, 280, 1965. */
         productPlace: { width: "21vw", left: "13vw", bottom: "7%", eager: true },
         /* Phone framing (client, 23 Nov 2026): the model centred, a wider white floor along the
@@ -218,7 +218,7 @@ const foamFurniture = {
         mobilePosition: "74% center",
         mobileStyle: {},
         mobileFloor: { clip: "polygon(0% 70%, 100% 86%, 100% 100%, 0% 100%)" },
-        mobileProductPlace: { width: "52vw", left: "4vw", bottom: "10%", eager: true },
+        mobileProductPlace: { width: "26vw", left: "5vw", bottom: "5%", eager: true },
         products: [
           { src: `${IMG}/hero/foam-hd-hero-1200.webp`, w: 800, h: 616 },
           { src: `${IMG}/hero/foam-poly-hero-1200.webp`, w: 800, h: 605 },
@@ -403,6 +403,8 @@ const foamFurniture = {
          the right. Each box has its film's own shape (width / height), so the films fill their boxes
          whole (client, 13 Dec 2026): advert 1012×719, green field cut to 3:4, Tisha 620×449. */
       filmRatios: [1012 / 719, 3 / 4, 620 / 449],
+      /* Phone: the tall green field film is a square there (owner, 28 Dec 2026). */
+      filmRatiosPhone: [null, 1, null],
       /* v5: clear blue sky with white clouds, no fog, no figure (client, 2 Dec 2026). v4 is still in the videos folder. */
       middleFilm: "/pages/foam/furniture/videos/foam-furniture-middle-v5.mp4",
       middleFilmAlt: "Karmo HD foam stack in a green field",
@@ -508,14 +510,14 @@ const foamFurniture = {
          fades away quickly downward (client, 23 Nov 2026). */
       place: { width: "20.5vw", left: "auto", right: "9vw", bottom: "5%", mirrorOpacity: 0.7, mirrorFade: 30, mirrorSkew: 1.8 },
       /* Phone: a bigger stack, still on the right. */
-      mobilePlace: { width: "42vw", left: "auto", right: "4vw", bottom: "5%", mirrorOpacity: 0.7, mirrorFade: 30, mirrorSkew: 1.8 },
+      mobilePlace: { width: "34vw", left: "auto", right: "4vw", bottom: "5%", mirrorOpacity: 0.7, mirrorFade: 30, mirrorSkew: 1.8 },
       /* One stack, standing still. Karmo Poly (client, 13 Dec 2026); was the green HD stack, foam-hd-hero-1200.webp. */
       products: [{ src: `${IMG}/hero/foam-poly-hero-1200.webp`, w: 800, h: 605 }],
       /* The turning NO FILLER seal from the foam detail pages, on the outer side of the green chair's
          arm (client, 13 Dec 2026). The seat and the wall above the foam were tried and turned down. */
       seal: { left: "12.9%", top: "71.7%", width: "clamp(50px, 5.3vw, 102px)" },
       /* Phone: the photo is sized by the band height there, so the chair is followed by that height. */
-      mobileSeal: { left: "calc(0.25 * clamp(420px, 68svh, 520px))", top: "67.5%", width: "50px" },
+      mobileSeal: { left: "25vw", top: "67.5%", width: "44px" },
     },
     image: {
       src: `${IMG}/mosaic/spotlight-emerald-left-words.webp`,

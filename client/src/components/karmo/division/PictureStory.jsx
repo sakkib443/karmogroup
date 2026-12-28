@@ -5,6 +5,9 @@ import { Banner } from "@/components/karmo/product/HomeTexDetailSections";
 /* Box shapes (width / height) of the Furniture page's three film tiles. */
 const SHAPES = [1012 / 719, 3 / 4, 620 / 449];
 
+/* A phone shows the two banners square, like the home page panels (owner, 28 Dec 2026). */
+const RATIO = "aspect-square sm:aspect-[1916/821]";
+
 /**
  * Banner → three pictures side by side → banner, in the Furniture page's proportions
  * (client, 14 Dec 2026, HomeTex page). Each name shows on hover in the inset white frame.
@@ -15,7 +18,7 @@ const SHAPES = [1012 / 719, 3 / 4, 620 / 449];
 export default function PictureStory({ top, trio, bottom }) {
   return (
     <>
-      <Banner {...top} />
+      <Banner {...top} ratio={RATIO} />
       <section aria-label={trio.label} className="my-1.5 flex flex-col gap-1.5 md:aspect-[3.54/1] md:flex-row">
         {trio.items.map((item, i) => (
           <div key={item.src} className="group relative aspect-[4/3] overflow-hidden bg-stone-200 md:aspect-auto md:min-w-0 md:basis-0" style={{ flexGrow: SHAPES[i] }}>
@@ -28,7 +31,7 @@ export default function PictureStory({ top, trio, bottom }) {
           </div>
         ))}
       </section>
-      <Banner {...bottom} />
+      <Banner {...bottom} ratio={RATIO} />
     </>
   );
 }

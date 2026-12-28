@@ -38,7 +38,7 @@ export const TRAILS = {
 export default function PagePath({ trail, className = "pt-6 md:pt-7" }) {
   const pathname = usePathname();
   const steps = trail ?? TRAILS[pathname];
-  /* A landing page with a search heading shows its path on the banner instead (HeroSearchHeading). */
+  /* A landing page with a search heading shows no path (owner, 28 Dec 2026). */
   if (!steps || (!trail && PAGE_HEADINGS[pathname])) return null;
 
   const all = [["Home", "/"], ...steps];

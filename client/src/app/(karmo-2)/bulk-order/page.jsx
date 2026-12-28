@@ -33,7 +33,7 @@ export default function BulkOrderRoute() {
   return (
     <>
       <JsonLd data={breadcrumbSchema([["Bulk order", "/bulk-order"]])} />
-      <PagePath trail={[["Bulk order"]]} />
+      <PagePath trail={[["Bulk order"]]} className="pt-10 md:pt-7" />
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <section className="py-10 lg:py-14">

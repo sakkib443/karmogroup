@@ -176,10 +176,13 @@ export default function DivisionVideoHero({
   });
 
   return (
+    /* Phone: a short banner that starts below the header, with the arrows on white under the picture,
+       like the home page (owner, 28 Dec 2026). */
+    <div className="relative max-md:bg-white max-md:pt-6 max-md:pb-6">
     <section
       ref={sectionRef}
       aria-label={heading}
-      className={`relative isolate h-[min(112vw,62svh)] min-h-[360px] overflow-hidden text-white md:h-[calc(100vh-112px)] md:min-h-0 ${
+      className={`relative isolate aspect-[5/4] w-full overflow-hidden text-white md:aspect-auto md:h-[calc(100vh-112px)] ${
         image ? "bg-black" : "bg-[#f7f8f8]"
       }`}
     >
@@ -362,7 +365,7 @@ export default function DivisionVideoHero({
                the one weight and size this site's video banners now share.
                Dead-centre both axes, at the client's ask — was right-aligned,
                vertically centred only. */
-            className="display max-sm:whitespace-normal whitespace-nowrap uppercase text-white"
+            className="display max-sm:whitespace-normal max-sm:text-balance whitespace-nowrap uppercase text-white"
             style={{
               fontSize: "clamp(1.12rem, 0.92rem + 1.45vw, 2.4rem)",
               fontWeight: 350,
@@ -374,36 +377,37 @@ export default function DivisionVideoHero({
           >
             {heading}
           </HeroHeading>
-          {onFirst ? <HeroButton line="Poly, 280, 2001, HD, 4G, 1965 and Signature sofa foam sets." className="mt-4" /> : null}
+          {onFirst ? <HeroButton line="Poly, 280, 2001, HD, 4G, 1965 and Signature sofa foam sets." className="mt-4 max-md:mt-2" /> : null}
         </div>
       )}
+      </section>
       {order.length > 1 ? (
         /* Arrows at the bottom: step back / forward through the slides. */
-        <div className="absolute bottom-5 left-1/2 z-[3] flex -translate-x-1/2 items-center gap-3">
+        <div className="absolute bottom-0 left-1/2 z-[3] flex h-6 -translate-x-1/2 items-center gap-1.5 md:bottom-5 md:h-auto md:gap-3">
           <button
             type="button"
             onClick={() => step(-1)}
             aria-label="Previous slide"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+            className="flex h-6 w-6 items-center justify-center text-ink/50 transition-colors md:h-9 md:w-9 md:rounded-full md:bg-black/35 md:text-white md:backdrop-blur-sm md:hover:bg-black/60"
           >
-            <FiChevronLeft className="text-[18px]" />
+            <FiChevronLeft className="text-[13px] md:text-[18px]" />
           </button>
           <span className="flex gap-1.5" aria-hidden>
             {order.map((i) => (
-              <span key={i} className={`h-[3px] rounded-full transition-all duration-500 ${slide === i ? "w-7 bg-white" : "w-3 bg-white/55"}`} />
+              <span key={i} className={`h-[3px] rounded-full transition-all duration-500 ${slide === i ? "w-4 bg-brand md:w-7 md:bg-white" : "w-2 bg-ink/20 md:w-3 md:bg-white/55"}`} />
             ))}
           </span>
           <button
             type="button"
             onClick={() => step(1)}
             aria-label="Next slide"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+            className="flex h-6 w-6 items-center justify-center text-ink/50 transition-colors md:h-9 md:w-9 md:rounded-full md:bg-black/35 md:text-white md:backdrop-blur-sm md:hover:bg-black/60"
           >
-            <FiChevronRight className="text-[18px]" />
+            <FiChevronRight className="text-[13px] md:text-[18px]" />
           </button>
         </div>
       ) : null}
-    </section>
+    </div>
   );
 }
 
@@ -509,10 +513,10 @@ export function TaglineCycler({ items, place, active, every = 3600, firstMs }) {
     return () => window.clearTimeout(id);
   }, [active, items.length, every, firstMs, cur]);
   const left = place.align === "left";
-  const pad = left ? "px-4 sm:px-8 lg:px-14 xl:px-20 lg:pl-[max(3.5rem,calc((100vw-1600px)/2+4rem))] text-left" : "text-center";
+  const pad = left ? "px-5 sm:px-8 lg:px-14 xl:px-20 lg:pl-[max(3.5rem,calc((100vw-1600px)/2+4rem))] text-left" : "text-center";
   return (
     <div
-      className="absolute"
+      className={`absolute ${left ? "max-md:h-[2.2em]! max-md:text-[clamp(0.95rem,4.4vw,1.25rem)]!" : ""}`}
       style={{ left: place.left ?? "0", top: place.top ?? "22%", width: place.width ?? "60%", height: items.length > 1 ? "2.4em" : "1.1em", fontSize: "clamp(1.12rem, 0.92rem + 1.45vw, 2.4rem)" }}
     >
       {items.map((t, idx) => {
@@ -523,7 +527,7 @@ export function TaglineCycler({ items, place, active, every = 3600, firstMs }) {
              Automotive heroes): white, light weight, wide tracking, soft dark shadow. */
           <p
             key={t}
-            className={`display absolute inset-x-0 top-0 whitespace-nowrap uppercase text-white ${pad}`}
+            className={`display absolute inset-x-0 top-0 whitespace-nowrap uppercase text-white ${left ? "max-md:max-w-[56vw] max-md:whitespace-normal max-md:tracking-[0.08em]! max-md:text-balance" : ""} ${pad}`}
             style={{
               fontWeight: 350,
               fontVariationSettings: '"wght" 350',
@@ -539,7 +543,7 @@ export function TaglineCycler({ items, place, active, every = 3600, firstMs }) {
           </p>
         );
       })}
-      {active ? <HeroButton line="Karmo sofa foam price in Bangladesh, in set and combo offers." className={`absolute inset-x-0 top-full mt-4 text-[16px] ${pad}`} /> : null}
+      {active ? <HeroButton line="Karmo sofa foam price in Bangladesh, in set and combo offers." className={`absolute inset-x-0 top-full mt-4 text-[16px] max-md:mt-2! max-md:[&_p]:max-w-[50vw] max-md:[&_p]:text-[11.5px]! ${pad}`} /> : null}
     </div>
   );
 }

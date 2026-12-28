@@ -10,6 +10,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
 import { FoamCatalogueCard, LeafRule } from "@/components/karmo/division/DivisionProducts";
+import SearchHeading from "@/components/karmo/chrome/SearchHeading";
 import TwoTone from "@/components/karmo/TwoTone";
 
 const link = "font-semibold text-ink underline decoration-ink/20 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand";
@@ -28,7 +29,7 @@ export default function ContourProducts({ offersId = "foam-offers", groups = [],
         </div>
       </div>
 
-      {groups.map((g) => (
+      {groups.map((g, i) => (
         <div key={g.id} id={g.id} className="relative z-[1] scroll-mt-[7.5rem] [&+&]:mt-14 lg:[&+&]:mt-20">
           <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="shell mb-6 text-center lg:mb-8">
             <motion.div variants={fade}>
@@ -36,6 +37,7 @@ export default function ContourProducts({ offersId = "foam-offers", groups = [],
               <h2 className="display section-heading title-card-line mt-4 uppercase text-ink">
                 <TwoTone>{g.name} <span className="text-brand">design foam</span></TwoTone>
               </h2>
+              {i === 0 ? <SearchHeading /> : null}
               <LeafRule />
             </motion.div>
           </motion.div>

@@ -1,7 +1,6 @@
 import DivisionFeatures from "@/components/karmo/division/DivisionFeatures";
 import DivisionEditorials from "@/components/karmo/home/DivisionEditorials";
 import { PillowClosingBanner, PillowTiles } from "@/components/karmo/division/pillow/PillowBands";
-import HeroSearchHeading from "@/components/karmo/chrome/HeroSearchHeading";
 import PillowHero from "@/components/karmo/division/PillowHero";
 import PillowProducts from "@/components/karmo/division/pillow/PillowProducts";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
@@ -84,7 +83,6 @@ export default async function PillowRoute() {
       />
       {/* The pillow page keeps its own first banner (client, 14 Dec 2026). */}
       <div className="relative">
-        <HeroSearchHeading />
         <HeroProducts value>
           <PillowHero />
         </HeroProducts>

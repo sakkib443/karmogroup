@@ -408,7 +408,9 @@ export default function DivisionBanner({
     /* With almost no wash the white copy needs its own shadow to read on bright photos. */
     const lightWash = wash < 0.3 ? { color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,0.55), 0 2px 14px rgba(0,0,0,0.55), 0 0 34px rgba(0,0,0,0.4)" } : undefined;
     return (
-      <section className={`relative w-full overflow-hidden bg-ink ${VIEW_H}`}>
+      /* Phone: a short banner below the header, arrows on white under it, like the home page (owner, 28 Dec 2026). */
+      <div className="relative max-md:bg-white max-md:py-6">
+      <section className="relative w-full overflow-hidden bg-ink max-md:aspect-[5/4] md:h-[calc(100svh-112px+5px)] md:min-h-[calc(100svh-112px+5px)]">
         <AnimatePresence initial={false}>
           <motion.div
             key={slide.id || active}
@@ -462,7 +464,7 @@ export default function DivisionBanner({
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? false : { opacity: 0, y: -15 }}
             transition={{ duration: 0.6, ease: EASE }}
-            className={`shell relative z-[1] flex h-full flex-col justify-center ${
+            className={`shell relative z-[1] flex h-full flex-col justify-center max-md:justify-center! max-md:pt-0! ${
               slide.align === "right"
                 ? "items-end text-right"
                 : slide.align === "center"
@@ -472,16 +474,16 @@ export default function DivisionBanner({
           >
             {/* blockLeft: the block stays on its side but its lines read left-aligned (Comforter, client 7 Dec 2026). */}
             <div className={slide.blockLeft ? "flex flex-col items-start text-left" : "contents"}>
-            <HeroTag className={`mt-5 text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! max-sm:whitespace-normal max-sm:leading-snug! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`} style={lightWash}>
+            <HeroTag className={`mt-5 max-md:mt-0 max-md:max-w-[62vw] max-md:text-balance text-[clamp(1.2rem,2.5vw,2.2rem)] font-light! max-sm:whitespace-normal max-sm:leading-snug! uppercase whitespace-nowrap leading-[1.05]! tracking-[0.1em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] ${slide.headlineClassName || ""}`} style={lightWash}>
               {slide.headline || headline}
             </HeroTag>
             {/* Optional per-slide subtitle + button (Comforter, client 7 Dec 2026). */}
             {slide.subtitle && (
-              <p className="mt-4 max-w-[34rem] text-[clamp(0.9rem,1.1vw,1.05rem)] leading-relaxed text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]" style={lightWash}>
+              <p className="mt-4 max-w-[34rem] text-[clamp(0.9rem,1.1vw,1.05rem)] max-md:mt-2 max-md:max-w-[62vw] max-md:text-[12px] leading-relaxed text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]" style={lightWash}>
                 {slide.subtitle}
               </p>
             )}
-            <HeroButton line={slide.line} className="mt-6" />
+            <HeroButton line={slide.line} className="mt-6 max-md:mt-2.5 max-md:max-w-[62vw]" />
             {slide.cta?.href && !sells && (
               <Link
                 href={slide.cta.href}
@@ -495,17 +497,18 @@ export default function DivisionBanner({
           </motion.div>
         </AnimatePresence>
 
+        </section>
         {/* Clean mattress-style control — arrows + thin progress bars, no
             counter (matches OverlayHeroSlider on the mattress hero). */}
         {multi && showControls && (
-          <div className="absolute inset-x-0 bottom-4 z-[3] flex items-center justify-center gap-3 sm:gap-4 lg:bottom-6">
+          <div className="absolute inset-x-0 bottom-4 z-[3] flex items-center justify-center gap-3 max-md:bottom-0 max-md:h-6 max-md:gap-1.5 sm:gap-4 lg:bottom-6">
             <button
               type="button"
               onClick={() => go(active - 1)}
               aria-label="Previous slide"
-              className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+              className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white max-md:h-6 max-md:w-6 max-md:text-ink/50"
             >
-              <FiChevronLeft className="text-[18px]" />
+              <FiChevronLeft className="text-[13px] md:text-[18px]" />
             </button>
             <div className="flex items-center gap-2">
               {slides.map((s, i) => (
@@ -517,8 +520,8 @@ export default function DivisionBanner({
                   aria-current={i === active}
                   className={`h-[3px] rounded-full transition-all duration-500 ${
                     i === active
-                      ? "w-8 bg-brand"
-                      : "w-5 bg-white/45 hover:bg-white/80"
+                      ? "w-8 bg-brand max-md:w-4"
+                      : "w-5 bg-white/45 hover:bg-white/80 max-md:w-2 max-md:bg-ink/20"
                   }`}
                 />
               ))}
@@ -527,19 +530,19 @@ export default function DivisionBanner({
               type="button"
               onClick={() => go(active + 1)}
               aria-label="Next slide"
-              className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+              className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white max-md:h-6 max-md:w-6 max-md:text-ink/50"
             >
-              <FiChevronRight className="text-[18px]" />
+              <FiChevronRight className="text-[13px] md:text-[18px]" />
             </button>
           </div>
         )}
-      </section>
+      </div>
     );
   }
 
   if (style === "simple") {
     return (
-      <section className={`relative w-full overflow-hidden bg-ink ${VIEW_H}`}>
+      <section className={`relative w-full overflow-hidden bg-ink max-md:mt-6 max-md:aspect-[5/4] md:h-[calc(100svh-112px+5px)] md:min-h-[calc(100svh-112px+5px)]`}>
         <Image
           src={bg}
           alt={alt}

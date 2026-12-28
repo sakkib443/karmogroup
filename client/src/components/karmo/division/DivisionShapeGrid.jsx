@@ -899,8 +899,8 @@ function OrganizedGrid({ highlights, spotlight, inside, reveal, stage }) {
           {films.map((panel, i) => (
             <div
               key={panel.key}
-              className="relative w-full min-w-0 md:w-auto"
-              style={{ aspectRatio: String(ratios[i]), flexGrow: ratios[i], flexShrink: 1, flexBasis: "auto" }}
+              className="relative w-full min-w-0 max-md:aspect-(--phone-ratio)! md:w-auto"
+              style={{ "--phone-ratio": String(spotlight.filmRatiosPhone?.[i] || ratios[i]), aspectRatio: String(ratios[i]), flexGrow: ratios[i], flexShrink: 1, flexBasis: "auto" }}
             >
               <div className="absolute inset-0 [&>*]:min-h-0!">{panel}</div>
             </div>

@@ -57,7 +57,7 @@ export default function PriceListRoute() {
         ]}
       />
 
-      <PagePath trail={[["Price list"]]} />
+      <PagePath trail={[["Price list"]]} className="pt-10 md:pt-7" />
 
       <header className="shell pb-10 pt-6 text-center md:pb-12 md:pt-8">
         <h1 className="display text-[1.9rem] uppercase leading-tight text-ink sm:text-[2.5rem]"><TwoTone>Karmo Price List 2026</TwoTone></h1>

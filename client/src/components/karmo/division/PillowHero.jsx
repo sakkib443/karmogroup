@@ -83,9 +83,11 @@ export default function PillowHero() {
   }, [reduceMotion, index]);
 
   return (
+    /* Phone: a short banner below the header, arrows on white under it, like the home page (owner, 28 Dec 2026). */
+    <div className="relative max-md:bg-white max-md:py-6">
     <section
       aria-labelledby="pillow-title"
-      className="relative isolate h-[min(112vw,62svh)] min-h-[360px] overflow-hidden md:h-[calc(100dvh-112px)] md:min-h-0 bg-[#efe6dc]"
+      className="relative isolate overflow-hidden bg-[#efe6dc] max-md:aspect-[5/4] md:h-[calc(100dvh-112px)]"
     >
       {/* Both pictures stay mounted and cross-fade, so the switch never flashes. */}
       {SLIDES.map((s, i) => (
@@ -117,7 +119,7 @@ export default function PillowHero() {
         className={`absolute inset-0 flex flex-col px-6 sm:px-10 lg:px-14 xl:px-20 ${
           slide.align === "left"
             ? "items-start justify-center"
-            : "items-center justify-start pt-[min(20vh,24vw)] lg:pt-[15vh]"
+            : "items-center justify-start pt-[min(20vh,24vw)] max-md:pt-[11vw] lg:pt-[15vh]"
         }`}
       >
         <AnimatePresence mode="wait">
@@ -143,18 +145,19 @@ export default function PillowHero() {
             {slide.title}
           </HeroHeading>
         </AnimatePresence>
-        <HeroButton line={slide.line} className={`mt-4 ${slide.align === "left" ? "text-left" : "text-center"}`} />
+        <HeroButton line={slide.line} className={`mt-4 max-md:mt-2 ${slide.align === "left" ? "text-left" : "text-center"}`} />
       </div>
 
+      </section>
       {/* The same pager as the home page banner: arrows either side of thin bars, the live one red (client, 24 Dec 2026). */}
-      <div className="absolute inset-x-0 bottom-3 z-[2] flex items-center justify-center gap-3 sm:gap-4 lg:bottom-6">
+      <div className="absolute inset-x-0 bottom-3 z-[2] flex items-center justify-center gap-3 max-md:bottom-0 max-md:h-6 max-md:gap-1.5 sm:gap-4 lg:bottom-6">
         <button
           type="button"
           onClick={() => setIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length)}
           aria-label="Previous slide"
-          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white max-md:h-6 max-md:w-6 max-md:text-ink/50"
         >
-          <FiChevronLeft className="text-[18px]" />
+          <FiChevronLeft className="text-[13px] md:text-[18px]" />
         </button>
         <div className="flex items-center gap-2">
           {SLIDES.map((s, i) => (
@@ -164,7 +167,7 @@ export default function PillowHero() {
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === index}
               onClick={() => setIndex(i)}
-              className={`h-[3px] rounded-full transition-all duration-500 ${i === index ? "w-8 bg-brand" : "w-5 bg-white/45 hover:bg-white/80"}`}
+              className={`h-[3px] rounded-full transition-all duration-500 ${i === index ? "w-8 bg-brand max-md:w-4" : "w-5 bg-white/45 hover:bg-white/80 max-md:w-2 max-md:bg-ink/20"}`}
             />
           ))}
         </div>
@@ -172,11 +175,11 @@ export default function PillowHero() {
           type="button"
           onClick={() => setIndex((i) => (i + 1) % SLIDES.length)}
           aria-label="Next slide"
-          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white max-md:h-6 max-md:w-6 max-md:text-ink/50"
         >
-          <FiChevronRight className="text-[18px]" />
+          <FiChevronRight className="text-[13px] md:text-[18px]" />
         </button>
       </div>
-    </section>
+    </div>
   );
 }

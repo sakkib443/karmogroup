@@ -30,7 +30,7 @@ export default function FootwearCellsHero({ slide = false }) {
           variants={rise}
           className="display uppercase text-white"
           style={{
-            fontSize: "clamp(1.5rem, 0.92rem + 2vw, 3rem)",
+            fontSize: "clamp(1.25rem, 0.75rem + 2.3vw, 3rem)",
             fontWeight: 500,
             fontVariationSettings: '"wght" 500',
             textShadow: "0 2px 18px rgba(90,30,0,0.55), 0 1px 3px rgba(40,10,0,0.45)",
@@ -41,8 +41,8 @@ export default function FootwearCellsHero({ slide = false }) {
           The foam
           <span className="block text-[#fff1e2]">inside every step</span>
         </motion.h1>
-        <motion.span variants={rise} aria-hidden className="mt-4 block h-[3px] w-20 bg-white shadow-[0_1px_6px_rgba(90,30,0,0.45)]" />
-        <motion.p variants={rise} className="body-copy mt-4 max-w-[22rem] text-[15px] font-semibold leading-[1.6] text-white [text-shadow:0_1px_3px_rgba(40,10,0,0.55),0_2px_16px_rgba(90,30,0,0.5)] lg:max-w-[28vw] lg:text-[clamp(14px,1.05vw,19px)]">
+        <motion.span variants={rise} aria-hidden className="mt-4 block h-[3px] w-20 max-md:mt-2.5 max-md:h-[2px] max-md:w-14 bg-white shadow-[0_1px_6px_rgba(90,30,0,0.45)]" />
+        <motion.p variants={rise} className="body-copy mt-4 max-w-[22rem] text-[15px] font-semibold leading-[1.6] max-md:mt-2.5 max-md:max-w-[17rem] max-md:text-[12.5px] max-md:leading-snug text-white [text-shadow:0_1px_3px_rgba(40,10,0,0.55),0_2px_16px_rgba(90,30,0,0.5)] lg:max-w-[28vw] lg:text-[clamp(14px,1.05vw,19px)]">
           Polyurethane foam for insoles, collars and soles, made by Karmo in Bangladesh.
         </motion.p>
       </motion.div>

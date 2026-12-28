@@ -239,10 +239,10 @@ export const promo = {
     feature: {
       image: img("/pages/home/promo-trio/taupe-sofa-quilted-armrest.webp", "Tan two-seat sofa in a warm living room with a stack of purple Karmo foam in front", { x: 40, y: 100 }),
       overlay: { color: SHADE, opacity: 28 },
-      eyebrow: "Our popular products",
-      line1: "Foam seating",
+      eyebrow: "Foam seating collection",
+      line1: "Redefining",
       line1Size: 100,
-      line2: "collection",
+      line2: "everyday comfort",
       button: { label: "Shop the collection", href: "/foam" },
     },
     side: [

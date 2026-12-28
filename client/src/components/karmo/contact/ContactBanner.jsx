@@ -13,10 +13,11 @@ export default function ContactBanner() {
       slides={contactHeroSlides}
       asHero
       size="viewport"
+      bannerOnPhone
       firstSlideMs={5200}
       autoplayMs={4500}
       fadeDuration={1.25}
-      className="mb-0"
+      className="mb-0 max-md:pb-0! max-md:pt-6"
     />
   );
 }

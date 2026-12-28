@@ -9,6 +9,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { group, rise as fade, VIEWPORT } from "@/components/karmo/motion";
+import SearchHeading from "@/components/karmo/chrome/SearchHeading";
 import TwoTone from "@/components/karmo/TwoTone";
 
 const ORANGE = "#FF9A1F";
@@ -122,6 +123,7 @@ export default function PillowProducts({ items }) {
           <h2 className="display section-heading title-card-line mt-4 uppercase text-ink">
             <TwoTone>Hot offer <span className="text-brand">for you</span></TwoTone>
           </h2>
+          <SearchHeading />
           <span aria-hidden className="mt-6 flex items-center justify-center gap-3">
             <span className="h-px w-16 sm:w-20" style={{ backgroundColor: ORANGE }} />
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="shrink-0">

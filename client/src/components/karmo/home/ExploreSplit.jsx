@@ -332,10 +332,10 @@ export default function ExploreSplit({
       >
         {/* Top row — two equal panels with a light white gutter between them */}
         <div
-          className={`explore-band grid grid-cols-1 grid-rows-2 bg-white md:grid-cols-2 md:grid-rows-1 ${GAP} ${bandH}`}
+          className={`explore-band grid grid-cols-1 grid-rows-2 bg-white md:grid-cols-2 md:grid-rows-1 ${GAP} ${half ? bandH : "md:h-[calc(100svh-32px)] md:min-h-[calc(100svh-32px)]"}`}
         >
           {panels.map((panel) => (
-            <motion.div key={panel.id} variants={fade} className="min-h-0 min-w-0 h-full">
+            <motion.div key={panel.id} variants={fade} className={`min-h-0 min-w-0 h-full ${half ? "" : "max-md:aspect-square max-md:h-auto"}`}>
               <Panel panel={panel} compact={half} />
             </motion.div>
           ))}
@@ -346,7 +346,7 @@ export default function ExploreSplit({
             variants={fade}
             {...reveal}
             viewport={VIEWPORT}
-            className={`explore-band group relative overflow-hidden ${current.tone} ${bandH}`}
+            className={`explore-band group relative overflow-hidden ${current.tone} ${bandH} max-md:aspect-[16/9] max-md:min-h-0!`}
           >
             {shots.map((shot, i) => (
               /* Gentle zoom on hover, the same as the two panels above (client, 6 Dec 2026). */
@@ -360,7 +360,7 @@ export default function ExploreSplit({
                   alt={i === flagshipShot ? shot.alt : ""}
                   fill
                   sizes="100vw"
-                  className={`object-cover ${shot.position} transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`object-cover ${shot.position} ${i === 0 && cmsKey ? "max-md:object-[72%_100%]!" : ""} transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     i === flagshipShot ? "opacity-100" : "opacity-0"
                   }`}
                   style={shot.style}
@@ -384,7 +384,7 @@ export default function ExploreSplit({
             <div className="relative z-[1] mx-auto flex h-full w-full max-w-[1600px] items-center justify-end px-6 md:px-14 lg:pr-16 xl:pr-20">
               <div className="-translate-y-10 text-right sm:-translate-y-12 lg:-translate-y-14">
                 <h2
-                  className="display title-card-line uppercase text-white"
+                  className="display title-card-line uppercase text-white max-md:text-[1rem]!"
                   style={{
                     fontSize: "clamp(1.5rem, 1.08rem + 1.45vw, 2.25rem)",
                     fontWeight: 350,
@@ -399,7 +399,7 @@ export default function ExploreSplit({
                 {flag.link?.label ? (
                   <Link
                     href={flag.link.href || "#"}
-                    className="mt-5 inline-block text-[13px] font-semibold uppercase tracking-[0.14em] text-white underline decoration-white/55 underline-offset-[6px] transition-colors duration-300 hover:decoration-white sm:mt-6 sm:text-[14px]"
+                    className="mt-2.5 inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-white underline decoration-white/55 underline-offset-[6px] transition-colors duration-300 hover:decoration-white sm:mt-6 sm:text-[14px]"
                   >
                     {flag.link.label}
                   </Link>
@@ -414,7 +414,7 @@ export default function ExploreSplit({
                 setFlagshipShot((i) => (i + 1) % shots.length)
               }
               aria-label="Show next foam layout"
-              className="absolute top-1/2 right-2 z-[3] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-ink/15 bg-white text-ink shadow-[0_4px_16px_rgba(0,0,0,0.08)] transition hover:border-ink/30 hover:text-brand sm:right-3 sm:h-11 sm:w-11 lg:right-4"
+              className="absolute top-1/2 right-2 z-[3] flex h-10 w-10 -translate-y-1/2 max-md:top-auto max-md:bottom-2 max-md:h-8 max-md:w-8 max-md:translate-y-0 items-center justify-center rounded-full border border-ink/15 bg-white text-ink shadow-[0_4px_16px_rgba(0,0,0,0.08)] transition hover:border-ink/30 hover:text-brand sm:right-3 sm:h-11 sm:w-11 lg:right-4"
             >
               <FiChevronRight className="text-[20px]" aria-hidden />
             </button>

@@ -44,7 +44,7 @@ export default function PortfolioGallery() {
       : portfolioItems.filter((item) => item.division === activeId);
 
   return (
-    <section className="bg-white py-14 md:py-20 lg:py-24">
+    <section className="bg-white py-10 md:py-20 lg:py-24">
       <motion.div
         variants={group}
         {...reveal}
@@ -63,7 +63,7 @@ export default function PortfolioGallery() {
 
         <motion.div
           variants={fade}
-          className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:mt-10"
+          className="mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3 lg:mt-10"
         >
           {portfolioFilters.map((filter) => (
             <FilterPill
@@ -98,10 +98,10 @@ export default function PortfolioGallery() {
                   aria-hidden
                   className="photo-veil pointer-events-none absolute inset-0 transition-opacity duration-500 group-hover:opacity-70"
                 />
-                <span className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
+                <span className="absolute inset-x-0 bottom-0 p-3 sm:p-4 lg:p-5">
                   <span className="flex items-end justify-between gap-2">
                     <span className="min-w-0">
-                      <span className="block text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand">
+                      <span className="block text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand max-sm:text-[9px] max-sm:tracking-[0.08em] max-sm:text-white/85">
                         {item.line}
                       </span>
                       <span className="display mt-1 block text-[13px] font-bold uppercase leading-tight tracking-[0.02em] text-white lg:text-[14px]">

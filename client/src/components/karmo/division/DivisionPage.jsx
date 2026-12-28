@@ -7,7 +7,6 @@ import Link from "next/link";
 import { FiArrowRight } from "react-icons/fi";
 
 import DivisionBanner from "@/components/karmo/division/DivisionBanner";
-import HeroSearchHeading from "@/components/karmo/chrome/HeroSearchHeading";
 import DivisionVideoHero from "@/components/karmo/division/DivisionVideoHero";
 import DivisionFeatures from "@/components/karmo/division/DivisionFeatures";
 import DivisionAbout from "@/components/karmo/division/DivisionAbout";
@@ -130,7 +129,6 @@ export default function DivisionPage({ data, children }) {
     <>
       <HeroProducts value={hasProducts}>
       <div className="relative">
-      <HeroSearchHeading />
       {data.bedAutomotiveHero && <BedAutomotiveHero />}
       {/* A page may lift its lounge band (full-width photo + heading) to the top as the hero. */}
       {data.lounge?.asHero && <DivisionAbout {...data.lounge} />}
@@ -321,12 +319,12 @@ export default function DivisionPage({ data, children }) {
       )}
       {/* Furniture: the plain Set Foam row above the combo offers (client, 21 Dec 2026). */}
       {hasProducts && <div id="products" aria-hidden className="scroll-mt-[7.5rem]" />}
-      {data.setProducts && <DivisionProducts {...data.setProducts} />}
+      {data.setProducts && <DivisionProducts {...data.setProducts} searchHeading />}
       {data.products && !data.products.hidden ? (
         data.products.groups ? (
           <ContourProducts {...data.products} />
         ) : (
-          <DivisionProducts {...data.products} categoryId={categoryId} />
+          <DivisionProducts {...data.products} categoryId={categoryId} searchHeading={!data.setProducts} />
         )
       ) : null}
       {/* Mattress: the film sits right under the products (afterProducts). */}

@@ -48,7 +48,7 @@ export default function MattressFilmStage({
       id="mattress-sleep-well"
       ref={wrapRef}
       aria-label={alt || "Karmo mattress Sleep Well film"}
-      className="relative mb-1.5 w-full overflow-hidden bg-[#0b1a33]"
+      className="relative mb-1.5 w-full overflow-hidden bg-[#0b1a33] max-md:aspect-square max-md:min-h-0!"
       style={{ minHeight: minH }}
     >
       {still ? (

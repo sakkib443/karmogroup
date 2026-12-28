@@ -26,7 +26,8 @@ export default function BedAutomotiveHero() {
   return (
     <section
       aria-label="Karmo bed and automotive foam"
-      className="relative isolate h-[min(112vw,62svh)] min-h-[360px] overflow-hidden md:h-[calc(100vh-112px)] md:min-h-0 bg-[#f7f8f8] text-[#17191c]"
+      /* Phone: a short banner below the header, like the home page (owner, 28 Dec 2026). */
+      className="relative isolate overflow-hidden max-md:mt-6 max-md:aspect-[5/4] md:h-[calc(100vh-112px)] bg-[#f7f8f8] text-[#17191c]"
     >
       {/* Fetched first; a phone gets only the slice it shows (HeroImage). */}
       <HeroImage
@@ -41,7 +42,7 @@ export default function BedAutomotiveHero() {
       {/* Dark overlay for text readability — unchanged, this part was fine. */}
       <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
 
-      <div className="absolute inset-0 flex flex-col items-start justify-center px-4 max-md:pt-14 sm:px-8 lg:px-14 xl:px-20">
+      <div className="absolute inset-0 flex flex-col items-start justify-center px-4 sm:px-8 lg:px-14 xl:px-20">
         <HeroHeading
           initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -50,7 +51,7 @@ export default function BedAutomotiveHero() {
              (`OverlayHeroSlider`'s title-card style) — this one had grown its
              own much larger, much heavier look (up to 3rem, font-semibold)
              that read as a different page. */
-          className="display max-sm:whitespace-normal whitespace-nowrap text-left uppercase text-white"
+          className="display max-md:max-w-[66vw] max-md:text-[clamp(0.95rem,4.4vw,1.25rem)]! max-md:tracking-[0.08em]! text-balance text-left uppercase text-white"
           style={{
             fontSize: "clamp(1.12rem, 0.92rem + 1.45vw, 2.4rem)",
             fontWeight: 350,
@@ -62,7 +63,7 @@ export default function BedAutomotiveHero() {
         >
           {SLIDE.title}
         </HeroHeading>
-        <HeroButton line="Sofa foam, bed foam and cushion foam of pure rubber grade. No fillers." className="mt-4" />
+        <HeroButton line="Sofa foam, bed foam and cushion foam of pure rubber grade. No fillers." className="mt-4 max-md:mt-2.5 max-md:max-w-[62vw]" />
       </div>
     </section>
   );

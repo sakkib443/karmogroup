@@ -387,10 +387,10 @@ export default function ProductHero({ product }) {
         <span className="absolute inset-0 bg-white/55" />
       </div>
 
-      <div className="relative z-[1] mx-auto w-full max-w-[1760px] px-5 pt-3 pb-8 sm:px-8 md:px-10 lg:px-12 lg:pt-4 lg:pb-12">
+      <div className="relative z-[1] mx-auto w-full max-w-[1760px] px-5 pt-3 pb-8 max-md:pt-9 sm:px-8 md:px-10 lg:px-12 lg:pt-4 lg:pb-12">
         <motion.nav
           {...fade}
-          className="mb-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/55"
+          className="mb-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/55 max-md:mb-3 max-md:truncate max-md:text-[10px] max-md:tracking-[0.08em]"
         >
           <Link href="/" className="hover:text-brand">
             Home

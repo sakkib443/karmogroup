@@ -41,7 +41,7 @@ export default function DivisionFeatures({ items = [] }) {
         variants={group}
         {...reveal}
         viewport={VIEWPORT}
-        className={`grid w-full grid-cols-3 gap-x-2 gap-y-4 px-3 py-5 md:gap-7 md:px-10 md:py-10 lg:gap-0 lg:px-16 lg:py-12 ${columns}`}
+        className={`grid w-full ${items.length === 4 ? "grid-cols-2" : "grid-cols-3"} gap-x-2 gap-y-4 px-3 py-5 md:gap-7 md:px-10 md:py-10 lg:gap-0 lg:px-16 lg:py-12 ${columns}`}
       >
         {items.map((item, i) => {
           const smaller = SMALLER_ICON_IDS.has(item.id);

@@ -10,6 +10,7 @@ import {
   quoteMattressPrice,
   sizePresetsFor,
 } from "@/components/karmo/product/mattressPricing";
+import SearchHeading from "@/components/karmo/chrome/SearchHeading";
 import TwoTone from "@/components/karmo/TwoTone";
 
 const ORANGE = "#FF9A1F";
@@ -708,6 +709,8 @@ export default function DivisionProducts({
   eyebrow = "Best price",
   headingLead = "Hot offer",
   headingAccent = "for you",
+  /** The page's first product row carries its search heading (H1) under the title. */
+  searchHeading = false,
   body = "Explore the range — tested comfort, lasting support, priced for every home.",
   offersId = "division-offers",
   items = [],
@@ -772,10 +775,11 @@ export default function DivisionProducts({
           <span className="text-[12px] font-semibold uppercase tracking-[0.3em] text-brand">
             {eyebrow}
           </span>
-          <h2 className="display section-heading title-card-line mt-4 uppercase text-ink">
+          <h2 className="display section-heading title-card-line mt-4 uppercase text-ink max-md:text-balance">
             <TwoTone>{headingLead}{" "}
             <span className="text-brand">{headingAccent}</span></TwoTone>
           </h2>
+          {searchHeading ? <SearchHeading /> : null}
           {body ? (
             <p className="body-copy mx-auto mt-4 max-w-2xl text-[14px] leading-[1.65] text-ink/60 sm:text-[15px]">
               {body}
@@ -808,7 +812,7 @@ export default function DivisionProducts({
                     ? "max-w-[1540px] lg:gap-8 pt-4 sm:pt-6"
                     : `max-w-[1680px] lg:gap-7 ${catalogue ? "pt-2 sm:pt-3 lg:pt-3" : "pt-6 sm:pt-8 lg:pt-10"} ${foamGrid && centreLast ? LONE_LAST_CARD : ""}`
                 }`
-              : "relative z-[1] mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-5 px-6 sm:grid-cols-2 sm:gap-6 md:px-10 lg:grid-cols-4 lg:gap-8 lg:px-12"
+              : "relative z-[1] mx-auto grid w-full max-w-[1760px] grid-cols-2 gap-x-2.5 gap-y-6 px-2.5 sm:grid-cols-2 sm:px-6 sm:gap-6 md:px-10 lg:grid-cols-4 lg:gap-8 lg:px-12"
           }
         >
           {list.map((item) =>

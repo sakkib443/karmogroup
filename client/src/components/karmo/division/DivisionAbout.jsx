@@ -92,6 +92,9 @@ export default function DivisionAbout({
         slides={frames}
         asHero={asHero}
         size={asHero ? "viewport" : "band"}
+        /* A page's first banner on a phone: short, below the header, arrows under it (owner, 28 Dec 2026). */
+        bannerOnPhone={asHero}
+        className={asHero ? "max-md:pt-6" : ""}
         frameClassName={frameClassName}
         firstSlideMs={asHero ? 2600 : undefined}
         autoplayMs={asHero ? 4800 : undefined}
@@ -110,15 +113,15 @@ export default function DivisionAbout({
           className="w-full"
         >
           {/* ── Full Width & Height: Image Collage ────────────────────────────── */}
-          <motion.div variants={fade} className="grid grid-cols-4 grid-rows-2 gap-[6px] w-full h-screen">
+          <motion.div variants={fade} className="grid w-full grid-cols-2 gap-[6px] md:h-screen md:grid-cols-4 md:grid-rows-2">
             {images?.[0] && (
-              <div className="relative col-span-2 row-span-2 overflow-hidden bg-[#EFE9E3]">
+              <div className="relative col-span-2 overflow-hidden max-md:aspect-[3/2] md:row-span-2 bg-[#EFE9E3]">
                 <Image src={images[0]} alt={imageAlts?.[0] || ""} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
                 <div className="absolute inset-0 bg-black/20 pointer-events-none" />
               </div>
             )}
             {images?.[1] && (
-              <div className="relative col-span-1 row-span-1 overflow-hidden bg-[#EFE9E3]">
+              <div className="relative col-span-1 row-span-1 overflow-hidden max-md:aspect-[4/3] bg-[#EFE9E3]">
                 <Image src={images[1]} alt={imageAlts?.[1] || ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
                 <div className="absolute inset-0 bg-black/20 pointer-events-none" />
               </div>
@@ -130,7 +133,7 @@ export default function DivisionAbout({
               </div>
             )}
             {images?.[3] && (
-              <div className="relative col-span-1 row-span-1 overflow-hidden bg-[#EFE9E3]">
+              <div className="relative col-span-1 row-span-1 overflow-hidden max-md:aspect-[4/3] bg-[#EFE9E3]">
                 <Image src={images[3]} alt={imageAlts?.[3] || ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
                 <div className="absolute inset-0 bg-black/20 pointer-events-none" />
               </div>

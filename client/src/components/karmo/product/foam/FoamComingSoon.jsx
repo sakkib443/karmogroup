@@ -36,7 +36,7 @@ export default function FoamComingSoon({ foam: initial, trail, afterBanner }) {
   const [lead, accent] = foam.name;
   return (
     <>
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-200 md:aspect-[2.33/1] lg:aspect-auto lg:h-[56svh] lg:min-h-[380px]">
+      <div className="relative aspect-[5/4] w-full overflow-hidden bg-stone-200 max-md:mt-6 md:aspect-[2.33/1] lg:aspect-auto lg:h-[56svh] lg:min-h-[380px]">
         <Image src={foam.image} alt={foam.alt} fill priority sizes="100vw" className={`object-cover ${foam.position || "object-center"}`} />
       </div>
       {/* The HomeTex pages put the six-icon trust strip here (client, 24 Dec 2026). */}

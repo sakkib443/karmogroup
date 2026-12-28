@@ -225,8 +225,9 @@ export default function FoamHero({ product }) {
         <span className="absolute inset-0 bg-white/55" />
       </div>
 
-      <div className="relative z-[1] mx-auto w-full max-w-[1760px] px-5 pt-3 pb-8 sm:px-8 md:px-10 lg:px-12 lg:pt-4 lg:pb-12">
-        <motion.nav {...fade} className="mb-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/55">
+      <div className="relative z-[1] mx-auto w-full max-w-[1760px] px-5 pt-3 pb-8 max-md:pt-9 sm:px-8 md:px-10 lg:px-12 lg:pt-4 lg:pb-12">
+        {/* Phone: the header is taller than the page's top gap, so the path starts lower and stays on one line. */}
+        <motion.nav {...fade} className="mb-5 text-[11px] max-md:mb-3 max-md:truncate max-md:text-[10px] max-md:tracking-[0.08em] font-semibold uppercase tracking-[0.14em] text-ink/55">
           <Link href="/" className="hover:text-brand">Home</Link>
           <span className="mx-2">/</span>
           <Link href="/foam" className="hover:text-brand">Foam</Link>
@@ -290,6 +291,17 @@ export default function FoamHero({ product }) {
                       ) : null}
                     </div>
                   </div>
+
+                  {/* Narrower screens: the K-A-R-M-O strip lies in one row under the picture (owner, 28 Dec 2026). */}
+                  {letterGallery.length ? (
+                    <ul className="mt-2 grid gap-1.5 xl:hidden" style={{ gridTemplateColumns: `repeat(${letterGallery.length}, minmax(0, 1fr))` }}>
+                      {letterGallery.map((src) => (
+                        <li key={`letter-row-${src}`}>
+                          <ThumbButton src={src} active={mainSrc === src} onClick={() => setMainSrc(src)} label={altOf(src)} className="aspect-square w-full" />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
 
                   {realGallery.length > 1 ? (
                     <div className="relative mt-3">

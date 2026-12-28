@@ -43,7 +43,7 @@ function ClosedCellSlide({ shown }) {
       {/* No wash over the picture (client, 23 Dec 2026). */}
 
       <motion.div variants={group} {...motionProps} className="absolute inset-x-0 top-[7%] z-10 px-6 sm:px-10 lg:inset-y-0 lg:left-[4.5vw] lg:right-auto lg:top-0 lg:flex lg:w-[42vw] lg:flex-col lg:justify-center lg:px-0">
-        <motion.p variants={rise} className="flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-white/80">
+        <motion.p variants={rise} className="flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-white/80 max-md:text-[9.5px] max-md:tracking-[0.12em]">
           {b.badge}
           <span aria-hidden className="h-px w-12 shrink-0 bg-brand" />
         </motion.p>
@@ -79,7 +79,9 @@ export default function FootwearHeroSlider() {
   const go = (i) => setActive((i + SLIDES.length) % SLIDES.length);
 
   return (
-    <div className="relative isolate mb-1.5 h-[62svh] min-h-[360px] overflow-hidden lg:h-[calc(100svh-112px)] lg:min-h-[540px]">
+    /* Phone: a short banner below the header, arrows on white under it, like the home page (owner, 28 Dec 2026). */
+    <div className="relative md:mb-1.5 max-md:bg-white max-md:py-6">
+    <div className="relative isolate overflow-hidden max-md:aspect-[5/4] md:h-[62svh] md:min-h-[360px] lg:h-[calc(100svh-112px)] lg:min-h-[540px]">
       {SLIDES.map((id, i) => (
         <div
           key={id}
@@ -89,15 +91,16 @@ export default function FootwearHeroSlider() {
           {id === "cells" ? <FootwearCellsHero slide /> : <ClosedCellSlide shown={i === active} />}
         </div>
       ))}
+      </div>
       {/* Arrows and dashes as on the home page slider (client, 22 Dec 2026); a soft shadow keeps them seen on the light picture. */}
-      <div className="absolute inset-x-0 bottom-3 z-20 flex items-center justify-center gap-3 drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)] sm:gap-4 lg:bottom-6">
+      <div className="absolute inset-x-0 bottom-3 z-20 flex items-center justify-center gap-3 max-md:bottom-0 max-md:h-6 max-md:gap-1.5 md:drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)] sm:gap-4 lg:bottom-6">
         <button
           type="button"
           onClick={() => go(active - 1)}
           aria-label="Previous slide"
-          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white max-md:h-6 max-md:w-6 max-md:text-ink/50"
         >
-          <FiChevronLeft className="text-[18px]" />
+          <FiChevronLeft className="text-[13px] md:text-[18px]" />
         </button>
         <div className="flex items-center gap-2">
           {SLIDES.map((id, i) => (
@@ -107,7 +110,7 @@ export default function FootwearHeroSlider() {
               onClick={() => go(i)}
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === active}
-              className={`h-[3px] rounded-full transition-all duration-500 ${i === active ? "w-8 bg-brand" : "w-5 bg-white/45 hover:bg-white/80"}`}
+              className={`h-[3px] rounded-full transition-all duration-500 ${i === active ? "w-8 bg-brand max-md:w-4" : "w-5 bg-white/45 hover:bg-white/80 max-md:w-2 max-md:bg-ink/20"}`}
             />
           ))}
         </div>
@@ -115,9 +118,9 @@ export default function FootwearHeroSlider() {
           type="button"
           onClick={() => go(active + 1)}
           aria-label="Next slide"
-          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+          className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white max-md:h-6 max-md:w-6 max-md:text-ink/50"
         >
-          <FiChevronRight className="text-[18px]" />
+          <FiChevronRight className="text-[13px] md:text-[18px]" />
         </button>
       </div>
     </div>

@@ -94,7 +94,7 @@ function FootwearMicroCallout({ parentRef, heelRef, circleRef }) {
 
   return (
     <svg
-      className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible lg:block"
+      className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
       aria-hidden
     >
       <defs>
@@ -206,11 +206,11 @@ function FoamSpecLayout({ reveal, c }) {
         <motion.div
           ref={parentRef}
           variants={fade}
-          className="relative flex flex-col items-center gap-6 lg:flex-row lg:items-center lg:justify-end"
+          className="relative flex items-center gap-2 sm:gap-6 lg:justify-end"
         >
           <FootwearMicroCallout parentRef={parentRef} heelRef={heelRef} circleRef={circleRef} />
 
-          <div className="relative h-[230px] sm:h-[min(46svh,28rem)] w-full max-w-[44rem] lg:h-[min(52svh,34rem)]">
+          <div className="relative h-[200px] sm:h-[min(46svh,28rem)] w-full min-w-0 max-w-[44rem] lg:h-[min(52svh,34rem)]">
             {c.shoe?.src ? (
               <Image
                 src={c.shoe.src}
@@ -229,10 +229,10 @@ function FoamSpecLayout({ reveal, c }) {
               aria-hidden
             />
           </div>
-          <div className="w-full max-w-[15rem] shrink-0">
+          <div className="w-[6.75rem] shrink-0 sm:w-[11rem] lg:w-full lg:max-w-[15rem]">
             <div
               ref={circleRef}
-              className="relative mx-auto aspect-square w-[8.5rem] overflow-hidden rounded-full ring-1 ring-white/30 shadow-[0_8px_24px_rgba(0,0,0,0.45)] lg:mx-0"
+              className="relative mx-auto aspect-square w-[5.5rem] sm:w-[8.5rem] overflow-hidden rounded-full ring-1 ring-white/30 shadow-[0_8px_24px_rgba(0,0,0,0.45)] lg:mx-0"
             >
               {c.micro?.src ? (
                 <Image
@@ -245,10 +245,10 @@ function FoamSpecLayout({ reveal, c }) {
                 />
               ) : null}
             </div>
-            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.1em] text-white">{c.microTitle}</p>
-            <ul className="mt-2 space-y-1.5">
+            <p className="mt-2 text-[9.5px] font-bold uppercase leading-tight tracking-[0.06em] text-white sm:mt-3 sm:text-[11px] sm:leading-normal sm:tracking-[0.1em]">{c.microTitle}</p>
+            <ul className="mt-1.5 space-y-1 sm:mt-2 sm:space-y-1.5">
               {(c.microBullets || []).map((b, i) => (
-                <li key={`${i}-${b.text}`} className="flex items-center gap-2 text-[11px] text-white/65">
+                <li key={`${i}-${b.text}`} className="flex items-center gap-1.5 text-[9.5px] leading-tight text-white/65 sm:gap-2 sm:text-[11px] sm:leading-normal">
                   <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-brand" />
                   {b.text}
                 </li>

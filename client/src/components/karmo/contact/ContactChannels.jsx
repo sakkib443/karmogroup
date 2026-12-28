@@ -29,7 +29,7 @@ export default function ContactChannels({ channels }) {
     <section
       id="contact"
       aria-label="Ways to reach Karmo"
-      className="relative isolate mt-1.5 flex scroll-mt-[112px] items-center overflow-hidden bg-[#08101f] py-16 sm:py-20 lg:min-h-[calc(100svh-112px)] lg:py-24"
+      className="relative isolate mt-1.5 flex scroll-mt-[112px] items-center overflow-hidden bg-[#08101f] py-11 sm:py-20 lg:min-h-[calc(100svh-112px)] lg:py-24"
     >
       <Image
         src={BACKDROP}
@@ -72,7 +72,7 @@ export default function ContactChannels({ channels }) {
         {/* The four ways in */}
         <motion.ul
           variants={group}
-          className="mt-10 grid gap-3 sm:mt-12 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-4"
+          className="mt-8 grid gap-2.5 sm:mt-12 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-4"
         >
           {channels.map((card) => {
             const Icon = ICONS[card.kind] || FiPhone;
@@ -82,22 +82,22 @@ export default function ContactChannels({ channels }) {
                   href={card.href}
                   target={card.external ? "_blank" : undefined}
                   rel={card.external ? "noopener noreferrer" : undefined}
-                  className="group relative flex h-full flex-col rounded-md border border-white/12 bg-white/[0.06] p-6 backdrop-blur-md transition-colors duration-300 hover:border-brand/60 hover:bg-white/[0.1] sm:p-7"
+                  className="group relative flex h-full flex-col rounded-md border border-white/12 bg-white/[0.06] p-6 backdrop-blur-md max-sm:grid max-sm:grid-cols-[2.75rem_minmax(0,1fr)] max-sm:gap-x-4 max-sm:p-4 transition-colors duration-300 hover:border-brand/60 hover:bg-white/[0.1] sm:p-7"
                 >
-                  <span className="flex items-start justify-between gap-4">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)]">
+                  <span className="flex items-start justify-between gap-4 max-sm:row-span-3 max-sm:self-center">
+                    <span className="flex h-12 w-12 shrink-0 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-md bg-brand text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)]">
                       <Icon className="text-[20px]" />
                     </span>
-                    <FiArrowUpRight className="text-[18px] text-white/35 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
+                    <FiArrowUpRight className="text-[18px] text-white/35 transition-all max-sm:hidden duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
                   </span>
-                  <span className="mt-6 block text-[11px] font-bold uppercase tracking-[0.2em] text-white/55">
+                  <span className="mt-6 block text-[11px] max-sm:mt-0 font-bold uppercase tracking-[0.2em] text-white/55">
                     {card.label}
                   </span>
-                  <span className="mt-1.5 block break-words text-[17px] font-semibold leading-snug text-white sm:text-[18px]">
+                  <span className="mt-1.5 block break-words text-[17px] max-sm:mt-1 max-sm:text-[15.5px] font-semibold leading-snug text-white sm:text-[18px]">
                     {card.primary}
                   </span>
                   {card.secondary ? (
-                    <span className="mt-auto block pt-4 text-[12.5px] leading-snug text-white/50">
+                    <span className="mt-auto block pt-4 max-sm:pt-1 text-[12.5px] leading-snug text-white/50">
                       {card.secondary}
                     </span>
                   ) : null}

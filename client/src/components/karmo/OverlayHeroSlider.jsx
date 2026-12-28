@@ -439,6 +439,8 @@ export default function OverlayHeroSlider({
   className = "",
   /** Optional full override of the frame sizing classes (aspect/height). */
   frameClassName = "",
+  /** Phones: a banner frame (3:2), between the picture's own wide shape and the old tall one (owner, 28 Dec 2026). */
+  bannerOnPhone = false,
   autoplayMs = AUTOPLAY_MS,
   /** Delay before leaving slide 0 the first time (home / mattress landings). */
   firstSlideMs = FIRST_SLIDE_MS,
@@ -511,9 +513,11 @@ export default function OverlayHeroSlider({
      frame so copy and photo both read (band aspect alone collapses to ~170px). */
   const frameClass =
     frameClassName ||
-    (size === "viewport"
+    (size === "viewport" && bannerOnPhone
+      ? `relative ${sells ? "aspect-[5/4]" : "aspect-[3/2]"} w-full md:aspect-auto md:h-[calc(100svh-112px)] md:min-h-[calc(100svh-112px)]`
+      : size === "viewport"
       ? "relative h-[min(112vw,62svh)] min-h-[360px] w-full md:h-[calc(100svh-112px)] md:min-h-[calc(100svh-112px)]"
-      : "relative h-[min(68svh,520px)] min-h-[420px] w-full md:h-auto md:min-h-0 md:aspect-[1916/821]");
+      : "relative aspect-square w-full md:aspect-[1916/821]");
 
   return (
     <section
@@ -521,7 +525,7 @@ export default function OverlayHeroSlider({
       data-home-two-snap={size === "viewport" ? true : undefined}
       className={`relative w-full overflow-hidden bg-[#0c0c0c] ${
         size === "band" ? "mb-[6px]" : ""
-      } ${className}`}
+      } ${bannerOnPhone ? "max-md:bg-white max-md:pb-6" : ""} ${className}`}
     >
       <div className={frameClass}>
         {slides.map((s, i) => {
@@ -575,10 +579,10 @@ export default function OverlayHeroSlider({
                 <HeroImage
                   src={s.image.src}
                   alt={on ? s.image.alt : ""}
-                  sizes={size === "viewport" ? "(min-width: 768px) max(100vw, 210vh), 110vw" : "100vw"} /* a screen-tall frame crops the sides: the picture is drawn wider than the screen */
+                  sizes={size === "viewport" ? `(min-width: 768px) max(100vw, 210vh), ${bannerOnPhone ? "156vw" : "110vw"}` : "100vw"} /* a screen-tall frame crops the sides: the picture is drawn wider than the screen */
                   quality={90}
                   first={asHero && i === 0}
-                  x={size === "viewport" && !frameClassName && !s.image.zoomOut && !s.image.shiftDown && s.image.fit !== "contain" ? focusX(s.image) : undefined}
+                  x={size === "viewport" && !bannerOnPhone && !frameClassName && !s.image.zoomOut && !s.image.shiftDown && s.image.fit !== "contain" ? focusX(s.image) : undefined}
                   unoptimized={Boolean(s.image.unoptimized)}
                   className={`${s.image.fit === "contain" ? "object-contain" : "object-cover"} ${
                     s.image.position || "object-center"
@@ -790,7 +794,7 @@ export default function OverlayHeroSlider({
                       : `items-end pb-16 md:items-center md:pb-0 ${
                           right ? "md:justify-end" : ""
                         }`
-                  }`}
+                  } ${bannerOnPhone ? (center ? "max-md:pt-[9vw]!" : `max-md:items-center! ${sells ? "max-md:pt-0! max-md:pb-0!" : "max-md:pb-[5vw]!"}`) : ""}`}
                   /* topPad: a slide's own distance from the top, for valign "top" (e.g. "26vh"). */
                   style={s.valign === "top" && s.topPad ? { paddingTop: s.topPad } : undefined}
                 >
@@ -817,7 +821,7 @@ export default function OverlayHeroSlider({
                                   ? "lg:max-w-[min(40vw,32rem)]"
                                   : "lg:max-w-[min(55vw,46rem)]"
                               } ${copyEnd ? "md:text-right" : "text-left"}`
-                    } ${on ? "pointer-events-auto" : "pointer-events-none"} ${s.copyClassName || ""}`}
+                    } ${bannerOnPhone && sells && !center && !middle ? "max-md:max-w-[58vw]!" : ""} ${on ? "pointer-events-auto" : "pointer-events-none"} ${s.copyClassName || ""}`}
                   >
                     {titleCard && s.spec ? (
                       <HeroSpec spec={s.spec} on={on} reduce={reduce} Heading={Heading} />
@@ -834,7 +838,7 @@ export default function OverlayHeroSlider({
                         }}
                       >
                         <Heading
-                          className={`display hero-heading title-card-line whitespace-normal [text-wrap:balance] uppercase text-white sm:whitespace-nowrap ${
+                          className={`display hero-heading title-card-line whitespace-normal [text-wrap:balance] uppercase text-white sm:whitespace-nowrap ${bannerOnPhone ? "max-sm:text-[clamp(0.9rem,4.5vw,1.3rem)]! max-sm:tracking-[0.08em]!" : ""} ${bannerOnPhone && !center && !middle ? "max-sm:max-w-[54vw]!" : ""} ${
                             right ? "text-right" : middle || center ? "text-center" : ""
                           } ${s.headingClassName || ""}`}
                           style={{
@@ -857,7 +861,7 @@ export default function OverlayHeroSlider({
                             {s.sub}
                           </p>
                         ) : null}
-                        {on ? <HeroButton line={s.line} className="mt-5" /> : null}
+                        {on ? <HeroButton line={s.line} className="mt-5 max-md:mt-2.5" /> : null}
                       </motion.div>
                     ) : (
                       <>
@@ -911,11 +915,11 @@ export default function OverlayHeroSlider({
                               fontVariationSettings: '"wght" 350',
                             }}
                           >
-                            <span className="inline whitespace-nowrap">
+                            <span className="inline whitespace-nowrap max-md:whitespace-normal">
                               {s.headingLead}
                             </span>{" "}
                             {hasAccent ? (
-                              <span className="inline whitespace-nowrap text-brand">
+                              <span className="inline whitespace-nowrap text-brand max-md:block">
                                 {s.headingAccent}
                               </span>
                             ) : null}
@@ -933,7 +937,7 @@ export default function OverlayHeroSlider({
                             {s.kicker}
                           </motion.p>
                         ) : null}
-                        {sells && on ? <HeroButton line={s.line} className="mt-5" /> : null}
+                        {sells && on ? <HeroButton line={s.line} className="mt-5 max-md:mt-2.5" /> : null}
                         {primary && !sells ? (
                           <motion.div variants={copyItem}>
                             <Link
@@ -956,16 +960,16 @@ export default function OverlayHeroSlider({
         })}
 
         {multi ? (
-          <div className="absolute inset-x-0 bottom-3 z-[2] flex items-center justify-center gap-3 sm:gap-4 lg:bottom-6">
+          <div className={`absolute inset-x-0 z-[2] flex items-center justify-center gap-3 sm:gap-4 lg:bottom-6 ${bannerOnPhone ? "max-md:top-full max-md:h-6 max-md:gap-1.5 md:bottom-3" : "bottom-3"}`}>
             <button
               type="button"
               onClick={() => go(active - 1)}
               aria-label="Previous slide"
-              className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+              className={`flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white ${bannerOnPhone ? "max-md:h-6 max-md:text-ink/50" : ""}`}
             >
-              <FiChevronLeft className="text-[18px]" />
+              <FiChevronLeft className={bannerOnPhone ? "text-[13px] md:text-[18px]" : "text-[18px]"} />
             </button>
-            <div className="flex items-center gap-2">
+            <div className={`flex items-center gap-2 ${bannerOnPhone ? "max-md:gap-1" : ""}`}>
               {slides.map((s, i) => (
                 <button
                   key={s.id}
@@ -975,8 +979,8 @@ export default function OverlayHeroSlider({
                   aria-current={i === active}
                   className={`h-[3px] rounded-full transition-all duration-500 ${
                     i === active
-                      ? "w-8 bg-brand"
-                      : "w-5 bg-white/45 hover:bg-white/80"
+                      ? `w-8 bg-brand ${bannerOnPhone ? "max-md:w-4" : ""}`
+                      : `w-5 bg-white/45 hover:bg-white/80 ${bannerOnPhone ? "max-md:w-2 max-md:bg-ink/20" : ""}`
                   }`}
                 />
               ))}
@@ -985,9 +989,9 @@ export default function OverlayHeroSlider({
               type="button"
               onClick={() => go(active + 1)}
               aria-label="Next slide"
-              className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white"
+              className={`flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:text-white ${bannerOnPhone ? "max-md:h-6 max-md:text-ink/50" : ""}`}
             >
-              <FiChevronRight className="text-[18px]" />
+              <FiChevronRight className={bannerOnPhone ? "text-[13px] md:text-[18px]" : "text-[18px]"} />
             </button>
           </div>
         ) : null}

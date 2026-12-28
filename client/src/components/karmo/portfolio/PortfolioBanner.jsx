@@ -14,7 +14,7 @@ export default function PortfolioBanner() {
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
 
   return (
-    <section className="relative h-[min(72vw,520px)] min-h-[280px] w-full overflow-hidden bg-ink lg:h-[min(46vw,540px)]">
+    <section className="relative h-[min(72vw,520px)] min-h-[280px] w-full max-md:mt-6 overflow-hidden bg-ink lg:h-[min(46vw,540px)]">
       <Image
         src="/shared/divisions/hometex-karmo-bedding-studio.webp"
         alt="White and red pillow with a rolled teal floral comforter and a folded grey quilt"

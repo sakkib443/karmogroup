@@ -739,7 +739,7 @@ function OrganizedGrid({
   if (spotlightFull) {
     return (
       <div className="relative z-[1] w-full">
-        <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="w-full h-[70svh] md:h-[calc(100dvh_-_112px_+_7vh)]">
+        <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="w-full max-md:aspect-square md:h-[calc(100dvh_-_112px_+_7vh)]">
           <OrganizedSpotlight data={spotlight} reveal={reveal} />
         </motion.div>
       </div>

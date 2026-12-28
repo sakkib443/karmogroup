@@ -44,10 +44,11 @@ export default function Hero() {
       slides={slides}
       asHero
       size="viewport"
+      bannerOnPhone
       firstSlideMs={5200}
       autoplayMs={(Number(c.autoplaySec) || 4.5) * 1000}
       fadeDuration={1.25}
-      className="mb-0"
+      className="mb-0 max-md:mt-6" /* the header is 24px taller than the space kept for it: on a phone nothing of the picture goes under it */
     />
   );
 }

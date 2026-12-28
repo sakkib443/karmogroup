@@ -29,6 +29,7 @@
 | Blending Tradition with Innovation | কোম্পানি ফাইল → সাধারণ | 18 |
 | Lasting Comfort to your Doorstep | কোম্পানি ফাইল → সাধারণ | 21 |
 | Comfort You Can Trust. | ম্যাট্রেস ফাইল | 20 |
+| Redefining Everyday Comfort | কোম্পানি ফাইল → সাধারণ | 19 |
 
 ## ২. ম্যাট্রেস
 

@@ -65,11 +65,11 @@ export function PillowClosingBanner({ image, alt, position = "object-center", he
   const reduce = useReducedMotion();
   return (
     <section className="relative mb-[6px] w-full overflow-hidden bg-[#0c0c0c]">
-      <div className="relative h-[min(71svh,545px)] min-h-[435px] w-full md:aspect-[1916/860] md:h-auto md:min-h-0">
+      <div className="relative aspect-square w-full md:aspect-[1916/860]">
         <Image src={image} alt={alt} fill sizes="100vw" quality={90} className={`object-cover ${position}`} />
         <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to top, rgba(11,21,40,0.72) 0%, rgba(11,21,40,0.32) 45%, rgba(11,21,40,0.22) 100%)" }} />
         <div className="absolute inset-0 z-[1]">
-          <div className="shell flex h-full items-end pb-16 md:items-center md:pb-0">
+          <div className="shell flex h-full items-end pb-8 md:items-center md:pb-0">
             <motion.div
               initial={reduce ? false : { opacity: 0, y: 26 }}
               whileInView={{ opacity: 1, y: 0 }}

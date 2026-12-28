@@ -142,7 +142,7 @@ export default function HometexLoungeSlider({
     frameClassName ||
     (size === "viewport"
       ? "relative h-[min(78svh,620px)] min-h-[520px] w-full md:h-[calc(100svh-112px)] md:min-h-[calc(100svh-112px)]"
-      : "relative h-[min(68svh,520px)] min-h-[420px] w-full md:h-auto md:min-h-0 md:aspect-[1916/821]");
+      : "relative aspect-square w-full md:aspect-[1916/821]");
 
   return (
     <section
@@ -477,17 +477,17 @@ export default function HometexLoungeSlider({
               type="button"
               onClick={() => go(active - 1)}
               aria-label="Previous slide"
-              className="absolute left-3 sm:left-6 top-1/2 z-[3] -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/35 text-white/90 backdrop-blur-md border border-white/20 shadow-xl transition-all duration-300 hover:bg-black/65 hover:text-white hover:scale-105 active:scale-95"
+              className="absolute left-3 sm:left-6 top-1/2 z-[3] -translate-y-1/2 flex h-7 w-7 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/35 text-white/90 backdrop-blur-md border border-white/20 shadow-xl transition-all duration-300 hover:bg-black/65 hover:text-white hover:scale-105 active:scale-95"
             >
-              <FiChevronLeft className="text-[20px] sm:text-[24px]" />
+              <FiChevronLeft className="text-[14px] sm:text-[24px]" />
             </button>
             <button
               type="button"
               onClick={() => go(active + 1)}
               aria-label="Next slide"
-              className="absolute right-3 sm:right-6 top-1/2 z-[3] -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/35 text-white/90 backdrop-blur-md border border-white/20 shadow-xl transition-all duration-300 hover:bg-black/65 hover:text-white hover:scale-105 active:scale-95"
+              className="absolute right-3 sm:right-6 top-1/2 z-[3] -translate-y-1/2 flex h-7 w-7 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/35 text-white/90 backdrop-blur-md border border-white/20 shadow-xl transition-all duration-300 hover:bg-black/65 hover:text-white hover:scale-105 active:scale-95"
             >
-              <FiChevronRight className="text-[20px] sm:text-[24px]" />
+              <FiChevronRight className="text-[14px] sm:text-[24px]" />
             </button>
             <div className="absolute inset-x-0 bottom-3 z-[2] flex items-center justify-center gap-2 lg:bottom-6">
               {slides.map((s, i) => (
