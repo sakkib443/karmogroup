@@ -22,11 +22,11 @@ import sharp from "sharp";
 
 const HEROES = [
   /* Home slider: x from src/cms/pages/home.js */
-  ["/pages/home/hero/home-hero-foam-1965-v3-lite.webp", 19],
+  ["/pages/home/hero/home-hero-foam-1965-v4.webp", 24],
   ["/pages/home/hero/home-hero-mattress-nakshi-kolos-lite.webp", 48],
-  ["/pages/home/hero/home-hero-high-resilience-foam-v12.webp", 95],
+  ["/pages/foam/footwear/banners/pu-foam-teal-folds.webp", 62],
   ["/pages/home/hero/home-hero-comforter-ivory-mosaic-lite.webp", 88],
-  ["/pages/home/hero/home-hero-pillow-airflow-v3.webp", 51],
+  ["/pages/home/hero/home-hero-pillow-floating-v1.webp", 50],
   ["/pages/home/hero/home-hero-chemicals-warehouse-v3-lite.webp", 84],
   /* Mattress slider: src/data/divisions/mattress.js (centre) */
   ["/pages/mattress/hero/mattress-by-the-serene-shore-v1.webp", 50],

@@ -453,6 +453,8 @@ export function ProductCycler({ items, place, active, every = 3600, firstMs }) {
               width={it.w}
               height={it.h}
               sizes="30vw"
+              /* it.full: show the file as it is, no smaller re-saved copy (the catalogue stack, 29 Dec 2026) */
+              unoptimized={Boolean(it.full)}
               priority={Boolean(place.eager) && idx === 0}
               className="relative z-[1] block h-auto w-full"
               style={{ filter: `drop-shadow(0 ${10 * k}px ${10 * k}px rgba(0,0,0,${Math.min(0.5, 0.25 * k)}))` }}

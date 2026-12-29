@@ -39,13 +39,17 @@ export const hero = {
     autoplaySec: 4.5,
     slides: [
       /* The client's own six, second set (18 Dec 2026). x keeps the product in view when a phone crops the sides. */
-      { id: "home-foam-1965", media: photo("/pages/home/hero/home-hero-foam-1965-v3-lite.webp", "A stack of yellow KARMO 1965 foam in a sunlit mustard living room with a cream sofa", { x: 19, y: 50 }), heading: "The Journey Since 1965", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
+      /* Foam and pillow: the client's new pictures (29 Dec 2026). Before: home-hero-foam-1965-v3-lite.webp (x 19)
+         and home-hero-pillow-airflow-v3.webp (x 51, overlay 20). */
+      { id: "home-foam-1965", media: photo("/pages/home/hero/home-hero-foam-1965-v4.webp", "A stack of yellow KARMO 1965 foam in a sunlit yellow living room with a cream sofa and a mustard armchair", { x: 24, y: 50 }), heading: "The Journey Since 1965", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
       { id: "home-mattress-nakshi-kolos", media: photo("/pages/home/hero/home-hero-mattress-nakshi-kolos-lite.webp", "Karmo Nakshi Kolos euro top mattress on a cane and wood bed in a sunlit bedroom", { x: 48, y: 50 }), heading: "Timeless comfort since 1965", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
       /* Third slide: the client's new emerald foam picture, the white swoosh at the bottom cut off and sharpened (23 Dec 2026).
-         It takes the place of the green leaf mattress slide. */
-      { id: "home-high-resilience-foam", media: photo("/pages/home/hero/home-hero-high-resilience-foam-v12.webp", "Folds of emerald green Karmo high-resilience foam, a round close view showing the open cells inside", { x: 95, y: 80 }), heading: "Largest Raw Material Stock", headingSize: 100, align: "left", overlay: noOverlay },
+         It takes the place of the green leaf mattress slide.
+         29 Dec 2026 (client): the teal foam folds of the Footwear page's "PU foam for lasting comfort" band take its place;
+         the dark side is on the left, under the heading. Before: home-hero-high-resilience-foam-v12.webp (x 95, y 80). */
+      { id: "home-high-resilience-foam", media: photo("/pages/foam/footwear/banners/pu-foam-teal-folds.webp", "Curved sheets of teal Karmo PU foam, close enough to see the open cells", { x: 62, y: 50 }), heading: "Largest Raw Material Stock", headingSize: 100, align: "left", overlay: noOverlay },
       { id: "home-comforter-mosaic", media: photo("/pages/home/hero/home-hero-comforter-ivory-mosaic-lite.webp", "Karmo comforter with a red, grey and yellow mosaic print on a bed, its carry bag in front", { x: 88, y: 50 }), heading: "Moments that makes a House feel like Home", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
-      { id: "home-pillow-airflow", media: photo("/pages/home/hero/home-hero-pillow-airflow-v3.webp", "Two white Karmo pillows on a bed, the top one open to show its soft microfibre filling", { x: 51, y: 50 }), heading: "Sleep Well, Live Well", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 20 } },
+      { id: "home-pillow-airflow", media: photo("/pages/home/hero/home-hero-pillow-floating-v1.webp", "A white Karmo pillow with black piping floating among sheer linen drapes and feathers in a sunlit room", { x: 50, y: 50 }), heading: "Sleep Well, Live Well", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
       { id: "home-chemicals-warehouse", media: photo("/pages/home/hero/home-hero-chemicals-warehouse-v3-lite.webp", "Karmo chemicals warehouse with blue drums stacked on long racks", { x: 84, y: 50 }), heading: "International Quality Certification", headingSize: 100, align: "center", overlay: { color: "#000000", opacity: 14 } },
     ],
   },

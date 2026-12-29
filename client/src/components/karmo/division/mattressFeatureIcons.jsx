@@ -8,9 +8,11 @@
  * Pocket springs — three pocket coils
  */
 
-const INK = "#1A1A1A";
+/* The icons sit straight on the dark navy panel (client, 29 Dec 2026): the outline takes the panel colour, so
+   shapes are cut apart by it, and the base is a lighter blue that shows on navy. Were #1A1A1A and #243E6E. */
+const INK = "#0b1a33";
 const RED = "#E23B3B";
-const NAVY = "#243E6E";
+const NAVY = "#5B8DE0";
 const CREAM = "#F6E6BE";
 const SKY = "#7EC8F0";
 const SW = 5;
@@ -24,7 +26,7 @@ function Frame({ children }) {
 }
 
 function Shadow() {
-  return <ellipse cx="64" cy="116" rx="42" ry="6" fill="#000" opacity="0.1" />;
+  return null; /* the soft ground shadow was for the white tile, gone 29 Dec 2026 */
 }
 
 function Spark({ cx, cy, r = 9 }) {

@@ -231,13 +231,16 @@ export function buildFoamCategoryData(key) {
         kicker: "Seat foam for buses, cars and coaches",
         cta: null,
         image: {
-          src: "/pages/foam/bed-automotive/hero-automotive-bus-seats.webp",
-          alt: "Blue coach seats, a magnifying glass showing the Karmo Poly foam inside one, beside a Karmo Poly stack and two contour seat foams",
+          /* The still shown before the film plays: the new film's first frame (29 Dec 2026). Before: hero-automotive-bus-seats.webp */
+          src: "/pages/foam/bed-automotive/videos/hero-bus-seats-film-v2-poster.webp",
+          alt: "Blue coach seats, a magnifying glass showing the red Karmo foam inside one, beside a Karmo Poly stack and two contour seat foams",
           position: "object-[20%_50%] md:object-center"
         },
         video: {
-          src: "/pages/foam/bed-automotive/videos/hero-bus-seats-film.mp4",
-          poster: "/pages/foam/bed-automotive/videos/hero-bus-seats-film-poster.webp",
+          /* The client's new cut of the film: the foam in the magnifying glass is red (29 Dec 2026).
+             Before: videos/hero-bus-seats-film.mp4 and its -poster.webp */
+          src: "/pages/foam/bed-automotive/videos/hero-bus-seats-film-v2.mp4",
+          poster: "/pages/foam/bed-automotive/videos/hero-bus-seats-film-v2-poster.webp",
           position: "object-[20%_50%] md:object-center",
           loop: true
         },

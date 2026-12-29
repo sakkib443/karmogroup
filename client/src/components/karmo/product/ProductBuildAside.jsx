@@ -60,14 +60,16 @@ const SLIDES = [
 const DEFAULT_PAN = { src: "/products/videos/inside/pan-green-leaf.mp4", label: "Cover in motion" };
 /* Middle tall column: the Tanzin Tisha model film; the rotating layer pictures (TallMorph) moved to the middle of the three-part band, ProductFeatureSlides (client, 24 Nov 2026). Earlier: /shared/videos/tvc-mattress.mp4. */
 /* Label was "Tanzin Tisha"; the clip compares spring types (client, 26 Nov 2026). */
-const MODEL = { src: "/pages/mattress/mattress-model-film.mp4", label: "Karmo tempered spring vs ordinary spring", position: "55% center" };
+/* rows: the same name on three lines, "vs" alone in the middle, in the same letters (client, 29 Dec 2026). */
+const MODEL = { src: "/pages/mattress/mattress-model-film.mp4", label: "Karmo tempered spring vs ordinary spring", rows: ["Karmo tempered spring", "vs", "Ordinary spring"], position: "55% center" };
 const DEFAULT_FEET = { src: "/products/videos/inside/feet-bottle-still-v2.mp4", label: "Comfort underfoot" };
 
 /* lines (optional): [big, small, big] — the name stacked in the middle, as on the foam lab-test clips
    (client, 2 Dec 2026). Without it the one-line label shows, as on the mattress pages. */
 /* stack: a comparison name on three lines ("Karmo foam" / "vs" / "Others foam"), in the same letters as the
    home page's division tiles (MATTRESS hover): Josefin, 13–15px, semibold, 0.16em apart (client, 6 Dec 2026). */
-export function HoverChrome({ label, lines, stack }) {
+/* sub: a smaller second line under the name, as on the drop test (client, 29 Dec 2026). */
+export function HoverChrome({ label, lines, stack, rows, sub }) {
   return (
     <>
       <span
@@ -99,7 +101,8 @@ export function HoverChrome({ label, lines, stack }) {
           </span>
         ) : (
           <span className="display max-w-[70%] translate-y-1 text-center text-[13px] font-semibold uppercase leading-snug tracking-[0.16em] text-white opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:text-[14px] lg:text-[15px]">
-            {label}
+            {rows ? rows.map((row, i) => <span key={i} className={`block whitespace-nowrap ${rows.length === 3 && i === 1 ? "my-3 lg:my-4" : ""}`}>{row}</span>) : label}
+            {sub ? <span className="mt-2 block text-[10.5px] font-medium tracking-[0.14em] text-white/90 sm:text-[11px] lg:text-[12px]">{sub}</span> : null}
           </span>
         )}
       </span>
@@ -237,7 +240,7 @@ function useClipRange(start, end) {
   return ref;
 }
 
-export function VideoTile({ src, label, lines, stack, lift, drop, position, start, end }) { // always fills its relative wrapper
+export function VideoTile({ src, label, lines, stack, rows, sub, lift, drop, position, start, end }) { // always fills its relative wrapper
   const ranged = start != null && end != null;
   const rangeRef = useClipRange(start, end);
   const gif = typeof src === "string" && src.split("?")[0].endsWith(".gif");
@@ -280,7 +283,7 @@ export function VideoTile({ src, label, lines, stack, lift, drop, position, star
           <source src={ranged ? `${src}#t=${start}` : src} type="video/mp4" />
         </LazyVideo>
       )}
-      <HoverChrome label={label} lines={lines} stack={stack} />
+      <HoverChrome label={label} lines={lines} stack={stack} rows={rows} sub={sub} />
     </div>
   );
 }
@@ -356,23 +359,24 @@ export default function ProductBuildAside({ product, cols = "1fr 1fr 1fr", scree
             className={`grid w-full grid-cols-2 ${GAP} lg:h-[var(--build-h)] lg:[grid-template-columns:var(--cols)] lg:grid-rows-2`}
             style={{ ["--cols"]: screenFit ? `1fr calc(${SCREEN_H} / 1.5 * 1.07) 1fr` : cols }}
           >
-            {[SHOT_5, { src: productFeatures[1]?.video, label: productFeatures[1]?.title }].map((clip, i) => (
+            {/* Names as the client gave them (29 Dec 2026): were each clip's own label, "Tested to last" and "Undisturbed sleep". */}
+            {[{ ...SHOT_5, label: "Motion isolation" }, { src: productFeatures[1]?.video, label: "Hydraulic press machine (IFD)" }].map((clip, i) => (
               <div
                 key={`left-${i}`}
                 className={`relative aspect-video min-h-0 lg:col-start-1 lg:aspect-auto ${i === 0 ? "lg:row-start-1" : "lg:row-start-2"}`}
               >
-                <VideoTile src={clip.src} label={clip.label} lift={clip.lift} drop={clip.drop} position={clip.position} />
+                <VideoTile src={clip.src} label={clip.label} sub={clip.sub} lift={clip.lift} drop={clip.drop} position={clip.position} />
               </div>
             ))}
             <div className="relative col-span-2 aspect-[4/3] min-h-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto">
-              <VideoTile src={MODEL.src} label={MODEL.label} position={MODEL.position} />
+              <VideoTile src={MODEL.src} label={MODEL.label} rows={MODEL.rows} position={MODEL.position} />
             </div>
-            {[SHOT_4, { src: productFeatures[0]?.video, label: productFeatures[0]?.title, lift: 12 }].map((clip, i) => (
+            {[SHOT_4, { src: productFeatures[0]?.video, label: "Drop test", sub: "Unparalleled bounce back", lift: 12 }].map((clip, i) => (
               <div
                 key={`right-${i}`}
                 className={`relative aspect-video min-h-0 lg:col-start-3 lg:aspect-auto ${i === 0 ? "lg:row-start-1" : "lg:row-start-2"}`}
               >
-                <VideoTile src={clip.src} label={clip.label} lift={clip.lift} drop={clip.drop} position={clip.position} />
+                <VideoTile src={clip.src} label={clip.label} sub={clip.sub} lift={clip.lift} drop={clip.drop} position={clip.position} />
               </div>
             ))}
           </div>

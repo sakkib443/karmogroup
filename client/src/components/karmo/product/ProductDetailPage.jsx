@@ -11,6 +11,7 @@ import ProductBuildAside from "@/components/karmo/product/ProductBuildAside";
 import ProductVideoFeatures from "@/components/karmo/product/ProductVideoFeatures";
 import MattressLayersExplode from "@/components/karmo/product/MattressLayersExplode";
 import MattressBrochureBand from "@/components/karmo/product/MattressBrochureBand";
+import MattressProspectusBand from "@/components/karmo/product/MattressProspectusBand";
 import MattressFilmStage from "@/components/karmo/division/MattressFilmStage";
 import OrderAndContact from "@/components/karmo/home/OrderAndContact";
 import { useLiveProduct } from "@/components/karmo/product/useLiveProduct";
@@ -50,6 +51,9 @@ export default function ProductDetailPage({ product: initial, related }) {
           not spring mattresses, so the test videos (folding), the firmness scale and the "five layers"
           band below do not apply to them either (client, 24 Dec 2026). */}
       {product.brochure ? <MattressBrochureBand product={product} /> : <MattressLayersExplode product={product} />}
+      {/* Right under the layers: the mattress's own pages of the prospectus (client, 29 Dec 2026). The folding
+          mattress and the topper already show theirs in the band above. */}
+      {product.brochure ? null : <MattressProspectusBand product={product} />}
       {/* The second, navy "Inside every Karmo …" layers band (numbered labels) taken off (client, 3 Dec 2026):
           <MattressLayersAssemble product={product} /> */}
       {product.slug !== "folding" ? <ProductFeatureSlides product={product} /> : null}

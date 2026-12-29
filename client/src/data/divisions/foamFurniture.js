@@ -149,7 +149,9 @@ export const setFoamItems = liveFurnitureFoamOffers.map((item) => {
   return {
     ...item,
     name,
-    image: `${COVER}/karmo-${file}-set-foam.webp`,
+    /* The client's new set pictures: each stack on a stone plinth in a sunlit room (29 Dec 2026).
+       Before: the dark covers, `${COVER}/karmo-${file}-set-foam.webp`. */
+    image: `${COVER}/karmo-${file}-set-foam-v2.webp`,
     alt: `${name}: five seat and five back pieces, stacked`,
     /* The Signature cover is blue; its colour name is still to come from the client. */
     specs: item.id === "combo-signature" ? item.specs.filter((s) => s !== "Charcoal") : item.specs,
@@ -212,18 +214,24 @@ const foamFurniture = {
         taglinePlace: { left: "0", top: "24%", width: "60%", align: "left" },
         mobileTaglinePlace: { left: "0", top: "12%", width: "100%", align: "left" },
         /* Four stacks taking turns on that floor (glossy shadow under each): HD, Poly, 280, 1965. */
-        productPlace: { width: "21vw", left: "13vw", bottom: "7%", eager: true },
+        /* Set right of the View products button: the catalogue stack is taller than the four stacks were
+           (client, 29 Dec 2026). Was width 21vw, left 13vw, bottom 7%. */
+        productPlace: { width: "20vw", left: "18vw", bottom: "6%", eager: true },
         /* Phone framing (client, 23 Nov 2026): the model centred, a wider white floor along the
            bottom and bigger stacks on it. */
         mobilePosition: "74% center",
         mobileStyle: {},
         mobileFloor: { clip: "polygon(0% 70%, 100% 86%, 100% 100%, 0% 100%)" },
-        mobileProductPlace: { width: "26vw", left: "5vw", bottom: "5%", eager: true },
+        mobileProductPlace: { width: "24vw", left: "5vw", bottom: "5%", eager: true },
+        /* The foam catalogue's cover stack (2001, 180, HD, 280, 480, Exclusive), taken from the catalogue file
+           with its own transparency, in place of the four stacks that took turns (client, 29 Dec 2026).
+           A straight stack built from each grade's level block was tried after it and turned down the same day.
+           Before: hero/foam-hd-hero-1200.webp (800x616), foam-poly-hero-1200.webp (800x605),
+           foam-280-hero-1200.webp (800x608), foam-1965-hero-1200.webp (800x607). */
         products: [
-          { src: `${IMG}/hero/foam-hd-hero-1200.webp`, w: 800, h: 616 },
-          { src: `${IMG}/hero/foam-poly-hero-1200.webp`, w: 800, h: 605 },
-          { src: `${IMG}/hero/foam-280-hero-1200.webp`, w: 800, h: 608 },
-          { src: `${IMG}/hero/foam-1965-hero-1200.webp`, w: 800, h: 607 },
+          /* `full`: the file itself is shown, at the catalogue's own size, not a smaller re-saved copy —
+             the embossed names must stay crisp. */
+          { src: `${IMG}/hero/karmo-foam-catalogue-six-grade-stack-full-v2.webp`, w: 1209, h: 1351, full: true },
         ],
       },
     ],

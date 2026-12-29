@@ -156,7 +156,8 @@ export default function MattressLayers({
             <ul className="mt-7 grid grid-cols-3 gap-x-4 gap-y-5 xl:mt-8 xl:gap-x-6">
               {icons.map((icon) => (
                 <li key={icon.id}>
-                  <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden bg-white xl:h-16 xl:w-16">
+                  {/* No tile or edge behind the icon, and a size up (client, 29 Dec 2026). Was h-14 w-14 xl:h-16 xl:w-16 on bg-white. */}
+                  <span className="relative -ml-1.5 flex h-[76px] w-[76px] items-center justify-center xl:h-[92px] xl:w-[92px]">
                     <FeatureIcon id={icon.id} />
                   </span>
                   <p className="mt-1.5 text-[9.5px] font-bold uppercase leading-tight tracking-[0.08em] text-white xl:text-[10.5px]">
