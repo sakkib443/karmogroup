@@ -126,7 +126,7 @@ const chemicals = {
 
   _shapeGrid: {
     className: "px-4 md:px-2 lg:px-4 2xl:px-6",
-    background: "/pages/foam/mosaic/foam-texture-hq.webp",
+    background: "pebbles", /* the client's white fabric tile (29 Dec 2026); a picture path here works as before */
     highlights: [
       {
         id: "no-filler",

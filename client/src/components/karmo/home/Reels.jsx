@@ -133,7 +133,7 @@ export default function Reels() {
       style={{ ["--reels-h"]: DESKTOP_H }}
       aria-label="Karmo films"
     >
-      <TextureSlides lighter />
+      <TextureSlides lighter pattern="waves" />
 
       <motion.div
         variants={group}

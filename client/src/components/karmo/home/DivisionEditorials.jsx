@@ -91,7 +91,7 @@ export default function DivisionEditorials({ content }) {
         backgroundColor: "#ffffff",
       }}
     >
-      <TextureSlides lighter />
+      <TextureSlides lighter pattern="quilt" />
 
       <motion.div
         variants={group}

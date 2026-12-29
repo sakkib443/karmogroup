@@ -97,7 +97,7 @@ export default function ShopByMaterial() {
 
   return (
     <section className="relative overflow-hidden bg-white pt-8 pb-0 md:pt-10">
-      <TextureSlides lighter />
+      <TextureSlides lighter pattern="pebbles" />
 
       <SectionHeading eyebrow={c.eyebrow} title={c.title} titleAccent={c.titleAccent} titleSize={c.titleSize} reveal={reveal} />
 

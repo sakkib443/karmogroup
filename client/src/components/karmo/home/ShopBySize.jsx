@@ -48,7 +48,7 @@ export default function ShopBySize() {
       aria-label="Choose your mattress size"
       className="relative overflow-hidden bg-white pt-[clamp(24px,4svh,48px)] pb-0"
     >
-      <TextureSlides lighter />
+      <TextureSlides lighter pattern="hearts" />
 
       <motion.div variants={group} {...reveal} viewport={VIEWPORT} className="relative z-[1] w-full">
         <motion.h2

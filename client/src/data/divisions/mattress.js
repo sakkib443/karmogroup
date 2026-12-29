@@ -262,7 +262,7 @@ const mattress = {
   shapeGrid: {
     hidden: true,
     skin: "organized",
-    background: "/products/mattress/mosaic/karmo-pattern-texture.webp",
+    background: "waves", /* the client's white fabric tile (29 Dec 2026); a picture path here works as before */
     highlights: [
       {
         id: "long-lasting",
@@ -676,6 +676,8 @@ const mattress = {
     textured: true,
     // Same quilting background as the homepage bands.
     textureSrc: "/shared/divisions/karmo-pattern-quilt-tuft.webp",
+    /* The client's white wave quilting in its place (29 Dec 2026); the line above is the earlier one. */
+    texturePattern: "waves",
     variant: "catalogue",
     offersId: "mattress-offers",
     items: [

@@ -105,7 +105,7 @@ export default function OrderAndContact({ textureSlides = false, band }) {
   return (
     <section className="relative overflow-hidden py-10 sm:py-16 lg:py-24">
       {textureSlides ? (
-        <TextureSlides lighter />
+        <TextureSlides lighter pattern="quilt" />
       ) : (
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
           <Image

@@ -133,7 +133,7 @@ export default function MattressBrandReels({
       style={{ ["--reels-h"]: DESKTOP_H }}
       aria-label={heading}
     >
-      <TextureSlides lighter />
+      <TextureSlides lighter pattern="waves" />
 
       <motion.div
         variants={group}

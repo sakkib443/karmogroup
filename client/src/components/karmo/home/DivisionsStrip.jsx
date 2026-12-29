@@ -67,7 +67,7 @@ export default function DivisionsStrip() {
 
   return (
     <section className="relative overflow-hidden bg-white py-8 md:py-10">
-      <TextureSlides lighter />
+      <TextureSlides lighter pattern="waves" />
 
       <SectionHeading eyebrow={c.eyebrow} title={c.title} titleAccent={c.titleAccent} titleSize={c.titleSize} reveal={reveal} />
 

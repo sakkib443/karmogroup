@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import WhiteTile from "@/components/karmo/WhiteTile";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { TbCertificate, TbFeather, TbShieldCheck, TbBed, TbCar } from "react-icons/tb";
 
@@ -825,6 +826,8 @@ export default function BedAutomotiveShapeGrid({
   const reveal = reduceMotion ? {} : { initial: "hidden", whileInView: "show" };
   const bg =
     background || "/products/mattress/mosaic/karmo-pattern-texture.webp";
+  /* A name instead of a path = one of the client's white fabric tiles (29 Dec 2026). */
+  const tile = ["hearts", "quilt", "pebbles", "waves"].includes(background) ? background : null;
   const hasInside = Boolean(inside);
   const hasFilm = Boolean(film || still);
   const organized = skin === "organized";
@@ -839,6 +842,7 @@ export default function BedAutomotiveShapeGrid({
           white gradient, went the other way and disappeared entirely. Settled
           in between. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
+        {tile ? <WhiteTile pattern={tile} opacity={0.6} /> : (
         <Image
           src={bg}
           alt=""
@@ -847,6 +851,7 @@ export default function BedAutomotiveShapeGrid({
           className="object-cover object-center opacity-50"
           priority={false}
         />
+        )}
         <span className="absolute inset-0 bg-gradient-to-b from-white/45 via-white/35 to-white/45" />
       </div>
 

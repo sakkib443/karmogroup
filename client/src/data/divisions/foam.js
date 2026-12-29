@@ -98,7 +98,7 @@ const foam = {
   },
 
   shapeGrid: {
-    background: "/pages/foam/furniture/mosaic/foam-texture-hq.webp",
+    background: "pebbles", /* the client's white fabric tile (29 Dec 2026); a picture path here works as before */
     highlights: [
       {
         id: "no-filler",
@@ -395,6 +395,8 @@ certifications: [
     headingAccent: "for you",
     body: "",
     textured: true,
+    /* The client's white stitched quilt behind the cards (29 Dec 2026). */
+    texturePattern: "quilt",
     variant: "foam",
     offersId: "foam-offers",
     /* Combo cards, so they open the product page on its combo offer (client, 21 Dec 2026). */

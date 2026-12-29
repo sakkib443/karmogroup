@@ -350,7 +350,7 @@ const foamFurniture = {
     stage: "lower",
     /* Calm brand damask, same as the mattress page — the old foam-cell photo
        (/pages/foam/mosaic/foam-texture-hq.webp) read as noise behind the cards. */
-    background: "/products/mattress/mosaic/karmo-pattern-texture.webp",
+    background: "quilt", /* the client's white fabric tile (29 Dec 2026); a picture path here works as before */
     highlights: [
       {
         id: "no-filler",
@@ -608,6 +608,7 @@ const foamFurniture = {
     body: "",
     textured: true,
     textureSrc: "/pages/foam/mosaic/foam-texture-hq.webp",
+    texturePattern: "pebbles", /* the client's white pebble fabric (29 Dec 2026) */
     variant: "foam",
     offersId: "set-foam",
     contactLine: false,
@@ -621,6 +622,7 @@ const foamFurniture = {
     body: "",
     textured: true,
     textureSrc: "/pages/foam/mosaic/foam-texture-hq.webp",
+    texturePattern: "pebbles", /* the client's white pebble fabric (29 Dec 2026) */
     variant: "foam",
     offersId: "foam-offers",
     centreLast: false,

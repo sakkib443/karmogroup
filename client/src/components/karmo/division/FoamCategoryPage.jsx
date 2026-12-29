@@ -43,7 +43,7 @@ const CATEGORIES = {
 // footwear content, which does not belong on this page. Only the highlight-0
 // background (train) and the spotlight image (banner-01) are this page's own.
 const BED_AUTOMOTIVE_SHAPEGRID = {
-  background: "/pages/foam/mosaic/foam-texture-hq.webp",
+  background: "pebbles", /* the client's white fabric tile (29 Dec 2026); a picture path here works as before */
   highlights: [
     {
       id: "no-filler",

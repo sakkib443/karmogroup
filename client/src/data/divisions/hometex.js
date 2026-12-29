@@ -107,7 +107,7 @@ const hometex = {
 
   shapeGrid: {
     skin: "organized",
-    background: "/pages/foam/mosaic/foam-texture-hq.webp",
+    background: "hearts", /* the client's white fabric tile (29 Dec 2026); a picture path here works as before */
     highlights: [
       {
         id: "luxury-woven",
@@ -327,6 +327,9 @@ const hometex = {
     offersId: "hometex-offers",
     /* Same 18 prints as karmogroup.com/comforter, in the three-column offer cards. */
     body: "",
+    /* The client's white heart fleece behind the cards, faint, like the mattress page (29 Dec 2026). */
+    textured: true,
+    texturePattern: "hearts",
     variant: "comforter",
     items: comforterShopItems,
   },

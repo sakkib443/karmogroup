@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import WhiteTile from "@/components/karmo/WhiteTile";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 
@@ -718,6 +719,9 @@ export default function DivisionProducts({
   detailHref,
   textured = false,
   textureSrc = "/products/mattress/mosaic/karmo-pattern-texture.webp",
+  /** One of the client's white fabric tiles (hearts, quilt, pebbles, waves): repeats at its own
+      size, where stretching a picture over this tall section blew the pattern up (29 Dec 2026). */
+  texturePattern,
   /** `catalogue` = mattress cards. `foam` = square foam shop cards. `comforter` = three-column offer cards. */
   variant = "default",
   /** Live-shop style: hover image fades in over the front photo. */
@@ -749,7 +753,12 @@ export default function DivisionProducts({
         threeCol ? "overflow-x-clip overflow-y-visible" : "overflow-hidden"
       }`}
     >
-      {textured && !hasFloatCard ? (
+      {textured && !hasFloatCard && texturePattern ? (
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
+          <WhiteTile pattern={texturePattern} />
+          <span className="absolute inset-0 bg-white/45" />
+        </div>
+      ) : textured && !hasFloatCard ? (
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
           <Image
             src={textureSrc}
