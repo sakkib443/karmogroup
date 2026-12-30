@@ -870,7 +870,13 @@ const mattress = {
           quote: "Karmo tri-fold mattress offers you comfort on the go. You can use it as a spare guest bed, a yoga partner, or even take it to your dorm room. The folding mattress is easy to set up and store, and comes with a supportive foam construction to ensure proper back support.",
           banner: { src: "/pages/mattress/brochure/folding/hospital-ward-beds.webp", alt: "A hospital ward with rows of patient beds, where folding mattresses are used" },
           features: ["Ensures firmness", "Cool sensation, breathable", "Hypoallergenic, anti dust and mites"],
-          image: { src: "/pages/mattress/brochure/folding/karmo-folding-mattress-blue-tri-fold-wide.webp", alt: "Karmo tri-fold folding mattress in blue waterproof nylon, half unfolded", badge: "Tri-fold" },
+          /* The client's new pictures in these sections (30 Dec 2026). Before: karmo-folding-mattress-blue-tri-fold-wide.webp here,
+             and the hospital patient bed and the half-unfolded mattress as the pair at the end. */
+          image: { src: "/pages/mattress/brochure/folding/karmo-folding-mattress-blue-z-fold-studio.webp", alt: "Karmo folding mattress in blue, its three parts opened in a zig-zag on a grey floor", badge: "Tri-fold" },
+          gallery: [
+            { src: "/pages/mattress/brochure/folding/karmo-folding-mattress-blue-folded-stack.webp", alt: "Karmo folding mattress in blue, folded into a neat stack of three", caption: "Folds away small" },
+            { src: "/pages/mattress/brochure/folding/karmo-folding-mattress-blue-folded-as-a-seat.webp", alt: "Karmo folding mattress in blue, folded into a seat with a grey cushion", caption: "Folds into a seat" },
+          ],
           details: [
             { src: "/pages/mattress/brochure/folding/zipper-system.webp", label: "Zipper system", alt: "The zip along the edge of the blue cover" },
             { src: "/pages/mattress/brochure/folding/pu-foam-core.webp", label: "PU foam", alt: "The white PU foam inside the blue cover" },
@@ -888,8 +894,8 @@ const mattress = {
           chips: { title: "Uses", items: ["Bedridden patients", "Postoperative patients", "Hotel extra guest bed", "Remote camping"] },
           marks: ["Nylon", "Breathable", "Reduces perspiration", "Waterproof"],
           pair: [
-            { src: "/pages/mattress/brochure/folding/hospital-patient-bed-with-folding-mattress.webp", alt: "A hospital patient bed with a navy folding mattress on it", caption: "Hospital patient bed", fit: "contain" },
-            { src: "/pages/mattress/brochure/folding/karmo-folding-mattress-blue-tri-fold.webp", alt: "Karmo tri-fold folding mattress in blue, half unfolded", caption: "Folding mattress" },
+            { src: "/pages/mattress/brochure/folding/karmo-folding-mattress-blue-flat-on-rug-with-pillow.webp", alt: "Karmo folding mattress in blue, laid flat on a rug with a white pillow", caption: "A bed in a minute" },
+            { src: "/pages/mattress/brochure/folding/karmo-folding-mattress-blue-z-fold-dark-floor.webp", alt: "Karmo folding mattress in blue, opened in a zig-zag on a dark stone floor", caption: "Opens in three" },
           ],
         },
       },
@@ -921,10 +927,15 @@ const mattress = {
           quote: "Mattress toppers are the ideal solution for your comfort. If your current mattress is still in good condition but you want a little extra comfort, they fit simply and neatly over your existing mattress, so they can make an immediate difference to the overall feel of your mattress.",
           banner: { src: "/pages/mattress/brochure/topper/laying-a-topper-on-a-mattress.webp", alt: "Two hands laying a white quilted topper over a mattress" },
           features: ["Export standard thread count and construction", "Wrinkle resistant", "Unparalleled texture"],
-          image: { src: "/products/mattress/topper-hover-elegant-bedroom.webp", alt: "Two folded Karmo mattress toppers, one navy and one cream with red flowers, on a made bed", badge: "Toshok" },
+          /* The client's new pictures in these sections (30 Dec 2026). Before: topper-hover-elegant-bedroom.webp here,
+             topper-cover-on-bed-folded.webp beside the rolls, and cream-floral-topper-corner-folded.webp /
+             topper-cover-cream-floral-v2.webp as the pair at the end. */
+          image: { src: "/pages/mattress/brochure/topper/karmo-mattress-topper-navy-corner-lifted.webp", alt: "Corner of a navy Karmo Mattress Topper lifted to show its white soft layer, on a red mattress", badge: "Toshok" },
           gallery: [
+            { src: "/pages/mattress/brochure/topper/karmo-mattress-topper-navy-hand-press.webp", alt: "A hand pressing the quilted navy Karmo Mattress Topper on a red mattress", caption: "Soft to the touch" },
+            { src: "/pages/mattress/brochure/topper/karmo-mattress-topper-cream-floral-on-red-mattress.webp", alt: "Karmo Mattress Topper in cream with pink and red flowers on a red mattress, white pillows", caption: "Fits over your mattress" },
             { src: "/pages/mattress/brochure/topper/rolled-toppers-navy-and-cream.webp", alt: "Two rolled Karmo mattress toppers, one navy print and one cream with pink flowers", caption: "Rolls up to store", fit: "contain" },
-            { src: "/products/mattress/topper-cover-on-bed-folded.webp", alt: "Karmo mattress topper in cream floral cloth on a bed, a green throw folded on its corner", caption: "Fits over your mattress" },
+            { src: "/products/mattress/topper-hover-elegant-bedroom.webp", alt: "Two folded Karmo mattress toppers, one navy and one cream with red flowers, on a made bed", caption: "Navy or cream floral" },
           ],
           about: "Karmo Toshok / Mattress Topper is made with high quality recycled cotton and soft foam. Our mattress topper comes with a few layers of quilted and independent foams. The mattress pockets are filled with microfibre fillings.",
           sizeTitle: "Topper size",
@@ -937,8 +948,8 @@ const mattress = {
           list: ["Natural softness", "Fragrance-free", "Tricot fabric", "Dust and germ free", "100% high quality cotton fabrics", "Washable", "High-density foam"],
           marks: ["Long lasting", "Anti allergic", "Soft & natural", "Quality certified"],
           pair: [
-            { src: "/pages/mattress/brochure/topper/cream-floral-topper-corner-folded.webp", alt: "Karmo mattress topper in cream cloth with pink flowers, one corner folded back", caption: "Quilted, with a soft foam inside", fit: "contain" },
-            { src: "/products/mattress/topper-cover-cream-floral-v2.webp", alt: "Karmo mattress topper on a mattress in a warm bedroom, two more folded beside the bed", caption: "Quilted cotton cover" },
+            { src: "/pages/mattress/brochure/topper/karmo-mattress-topper-navy-under-white-sheet.webp", alt: "Karmo Mattress Topper in navy on a made bed, a white sheet over most of it", caption: "Under your sheet" },
+            { src: "/pages/mattress/brochure/topper/karmo-mattress-topper-navy-floral-on-bed-base.webp", alt: "Karmo Mattress Topper in navy with pink and blue flowers on a grey bed base", caption: "Quilted cotton cover" },
           ],
         },
       },
