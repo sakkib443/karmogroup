@@ -105,9 +105,9 @@ export function quoteCatalogueLine(line, overrides = {}) {
       const combo = !part && String(line.size || "").startsWith(COMBO_LABEL);
       const name = product.offers?.[combo ? "combo" : "set"].title || product.name;
       const half = FOAM_SET_PARTS[part];
-      const size = piece ? foamPieceLabel(part)
+      const size = piece ? foamPieceLabel(part, product)
         : half ? `${half.label} · ${half.length} × ${half.width} × ${half.height} inch × ${half.pieces}`
-          : isSet ? foamSetLabel(combo)
+          : isSet || product.contour ? foamSetLabel(combo, product)
             : bySize ? `${dims.length} × ${dims.width} × ${dims.height} inch` : product.pack || "Standard";
       return { ok: !!q.ok, unit: q.total || 0, mrp: q.base || q.total || 0, name, division: product.division, size, dims: !part && bySize ? dims : undefined, weightKg };
     }

@@ -164,21 +164,37 @@ export const FOAM_PIECES = {
 };
 
 /**
- * Price of one piece, in taka.
- * 0 = no price yet: the page then takes the order as a request ("Price on call") and checkout
- * refuses the line. Waiting for the client's real prices (asked 13 Dec 2026). They can be typed in
- * Admin → Products → the foam → Price, or here: a grade's own under its slug, else `default`.
+ * Price of one piece, in taka: the client's price list of 30 Dec 2026, a grade's own under its slug.
+ * 0 = no price: the page then takes the order as a request ("Price on call") and checkout refuses
+ * the line. A price typed in Admin → Products → the foam → Price wins over these.
+ * The contour foams carry theirs on the product (product.pieceOwn, data/divisions/foamContour.js).
  */
 export const FOAM_PIECE_PRICE = {
   default: { sit_pc: 0, back_pc: 0 },
+  poly: { sit_pc: 739, back_pc: 454 },
+  "combo-280": { sit_pc: 865, back_pc: 531 },
+  "combo-2001": { sit_pc: 1069, back_pc: 656 },
+  hd: { sit_pc: 1176, back_pc: 722 },
+  "combo-4g": { sit_pc: 1344, back_pc: 825 },
+  "combo-1965": { sit_pc: 1456, back_pc: 894 },
+  "combo-signature": { sit_pc: 1837, back_pc: 1128 },
 };
 
 const inches = (p) => `${p.length}″ × ${p.width}″ × ${p.height}″`;
 const SET_LABEL = `Sit ${inches(FOAM_SET_PARTS.sit)} × ${FOAM_SET_PARTS.sit.pieces} + Back ${inches(FOAM_SET_PARTS.back)} × ${FOAM_SET_PARTS.back.pieces}`;
 
+/** A contour foam's two pieces are a shape, not a size: "Seat" and "Back" of its design. */
+export const foamPieceName = (id, product) => (product?.contour ? (id === "sit_pc" ? "Seat" : "Back") : FOAM_PIECES[id].label);
+
 /** What a foam set or a single piece is called on the cart line and the order. */
-export const foamSetLabel = (combo) => `${combo ? COMBO_LABEL : "1 Set"} · ${SET_LABEL}${combo ? " + 5 free cushions" : ""}`;
-export const foamPieceLabel = (id) => `${FOAM_PIECES[id].label} · 1 pc · ${inches(FOAM_PIECES[id])}`;
+export const foamSetLabel = (combo, product) =>
+  product?.contour
+    ? `1 Set · Seat × ${FOAM_SET_PARTS.sit.pieces} + Back × ${FOAM_SET_PARTS.back.pieces} · ${product.contour.design} shape`
+    : `${combo ? COMBO_LABEL : "1 Set"} · ${SET_LABEL}${combo ? " + 5 free cushions" : ""}`;
+export const foamPieceLabel = (id, product) =>
+  product?.contour
+    ? `${foamPieceName(id, product)} · 1 pc · ${product.contour.design} shape`
+    : `${FOAM_PIECES[id].label} · 1 pc · ${inches(FOAM_PIECES[id])}`;
 
 const cftOf = ({ length, width, height, pieces = 1 }) => (pieces * length * width * height) / 1728;
 const SET_CFT = cftOf(FOAM_SET_PARTS.sit) + cftOf(FOAM_SET_PARTS.back);
@@ -196,11 +212,14 @@ export function quoteFoamPart(product, option) {
   return { ok: !!set.ok, total: Math.round(set.total * share), base: Math.round(set.base * share) };
 }
 
+/** Sold by the single seat and back piece too: the set foams, and a contour foam that has its piece prices. */
+export const hasFoamPieces = (product) => hasFoamParts(product) || Boolean(product?.pieceOwn);
+
 /** One sit or back piece at its own price (an admin edit, product.piecePrices, wins). */
 export function quoteFoamPiece(product, option) {
   const edited = Number(product?.piecePrices?.[option]);
-  const own = (FOAM_PIECE_PRICE[product.slug] || FOAM_PIECE_PRICE.default)[option] || 0;
-  const total = hasFoamParts(product) ? (edited > 0 ? edited : own) : 0;
+  const own = (product?.pieceOwn || FOAM_PIECE_PRICE[product.slug] || FOAM_PIECE_PRICE.default)[option] || 0;
+  const total = hasFoamPieces(product) ? (edited > 0 ? edited : own) : 0;
   return { ok: total > 0, total, base: total };
 }
 
@@ -222,6 +241,8 @@ export function foamWeightKg(product, { option, width, length, height } = {}) {
 
   if (FOAM_PIECES[option]) return cftOf(FOAM_PIECES[option]) * perCft;
   if (FOAM_SET_PARTS[option]) return cftOf(FOAM_SET_PARTS[option]) * perCft;
+  /* A contour set is five seats and five backs too: weighed as a set foam's set, not as 1 kg. */
+  if (product?.contour) return SET_CFT * perCft;
   if (!hasRule) {
     const [l, w, h] = String(product?.catalogue?.piece || "").match(/\d+(\.\d+)?/g)?.map(Number) || [];
     return l && w && h ? cftOf({ length: l, width: w, height: h }) * perCft : 1;

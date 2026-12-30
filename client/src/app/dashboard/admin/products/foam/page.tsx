@@ -135,7 +135,7 @@ export default function FoamProductsPage() {
                             </div>
                         );
                     })}
-                    <p className="text-xs text-gray-500">No price has come from the client yet, so every contour foam says &quot;Price on call&quot; and Order Now sends a request to the desk. Prices go into data/divisions/foamContour.js (PRICES).</p>
+                    <p className="text-xs text-gray-500">Prices are the client&apos;s list of 30 Dec 2026: one set (5 seat + 5 back), one seat piece, one back piece. They are in data/divisions/foamContour.js (PRICES). A foam left out there says &quot;Price on call&quot;.</p>
                 </div>
             )}
 

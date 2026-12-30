@@ -297,6 +297,8 @@ function toDetail(item) {
     contour,
     /* No price from the client yet: the buy box sends a request to the desk instead. */
     askPrice: Boolean(contour) && !price,
+    /* A contour foam sells at the price the list prints: no standing 15% off it. */
+    ...(contour ? { offerPct: 0, pieceOwn: item.pieceOwn || null } : null),
     sku: `KF-${String(item.shortName || item.id)
       .toUpperCase()
       .replace(/\s+/g, "")

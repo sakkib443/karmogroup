@@ -2,9 +2,9 @@
  * Bed & Automotive: the contour design foams, grouped by design (client, 17 Dec 2026).
  * The designs run in the menu's order (client, 21 Dec 2026); the foams in each one follow the client's own contour sheet.
  *
- * PRICE: the client has not sent any yet, so every foam says "Price on call" and Order Now sends a
- * request to the desk. To sell one normally, give it `now: "৳ 1,234"` (and `was` for the crossed-out
- * price) in PRICES below; the card, the buy box, the cart and the order check all follow.
+ * PRICE: the client's price list of 30 Dec 2026, in PRICES below: one set (5 seat + 5 back), one seat
+ * piece, one back piece. The card, the buy box, the cart and the order check all follow. A foam left
+ * out of PRICES says "Price on call" and Order Now sends a request to the desk.
  */
 const IMG = "/products/foam/contour";
 
@@ -18,8 +18,32 @@ const GRADES = {
   ash: { name: "Karmo Ash", colour: "Ash", base: "poly", tint: ["#eceae7", "#a5a09a"] },
 };
 
-/** e.g. "contour-dhaka-280": { was: "৳ 2,000", now: "৳ 1,700" } */
-const PRICES = {};
+/* [set, seat piece, back piece] in taka, as the list prints them.
+   Chattogram 2001: the list says 9,510 for the set though its pieces add up to 13,740; the client
+   chose to keep the list's figure (30 Dec 2026). */
+const PRICES = {
+  "contour-chattogram-2001": [9510, 1623, 1125],
+  "contour-chattogram-4g": [17290, 2042, 1416],
+  "contour-chattogram-280": [11125, 1314, 911],
+  "contour-chattogram-ash": [9510, 1123, 779],
+  "contour-sylhet-2001": [12795, 1435, 1124],
+  "contour-sylhet-280": [10350, 1161, 909],
+  "contour-sylhet-ash": [8850, 993, 777],
+  "contour-dhaka-ash": [9450, 1134, 756],
+  "contour-dhaka-280": [11060, 1327, 885],
+  "contour-dhaka-2001": [13660, 1639, 1093],
+  "contour-karmo-1965": [16885, 2185, 1192],
+  "contour-karmo-4g": [15585, 2017, 1100],
+  "contour-karmo-2001": [12385, 1603, 874],
+  "contour-catalogue-1965": [18920, 2185, 1599],
+  "contour-catalogue-4g": [17465, 2017, 1476],
+  "contour-catalogue-2001": [13880, 1603, 1173],
+};
+
+const priced = (id) => {
+  const [set, seat, back] = PRICES[id] || [];
+  return set ? { now: `৳ ${set.toLocaleString("en-US")}`, pieceOwn: { sit_pc: seat || 0, back_pc: back || 0 } } : {};
+};
 
 const DESIGNS = [
   { id: "chattogram", name: "Chattogram", grades: ["2001", "4g", "280", "ash"] },
@@ -43,9 +67,9 @@ const toItem = (design, key) => {
     image: `${pic}-cover-room.webp`,
     alt: `Karmo contour seat foam, ${design.name} design, ${g.name} in ${g.colour.toLowerCase()}`,
     line: `Contour design foam · ${design.name} design · ${g.name}, ${g.colour.toLowerCase()}`,
-    specs: [g.name, g.colour, "Seat + back"],
+    specs: [g.name, g.colour, "5 seat + 5 back"],
     thickness: "1 set",
-    ...PRICES[id],
+    ...priced(id),
     contour: {
       design: design.name,
       grade: g.name,

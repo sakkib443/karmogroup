@@ -6,8 +6,12 @@
  * square corners, one quiet texture behind every product), with the foam's
  * specs. A combo is bought three ways (client, 13 Dec 2026): the whole set, single sit and
  * back pieces, or the customer's own sizes — those carry no price; the desk calls back with it.
+ * The contour foams are bought the same three ways since their prices came (client, 30 Dec 2026).
+ *
+ * The buy box was re-set the same day: the three ways are one tab strip, the sit and back lines a
+ * small table, and a custom size is one short row of three inch boxes per piece.
  */
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +23,7 @@ import { useAppDispatch } from "@/redux";
 import { addToCart, removeFromCart } from "@/redux/slices/cartSlice";
 import { formatTaka } from "@/components/karmo/product/productDetailData";
 import { getFoamPricingRule } from "@/components/karmo/product/foamPricing";
-import { FOAM_PIECES, FOAM_SET_PARTS, foamPieceLabel, foamSetDims, foamSetLabel, hasFoamParts, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
+import { FOAM_PIECES, FOAM_SET_PARTS, foamPieceLabel, foamPieceName, foamSetDims, foamSetLabel, hasFoamPieces, quoteFoamPiece, quoteFoamUnit } from "@/components/karmo/product/catalogueQuote";
 import FoamCustomOrder from "@/components/karmo/product/foam/FoamCustomOrder";
 import { useTrackViewItem } from "@/lib/useTrackViewItem";
 import TwoTone from "@/components/karmo/TwoTone";
@@ -110,14 +114,17 @@ export default function FoamHero({ product }) {
   const [qty, setQty] = useState(1);
   const [option, setOption] = useState("set");
   const ask = Boolean(product.askPrice);
-  const showOptions = ask || hasFoamParts(product);
+  const shaped = Boolean(product.contour);
+  const showOptions = ask || hasFoamPieces(product);
+  const pieceName = (id) => foamPieceName(id, product);
   const single = showOptions && option === "single";
   const custom = showOptions && option === "custom";
   /* Single pieces: how many of each. */
   const [pieces, setPieces] = useState({ sit_pc: 1, back_pc: 1 });
   /* Custom size starts from the set's own sit and back sizes. */
   const [cuts, setCuts] = useState(() => Object.fromEntries(PIECE_IDS.map((id) => {
-    const p = ask ? { length: "", width: "", height: "" } : FOAM_PIECES[id];
+    /* A contour piece is a shape with no sizes of its own to start from. */
+    const p = product.contour ? { length: "", width: "", height: "" } : FOAM_PIECES[id];
     return [id, { length: String(p.length), width: String(p.width), height: String(p.height), qty: 1 }];
   })));
   const setCut = (id, patch) => setCuts((c) => ({ ...c, [id]: { ...c[id], ...patch } }));
@@ -178,7 +185,7 @@ export default function FoamHero({ product }) {
         price: pieceQuotes[id].total,
         mrp: pieceQuotes[id].base,
         quantity: pieces[id],
-        size: foamPieceLabel(id),
+        size: foamPieceLabel(id, product),
         option: id,
       }));
     }
@@ -189,7 +196,7 @@ export default function FoamHero({ product }) {
       price: unitPrice,
       mrp: mrpUnit || unitPrice,
       quantity: qty,
-      size: showOptions ? foamSetLabel(combo) : product.pack || "Standard",
+      size: showOptions ? foamSetLabel(combo, product) : product.pack || "Standard",
       /* The order server re-quotes the price from these (see catalogueQuote). */
       dims: fixedPrice ? undefined : setDims,
     }];
@@ -216,7 +223,10 @@ export default function FoamHero({ product }) {
   const fade = reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, ease: EASE } };
   const fadeIn = reduce ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.5, ease: EASE } };
 
-  const input = "w-full border border-[#d1d5db] bg-white px-2.5 py-2.5 text-[16px] font-medium tabular-nums text-[#222] outline-none focus:border-brand";
+  /* One line of the small table: name, what it is, and the count or stepper at the right. */
+  const rowName = "w-11 shrink-0 text-[12px] font-bold uppercase tracking-[0.1em] text-ink";
+  const rowText = "min-w-0 flex-1 text-[14px] tabular-nums leading-snug text-[#444]";
+  const shapeText = shaped ? `${product.contour.design} shape` : "";
 
   return (
     <section className="relative overflow-x-clip border-b border-ink/8 bg-white">
@@ -381,48 +391,50 @@ export default function FoamHero({ product }) {
               </div>
             ) : null}
 
-            {/* Calculator — same box as the mattress page */}
-            <div className="mt-4 border border-[#e5e7eb] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-5">
+            {/* Buy box */}
+            <div className="mt-4 border border-[#e5e7eb] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               {showOptions ? (
-                <div className="mb-4" role="radiogroup" aria-label="Option">
-                  <span className="mb-1.5 block text-[14px] font-medium text-[#555]">Option</span>
-                  <div className={`grid gap-2 ${ask ? "grid-cols-2" : "grid-cols-3"}`}>
-                    {(ask ? ASK_OPTIONS : BUY_OPTIONS).map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={option === o.id}
-                        onClick={() => setOption(o.id)}
-                        className={`min-h-11 border px-2 py-2 text-[13px] font-semibold leading-tight transition-colors sm:text-[14px] ${option === o.id ? "border-brand bg-brand text-white" : "border-[#d1d5db] bg-white text-[#444] hover:border-ink/40"}`}
-                      >
-                        {o.label}
-                      </button>
-                    ))}
-                  </div>
+                <div
+                  role="radiogroup"
+                  aria-label="How to buy"
+                  className={`grid gap-1 border-b border-[#e5e7eb] bg-[#f6f6f7] p-1 ${ask ? "grid-cols-2" : "grid-cols-3"}`}
+                >
+                  {(ask ? ASK_OPTIONS : BUY_OPTIONS).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={option === o.id}
+                      onClick={() => setOption(o.id)}
+                      className={`h-10 px-1.5 text-[13px] font-semibold leading-tight transition-colors sm:text-[14px] ${option === o.id ? "bg-brand text-white shadow-[0_1px_3px_rgba(0,0,0,0.18)]" : "text-[#555] hover:bg-white hover:text-ink"}`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
                 </div>
               ) : null}
 
+              <div className="p-4 sm:p-5">
               {custom ? (
-                <div className="space-y-5">
+                <div>
+                  <p className="mb-2.5 text-[12px] font-medium text-[#666]">Length × width × height, in inches</p>
+                  <div className="space-y-2.5">
                   {PIECE_IDS.map((id) => {
                     const c = cuts[id];
-                    const label = FOAM_PIECES[id].label;
+                    const label = pieceName(id);
                     const off = c.qty === 0;
                     return (
-                      <fieldset key={id} className="min-w-0">
+                      <fieldset key={id} className="min-w-0 border border-[#ececec] bg-[#fafafa] p-2.5 sm:p-3">
                         <legend className="sr-only">{label} custom size</legend>
-                        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                          <div className="flex items-center gap-3">
-                            <span className="text-[15px] font-semibold text-[#333] sm:text-[16px]">{label} Custom Size</span>
-                            <Stepper small min={0} name={`${label} pieces`} value={c.qty} onChange={(n) => setCut(id, { qty: n })} />
-                          </div>
-                          {!off && cftOfCut(c) ? <span className="text-[13px] font-medium tabular-nums text-[#555]">≈ {cftOfCut(c)} CFT</span> : null}
+                        <div className="flex items-center gap-3">
+                          <span className={rowName}>{label}</span>
+                          <span className="min-w-0 flex-1 text-right text-[12px] font-medium tabular-nums text-[#666]">{!off && cftOfCut(c) ? `≈ ${cftOfCut(c)} CFT` : ""}</span>
+                          <Stepper small min={0} name={`${label} pieces`} value={c.qty} onChange={(n) => setCut(id, { qty: n })} />
                         </div>
-                        <div className={`grid grid-cols-3 gap-2.5 transition-opacity ${off ? "opacity-40" : ""}`}>
-                          {[["Length", "length"], ["Width", "width"], ["Height", "height"]].map(([text, key]) => (
-                            <label key={key} className="block min-w-0">
-                              <span className="mb-1.5 block text-[13px] font-medium text-[#555] sm:text-[14px]">{text} (inch)</span>
+                        <div className={`mt-2 grid grid-cols-3 gap-2 transition-opacity ${off ? "opacity-40" : ""}`}>
+                          {[["L", "length"], ["W", "width"], ["H", "height"]].map(([short, key]) => (
+                            <label key={key} className="flex h-10 min-w-0 items-center border border-[#d1d5db] bg-white focus-within:border-brand">
+                              <span aria-hidden className="pl-2.5 text-[11px] font-bold text-[#888]">{short}</span>
                               <input
                                 type="number"
                                 inputMode="decimal"
@@ -430,48 +442,46 @@ export default function FoamHero({ product }) {
                                 max="999"
                                 step="any"
                                 disabled={off}
+                                aria-label={`${label} ${key}, inch`}
                                 value={c[key]}
                                 onChange={(e) => setCut(id, { [key]: e.target.value })}
-                                className={input}
+                                className="h-full w-full min-w-0 bg-transparent px-2 text-[16px] font-semibold tabular-nums text-[#222] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                               />
+                              <span aria-hidden className="pr-2.5 text-[11px] text-[#999]">in</span>
                             </label>
                           ))}
                         </div>
                       </fieldset>
                     );
                   })}
-                  <p lang="bn" className="border-t border-[#eee] pt-3 text-[14px] leading-[1.6] text-[#333]" style={{ fontFamily: "var(--font-bangla)" }}>
+                  </div>
+                  <p lang="bn" className="mt-3 text-[14px] leading-[1.6] text-[#333]" style={{ fontFamily: "var(--font-bangla)" }}>
                     কাস্টম সাইজের দাম আমরা আপনাকে কল করে জানিয়ে দেব।
                   </p>
                 </div>
               ) : (
                 <>
                   {showOptions ? (
-                    <div style={{ gridTemplateColumns: "repeat(3, auto)" }} className="grid w-fit max-w-full items-center gap-x-2 gap-y-2.5 text-[15px] font-medium text-[#333] sm:gap-x-3 sm:text-[16px]">
-                      {ask
-                        ? ["Seat", "Back"].map((name) => (
-                            <Fragment key={name}>
-                              <span className="font-semibold">{name}</span>
-                              <span className="whitespace-nowrap">= {product.contour.design} shape =</span>
-                              <span className="whitespace-nowrap tabular-nums">{qty} {qty > 1 ? "Pcs" : "Pc"}</span>
-                            </Fragment>
-                          ))
-                        : single
+                    <ul className="divide-y divide-[#ececec] border border-[#ececec] bg-[#fafafa]">
+                      {single
                         ? PIECE_IDS.map((id) => (
-                            <Fragment key={id}>
-                              <span className="font-semibold">{FOAM_PIECES[id].label}</span>
-                              <span className="whitespace-nowrap tabular-nums">= {inches(FOAM_PIECES[id])} =</span>
-                              <Stepper min={0} name={`${FOAM_PIECES[id].label} pieces`} value={pieces[id]} onChange={(n) => setPieces((s) => ({ ...s, [id]: n }))} />
-                            </Fragment>
+                            <li key={id} className="flex items-center gap-3 px-3 py-2">
+                              <span className={rowName}>{pieceName(id)}</span>
+                              <span className={rowText}>
+                                {shaped ? shapeText : inches(FOAM_PIECES[id])}
+                                {pieceQuotes[id].ok ? <span className="block text-[12px] font-semibold text-brand">{formatTaka(pieceQuotes[id].total)} / pc</span> : null}
+                              </span>
+                              <Stepper small min={0} name={`${pieceName(id)} pieces`} value={pieces[id]} onChange={(n) => setPieces((p) => ({ ...p, [id]: n }))} />
+                            </li>
                           ))
-                        : SET_ROWS.map((r) => (
-                            <Fragment key={r.name}>
-                              <span className="font-semibold">{r.name}</span>
-                              <span className="whitespace-nowrap tabular-nums">= {inches(r)} =</span>
-                              <span className="whitespace-nowrap tabular-nums">{r.pieces * qty} Pcs</span>
-                            </Fragment>
+                        : SET_ROWS.map((r, i) => (
+                            <li key={r.name} className="flex items-center gap-3 px-3 py-2.5">
+                              <span className={rowName}>{shaped ? pieceName(PIECE_IDS[i]) : r.name}</span>
+                              <span className={rowText}>{shaped ? shapeText : inches(r)}</span>
+                              <span className="shrink-0 text-[14px] font-semibold tabular-nums text-ink">{r.pieces * qty} pcs</span>
+                            </li>
                           ))}
-                    </div>
+                    </ul>
                   ) : null}
 
                   {ask || piecesAsk ? (
@@ -500,7 +510,7 @@ export default function FoamHero({ product }) {
                     <p className="mt-1.5 text-[13px] text-[#555]">
                       {single
                         ? ready
-                          ? PIECE_IDS.map((id) => `${FOAM_PIECES[id].label} ${formatTaka(pieceQuotes[id].total)} each`).join(" · ")
+                          ? wantedPieces.map((id) => `${pieces[id]} × ${pieceName(id)}`).join(" + ")
                           : "Choose at least one piece"
                         : `${formatTaka(unitPrice)} per ${showOptions || product.contour ? "set" : "piece"}`}
                     </p>
@@ -525,6 +535,7 @@ export default function FoamHero({ product }) {
                   Add to cart
                 </button>
               )}
+              </div>
             </div>
 
             {buyboxIcons.length ? (
@@ -546,7 +557,7 @@ export default function FoamHero({ product }) {
       {asking ? (
         <FoamCustomOrder
           product={product}
-          cuts={custom ? wantedCuts.map((id) => ({ label: FOAM_PIECES[id].label, ...cuts[id] })) : piecesAsk ? wantedPieces.map((id) => ({ ...FOAM_PIECES[id], qty: pieces[id] })) : []}
+          cuts={custom ? wantedCuts.map((id) => ({ label: pieceName(id), ...cuts[id] })) : piecesAsk ? wantedPieces.map((id) => ({ ...FOAM_PIECES[id], qty: pieces[id] })) : []}
           sets={custom || piecesAsk ? 0 : qty}
           onClose={() => setAsking(false)}
         />
