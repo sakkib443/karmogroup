@@ -210,8 +210,8 @@ export default function Footer() {
 
         {/* Part 3 — social + copyright */}
         <div className="border-t border-white/20 bg-black/40">
-          <div className="shell-home-two flex flex-col items-center justify-between gap-5 py-5 sm:flex-row sm:py-6">
-            <div className="flex items-center gap-4">
+          <div className="shell-home-two flex flex-col items-center justify-between gap-5 py-5 sm:flex-row sm:flex-wrap sm:py-6 lg:flex-nowrap">
+            <div className="flex shrink-0 items-center gap-4">
               {socials.map(({ Icon, label, href }) => (
                 <a
                   key={label}
@@ -223,7 +223,35 @@ export default function Footer() {
                 </a>
               ))}
             </div>
-            <p className="text-center text-[11px] uppercase tracking-[0.12em] text-white/55 sm:text-right">
+            {/* Ways to pay — the SSLCommerz strip the client sent, small, in the middle of this bar
+                (30 Dec 2026). Its lettering is dark, so it sits on a white plate. Phones get the same
+                logos re-set six across: the wide strip at phone width made each logo about 15px.
+                Plain <img>: the logos are small print, and the re-saved smaller copies softened them. */}
+            <div className="order-last w-full sm:flex sm:justify-center lg:order-none lg:w-auto lg:min-w-0 lg:flex-1">
+              <div className="mx-auto w-full max-w-[300px] rounded-md bg-white px-3 py-2.5 sm:max-w-[560px] sm:px-3 sm:py-1.5 lg:mx-6">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/shared/footer/pay-with-sslcommerz-v1.webp"
+                  alt="Pay with Visa, Mastercard, American Express, bKash, Rocket and bank cards. Verified by SSLCommerz."
+                  width={2545}
+                  height={331}
+                  loading="lazy"
+                  decoding="async"
+                  className="hidden h-auto w-full sm:block"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/shared/footer/pay-with-sslcommerz-phone-v1.webp"
+                  alt="Pay with Visa, Mastercard, American Express, bKash, Rocket and bank cards. Verified by SSLCommerz."
+                  width={1086}
+                  height={924}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-full sm:hidden"
+                />
+              </div>
+            </div>
+            <p className="text-center text-[11px] uppercase tracking-[0.12em] text-white/55 sm:text-right lg:shrink-0">
               {String(f.copyright || "").replace("{year}", String(new Date().getFullYear()))}
             </p>
           </div>

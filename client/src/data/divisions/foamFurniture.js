@@ -612,7 +612,7 @@ const foamFurniture = {
     variant: "foam",
     offersId: "set-foam",
     contactLine: false,
-    centreLast: false, /* the seventh card at the left (client, 21 Dec 2026) */
+    centreLast: true, /* the seventh card in the middle (client, 30 Dec 2026); at the left since 21 Dec */
     items: setFoamItems,
   },
   products: {
