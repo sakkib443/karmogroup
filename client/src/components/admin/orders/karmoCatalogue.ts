@@ -14,7 +14,7 @@ import { getFoamPricingRule, quoteFoamListPrice, quoteFoamPrice } from '@/compon
 const OFFER_DISCOUNT_PCT = 15;
 
 export type SizePreset = { id: string; label: string; note: string; w: number; l: number; h: number };
-export type Option = { id: string; label: string };
+export type Option = { id: string; label: string; image?: string };
 
 export interface CatalogueItem {
     key: string;
@@ -41,7 +41,7 @@ function build(detail: any, isFoam: boolean): CatalogueItem | null {
         division: isFoam ? 'foam' : 'mattress',
         image: detail.cover || '',
         sizes: detail.sizes || [],
-        options: (detail.fabrics || []).map((f: any) => ({ id: f.id, label: f.label })),
+        options: (detail.fabrics || []).map((f: any) => ({ id: f.id, label: f.label, image: f.image })),
         optionTitle: isFoam ? 'Colour' : 'Fabric',
         price: detail.price || 0,
         mrp: detail.mrp || 0,

@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import {
     LuUserCheck, LuUserPlus, LuCheck, LuUser, LuPackage, LuWallet, LuStickyNote,
-    LuTriangleAlert, LuTicket, LuSave, LuPause, LuChevronLeft, LuReceipt,
+    LuTriangleAlert, LuTicket, LuSave, LuPause, LuChevronLeft, LuReceipt, LuChevronDown,
 } from 'react-icons/lu';
 import { useViewRole } from '@/components/admin/viewRole';
 import { useCreateAdminOrderMutation, type ManualOrderInput } from '@/redux/api/orderApi';
@@ -32,12 +32,14 @@ import { taka, cx } from '@/components/admin/ui';
 import {
     type Line, num, productKeyOf, vendorKeyOf, applyVendorPrice, lookupMrpOf, mrpForPrice, customLine, sizeOf, SMALL, MoneyInput, ProductPicker, LineRow,
 } from '@/components/admin/orders/new/lines';
+import PlacePicker, { guessPlace } from '@/components/admin/orders/new/PlacePicker';
 
+/** The four ways a hand-made order is paid (owner, 31 Dec 2026). */
 const PAYMENT_METHODS = [
-    { id: 'cod', label: 'Cash on delivery' },
+    { id: 'cod', label: 'COD' },
+    { id: 'sslcommerz', label: 'SSLCommerz' },
+    { id: 'bank', label: 'Bank' },
     { id: 'bkash', label: 'bKash' },
-    { id: 'nagad', label: 'Nagad' },
-    { id: 'rocket', label: 'Rocket' },
 ] as const;
 type PayMethod = (typeof PAYMENT_METHODS)[number]['id'];
 
@@ -153,6 +155,14 @@ function AddOrder() {
     const phoneOk = /^01\d{9}$/.test(phone);
     const { currentData: lookup, isFetching: lookingUp } = useLookupCustomerQuery(phone, { skip: !phoneOk });
     const existing: any = phoneOk ? lookup?.data || null : null;
+    /* Area: read from the address until the staff pick one by hand (then it stays theirs). */
+    const [placeBy, setPlaceBy] = useState<'' | 'auto' | 'hand'>('');
+    const typeAddress = (address: string) => {
+        if (placeBy === 'hand') { setCust((c) => ({ ...c, address })); return; }
+        const g = guessPlace(address);
+        setCust((c) => ({ ...c, address, city: g?.district || '', area: g?.thana || '' }));
+        setPlaceBy(g ? 'auto' : '');
+    };
 
     // A known number fills the empty fields once (staff's own typing is never overwritten).
     const [filledFor, setFilledFor] = useState('');
@@ -273,6 +283,8 @@ function AddOrder() {
         return () => clearTimeout(t);
     }, [idKey, checkId]);
     const [adminNote, setAdminNote] = useState('');
+    // Coupon, extra discount and the two notes sit in one closed section (owner, 31 Dec 2026).
+    const [moreOpen, setMoreOpen] = useState(false);
 
     /* For the summary only: the chosen vendor, and an estimate of its commission. */
     const vendorObj = vendor ? vendors.find((v) => v._id === vendor) : undefined;
@@ -397,7 +409,7 @@ function AddOrder() {
                             <div>
                                 <Label>Sold by</Label>
                                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Vendor">
-                                    <Choice on={!vendor} onClick={() => { setVendor(''); setVendorOrderId(''); setLines((ls) => ls.map((l) => (l.vendorKey ? { ...applyVendorPrice(l, '', null), vendorKey: undefined } : l))); }}>Karmo website</Choice>
+                                    <Choice on={!vendor} onClick={() => { setVendor(''); setVendorOrderId(''); setLines((ls) => ls.map((l) => (l.vendorKey ? { ...applyVendorPrice(l, '', null), vendorKey: undefined } : l))); }}>Karmo</Choice>
                                     {vendors.map((v) => (
                                         <Choice key={v._id} on={vendor === v._id} onClick={() => setVendor(v._id)}>
                                             <span className="h-2 w-2 rounded-full" style={{ background: v.color }} />{v.name}
@@ -422,23 +434,26 @@ function AddOrder() {
                             )}
 
                             <div className="grid gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2 md:grid-cols-1 2xl:grid-cols-2">
-                                <F label="Mobile number" required error={errPhone}>
-                                    <input className={cx(IN, errPhone && 'border-red-300')} inputMode="tel" placeholder="01XXXXXXXXX" autoFocus value={cust.phone}
-                                        onChange={(e) => setCust({ ...cust, phone: e.target.value })} />
-                                </F>
+                                {/* Name first, then the number (owner, 31 Dec 2026). */}
                                 <F label="Name" required error={errName}>
-                                    <input className={cx(IN, errName && 'border-red-300')} placeholder="Customer's name" value={cust.fullName} onChange={(e) => setCust({ ...cust, fullName: e.target.value })} />
+                                    <input className={cx(IN, errName && 'border-red-300')} placeholder="Customer's name" autoFocus value={cust.fullName} onChange={(e) => setCust({ ...cust, fullName: e.target.value })} />
                                 </F>
-                                <F label="District / city">
-                                    <input className={IN} placeholder="e.g. Dhaka" value={cust.city} onChange={(e) => setCust({ ...cust, city: e.target.value })} />
-                                </F>
-                                <F label="Area / thana">
-                                    <input className={IN} placeholder="e.g. Mirpur" value={cust.area} onChange={(e) => setCust({ ...cust, area: e.target.value })} />
+                                <F label="Mobile number" required error={errPhone}>
+                                    <input className={cx(IN, errPhone && 'border-red-300')} inputMode="tel" placeholder="01XXXXXXXXX" value={cust.phone}
+                                        onChange={(e) => setCust({ ...cust, phone: e.target.value })} />
                                 </F>
                             </div>
                             <F label="Address" required error={errAddress}>
-                                <textarea className={cx(TA, errAddress && 'border-red-300')} rows={2} placeholder="House, road, area" value={cust.address}
-                                    onChange={(e) => setCust({ ...cust, address: e.target.value })} />
+                                <textarea className={cx(TA, errAddress && 'border-red-300')} rows={2} placeholder="House, road, area, thana, district" value={cust.address}
+                                    onChange={(e) => typeAddress(e.target.value)} />
+                            </F>
+                            <F label="Area (thana, district)" hint={placeBy === 'auto' ? 'Read from the address. Change it if it is wrong.' : 'Paste the address above and it fills itself, or search here.'}>
+                                <PlacePicker
+                                    value={cust.city ? { thana: cust.area, district: cust.city } : null}
+                                    auto={placeBy === 'auto'}
+                                    onPick={(p) => { setCust((c) => ({ ...c, city: p.district, area: p.thana })); setPlaceBy('hand'); }}
+                                    onClear={() => { setCust((c) => ({ ...c, city: '', area: '' })); setPlaceBy('hand'); }}
+                                />
                             </F>
                             <F label="Email" hint="Optional.">
                                 <input className={IN} type="email" value={cust.email} onChange={(e) => setCust({ ...cust, email: e.target.value })} />
@@ -489,8 +504,8 @@ function AddOrder() {
                             </div>
                             {method !== 'cod' && (
                                 <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 2xl:grid-cols-2">
-                                    <F label="Sender number"><input className={IN} inputMode="tel" placeholder="Sender number" value={sender} onChange={(e) => setSender(e.target.value)} /></F>
-                                    <F label="Transaction ID"><input className={IN} placeholder="Transaction ID" value={trx} onChange={(e) => setTrx(e.target.value)} /></F>
+                                    {method === 'bkash' && <F label="Sender number"><input className={IN} inputMode="tel" placeholder="Sender number" value={sender} onChange={(e) => setSender(e.target.value)} /></F>}
+                                    <F label={method === 'bank' ? 'Bank reference' : 'Transaction ID'}><input className={IN} placeholder={method === 'bank' ? 'Deposit slip or transfer ref.' : 'Transaction ID'} value={trx} onChange={(e) => setTrx(e.target.value)} /></F>
                                 </div>
                             )}
 
@@ -515,7 +530,21 @@ function AddOrder() {
                                 </div>
                             )}
 
-                            <div className="grid gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2 md:grid-cols-1 2xl:grid-cols-2">
+                            <div className="border-t border-gray-100 pt-3">
+                                <button type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen}
+                                    className="flex w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50/70 px-3 py-2.5 text-left text-sm font-medium text-gray-800 transition hover:bg-gray-100">
+                                    <LuTicket size={14} className="shrink-0 text-gray-400" />
+                                    <span className="flex-1">Coupon, discount &amp; notes</span>
+                                    {(() => {
+                                        const filled = [couponCode && 'Coupon', mayDiscount && discount && Number(discount) > 0 && 'Discount', note.trim() && 'Delivery note', adminNote.trim() && 'Internal note'].filter(Boolean) as string[];
+                                        if (couponNow?.error) return <span className="text-xs font-medium text-red-600">Coupon problem</span>;
+                                        return filled.length ? <span className="truncate text-xs font-normal text-emerald-700">{filled.join(' · ')}</span> : <span className="text-xs font-normal text-gray-400">Optional</span>;
+                                    })()}
+                                    <LuChevronDown size={15} className={cx('shrink-0 text-gray-400 transition-transform', moreOpen && 'rotate-180')} />
+                                </button>
+                            </div>
+                            {moreOpen && (<>
+                            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 2xl:grid-cols-2">
                                 <F label={<span className="inline-flex items-center gap-1"><LuTicket size={12} className="text-gray-400" />Coupon code</span>}
                                     error={couponNow?.error || undefined}
                                     hint={couponNow && !couponNow.error ? `${couponNow.code} applied — ${taka(couponOff)} off${couponNow.freeShipping ? ' · free delivery' : ''}` : undefined}>
@@ -541,6 +570,7 @@ function AddOrder() {
                                     <textarea className={TA} rows={2} value={adminNote} onChange={(e) => setAdminNote(e.target.value)} />
                                 </F>
                             </div>
+                            </>)}
                         </div>
                     </Block>
                 </div>
@@ -605,15 +635,18 @@ function AddOrder() {
                             <button type="button" className={cx(BTN_PRIMARY, 'w-full')} disabled={!canSaveAll} onClick={() => submit('confirmed')}>
                                 <LuCheck size={15} />{savingAs === 'confirmed' ? 'Confirming…' : 'Confirm order'}
                             </button>
-                            <div className="grid grid-cols-2 gap-2">
-                                <button type="button" className={cx(BTN_SECONDARY, 'w-full')} disabled={!canSaveAll} onClick={() => submit('pending')}>
-                                    <LuSave size={14} />{savingAs === 'pending' ? 'Saving…' : 'Save as pending'}
-                                </button>
+                            <div className={cx('grid gap-2', vendor ? 'grid-cols-1' : 'grid-cols-2')}>
+                                {/* A vendor's order is confirmed already (owner, 31 Dec 2026): no Pending for it. */}
+                                {!vendor && (
+                                    <button type="button" className={cx(BTN_SECONDARY, 'w-full')} disabled={!canSaveAll} onClick={() => submit('pending')}>
+                                        <LuSave size={14} />{savingAs === 'pending' ? 'Saving…' : 'Save as pending'}
+                                    </button>
+                                )}
                                 <button type="button" className={cx(BTN_SECONDARY, 'w-full')} disabled={!canSaveAll} onClick={() => submit('hold')}>
                                     <LuPause size={14} />{savingAs === 'hold' ? 'Saving…' : 'Hold'}
                                 </button>
                             </div>
-                            <p className="text-[11px] leading-relaxed text-gray-400">Confirm when the customer has agreed on the phone — the factory gets it at once. Pending waits for a call.</p>
+                            <p className="text-[11px] leading-relaxed text-gray-400">{vendor ? 'A vendor order is saved as Confirmed — the factory gets it at once.' : 'A Karmo order: confirm when the customer has agreed on the phone — the factory gets it at once. Pending waits for a call.'}</p>
                         </div>
                     </Block>
                 </aside>

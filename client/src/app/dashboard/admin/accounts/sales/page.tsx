@@ -12,10 +12,12 @@ import { useAccountsFilters } from '../_components/AccountsContext';
 import ProductsTab from '../_components/ProductsTab';
 import SalesDaily, { todayRange } from '../_components/SalesDaily';
 import SalesByProduct from '../_components/SalesByProduct';
+import OrderSheet from '../_components/OrderSheet';
 
-type View = 'day' | 'product' | 'lines';
+type View = 'day' | 'order' | 'product' | 'lines';
 const VIEWS: { value: View; label: string }[] = [
     { value: 'day', label: 'Day by day' },
+    { value: 'order', label: 'By order' },
     { value: 'product', label: 'By product' },
     { value: 'lines', label: 'Every line' },
 ];
@@ -26,7 +28,7 @@ function Sales() {
     const router = useRouter();
     const path = usePathname();
     const v = params.get('view');
-    const view: View = v === 'product' || v === 'lines' ? v : 'day';
+    const view: View = v === 'product' || v === 'lines' || v === 'order' ? v : 'day';
     // One period for all three views (opens on today), so switching view keeps it.
     const [range, setRange] = useState(todayRange);
     const setView = (next: View) => {
@@ -40,6 +42,7 @@ function Sales() {
             <PageHeader title="Sales" subtitle="What sold, for how much, and what money came in and went out — day by day, by product or line by line."
                 actions={<Segmented value={view} onChange={setView} options={VIEWS} />} />
             {view === 'day' && <SalesDaily f={f} set={set} range={range} setRange={setRange} />}
+            {view === 'order' && <OrderSheet f={f} set={set} range={range} setRange={setRange} />}
             {view === 'product' && <SalesByProduct f={f} set={set} range={range} setRange={setRange} />}
             {view === 'lines' && <ProductsTab f={f} set={set} range={range} setRange={setRange} />}
         </div>

@@ -1,7 +1,7 @@
 import { baseApi } from "./baseApi";
 
 /** A payment the shop can record against an order. */
-export type OrderPaymentMethod = 'cod' | 'bkash' | 'nagad' | 'rocket' | 'bank';
+export type OrderPaymentMethod = 'cod' | 'bkash' | 'nagad' | 'rocket' | 'bank' | 'sslcommerz';
 
 /** One line of an admin "New order". */
 export interface AdminOrderItemInput {
@@ -57,7 +57,7 @@ export interface ManualOrderLine {
 export interface ManualOrderInput {
     items: ManualOrderLine[];
     shippingAddress: { fullName: string; phone: string; email?: string; address: string; area?: string; city?: string };
-    paymentMethod: 'cod' | 'bkash' | 'nagad' | 'rocket';
+    paymentMethod: 'cod' | 'bkash' | 'nagad' | 'rocket' | 'sslcommerz' | 'bank';
     paymentDetails?: { senderNumber?: string; transactionId?: string };
     paymentStatus?: 'pending' | 'paid';
     /** Part paid before delivery (admins only). */
@@ -133,6 +133,12 @@ export const orderApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         // ===== Admin endpoints =====
         // Admin: get all orders — Backend route: GET /api/orders/admin/all
+        // The money of the orders on the page (owner's sheet, 31 Dec 2026): fees, commission, payment parts.
+        getOrderSheetRows: builder.query<{ rows: import('./accountsApi').SheetRow[] }, string>({
+            query: (ids) => ({ url: '/orders/admin/sheet', method: 'GET', params: { ids } }),
+            transformResponse: (r: { data: { rows: import('./accountsApi').SheetRow[] } }) => r.data || { rows: [] },
+            providesTags: ['Orders'],
+        }),
         getAdminOrders: builder.query({
             query: (params) => ({
                 url: '/orders/admin/all',
@@ -341,6 +347,7 @@ export const orderApi = baseApi.injectEndpoints({
 export const {
     // Admin hooks
     useGetAdminOrdersQuery,
+    useGetOrderSheetRowsQuery,
     useGetOrderStatsQuery,
     useGetOrderOverviewQuery,
     useGetAdminOrderByIdQuery,

@@ -6,7 +6,7 @@ import { figuresOf, vendorChallan } from '../vendor/vendor.service';
 import { CourierPayout } from '../courier/payout.model';
 import { ParcelMath as P } from '../courier/payout.service';
 import { rangeOf } from '../report/report.service';
-import { SOLD_MATCH, NOT_SOLD, DAY, saleOf, receivedOf, dueOf, isPartialOf, cameInOf, givenBackOf, heldOf, ymd, dhakaDay, vendorLedgerOf } from '../report/sales';
+import { PLACED_MATCH, SOLD_MATCH, NOT_SOLD, DAY, saleOf, receivedOf, dueOf, isPartialOf, cameInOf, givenBackOf, heldOf, ymd, dhakaDay, vendorLedgerOf } from '../report/sales';
 import { divisionOf } from '../../constants/roles';
 import { ADVANCE_METHODS, hasOnlineTransaction, vendorCollectsOf } from './accounts.rules';
 import { AccountsSettings, VendorPayment, BalanceCheck, MoneyEntry, CASHBOOK_ACCOUNTS, MONEY_ACCOUNTS, ACCOUNT_LABEL } from './accounts.model';
@@ -210,10 +210,10 @@ function directMoneyOf(o: any, settings: Settings, cameIn = cameIn0(o)) {
         const paid = o.paymentStatus === 'paid' || o.paymentStatus === 'refunded';
         parts.push({
             amount: rest, kind: pay === 'sslcommerz' ? 'gateway' : online ? 'wallet' : 'cash', method: online ? pay : '',
-            account: pay === 'sslcommerz' ? 'gateway' : online ? pay : 'cash',
+            account: pay === 'sslcommerz' ? 'gateway' : online ? pay : pay === 'bank' ? 'bank' : 'cash',
             fee: feeOn(rest, pay, hasOnlineTransaction(o)),
             at: paid && o.paidAt ? new Date(o.paidAt) : lastTl(o, ['payment_paid']) || new Date(o.paidAt || o.createdAt),
-            note: online ? `Paid by ${pay}` : 'Cash',
+            note: online ? `Paid by ${pay}` : pay === 'bank' ? 'Bank transfer' : 'Cash',
         });
     }
     const charged = parts.find((p) => p.fee > 0);
@@ -446,6 +446,114 @@ async function computeLines(q: Q, p: { from: Date; end: Date }) {
         calcs.push(c);
     }
     return { calcs, ctx };
+}
+
+/* ─── By order: the owner's order sheet (31 Dec 2026) ───────────────────── */
+
+/**
+ * One row per order, the way the owner's sheet reads:
+ *   1. the products, MRP → the sale price (and the percent off) → the total;
+ *   2. the delivery charge the customer paid (or free) and what the courier charges;
+ *   3. a vendor's commission on the sale price;
+ *   4. Karmo's own orders only: how the money comes (advance and the rest, or all at once),
+ *      by which way, and each way's charge at its flat rate — each part's and the total.
+ * Charges are in taka and paisa at the rates of Accounts › Settings; the courier's own COD
+ * charge is used once the courier reports it.
+ */
+const r2 = (x: number) => Math.round(x * 100) / 100;
+const pctOff = (mrp: number, price: number) => (mrp > 0 && price < mrp ? r2(((mrp - price) / mrp) * 100) : 0);
+type PayPart = { kind: 'advance' | 'full' | 'due'; amount: number; method: string; status: 'received' | 'due'; rate: number; fee: number; feeActual: boolean };
+
+function payPartsOf(o: any, settings: Settings): PayPart[] {
+    const total = r0(o.total);
+    const pay = String(o.paymentMethod || 'cod');
+    const paidAll = o.paymentStatus === 'paid' || o.paymentStatus === 'refunded';
+    const codPct = /steadfast/i.test(o.carrier || '') ? n0(settings.codChargePct?.steadfast) : n0(settings.codChargePct?.pathao);
+    const rateOf = (m: string) => (m === 'cod' ? codPct : n0((settings.gatewayRates as any)[m]));
+    const part = (kind: PayPart['kind'], amount: number, method: string, status: PayPart['status']): PayPart => {
+        const rate = rateOf(method);
+        if (method === 'cod' && typeof o.courierCodCharge === 'number') return { kind, amount, method, status, rate, fee: o.courierCodCharge, feeActual: true };
+        return { kind, amount, method, status, rate, fee: o.demoPayment && method !== 'cod' ? 0 : r2((amount * rate) / 100), feeActual: false };
+    };
+    const parts: PayPart[] = [];
+    const advance = Math.min(total, Math.max(0, r0(o.advancePaid)));
+    if (advance > 0) parts.push(part('advance', advance, String(o.advanceMethod || (pay === 'cod' ? 'cash' : pay)), 'received'));
+    const rest = total - advance;
+    if (rest > 0) parts.push(part(advance > 0 ? 'due' : 'full', rest, pay, paidAll ? 'received' : 'due'));
+    return parts;
+}
+
+async function orderSheet(q: Q) {
+    // The Orders page asks for the rows it shows: ?ids=a,b,c (any status, no period).
+    const idList = String(q.ids || '').split(',').filter(isId).slice(0, 200);
+    if (idList.length) return sheetRows(idList.map((x) => new Types.ObjectId(x)));
+    const p = await periodOf(q);
+    const match: Record<string, any> = { createdAt: { $gte: p.from, $lt: p.end }, ...PLACED_MATCH };
+    const status = String(q.status || '').trim();
+    if (status && status !== 'all') match.status = status;
+    const and = orderFilters(q);
+    const term = String(q.order || '').trim();
+    const esc = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (term) and.push({ $or: [{ orderId: new RegExp(esc, 'i') }, { 'shippingAddress.fullName': new RegExp(esc, 'i') }] });
+    if (and.length) match.$and = and;
+    const limit = Math.min(100, Math.max(1, Number(q.limit) || 25));
+    const total = await Order.countDocuments(match);
+    const pages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
+    const orders: any[] = await Order.find(match).select(SHEET_FIELDS).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
+    const { rows, settings } = await sheetOf(orders, q);
+    return { ...periodOut(p), rows, total, page, pages, limit, gatewayRates: settings.gatewayRates, codChargePct: settings.codChargePct };
+}
+
+const SHEET_FIELDS = `${ORDER_FIELDS} +vendorSnapshot shippingAddress.fullName shippingAddress.phone shippingFreeReason couponCode vendorPaidAt vendorPaidBy`;
+
+async function sheetRows(ids: Types.ObjectId[]) {
+    const orders: any[] = await Order.find({ _id: { $in: ids } }).select(SHEET_FIELDS).lean();
+    const { rows, settings } = await sheetOf(orders, {});
+    return { rows, total: rows.length, page: 1, pages: 1, limit: rows.length, gatewayRates: settings.gatewayRates, codChargePct: settings.codChargePct };
+}
+
+async function sheetOf(orders: any[], q: Q) {
+    const ctx = await contextFor(orders, q);
+    const rows = [];
+    for (const o of orders) {
+        const c = await calcOrder(o, ctx);
+        const v = c.vendorFig;
+        const lines = c.lines.map((l) => ({
+            product: l.product, size: l.size, qty: l.qty, mrp: l.mrp, price: l.unitPrice, offPct: pctOff(l.mrp, l.unitPrice),
+            mrpTotal: l.mrp * l.qty, total: l.lineSale, commission: l.commission,
+        }));
+        const goods = lines.reduce((a, l) => a + l.total, 0);
+        const mrpTotal = lines.reduce((a, l) => a + l.mrpTotal, 0);
+        const karmoTakes = !o.vendor || !vendorCollectsOf(o);
+        const parts = karmoTakes ? payPartsOf(o, ctx.settings) : [];
+        const feeOf = (k: PayPart['kind'][]) => r2(parts.filter((x) => k.includes(x.kind)).reduce((a, x) => a + x.fee, 0));
+        let vendor = null;
+        if (o.vendor) {
+            const sale = r0(v?.saleTotal ?? goods);
+            const commission = r0(v?.commissionTotal ?? 0);
+            const types = new Set((v?.lines || []).map((x: any) => `${x.commissionType}:${x.commissionValue}`));
+            const one: any = types.size === 1 ? v.lines[0] : null;
+            vendor = {
+                name: v?.vendorName || o.vendorName || '', sale, commission, payable: r0(v?.payableTotal ?? sale - commission),
+                pct: one && one.commissionType !== 'fixed' ? n0(one.commissionValue) : sale > 0 ? r2((commission / sale) * 100) : 0,
+                fixed: !!one && one.commissionType === 'fixed', collectedBy: vendorCollectsOf(o) ? 'vendor' : 'karmo',
+                paid: !!o.vendorPaidAt, paidAt: o.vendorPaidAt || null, paidBy: o.vendorPaidBy?.name || '',
+            };
+        }
+        rows.push({
+            id: String(o._id), orderNo: o.orderId || '', date: ymd(o.createdAt), createdAt: o.createdAt, status: o.status, paymentStatus: o.paymentStatus,
+            customer: o.shippingAddress?.fullName || '', phone: o.shippingAddress?.phone || '',
+            source: o.vendor ? 'vendor' : 'own', vendorOrderId: o.vendorOrderId || '',
+            lines, mrpTotal, goods, offTotal: Math.max(0, mrpTotal - goods), coupon: r0(o.discount), couponCode: o.couponCode || '',
+            delivery: { charged: r0(o.shippingCost), free: !(r0(o.shippingCost) > 0), freeReason: o.shippingFreeReason || '' },
+            total: r0(o.total),
+            courier: { carrier: o.carrier || '', booked: !!o.consignmentId, fee: r0(o.courierFee) },
+            payment: karmoTakes ? { plan: parts.some((x) => x.kind === 'advance') ? 'advance' : parts[0]?.method === 'cod' ? 'cod' : 'full', parts, advanceFee: feeOf(['advance']), dueFee: feeOf(['due', 'full']), feeTotal: feeOf(['advance', 'due', 'full']) } : null,
+            vendor,
+        });
+    }
+    return { rows, settings: ctx.settings };
 }
 
 /* ─── Totals ────────────────────────────────────────────────────────────── */
@@ -820,6 +928,19 @@ const AccountsService = {
             monthly: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),
             flags: ctx.flags, gatewayRates: ctx.settings.gatewayRates, deliveryLeftOut: ctx.filtered,
         };
+    },
+
+    /** Accounts › Sales › By order: one row per order, as the owner's order sheet. */
+    orders: (q: Q) => orderSheet(q),
+
+    /** A marketplace order: the vendor's payment for it received (or not). */
+    async setVendorPaid(id: string, paid: boolean, by: Actor) {
+        if (!isId(id)) throw new AppError(404, 'Order not found');
+        const o: any = await Order.findById(id).select('vendor orderId').lean();
+        if (!o) throw new AppError(404, 'Order not found');
+        if (!o.vendor) throw new AppError(400, 'Only a vendor\'s order has a vendor payment');
+        await Order.updateOne({ _id: id }, paid ? { $set: { vendorPaidAt: new Date(), vendorPaidBy: { id: by.id, name: by.name || '', role: by.role || '' } } } : { $unset: { vendorPaidAt: 1, vendorPaidBy: 1 } });
+        return { id, paid };
     },
 
     async lines(q: Q, all = false) {

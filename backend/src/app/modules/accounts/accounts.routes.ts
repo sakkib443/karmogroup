@@ -15,6 +15,8 @@ const ownerOnly = authorizeRoles('superadmin');
 router.get('/summary', AccountsController.summary);
 router.get('/lines/export', AccountsController.exportLines);
 router.get('/lines', AccountsController.lines);
+router.get('/orders', AccountsController.orders);
+router.put('/orders/:id/vendor-paid', AccountsController.vendorPaid);
 router.get('/vendors', AccountsController.vendors);
 router.get('/vendors/:id/statement', AccountsController.statement);
 router.get('/vendor-payments', AccountsController.payments);

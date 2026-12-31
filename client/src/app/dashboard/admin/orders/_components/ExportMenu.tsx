@@ -42,13 +42,15 @@ export default function ExportMenu({
 }) {
     const [busy, setBusy] = useState<string | null>(null);
     const [format, setFormat] = useState<FileFormat>('xlsx');
+    // "sheet" = the owner's SaRa columns (package, item breakdown, units, returns, tracking), 31 Dec 2026.
+    const [layout, setLayout] = useState<'sheet' | 'list'>('sheet');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
 
     const run = async (key: string, range: { from?: string; to?: string }, title: string, file: string, close: () => void) => {
         setBusy(key);
         try {
-            const n = await downloadOrders(format, { ...baseParams, dateFrom: range.from, dateTo: range.to }, title, file, activeFilters);
+            const n = await downloadOrders(format, { ...baseParams, dateFrom: range.from, dateTo: range.to, layout: layout === 'sheet' ? 'sara' : undefined }, title, file, activeFilters);
             if (n === 0) toast.error(`No orders found for ${title.toLowerCase()}`);
             else { toast.success(n > 0 ? `${format === 'pdf' ? 'PDF' : 'Excel'} ready — ${n} order${n === 1 ? '' : 's'}` : 'Downloaded'); close(); }
         } catch (e) {
@@ -73,6 +75,16 @@ export default function ExportMenu({
                         {([['xlsx', 'Excel'], ['pdf', 'PDF']] as const).map(([k, name]) => (
                             <button key={k} type="button" aria-pressed={format === k} onClick={() => setFormat(k)}
                                 className={cx('h-7 rounded-md border px-3 text-xs font-semibold transition', format === k ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
+                                {name}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex items-center gap-2 px-2.5 pb-1 pt-1">
+                        <p className="mr-auto text-xs font-medium text-gray-600">Columns</p>
+                        {([['sheet', 'Order sheet'], ['list', 'Money list']] as const).map(([k, name]) => (
+                            <button key={k} type="button" aria-pressed={layout === k} onClick={() => setLayout(k)}
+                                title={k === 'sheet' ? 'SL, Order ID, Date, Status, Vendor, Customer, Package, Item breakdown, Units, Amount, Returns, Tracking' : 'The older list with received and due'}
+                                className={cx('h-7 rounded-md border px-2.5 text-xs font-semibold transition', layout === k ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
                                 {name}
                             </button>
                         ))}

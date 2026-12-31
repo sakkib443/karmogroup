@@ -11,6 +11,7 @@ import {
 } from 'react-icons/lu';
 import {
     useGetAdminOrdersQuery,
+    useGetOrderSheetRowsQuery,
     useUpdateOrderStatusMutation,
     useUpdatePaymentStatusMutation,
     useGetOrderStatsQuery,
@@ -24,12 +25,15 @@ import { BD_DIVISIONS, BD_DISTRICTS, getDivision, getDistrict, districtTerms, di
 import { thanasOf } from '@/lib/bdThanas';
 import { toast } from 'react-hot-toast';
 import { copyText as copyClipboard } from '@/lib/copyText';
+import { orderSheetText } from '@/lib/orderSheetCopy';
+import { comboContents } from '@/lib/comboContents';
+import type { SheetPayPart, SheetRow } from '@/redux/api/accountsApi';
 import ExportMenu from './_components/ExportMenu';
 import DownloadMenu from '@/components/admin/DownloadMenu';
 import { downloadOrders } from '@/lib/downloadOrders';
 import type { FileFormat } from '@/lib/reportFile';
 import { dateRange } from './_components/dateRange';
-import { ORDER_STATUS_CONFIG, ORDER_VIEWS, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
+import { isPaymentDone, ORDER_STATUS_CONFIG, ORDER_VIEWS, ORDER_DESK_STEPS, getStatusConfig, paymentMethodLabel, statusColor } from '@/lib/orderStatus';
 import {
     PageHeader, Btn, SearchInput, SelectPill, EmptyRow, SkeletonRows, LoadFailed, RowMenu, Modal,
     TEXTAREA, taka, cx,
@@ -45,7 +49,6 @@ import { useGetVendorsQuery, useLazyGetVendorChallanQuery, useSetOrderAdvanceMut
 import { VendorBadge } from '@/components/admin/vendors/vendorUi';
 import { openVendorChallan } from '@/components/admin/orders/orderPapers';
 import { useViewRole } from '@/components/admin/viewRole';
-import { useProductPicture } from '@/components/admin/orders/productPicture';
 
 /* ─── Small corners ──────────────────────────────────────── */
 
@@ -114,23 +117,98 @@ const SORTS = [
 ];
 
 /** What the list can show, in the order the desk reads it: the tick boxes above the list. Several choices share one column of the table (GROUPS), so it fits the screen. */
+/* In the order of the owner's sheet (31 Dec 2026): order, status, customer, the products (qty, MRP, discount
+ * price), delivery, total, payment, the courier's fees, the payment fees, the vendor's commission. */
 const COLUMNS = [
-    { key: 'product', label: 'Product' },
-    { key: 'order', label: 'Order no' },
+    { key: 'order', label: 'Order ID' },
     { key: 'date', label: 'Date' },
-    { key: 'customer', label: 'Name' },
+    { key: 'vendor', label: 'Vendor' },
+    { key: 'status', label: 'Order status' },
+    { key: 'next', label: 'Next step' },
+    { key: 'customer', label: 'Customer' },
     { key: 'phone', label: 'Phone' },
     { key: 'place', label: 'Location' },
-    { key: 'vendor', label: 'Vendor' },
+    { key: 'product', label: 'Product' },
+    { key: 'qty', label: 'Qty' },
+    { key: 'mrp', label: 'MRP price' },
+    { key: 'discount', label: 'Discount price' },
+    { key: 'delivery', label: 'Delivery charge' },
+    { key: 'amount', label: 'Total' },
     { key: 'payment', label: 'Payment' },
-    { key: 'amount', label: 'Amount' },
-    { key: 'status', label: 'Status' },
-    { key: 'next', label: 'Next step' },
+    { key: 'courierFee', label: 'Pathao delivery fee' },
+    { key: 'codFee', label: 'Pathao COD fee' },
+    { key: 'sslFee', label: 'SSL fee' },
+    { key: 'bkashFee', label: 'bKash fee' },
+    { key: 'commission', label: 'Vendor commission' },
     { key: 'tracking', label: 'Tracking' },
     { key: 'statusBy', label: 'Status changed by' },
     { key: 'editedBy', label: 'Edited by' },
 ] as const;
 type ColKey = (typeof COLUMNS)[number]['key'];
+/** Money the factory may not see; the fees and commission also need the order-money roles. */
+const MONEY_KEYS: ColKey[] = ['mrp', 'discount', 'delivery', 'amount', 'payment', 'courierFee', 'codFee', 'sslFee', 'bkashFee', 'commission'];
+const FEE_KEYS: ColKey[] = ['courierFee', 'codFee', 'sslFee', 'bkashFee', 'commission'];
+/** The tick-box filters (owner, 31 Dec 2026). */
+const PLAN_OPTIONS = [{ value: 'full', label: 'Full payment' }, { value: 'advance', label: 'Advance' }, { value: 'cod', label: 'COD' }, { value: 'vendor', label: 'Vendor payment' }];
+const WAY_OPTIONS = [{ value: 'cod', label: 'COD' }, { value: 'sslcommerz', label: 'SSLCommerz' }, { value: 'bank', label: 'Bank' }, { value: 'bkash', label: 'bKash' }];
+/** The status tick boxes, in the owner's order (31 Dec 2026). "Pending payment" = online, not paid yet. */
+const STATUS_TICKS = [
+    { value: 'incomplete', label: 'Pending payment' }, { value: 'pending', label: 'Pending' }, { value: 'confirmed', label: 'Order Confirmed' },
+    { value: 'factory', label: 'Order Placed' }, { value: 'courier_entry', label: 'Book a Courier' }, { value: 'shipped', label: 'Shipped' },
+    { value: 'delivered', label: 'Delivered' }, { value: 'payment_done', label: 'Payment Done' },
+    { value: 'cancelled', label: 'Cancelled' }, { value: 'returned', label: 'Returned' }, { value: 'hold', label: 'Hold for Later' },
+];
+const EXTRA_OPTIONS = [{ value: 'delivered_paid', label: 'Delivered & payment done' }, { value: 'vendor_paid', label: 'Vendor payment done' }, { value: 'vendor_unpaid', label: 'Vendor payment unpaid' }];
+const WAY_SHORT: Record<string, string> = { sslcommerz: 'SSL', bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket', cod: 'COD', cash: 'Cash', bank: 'Bank' };
+const pctText = (n: number) => `${Number(n.toFixed(2))}%`;
+const listWords = (opts: { value: string; label: string }[], v: string) => v.split(',').map((x) => opts.find((o) => o.value === x)?.label || x).join(', ');
+const statusWords = (v: string) => listWords([...STATUS_TICKS, ...STATUS_OPTIONS], v);
+/** One more, or one less, in a comma list kept as 'all' when empty. */
+const toggleIn = (v: string, x: string) => {
+    const list = v === 'all' ? [] : v.split(',').filter(Boolean);
+    const next = list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
+    return next.length ? next.join(',') : 'all';
+};
+const isIn = (v: string, x: string) => v !== 'all' && v.split(',').includes(x);
+/** One line of tick boxes: "Status filter: [ ] Pending [ ] Confirmed …" — several at once. */
+function TickRow({ label, options, value, onToggle }: { label: string; options: { value: string; label: string }[]; value: string; onToggle: (v: string) => void }) {
+    return (
+        <div className="flex items-start gap-3">
+            <span className="w-28 shrink-0 pt-1.5 text-[13px] font-semibold text-gray-900">{label}:</span>
+            <div className="flex flex-1 flex-wrap gap-1.5">
+                {options.map((o) => {
+                    const on = isIn(value, o.value);
+                    return (
+                        <label key={o.value} className={cx('inline-flex h-8 cursor-pointer select-none items-center gap-2 rounded-md border px-2.5 text-[13px] transition',
+                            on ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5 font-medium text-[var(--color-primary)]' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900')}>
+                            <input type="checkbox" checked={on} onChange={() => onToggle(o.value)}
+                                className="h-3.5 w-3.5 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
+                            {o.label}
+                        </label>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+/** "COD amount = 20,000" over "Fee (1%) = 200", one pair per part paid that way. */
+function FeeLines({ parts }: { parts: SheetPayPart[] }) {
+    if (!parts.length) return <span className="text-gray-300">—</span>;
+    return (
+        <div className="space-y-1.5">
+            {parts.map((p, i) => (
+                <div key={i} className="whitespace-nowrap leading-snug">
+                    <p className="text-xs text-gray-500">{WAY_SHORT[p.method] || p.method} {taka(p.amount)}</p>
+                    <p className="text-[13px] font-semibold text-gray-900">
+                        Fee ({pctText(p.rate)}) = {taka(p.fee, Math.round(p.fee * 100) % 100 ? 2 : 0)}
+                        {p.method === 'cod' && !p.feeActual && <span title="By the rate until the courier reports its own charge" className="ml-0.5 cursor-help text-amber-500">*</span>}
+                    </p>
+                </div>
+            ))}
+        </div>
+    );
+}
 const GROUPS: Record<'order' | 'customer' | 'money' | 'state', ColKey[]> = {
     order: ['order', 'date', 'vendor'], customer: ['customer', 'phone', 'place'], money: ['amount', 'payment'], state: ['status', 'next'],
 };
@@ -296,17 +374,6 @@ function NextArrow({ to, onClick, disabled }: { to: string; onClick: () => void;
     );
 }
 
-/** A product's picture; a parcel sign when there is none, or when it does not load. */
-function ProductPicture({ src, name, className }: { src?: string; name?: string; className?: string }) {
-    const [broken, setBroken] = useState(false);
-    return (
-        <span className={cx('flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-gray-50 text-gray-300', className)}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {src && !broken ? <img src={src} alt={name || ''} loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : <LuPackage size={18} />}
-        </span>
-    );
-}
-
 /** One order in the list: its own white box, with a gap to the next. */
 const ROW = 'transition-colors [&>td]:border-y [&>td:first-child]:rounded-l-md [&>td:first-child]:border-l [&>td:last-child]:rounded-r-md [&>td:last-child]:border-r';
 
@@ -348,6 +415,8 @@ function OrdersPageInner() {
     );
     const [paymentFilter, setPaymentFilter] = useState('all');
     const [methodFilter, setMethodFilter] = useState('all');
+    const [planFilter, setPlanFilter] = useState('all');
+    const [extraFilter, setExtraFilter] = useState('all');
     const [productFilter, setProductFilter] = useState('all');
     const [divisionFilter, setDivisionFilter] = useState('all');
     const [courierFilter, setCourierFilter] = useState('all');
@@ -426,6 +495,8 @@ function OrdersPageInner() {
         courier: courierFilter !== 'all' ? courierFilter : undefined,
         risk: riskFilter !== 'all' ? riskFilter : undefined,
         vendor: vendorFilter !== 'all' ? vendorFilter : undefined,
+        plan: planFilter !== 'all' ? planFilter : undefined,
+        extra: extraFilter !== 'all' ? extraFilter : undefined,
         searchTerm: q.trim() || undefined,
         dateFrom: range.from,
         dateTo: range.to,
@@ -435,7 +506,6 @@ function OrdersPageInner() {
         thana: thana !== 'all' ? thana : undefined,
         zonePlaces,
     });
-    const pictureOf = useProductPicture();
     const { data: statsData } = useGetOrderStatsQuery({});
     // Marketplaces (Othoba, CartUp…) for the filter and the badges; deleted ones stay on old orders by name.
     const { data: vendors = [] } = useGetVendorsQuery({ withDeleted: true });
@@ -464,6 +534,11 @@ function OrdersPageInner() {
     const mayMove = (o: any, to: string) => allowed(o).includes(to);
 
     const orders: any[] = useMemo(() => ordersData?.data || [], [ordersData]);
+    // The fees and commission of the orders on screen (owner's sheet). Order-money roles only.
+    const seeFees = ['superadmin', 'admin', 'manager', 'online_sales'].includes(String(role));
+    const sheetIds = useMemo(() => orders.slice(0, 200).map((o) => o._id).join(','), [orders]);
+    const { data: sheetData } = useGetOrderSheetRowsQuery(sheetIds, { skip: !seeFees || !sheetIds });
+    const sheetOf = useMemo(() => new Map<string, SheetRow>((sheetData?.rows || []).map((r) => [r.id, r])), [sheetData]);
     const meta = ordersData?.meta || { total: 0, totalPages: 1 };
     const stats = statsData?.data || {};
     const products: any[] = productsData?.data || [];
@@ -480,6 +555,8 @@ function OrdersPageInner() {
         courier: courierFilter !== 'all' ? courierFilter : undefined,
         risk: riskFilter !== 'all' ? riskFilter : undefined,
         vendor: vendorFilter !== 'all' ? vendorFilter : undefined,
+        plan: planFilter !== 'all' ? planFilter : undefined,
+        extra: extraFilter !== 'all' ? extraFilter : undefined,
         searchTerm: q.trim() || undefined,
         minTotal: minQ || undefined,
         maxTotal: maxQ || undefined,
@@ -488,9 +565,11 @@ function OrdersPageInner() {
         zonePlaces,
     };
     const exportFilters = [
-        statusFilter !== 'all' && `Status: ${STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label || statusFilter}`,
+        statusFilter !== 'all' && `Status: ${statusWords(statusFilter)}`,
         paymentFilter !== 'all' && `Payment: ${PAYMENT[paymentFilter]?.label || paymentFilter}`,
-        methodFilter !== 'all' && `Method: ${paymentMethodLabel(methodFilter)}`,
+        methodFilter !== 'all' && `Method: ${methodFilter.split(',').map(paymentMethodLabel).join(', ')}`,
+        planFilter !== 'all' && `Payment type: ${listWords(PLAN_OPTIONS, planFilter)}`,
+        extraFilter !== 'all' && listWords(EXTRA_OPTIONS, extraFilter),
         productFilter !== 'all' && `Product: ${products.find((p) => p._id === productFilter)?.name || 'selected'}`,
         divisionFilter !== 'all' && `Division: ${DIVISION_OPTIONS.find((o) => o.value === divisionFilter)?.label || divisionFilter}`,
         courierFilter !== 'all' && `Courier: ${COURIER_OPTIONS.find((o) => o.value === courierFilter)?.label || courierFilter}`,
@@ -504,11 +583,13 @@ function OrdersPageInner() {
         ? 'Custom dates'
         : DATE_PRESETS.find((d) => d.value === datePreset)?.label || 'All time';
     // The factory sees no prices, so the Payment and Amount columns are not there for it.
-    const show = (k: ColKey) => !hidden.has(k) && (seeMoney || (k !== 'payment' && k !== 'amount'));
-    const columnChoices = COLUMNS.filter((c) => seeMoney || (c.key !== 'payment' && c.key !== 'amount'));
+    const mayShow = (k: ColKey) => (seeMoney || !MONEY_KEYS.includes(k)) && (seeFees || !FEE_KEYS.includes(k));
+    const show = (k: ColKey) => !hidden.has(k) && mayShow(k);
+    const columnChoices = COLUMNS.filter((c) => mayShow(c.key));
     const showGroup = (g: keyof typeof GROUPS) => GROUPS[g].some(show);
-    const colCount = 2 + (Object.keys(GROUPS) as (keyof typeof GROUPS)[]).filter(showGroup).length
-        + (['product', 'tracking', 'statusBy', 'editedBy'] as ColKey[]).filter(show).length;
+    const colCount = 2 + (['order', 'date', 'vendor'].some((k) => show(k as ColKey)) ? 1 : 0) + (show('status') || show('next') ? 1 : 0)
+        + (['customer', 'phone', 'place'].some((k) => show(k as ColKey)) ? 1 : 0)
+        + (['product', 'qty', 'mrp', 'discount', 'delivery', 'amount', 'payment', 'courierFee', 'codFee', 'sslFee', 'bkashFee', 'commission', 'tracking', 'statusBy', 'editedBy'] as ColKey[]).filter(show).length;
 
     // Any change of filter goes back to the first page and starts a fresh selection.
     const resetPage = () => { setExtraPages(0); setSelected(new Set()); };
@@ -596,10 +677,10 @@ function OrdersPageInner() {
 
     // Summary = the short note for the factory team; details = the whole order with its history.
     // Neither goes out before the call to the customer has confirmed the order.
-    const copyText = async (o: any, kind: 'summary' | 'details') => {
-        if (!canCopy(o)) { toast.error('Confirm the order first — then it can be copied'); return; }
+    const copyText = async (o: any, kind: 'order' | 'summary' | 'details') => {
+        if (kind !== 'order' && !canCopy(o)) { toast.error('Confirm the order first — then it can be copied'); return; }
         try {
-            if (!(await copyClipboard(kind === 'summary' ? orderSummaryText(o) : orderDocumentText(o)))) throw new Error('blocked');
+            if (!(await copyClipboard(kind === 'order' ? orderSheetText(o) : kind === 'summary' ? orderSummaryText(o) : orderDocumentText(o)))) throw new Error('blocked');
             setCopiedId(o._id);
             toast.success(`${o.orderId} ${kind} copied`);
             setTimeout(() => setCopiedId((id) => (id === o._id ? null : id)), 2000);
@@ -728,14 +809,16 @@ function OrdersPageInner() {
 
     const label = (opts: { value: string; label: string }[], v: string) => opts.find((o) => o.value === v)?.label || v;
     const chips = [
-        statusFilter !== 'all' && { key: 'status', text: `Status: ${STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label || statusFilter}`, clear: () => setStatusFilter('all') },
+        statusFilter !== 'all' && { key: 'status', text: `Status: ${statusWords(statusFilter)}`, clear: () => setStatusFilter('all') },
+        planFilter !== 'all' && { key: 'plan', text: `Payment type: ${listWords(PLAN_OPTIONS, planFilter)}`, clear: () => setPlanFilter('all') },
+        extraFilter !== 'all' && { key: 'extra', text: listWords(EXTRA_OPTIONS, extraFilter), clear: () => setExtraFilter('all') },
         datePreset !== 'all' && {
             key: 'date',
             text: datePreset === 'custom' ? `Date: ${customFrom || '…'} → ${customTo || '…'}` : `Date: ${label(DATE_PRESETS, datePreset)}`,
             clear: () => { setDatePreset('all'); setCustomFrom(''); setCustomTo(''); },
         },
         paymentFilter !== 'all' && { key: 'payment', text: `Payment: ${PAYMENT[paymentFilter]?.label}`, clear: () => setPaymentFilter('all') },
-        methodFilter !== 'all' && { key: 'method', text: `Method: ${paymentMethodLabel(methodFilter)}`, clear: () => setMethodFilter('all') },
+        methodFilter !== 'all' && { key: 'method', text: `Method: ${methodFilter.split(',').map(paymentMethodLabel).join(', ')}`, clear: () => setMethodFilter('all') },
         productFilter !== 'all' && { key: 'product', text: `Product: ${products.find((p) => p._id === productFilter)?.name || '…'}`, clear: () => setProductFilter('all') },
         geoDivision !== 'all' && { key: 'geoDivision', text: `Division: ${getDivision(geoDivision)?.name}`, clear: () => { setGeoDivision('all'); setGeoDistrict('all'); setThana('all'); } },
         geoDistrict !== 'all' && { key: 'geoDistrict', text: `District: ${getDistrict(geoDistrict)?.name}`, clear: () => { setGeoDistrict('all'); setThana('all'); } },
@@ -748,11 +831,11 @@ function OrdersPageInner() {
         (minTotal || maxTotal) && { key: 'amount', text: `Amount: ${minTotal ? taka(Number(minTotal)) : '৳0'} – ${maxTotal ? taka(Number(maxTotal)) : 'any'}`, clear: () => { setMinTotal(''); setMaxTotal(''); } },
         search.trim() && { key: 'search', text: `“${search.trim()}”`, clear: () => setSearch('') },
     ].filter(Boolean) as { key: string; text: string; clear: () => void }[];
-    const advancedCount = [methodFilter, productFilter, divisionFilter, courierFilter, riskFilter, geoDivision, geoDistrict, thana, zoneFilter]
+    const advancedCount = [planFilter, extraFilter, methodFilter, productFilter, divisionFilter, courierFilter, riskFilter, geoDivision, geoDistrict, thana, zoneFilter]
         .filter((v) => v !== 'all').length + (minTotal || maxTotal ? 1 : 0);
 
     const clearAll = () => {
-        setStatusFilter('all'); setPaymentFilter('all'); setMethodFilter('all'); setProductFilter('all');
+        setStatusFilter('all'); setPaymentFilter('all'); setMethodFilter('all'); setProductFilter('all'); setPlanFilter('all'); setExtraFilter('all');
         setDivisionFilter('all'); setCourierFilter('all'); setRiskFilter('all'); setVendorFilter('all'); setDatePreset('all'); setCustomFrom(''); setCustomTo('');
         setMinTotal(''); setMaxTotal(''); setSearch('');
         setGeoDivision('all'); setGeoDistrict('all'); setThana('all'); setZoneFilter('all');
@@ -781,6 +864,8 @@ function OrdersPageInner() {
     };
 
     const th = 'px-2.5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500 whitespace-nowrap';
+    /** One product line: the same height in every product column, so a row reads across. */
+    const LINE = 'flex h-11 items-center whitespace-nowrap text-sm';
     const td = cx('px-2.5 text-sm text-gray-700 align-middle', dense ? 'py-2' : 'py-4');
 
     /** A header that sorts by its column; clicking again flips the direction. */
@@ -934,12 +1019,10 @@ function OrdersPageInner() {
     const productLines = (o: any) => {
         const items: any[] = o.items || [];
         if (!items.length) return <span className="text-xs text-gray-300">—</span>;
-        const box = dense ? 'h-10 w-10' : items.length > 1 ? 'h-14 w-14' : 'h-[72px] w-[72px]';
         return (
             <div className="space-y-2" title={items.map((it) => `${it.quantity} × ${it.name}`).join('\n')}>
                 {items.slice(0, 2).map((it, k) => (
                     <div key={it._id || k} className="flex items-center gap-3">
-                        <ProductPicture key={pictureOf(it)} src={pictureOf(it)} name={it.name} className={box} />
                         <div className="min-w-0 max-w-[180px]">
                             <p className="line-clamp-2 text-sm font-semibold leading-5 text-gray-900">{it.name}</p>
                             <p className="mt-0.5 truncate text-xs leading-4 text-gray-500">
@@ -967,7 +1050,7 @@ function OrdersPageInner() {
      * team, or the full details with history. Locked until the order is confirmed.
      */
     const copyMenu = (o: any) => {
-        const ok = canCopy(o);
+        const ok = true; // "Copy order" works at every step; the other two wait for the confirmation.
         const done = copiedId === o._id;
         return (
             <Dropdown
@@ -980,6 +1063,9 @@ function OrdersPageInner() {
                 button={done ? <LuCheck size={16} /> : <LuCopy size={16} />}
             >
                 {(close) => <>
+                    <MenuItem icon={<LuClipboardList size={14} />} hint="Date, customer, every product (combos with their pieces), total" onClick={() => { close(); copyText(o, 'order'); }}>
+                        Copy order
+                    </MenuItem>
                     <MenuItem icon={<LuCopy size={14} />} hint="Short note for the factory team" onClick={() => { close(); copyText(o, 'summary'); }}>
                         Copy summary
                     </MenuItem>
@@ -1023,7 +1109,8 @@ function OrdersPageInner() {
         const next = allowed(o);
         return (
             <PillSelect ariaLabel="Order status" value={current} disabled={next.length === 0}
-                options={STATUS_PILLS.filter((p) => p.value === current || next.includes(p.value))}
+                options={STATUS_PILLS.filter((p) => p.value === current || next.includes(p.value))
+                    .map((p) => (p.value === current && isPaymentDone(o) ? { ...p, label: 'Payment Done', color: '#047857' } : p))}
                 fallbackLabel={getStatusConfig(o.status).label} onChange={(v) => move(o, v)} />
         );
     };
@@ -1175,9 +1262,25 @@ function OrdersPageInner() {
 
             </div>
 
+            {/* Tick-box filters (owner, 31 Dec 2026): status and vendor, several at once, with the dates above */}
+            <div className="mb-3 space-y-2.5 rounded-md border border-gray-200 bg-white px-4 py-3">
+                <TickRow label="Status Filter" options={STATUS_TICKS} value={statusFilter in ORDER_VIEWS ? 'all' : statusFilter}
+                    onToggle={(x) => { setStatusFilter((v) => toggleIn(v in ORDER_VIEWS ? 'all' : v, x)); resetPage(); }} />
+                <TickRow label="Vendor Filter" options={[{ value: 'website', label: 'Karmo' }, ...vendors.filter((v) => !v.isDeleted).map((v) => ({ value: v._id, label: v.name }))]}
+                    value={vendorFilter} onToggle={toggleVendor} />
+            </div>
+
             {/* More filters */}
             {showFilters && (
                 <div className="mb-3 rounded-md border border-gray-200 bg-white p-4">
+                    {seeMoney && (
+                        <div className="mb-4 space-y-2.5 border-b border-gray-100 pb-4">
+                            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400"><LuWallet size={13} /> Payment</p>
+                            <TickRow label="Payment type" options={PLAN_OPTIONS} value={planFilter} onToggle={(x) => { setPlanFilter((v) => toggleIn(v, x)); resetPage(); }} />
+                            <TickRow label="Paid by" options={WAY_OPTIONS} value={methodFilter} onToggle={(x) => { setMethodFilter((v) => toggleIn(v, x)); resetPage(); }} />
+                            <TickRow label="Done" options={EXTRA_OPTIONS} value={extraFilter} onToggle={(x) => { setExtraFilter((v) => toggleIn(v, x)); resetPage(); }} />
+                        </div>
+                    )}
                     <p className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
                         <LuMapPin size={13} /> Location
                     </p>
@@ -1353,11 +1456,21 @@ function OrdersPageInner() {
                                     className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]"
                                 />
                             </th>
-                            {show('product') && <th className={th}>Product</th>}
-                            {showGroup('order') && sortTh('Order', 'createdAt', { firstDesc: true })}
+                            {showGroup('order') && sortTh('Order ID', 'createdAt', { firstDesc: true })}
+                            {showGroup('state') && <th className={th}>{show('status') ? 'Order status' : 'Next step'}</th>}
                             {showGroup('customer') && sortTh('Customer', 'shippingAddress.fullName')}
-                            {showGroup('money') && sortTh(show('amount') ? 'Amount' : 'Payment', 'total', { firstDesc: true })}
-                            {showGroup('state') && <th className={th}>{show('status') ? 'Status' : 'Next step'}</th>}
+                            {show('product') && <th className={th}>Product</th>}
+                            {show('qty') && <th className={cx(th, 'text-center')}>Qty</th>}
+                            {show('mrp') && <th className={cx(th, 'text-right')}>MRP price</th>}
+                            {show('discount') && <th className={cx(th, 'text-right')}>Discount price</th>}
+                            {show('delivery') && <th className={cx(th, 'text-right')}>Delivery charge</th>}
+                            {show('amount') && sortTh('Total', 'total', { firstDesc: true, right: true })}
+                            {show('payment') && <th className={th}>Payment</th>}
+                            {show('courierFee') && <th className={cx(th, 'text-right')}>Pathao delivery fee</th>}
+                            {show('codFee') && <th className={th}>Pathao COD fee</th>}
+                            {show('sslFee') && <th className={th}>SSL fee</th>}
+                            {show('bkashFee') && <th className={th}>bKash fee</th>}
+                            {show('commission') && <th className={th}>Vendor commission</th>}
                             {show('tracking') && <th className={th}>Tracking</th>}
                             {show('statusBy') && <th className={th}>Status changed by</th>}
                             {show('editedBy') && <th className={th}>Edited by</th>}
@@ -1376,6 +1489,8 @@ function OrdersPageInner() {
                         ) : orders.map((o, i) => {
                             const m = money(o);
                             const isSel = selected.has(o._id);
+                            const items: any[] = o.items || [];
+                            const sh = sheetOf.get(o._id);
                             return (
                                 <tr key={o._id} className={cx(ROW, isSel ? '[&>td]:border-[var(--color-primary-border)] [&>td]:bg-[var(--color-primary-lightest)]' : '[&>td]:border-gray-200 [&>td]:bg-white hover:[&>td]:border-gray-300')}>
                                     <td className={cx(td, 'pl-4 text-center')}>
@@ -1388,7 +1503,6 @@ function OrdersPageInner() {
                                         />
                                         <span className="mt-1 block text-xs tabular-nums text-gray-400">{i + 1}</span>
                                     </td>
-                                    {show('product') && <td className={td}>{productLines(o)}</td>}
                                     {showGroup('order') && (
                                         <td className={td}>
                                             {show('order') && (
@@ -1414,6 +1528,12 @@ function OrdersPageInner() {
                                             {orderChips(o)}
                                         </td>
                                     )}
+                                    {showGroup('state') && (
+                                        <td className={td}>
+                                            {show('status') && statusPill(o)}
+                                            {show('next') && !NO_NEXT.includes(o.status) && <div className={cx(show('status') && 'mt-1.5')}>{nextStep(o)}</div>}
+                                        </td>
+                                    )}
                                     {showGroup('customer') && (
                                         <td className={td}>
                                             {show('customer') && <p className="max-w-[180px] truncate font-medium text-gray-900">{customerName(o)}</p>}
@@ -1423,35 +1543,111 @@ function OrdersPageInner() {
                                             {show('place') && customerPlace(o) && <p className="mt-0.5 max-w-[180px] truncate text-xs text-gray-400" title={customerPlace(o)}>{customerPlace(o)}</p>}
                                         </td>
                                     )}
-                                    {showGroup('money') && (
-                                        <td className={cx(td, 'whitespace-nowrap')}>
-                                            {show('amount') && (
-                                                <p className="tabular-nums">
-                                                    <b className="font-semibold text-gray-900">{taka(o.total)}</b>
-                                                    <span className="ml-1.5 text-xs">
-                                                        {m.refunded ? <span className="text-gray-400">Refunded</span>
-                                                            : m.due > 0 ? <span className="text-amber-600">Due {taka(m.due)}</span>
-                                                                : m.short > 0 ? <span className="text-amber-600">{m.shortNote}</span>
-                                                                    : <span className="text-gray-400">Settled</span>}
-                                                    </span>
-                                                </p>
-                                            )}
-                                            {show('amount') && o.paymentStatus !== 'paid' && Number(o.advancePaid) > 0 && (
-                                                <p className="mt-0.5 text-xs font-medium text-emerald-700">Advance {taka(o.advancePaid)}</p>
-                                            )}
-                                            {show('payment') && <>
-                                                <p className={cx('flex items-center gap-1.5', show('amount') && 'mt-1.5')}>
-                                                    {paymentPill(o)}<DemoMark order={o} />
-                                                    <span className="text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : ''}</span>
-                                                </p>
-                                                <UnfinishedPayment order={o} className="mt-1 max-w-[180px] whitespace-normal" />
-                                            </>}
+                                    {show('product') && (
+                                        <td className={cx(td, 'min-w-[260px]')}>
+                                            {items.map((it, k) => {
+                                                const parts = comboContents(it);
+                                                const sub = parts ? parts.map((p) => `${p.name} ×${p.qty}`).join(' · ') : [it.size, it.color].filter(Boolean).join(' · ');
+                                                return (
+                                                    <div key={it._id || k} className={cx(LINE, 'max-w-[320px] gap-2')} title={[it.name, it.size, it.color].filter(Boolean).join('\n')}>
+                                                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-gray-100 text-[11px] font-semibold tabular-nums text-gray-500">{k + 1}</span>
+                                                        <span className="min-w-0 leading-tight">
+                                                            <span className="flex items-center gap-1.5">
+                                                                <span className="truncate text-[13px] font-semibold text-gray-900">{it.name}</span>
+                                                                {parts && <span className="shrink-0 rounded bg-violet-50 px-1 py-px text-[10px] font-semibold uppercase tracking-wide text-violet-700">Combo</span>}
+                                                            </span>
+                                                            {sub && <span className="block truncate text-xs text-gray-500">{sub}</span>}
+                                                        </span>
+                                                    </div>
+                                                );
+                                            })}
                                         </td>
                                     )}
-                                    {showGroup('state') && (
-                                        <td className={td}>
-                                            {show('status') && statusPill(o)}
-                                            {show('next') && !NO_NEXT.includes(o.status) && <div className={cx(show('status') && 'mt-1.5')}>{nextStep(o)}</div>}
+                                    {show('qty') && (
+                                        <td className={cx(td, 'text-center')}>
+                                            {items.map((it, k) => <div key={k} className={cx(LINE, 'justify-center')}><span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-gray-800">{it.quantity} pc{Number(it.quantity) === 1 ? '' : 's'}</span></div>)}
+                                        </td>
+                                    )}
+                                    {show('mrp') && (
+                                        <td className={cx(td, 'text-right')}>
+                                            {items.map((it, k) => {
+                                                const mrp = Number(it.originalPrice) > 0 ? Number(it.originalPrice) : Number(it.price);
+                                                return <div key={k} className={cx(LINE, 'justify-end tabular-nums', mrp > Number(it.price) ? 'text-gray-400 line-through decoration-gray-300' : 'text-gray-700')}>{taka(mrp)}</div>;
+                                            })}
+                                        </td>
+                                    )}
+                                    {show('discount') && (
+                                        <td className={cx(td, 'text-right')}>
+                                            {items.map((it, k) => {
+                                                const mrp = Number(it.originalPrice) || 0;
+                                                const off = mrp > Number(it.price) ? ((mrp - Number(it.price)) / mrp) * 100 : 0;
+                                                return (
+                                                    <div key={k} className={cx(LINE, 'justify-end gap-1.5 tabular-nums')}>
+                                                        {off > 0 && <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">−{pctText(off)}</span>}
+                                                        <span className="font-semibold text-gray-900">{taka(it.price)}</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </td>
+                                    )}
+                                    {show('delivery') && (
+                                        <td className={cx(td, 'whitespace-nowrap text-right tabular-nums')}>
+                                            {Number(o.shippingCost) > 0 ? <span className="font-medium text-gray-900">{taka(o.shippingCost)}</span> : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">Free</span>}
+                                        </td>
+                                    )}
+                                    {show('amount') && (
+                                        <td className={cx(td, 'whitespace-nowrap text-right')}>
+                                            <p className="text-[15px] font-bold tabular-nums text-gray-900">{taka(o.total)}</p>
+                                            <p className="mt-0.5 text-[11px] font-medium">
+                                                {m.refunded ? <span className="text-gray-400">Refunded</span>
+                                                    : m.due > 0 ? <span className="text-amber-600">Due {taka(m.due)}</span>
+                                                        : m.short > 0 ? <span className="text-amber-600">{m.shortNote}</span>
+                                                            : <span className="text-emerald-600">Settled</span>}
+                                            </p>
+                                        </td>
+                                    )}
+                                    {show('payment') && (
+                                        <td className={cx(td, 'whitespace-nowrap')}>
+                                            {sh?.payment ? (
+                                                <div className="mb-1.5 space-y-0.5">
+                                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{sh.payment.plan === 'advance' ? 'Advance' : sh.payment.plan === 'cod' ? 'COD' : 'Full payment'}</p>
+                                                    {sh.payment.parts.map((p, k) => (
+                                                        <p key={k} className="text-xs text-gray-700">
+                                                            {p.kind === 'due' ? 'Due' : 'Amount'} = <b className="font-semibold text-gray-900">{taka(p.amount)}</b> ({WAY_SHORT[p.method] || p.method})
+                                                        </p>
+                                                    ))}
+                                                </div>
+                                            ) : sh?.vendor ? (
+                                                <div className="mb-1.5">
+                                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Vendor payment</p>
+                                                    <p className={cx('text-xs font-semibold', sh.vendor.paid ? 'text-emerald-700' : 'text-amber-600')}>{sh.vendor.paid ? 'Paid' : 'Unpaid'}</p>
+                                                </div>
+                                            ) : null}
+                                            <p className="flex items-center gap-1.5">
+                                                {paymentPill(o)}<DemoMark order={o} />
+                                                {!sh && <span className="text-xs text-gray-400">{o.paymentMethod ? paymentMethodLabel(o.paymentMethod) : ''}</span>}
+                                            </p>
+                                            <UnfinishedPayment order={o} className="mt-1 max-w-[180px] whitespace-normal" />
+                                        </td>
+                                    )}
+                                    {show('courierFee') && (
+                                        <td className={cx(td, 'whitespace-nowrap text-right tabular-nums')}>
+                                            {o.consignmentId ? <span className="font-medium text-gray-900">{taka(Number(o.courierFee) || 0)}</span> : <span className="text-xs text-gray-400">Not booked</span>}
+                                            {o.carrier && <p className="text-[11px] capitalize text-gray-400">{o.carrier}</p>}
+                                        </td>
+                                    )}
+                                    {show('codFee') && <td className={td}><FeeLines parts={(sh?.payment?.parts || []).filter((p) => p.method === 'cod')} /></td>}
+                                    {show('sslFee') && <td className={td}><FeeLines parts={(sh?.payment?.parts || []).filter((p) => p.method === 'sslcommerz')} /></td>}
+                                    {show('bkashFee') && <td className={td}><FeeLines parts={(sh?.payment?.parts || []).filter((p) => ['bkash', 'nagad', 'rocket'].includes(p.method))} /></td>}
+                                    {show('commission') && (
+                                        <td className={cx(td, 'whitespace-nowrap')}>
+                                            {sh?.vendor ? (
+                                                <div className="space-y-0.5 text-xs tabular-nums">
+                                                    <p className="text-gray-500">Sale amount = {taka(sh.vendor.sale)}</p>
+                                                    <p className="font-semibold text-gray-900">{sh.vendor.name} ({sh.vendor.fixed ? 'fixed' : pctText(sh.vendor.pct)}) = {taka(sh.vendor.commission)}</p>
+                                                    {sh.payment && <p className={cx('font-medium', sh.vendor.paid ? 'text-emerald-700' : 'text-amber-600')}>Vendor {sh.vendor.paid ? 'paid' : 'unpaid'}</p>}
+                                                </div>
+                                            ) : sh ? <span className="text-xs text-gray-700">Karmo = 0%</span> : <span className="text-gray-300">—</span>}
                                         </td>
                                     )}
                                     {show('tracking') && <td className={td}>{trackingCell(o)}</td>}

@@ -676,6 +676,7 @@ async function priceWebsiteOrder({ items, couponCodes, shippingAddress, userId, 
     // threshold → quantity → the weight table.
     const { shippingCost, freeReason } = await computeShippingCost({
         city: shippingAddress?.city || '',
+        place: `${shippingAddress?.area || ''} ${shippingAddress?.address || ''}`,
         area: areaOfAddress(shippingAddress),
         parcel,
         subtotal,
@@ -867,7 +868,7 @@ const OrderService = {
     async getAllOrders(query: Record<string, unknown>, viewer: Viewer, most?: number) {
         // The order desk's own filters are pulled out here; everything else (status,
         // paymentStatus, paymentMethod, items.product…) goes to QueryBuilder.filter() as is.
-        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, thana, zonePlaces, risk, view, vendor, ids, ...rest } = query;
+        const { search, searchTerm, dateFrom, dateTo, minTotal, maxTotal, courier, division, places, thana, zonePlaces, risk, view, vendor, ids, plan, extra, ...rest } = query;
         const where: Record<string, any> = {};
         const and: Record<string, any>[] = [];
         const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -897,7 +898,43 @@ const OrderService = {
         if (risk && risk !== 'all') and.push(riskFilter(String(risk)));
         // ?ids=a,b,c — the orders ticked in the list.
         if (ids) and.push({ _id: { $in: String(ids).split(',').filter((x) => /^[a-f\d]{24}$/i.test(x)) } });
+        // Several statuses at once (the tick boxes, 31 Dec 2026): ?status=pending,confirmed.
+        // "payment_done" (owner's flow): delivered, and the money is all in — the customer paid
+        // (Karmo's order) or the vendor paid (a vendor's order). Not a status of its own.
+        if (typeof rest.status === 'string' && (rest.status.includes(',') || rest.status === 'payment_done')) {
+            const list = rest.status.split(',').map((x) => x.trim()).filter(Boolean);
+            const plain = list.filter((x) => x !== 'payment_done').flatMap((x) => (x === 'courier_entry' ? AT_COURIER_ENTRY : [x]));
+            const any: any[] = plain.length ? [{ status: { $in: plain } }] : [];
+            if (list.includes('payment_done')) any.push({ status: 'delivered', $or: [{ vendor: null, paymentStatus: 'paid' }, { vendor: { $ne: null }, vendorPaidAt: { $ne: null } }] });
+            and.push(any.length === 1 ? any[0] : { $or: any });
+            delete rest.status;
+        }
         if (rest.status === 'courier_entry') { and.push({ status: { $in: AT_COURIER_ENTRY } }); delete rest.status; }
+        // Several payment ways at once: ?paymentMethod=bkash,sslcommerz.
+        if (typeof rest.paymentMethod === 'string' && rest.paymentMethod.includes(',')) {
+            and.push({ paymentMethod: { $in: rest.paymentMethod.split(',').map((x) => x.trim()).filter(Boolean) } });
+            delete rest.paymentMethod;
+        }
+        // How the money comes (owner's sheet): full | advance | cod | vendor, several with commas.
+        const plans = String(plan || '').split(',').map((x) => x.trim()).filter(Boolean);
+        if (plans.length) {
+            const hasAdvance = { advancePaid: { $gt: 0 } };
+            const noAdvance = { $or: [{ advancePaid: { $exists: false } }, { advancePaid: { $lte: 0 } }] };
+            const own = { vendor: null };
+            const one: Record<string, any> = {
+                full: { $and: [own, noAdvance, { paymentMethod: { $ne: 'cod' } }] },
+                advance: { $and: [own, hasAdvance] },
+                cod: { $and: [own, noAdvance, { paymentMethod: 'cod' }] },
+                vendor: { vendor: { $ne: null } },
+            };
+            const picked = plans.map((p) => one[p]).filter(Boolean);
+            if (picked.length) and.push({ $or: picked });
+        }
+        // The sheet's last two steps, which are not statuses: delivered and paid; the vendor has paid.
+        const extras = String(extra || '').split(',').map((x) => x.trim()).filter(Boolean);
+        if (extras.includes('delivered_paid')) and.push({ status: 'delivered', paymentStatus: 'paid' });
+        if (extras.includes('vendor_paid')) and.push({ vendor: { $ne: null }, vendorPaidAt: { $ne: null } });
+        if (extras.includes('vendor_unpaid')) and.push({ vendor: { $ne: null }, vendorPaidAt: null });
         const group = viewMatch(view);
         if (group) and.push(group);
         if (and.length) where.$and = and;
@@ -1337,6 +1374,7 @@ const OrderService = {
             const parcel = await parcelOfLines(items).then((r) => r.parcel).catch(() => undefined);
             const quote = await computeShippingCost({
                 city,
+                place: `${shippingAddress.city || ''} ${shippingAddress.area || ''} ${shippingAddress.address || ''}`,
                 area,
                 parcel,
                 subtotal,
@@ -1406,8 +1444,10 @@ const OrderService = {
         if (clash) throw new AppError(409, `Coupon ${clash} was already used by this customer. Remove it and try again.`);
 
         // ── The order ──
-        const confirmed = payload.status === 'confirmed';
+        // Owner, 31 Dec 2026: a Karmo order starts at Pending (a call confirms it); a vendor's order
+        // is confirmed already (the vendor took it from the customer), so it starts at Confirmed.
         const held = payload.status === 'hold';
+        const confirmed = payload.status === 'confirmed' || (!!sold.vendor && !held);
         const paid = mayRecordMoney && payload.paymentStatus === 'paid';
         const order: any = new Order({
             user: customer._id,
@@ -1730,6 +1770,7 @@ const OrderService = {
             const w = await weighed();
             const quote = await computeShippingCost({
                 city: body.deliveryArea ? '' : order.shippingAddress.city || '',
+                place: `${order.shippingAddress.city || ''} ${order.shippingAddress.area || ''} ${order.shippingAddress.address || ''}`,
                 area: body.deliveryArea || areaOfAddress(order.shippingAddress),
                 parcel: w?.parcel, subtotal, items: w?.items || items.map(() => ({ freeShipping: false })),
                 totalQuantity: items.reduce((n: number, i: any) => n + i.quantity, 0),
@@ -1749,8 +1790,8 @@ const OrderService = {
         Object.assign(order, { subtotal, discount, shippingCost, shippingFreeReason, total });
         if (body.shipping) order.shippingMode = mode;
 
-        // ── How it is paid (whether it is paid has its own button) ── "bank" has no place on an order.
-        if (!paid && body.paymentMethod && body.paymentMethod !== 'bank' && body.paymentMethod !== order.paymentMethod) {
+        // ── How it is paid (whether it is paid has its own button) ──
+        if (!paid && body.paymentMethod && body.paymentMethod !== order.paymentMethod) {
             order.paymentMethod = body.paymentMethod;
             changed.push('payment method');
         }

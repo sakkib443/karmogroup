@@ -71,7 +71,7 @@ export const staffOrderValidation = z.object({
             image: z.string().optional(),
         })).min(1, 'Add at least one product'),
         shippingAddress: shippingAddressValidation,
-        paymentMethod: z.enum(['cod', 'bkash', 'rocket', 'nagad']).default('cod'),
+        paymentMethod: z.enum(['cod', 'bkash', 'rocket', 'nagad', 'sslcommerz', 'bank']).default('cod'),
         paymentDetails: paymentDetailsValidation,
         paymentStatus: z.enum(['pending', 'paid']).optional(),
         // Part paid before delivery (admins only, like marking paid).

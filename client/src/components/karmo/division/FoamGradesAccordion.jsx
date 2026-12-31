@@ -178,13 +178,15 @@ function openSpots(item, pw, H, vw, phone) {
   }
   const big = foamTarget(item, pw, H, vw, true);
   const u = Math.min(pw, H * 1.35);
-  const topFoot = 0.045 * H + 0.165 * u;
+  /* The two small foams a little bigger, the lower one moved in from the right edge (client, 31 Dec 2026).
+     Before: top 0.17u wide at foot 0.165u; lower 0.28u wide at x 0.948pw − 0.28u, raised min(0.2H, 0.35 × big). */
+  const topFoot = 0.045 * H + 0.185 * u;
   return [
     /* In line with the name's left edge (client, 20 Dec 2026). */
     { x: 0.07 * pw, foot: 0.89 * H, w: big.width },
-    { x: 0.98 * pw - 0.27 * u, foot: topFoot, w: 0.17 * u },
-    /* Raised off the big one's floor line, and a little smaller (client, 20 Dec 2026). */
-    { x: 0.948 * pw - 0.28 * u, foot: 0.89 * H - Math.min(0.2 * H, 0.35 * big.width), w: 0.28 * u },
+    { x: 0.98 * pw - 0.27 * u, foot: topFoot, w: 0.2 * u },
+    /* Raised off the big one's floor line (client, 20 Dec 2026). */
+    { x: 0.948 * pw - 0.33 * u, foot: 0.89 * H - Math.min(0.17 * H, 0.3 * big.width), w: 0.3 * u },
   ];
 }
 /* How the two small foams come and go (client, 21 Dec 2026): at rest they are tucked behind the big foam. When the

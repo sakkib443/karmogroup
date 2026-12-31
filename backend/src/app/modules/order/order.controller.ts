@@ -3,7 +3,8 @@ import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import OrderService from './order.service';
 import { OrderDesk, present, customerView, type Viewer } from './order.desk';
-import { ordersReport } from './order.export';
+import { ordersReport, saraReport } from './order.export';
+import AccountsService from '../accounts/accounts.service';
 import { sendReport } from '../../utils/reportFile';
 import { movements } from './order.movements';
 import { R } from '../../constants/roles';
@@ -65,9 +66,23 @@ const OrderController = {
     // GET /api/orders/admin/export — every order the filters match (not one page), as Excel or PDF (?format=pdf).
     // Takes the same query as /admin/all (status, dateFrom, dateTo, search…, or `ids` for ticked
     // orders), plus `title` and `filterText` (the filters in words) for the top of the file. Staff who may export only (R.ops); a super admin always passes.
+    sheet: catchAsync(async (req: Request, res: Response) => {
+        const ids = String(req.query.ids || '');
+        if (!ids.trim()) { sendResponse(res, { statusCode: 200, success: true, message: 'Order sheet', data: { rows: [] } }); return; }
+        // Only orders this person may see in the list.
+        const { orders } = await OrderService.getAllOrders({ ids, page: 1, limit: 200 }, viewerOf(req), 200);
+        const data = await AccountsService.orders({ ids: orders.map((o: any) => String(o._id)).join(',') || 'none' });
+        sendResponse(res, { statusCode: 200, success: true, message: 'Order sheet', data });
+    }),
+
     exportXlsx: catchAsync(async (req: Request, res: Response) => {
-        const { title, format, filterText, page: _page, limit: _limit, ...q } = req.query as Record<string, unknown>;
+        const { title, format, filterText, layout, page: _page, limit: _limit, ...q } = req.query as Record<string, unknown>;
         const { orders, meta } = await OrderService.getAllOrders({ ...q, page: 1, limit: EXPORT_CAP }, viewerOf(req), EXPORT_CAP);
+        if (layout === 'sara') {
+            res.setHeader('X-Order-Count', String(orders.length));
+            await sendReport(res, saraReport(orders, String(filterText || '').slice(0, 400).split(' · ').filter(Boolean)), format, req.user?.name || '', `karmo-orders-${new Date().toISOString().slice(0, 10)}`);
+            return;
+        }
         // Ticked orders have no dates picked: the paper says which days they are from.
         const days = q.ids ? orders.map((o: any) => new Date(o.createdAt).getTime()) : [];
         const spec = ordersReport(orders, {

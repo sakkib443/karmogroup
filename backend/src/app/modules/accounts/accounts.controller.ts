@@ -17,6 +17,8 @@ const AccountsController = {
         const filters = String(req.query.filterText || '').slice(0, 400).split(' · ').filter(Boolean);
         await sendReport(res, linesReport(data, filters), req.query.format, req.user?.name || '', `karmo-accounts-${data.from}-to-${data.to}`);
     }),
+    orders: catchAsync(async (req: Request, res: Response) => ok(res, 'Orders sheet', await AccountsService.orders(q(req)))),
+    vendorPaid: catchAsync(async (req: Request, res: Response) => ok(res, req.body?.paid ? 'Marked as paid' : 'Marked as unpaid', await AccountsService.setVendorPaid(String(req.params.id), req.body?.paid === true, actor(req)))),
     vendors: catchAsync(async (req: Request, res: Response) => ok(res, 'Vendor accounts', await AccountsService.vendors(q(req)))),
     statement: catchAsync(async (req: Request, res: Response) => ok(res, 'Vendor statement', await AccountsService.statement(String(req.params.id), q(req)))),
     addPayment: catchAsync(async (req: Request, res: Response) => ok(res, 'Vendor payment saved', await AccountsService.addPayment(req.body, actor(req)), 201)),

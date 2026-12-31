@@ -12,7 +12,52 @@ import { useGetProductsQuery } from '@/redux/api/productApi';
 import type { VendorPriceLookup } from '@/redux/api/vendorApi';
 import { taka, cx } from '@/components/admin/ui';
 import { getDisplayPrice } from '@/utils/offerPrice';
-import { karmoCatalogue, quoteItem, heightRule, referenceSize, type CatalogueItem } from '@/components/admin/orders/karmoCatalogue';
+import { karmoCatalogue, quoteItem, heightRule, referenceSize, type CatalogueItem, type Option } from '@/components/admin/orders/karmoCatalogue';
+
+/** The fabric (or foam colour) list with a swatch before each name (owner, 31 Dec 2026). */
+function OptionPicker({ title, options, value, onChange }: { title: string; options: Option[]; value: string; onChange: (id: string) => void }) {
+    const [open, setOpen] = useState(false);
+    const box = useRef<HTMLDivElement>(null);
+    const now = options.find((o) => o.id === value) || options[0];
+    useEffect(() => {
+        if (!open) return undefined;
+        const off = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+        document.addEventListener('mousedown', off);
+        document.addEventListener('keydown', esc);
+        return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc); };
+    }, [open]);
+    const swatch = (o?: Option, big = false) => (
+        <span className={cx('shrink-0 overflow-hidden rounded border border-gray-200 bg-gray-100', big ? 'h-8 w-8' : 'h-6 w-6')}>
+            {o?.image ? <img src={o.image} alt="" className="h-full w-full object-cover" /> : null}
+        </span>
+    );
+    return (
+        <div ref={box} className="relative">
+            <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={title} onClick={() => setOpen((v) => !v)}
+                className={cx(SMALL, 'flex min-w-[11rem] cursor-pointer items-center gap-2 pl-1.5 pr-2 text-left')}>
+                {swatch(now)}
+                <span className="min-w-0 flex-1 truncate">{now?.label || '—'}</span>
+                <LuChevronDown size={14} className={cx('shrink-0 text-gray-400 transition', open && 'rotate-180')} />
+            </button>
+            {open && (
+                <ul role="listbox" aria-label={title}
+                    className="absolute left-0 z-30 mt-1 max-h-72 w-60 overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                    {options.map((o) => (
+                        <li key={o.id}>
+                            <button type="button" role="option" aria-selected={o.id === now?.id} onClick={() => { onChange(o.id); setOpen(false); }}
+                                className={cx('flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition',
+                                    o.id === now?.id ? 'bg-[rgba(var(--color-primary-rgb),0.08)] font-medium text-[var(--color-primary)]' : 'text-gray-700 hover:bg-gray-50')}>
+                                {swatch(o, true)}
+                                <span className="truncate">{o.label}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
 
 /* ─── Lines ──────────────────────────────────────────────── */
 
@@ -290,7 +335,8 @@ export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVend
             <div className="border-t border-gray-100 px-3.5 py-3">
                 {item ? (
                     <div className="space-y-2.5">
-                        <div>
+                        {/* A mattress is typed in inches; the Single / Double / Queen / King buttons are for foam only (owner, 31 Dec 2026). */}
+                        {item.isFoam && <div>
                             <span className={MINI_LABEL}>Size</span>
                             <div className="flex flex-wrap gap-1.5">
                                 {item.sizes.map((s) => (
@@ -302,12 +348,12 @@ export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVend
                                     </button>
                                 ))}
                             </div>
-                        </div>
+                        </div>}
                         <div className="flex flex-wrap items-end gap-3">
                             <div>
                                 <span className={MINI_LABEL}>W × L × H (inch)</span>
                                 <div className="flex items-center gap-1.5 text-sm text-gray-500">
-                                    {line.sizeId === 'custom' ? (<>
+                                    {line.sizeId === 'custom' || !item.isFoam ? (<>
                                         <input className={cx(SMALL, 'w-16 text-center')} inputMode="numeric" aria-label="Width (inch)" value={line.w} onChange={(e) => set({ w: e.target.value })} />
                                         ×
                                         <input className={cx(SMALL, 'w-16 text-center')} inputMode="numeric" aria-label="Length (inch)" value={line.l} onChange={(e) => set({ l: e.target.value })} />
@@ -327,10 +373,7 @@ export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVend
                             {item.options.length > 0 && (
                                 <div>
                                     <span className={MINI_LABEL}>{item.optionTitle || 'Option'}</span>
-                                    <select className={cx(SMALL, 'cursor-pointer')} aria-label={item.optionTitle} value={line.option}
-                                        onChange={(e) => set({ option: e.target.value })}>
-                                        {item.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                                    </select>
+                                    <OptionPicker title={item.optionTitle || 'Option'} options={item.options} value={line.option} onChange={(id) => set({ option: id })} />
                                 </div>
                             )}
                         </div>

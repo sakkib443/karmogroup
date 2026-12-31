@@ -35,8 +35,9 @@ export const INCOMPLETE = 'incomplete';
 export const ANY_STATUS = { $in: [...ORDER_STATUSES, INCOMPLETE] };
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
-    pending: 'Pending', confirmed: 'Confirmed', factory: 'Factory', challan_ready: 'Challan Ready',
-    courier_entry: 'Courier Entry', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
+    // The owner's names (31 Dec 2026): Order Confirmed → Order Placed → Book a Courier.
+    pending: 'Pending', confirmed: 'Order Confirmed', factory: 'Order Placed', challan_ready: 'Book a Courier',
+    courier_entry: 'Book a Courier', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
     returned: 'Returned', refunded: 'Refunded', hold: 'Hold for Later', processing: 'Processing', on_the_way: 'On the way',
     out_for_delivery: 'Out for delivery', delivery_attempt: 'Delivery attempt',
 };
@@ -278,7 +279,7 @@ const orderSchema = new Schema(
         cancelledBy: { type: actorSchema },
         paymentMethod: {
             type: String,
-            enum: ['cod', 'bkash', 'rocket', 'nagad', 'sslcommerz'],
+            enum: ['cod', 'bkash', 'rocket', 'nagad', 'sslcommerz', 'bank'],
             default: 'bkash',
         },
         paymentStatus: {
@@ -340,6 +341,9 @@ const orderSchema = new Schema(
         // Marketplace orders: who took the customer's money. Empty = the Accounts rule decides
         // (accounts.service vendorCollectsOf); true = the vendor, false = Karmo.
         vendorCollects: { type: Boolean, default: undefined },
+        // Marketplace orders: when the vendor's payment for this order was marked received (Accounts › By order).
+        vendorPaidAt: { type: Date, default: undefined },
+        vendorPaidBy: { type: actorSchema, default: undefined },
         // The vendor's prices, commission and payable, saved (see vendorSnapshotSchema).
         vendorSnapshot: { type: vendorSnapshotSchema, default: undefined, select: false },
         createdBy: { type: actorSchema },

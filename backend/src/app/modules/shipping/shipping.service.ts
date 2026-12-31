@@ -12,17 +12,31 @@ export interface Parcel {
     mattresses: number;
 }
 
-/** Pathao's quoted rates (BDT). Only two areas are offered: inside and outside Dhaka. */
-const WEIGHT_RATES: Record<DeliveryArea, { to500g: number; to1kg: number; to2kg: number; perExtraKg: number }> = {
+/** Pathao's quoted rates (BDT): inside Dhaka metro, Dhaka suburbs, outside Dhaka (Pathao proposal, 31 Dec 2026). */
+type Rates = { to500g: number; to1kg: number; to2kg: number; perExtraKg: number };
+const WEIGHT_RATES: Record<DeliveryArea, Rates> = {
     inside_dhaka: { to500g: 60, to1kg: 70, to2kg: 90, perExtraKg: 15 },
     outside_dhaka: { to500g: 110, to1kg: 130, to2kg: 150, perExtraKg: 20 },
 };
+const SUBURB_RATES: Rates = { to500g: 80, to1kg: 100, to2kg: 130, perExtraKg: 20 };
+
+/** Pathao's "Dhaka Suburbs": Gazipur and Narayanganj, and the outer thanas of Dhaka district. */
+const SUBURB_DISTRICTS = ['gazipur', 'narayanganj', 'গাজীপুর', 'নারায়ণগঞ্জ'];
+const SUBURB_THANAS = ['savar', 'ashulia', 'keraniganj', 'dhamrai', 'nawabganj', 'dohar', 'tongi', 'fatullah', 'siddhirganj', 'rupganj', 'sonargaon', 'kaliakair', 'kaliganj', 'kapasia', 'sreepur', 'araihazar', 'bandar'];
+/** The district box or the thana / address names a Dhaka suburb. */
+export function isDhakaSuburb(city?: string, place?: string): boolean {
+    const word = (text: string, w: string) => new RegExp(`(^|[^a-z\u0980-\u09ff])${w}($|[^a-z\u0980-\u09ff])`, 'i').test(text);
+    const c = String(city || '').toLowerCase();
+    const p = String(place || '').toLowerCase();
+    if (SUBURB_DISTRICTS.some((d) => word(c, d) || word(p, d))) return true;
+    return SUBURB_THANAS.some((t) => word(p, t) || word(c, t));
+}
 /** Each mattress, anywhere in Bangladesh. */
 const MATTRESS_RATE = 1000;
 
 /** The delivery charge of a parcel. A part of a kilo over 2 kg counts as a full kilo. */
-export function parcelCharge(area: DeliveryArea, { weightKg, mattresses }: Parcel): number {
-    const r = WEIGHT_RATES[area];
+export function parcelCharge(area: DeliveryArea, { weightKg, mattresses }: Parcel, suburb = false): number {
+    const r = suburb ? SUBURB_RATES : WEIGHT_RATES[area];
     const kg = Math.max(0, weightKg);
     let byWeight = 0;
     if (kg > 2) byWeight = r.to2kg + Math.ceil(kg - 2) * r.perExtraKg;
@@ -88,6 +102,8 @@ export function resolveArea(area?: string, city?: string): DeliveryArea {
 
 export interface ShippingQuoteInput {
     city?: string;
+    /** The thana and address, to tell a Dhaka suburb (weight table only). */
+    place?: string;
     /** Inside / outside Dhaka, picked at checkout. */
     area?: string;
     /** When given, the charge comes from the weight table, not the zones. */
@@ -161,7 +177,7 @@ export async function updateSettings(payload: Partial<IShippingSettings>): Promi
  * (inside/outside Dhaka) from settings.
  */
 export async function computeShippingCost(
-    { city, area, parcel, subtotal, items, totalQuantity, couponFreeShipping }: ShippingQuoteInput,
+    { city, place, area, parcel, subtotal, items, totalQuantity, couponFreeShipping }: ShippingQuoteInput,
 ): Promise<ShippingQuoteResult> {
     const sub = Number(subtotal) || 0;
     const cityStr = (city || '').toString().trim().toLowerCase();
@@ -204,7 +220,7 @@ export async function computeShippingCost(
     // 5) The weight table.
     if (parcel) {
         return {
-            shippingCost: parcelCharge(resolveArea(area, city), parcel),
+            shippingCost: parcelCharge(resolveArea(area, city), parcel, isDhakaSuburb(city, place)),
             estimatedDays: defaultDays,
             freeShipping: false,
             freeReason: null,

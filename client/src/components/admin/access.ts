@@ -232,9 +232,31 @@ const STEPS: Record<string, Record<string, string[]>> = {
 const STILL_HERE = ['pending', 'hold', 'confirmed', 'factory'];
 
 /** The statuses this role may move an order to from `from` (the server checks again). */
+/**
+ * The owner's flow (31 Dec 2026), one step at a time: the next step shows only once the one before
+ * it is done. Pending → Order Confirmed → Order Placed → Book a Courier → Shipped → Delivered;
+ * Payment Done comes by itself (the money is in); Cancelled before the goods leave, Returned after.
+ * Shipped and Delivered usually come by themselves from the courier; they stay here for a courier
+ * that does not report.
+ */
+const FLOW: Record<string, string[]> = {
+    pending: ['confirmed', 'hold', 'cancelled'],
+    hold: ['pending', 'confirmed', 'cancelled'],
+    confirmed: ['factory', 'hold', 'cancelled'],
+    factory: ['courier_entry', 'hold', 'cancelled'],
+    challan_ready: ['shipped', 'delivered', 'cancelled'],
+    courier_entry: ['shipped', 'delivered', 'cancelled'],
+    shipped: ['delivered', 'returned'],
+    delivered: ['returned', 'refunded'],
+    returned: ['refunded'],
+    cancelled: ['pending'],
+    refunded: [],
+};
+
 export function nextStatuses(role: string | undefined, from: string, all: string[]): string[] {
     if (!role) return [];
-    if (role === 'superadmin' || role === 'admin') return all.filter((s) => s !== from);
-    if (role === 'manager' || role === 'online_sales') return all.filter((s) => s !== from && s !== 'refunded' && (s !== 'cancelled' || STILL_HERE.includes(from)));
+    const flow = (s: string) => s !== from && (FLOW[from] ?? all).includes(s);
+    if (role === 'superadmin' || role === 'admin') return all.filter(flow);
+    if (role === 'manager' || role === 'online_sales') return all.filter((s) => flow(s) && s !== 'refunded' && (s !== 'cancelled' || STILL_HERE.includes(from)));
     return STEPS[role]?.[from] || [];
 }

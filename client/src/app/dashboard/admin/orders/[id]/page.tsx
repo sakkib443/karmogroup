@@ -27,6 +27,7 @@ import {
 } from 'react-icons/fi';
 import {
     useGetAdminOrderByIdQuery,
+    useGetOrderSheetRowsQuery,
     useUpdateOrderStatusMutation,
     useUpdatePaymentStatusMutation,
     useAddAdminNoteMutation
@@ -336,6 +337,10 @@ export default function OrderDetailsPage() {
     // What this person may do comes from their role (components/admin/access.ts); the server checks again.
     const { role } = useViewRole();
     const seeMoney = can(role, 'seeMoney');
+    // Fees and commission, as the owner's sheet (31 Dec 2026). Order-money roles only.
+    const seeFees = ['superadmin', 'admin', 'manager', 'online_sales'].includes(String(role));
+    const { data: sheetData } = useGetOrderSheetRowsQuery(String(id || ''), { skip: !seeFees || !id });
+    const sheet = sheetData?.rows?.[0];
     const [cancelOpen, setCancelOpen] = useState(false);
     const [fakeOpen, setFakeOpen] = useState(false);
     const [allLog, setAllLog] = useState(false);
@@ -702,6 +707,40 @@ export default function OrderDetailsPage() {
                                 )}
                             </div>
                             <PaymentAttempts order={order} />
+                        </Box>
+                    )}
+
+                    {/* Charges and commission — the owner's order sheet, for this order */}
+                    {seeFees && sheet && (
+                        <Box title="Charges & commission" icon={<FiDollarSign size={15} />}>
+                            <div className="space-y-2 text-sm">
+                                <Pair label="Delivery charge (customer)" value={sheet.delivery.free ? 'Free' : taka(sheet.delivery.charged)} />
+                                <Pair label={`${sheet.courier.carrier ? sheet.courier.carrier[0].toUpperCase() + sheet.courier.carrier.slice(1) : 'Pathao'} delivery fee`} value={sheet.courier.booked ? taka(sheet.courier.fee) : 'Not booked yet'} />
+                                {sheet.payment && (
+                                    <div className="space-y-1.5 border-t border-gray-100 pt-2">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{sheet.payment.plan === 'advance' ? 'Advance' : sheet.payment.plan === 'cod' ? 'Cash on delivery' : 'Full payment'}</p>
+                                        {sheet.payment.parts.map((p, k) => (
+                                            <div key={k} className="flex items-start justify-between gap-3">
+                                                <span className="text-gray-600">{p.kind === 'advance' ? 'Advance' : p.kind === 'due' ? 'Due' : 'Amount'} {taka(p.amount)} <span className="text-gray-400">({({ sslcommerz: 'SSL', bkash: 'bKash', cod: 'COD', bank: 'Bank', cash: 'Cash', nagad: 'Nagad', rocket: 'Rocket' } as Record<string, string>)[p.method] || p.method})</span></span>
+                                                <span className="whitespace-nowrap tabular-nums text-gray-900">Fee {Number(p.rate.toFixed(2))}% = {taka(p.fee, Math.round(p.fee * 100) % 100 ? 2 : 0)}</span>
+                                            </div>
+                                        ))}
+                                        {sheet.payment.plan === 'advance' && <>
+                                            <Pair label="Advance charge" value={taka(sheet.payment.advanceFee, Math.round(sheet.payment.advanceFee * 100) % 100 ? 2 : 0)} />
+                                            <Pair label="Due charge" value={taka(sheet.payment.dueFee, Math.round(sheet.payment.dueFee * 100) % 100 ? 2 : 0)} />
+                                        </>}
+                                        <Pair label="Payment charges in all" value={<b>{taka(sheet.payment.feeTotal, Math.round(sheet.payment.feeTotal * 100) % 100 ? 2 : 0)}</b>} />
+                                    </div>
+                                )}
+                                <div className="space-y-1.5 border-t border-gray-100 pt-2">
+                                    {sheet.vendor ? <>
+                                        <Pair label="Sale amount" value={taka(sheet.vendor.sale)} />
+                                        <Pair label={`${sheet.vendor.name} commission (${sheet.vendor.fixed ? 'fixed' : `${Number(sheet.vendor.pct.toFixed(2))}%`})`} value={<b>{taka(sheet.vendor.commission)}</b>} />
+                                        <Pair label="Vendor pays Karmo" value={taka(sheet.vendor.payable)} />
+                                        <Pair label="Vendor payment" value={<span className={sheet.vendor.paid ? 'font-medium text-emerald-700' : 'font-medium text-amber-600'}>{sheet.vendor.paid ? 'Paid' : 'Unpaid'}</span>} />
+                                    </> : <Pair label="Vendor commission" value="Karmo = 0%" />}
+                                </div>
+                            </div>
                         </Box>
                     )}
 

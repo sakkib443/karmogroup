@@ -33,21 +33,21 @@ export const ORDER_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
         icon: FiClock,
     },
     confirmed: {
-        label: 'Confirmed',
+        label: 'Order Confirmed',
         badgeBg: 'bg-blue-50',
         badgeText: 'text-blue-700',
         dot: 'bg-blue-600',
         icon: FiCheckCircle,
     },
     factory: {
-        label: 'Factory',
+        label: 'Order Placed',
         badgeBg: 'bg-violet-50',
         badgeText: 'text-violet-700',
         dot: 'bg-violet-600',
         icon: FiPackage,
     },
     courier_entry: {
-        label: 'Courier Entry',
+        label: 'Book a Courier',
         badgeBg: 'bg-lime-50',
         badgeText: 'text-lime-700',
         dot: 'bg-lime-500',
@@ -110,7 +110,7 @@ export const ORDER_VIEWS: Record<string, string> = {
 /** The older steps. Not offered any more, but older orders and the courier sync still carry them. */
 const LEGACY_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
     // Was a step of its own before Courier Entry; the server shows those orders at Courier Entry.
-    challan_ready: { label: 'Courier Entry', badgeBg: 'bg-lime-50', badgeText: 'text-lime-700', dot: 'bg-lime-500', icon: FiNavigation },
+    challan_ready: { label: 'Book a Courier', badgeBg: 'bg-lime-50', badgeText: 'text-lime-700', dot: 'bg-lime-500', icon: FiNavigation },
     processing: { label: 'Processing', badgeBg: 'bg-purple-50', badgeText: 'text-purple-700', dot: 'bg-purple-500', icon: FiPackage },
     on_the_way: { label: 'On The Way', badgeBg: 'bg-sky-50', badgeText: 'text-sky-700', dot: 'bg-sky-500', icon: FiNavigation },
     out_for_delivery: { label: 'Out For Delivery', badgeBg: 'bg-teal-50', badgeText: 'text-teal-700', dot: 'bg-teal-500', icon: FiTruck },
@@ -165,6 +165,14 @@ const DEFAULT_STATUS_CONFIG: OrderStatusConfig = {
     dot: 'bg-gray-400',
     icon: FiClock,
 };
+
+/**
+ * The last step of the owner's flow (31 Dec 2026): after Delivered comes either Payment Done or
+ * Cancelled / Returned. Payment Done is not a status of its own: a delivered order whose money is
+ * all in — paid by the customer (Karmo's order) or paid by the vendor (a vendor's order).
+ */
+export const isPaymentDone = (o: { status?: string; vendor?: unknown; paymentStatus?: string; vendorPaidAt?: unknown }) =>
+    o?.status === 'delivered' && (o.vendor ? !!o.vendorPaidAt : o.paymentStatus === 'paid');
 
 // Forward progress chain (steppers / "least-advanced wins")
 export const FORWARD_STEPS: string[] = [

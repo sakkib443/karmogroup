@@ -31,6 +31,8 @@ router.get('/factory/queue', authMiddleware, authorizeRoles(...R.factoryQueue), 
 router.post('/admin', authMiddleware, authorizeRoles(...R.orderDesk), validateRequest(staffOrderValidation), OrderController.createManual);
 // Excel of the filtered list — before /admin/:id, which would otherwise take "export" as an id.
 router.get('/admin/export', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.exportXlsx);
+// The money of the orders on the page (owner's sheet): fees, commission, payment parts. ?ids=a,b,c
+router.get('/admin/sheet', authMiddleware, authorizeRoles(...R.orderMoney), OrderController.sheet);
 router.get('/admin/all', authMiddleware, authorizeRoles(...R.orderViewers), OrderController.getAll);
 // Goods sent, taken back and refunded, with who did it — before /admin/:id.
 router.get('/admin/movements', authMiddleware, authorizeRoles(...R.orderDesk), OrderController.movements);

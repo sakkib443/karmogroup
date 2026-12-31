@@ -135,7 +135,7 @@ export function OrderVendorCard({ order, canEdit }: { order: any; canEdit: boole
             ) : (
                 <div className="space-y-3 px-5 py-4">
                     <select value={vendor} onChange={(e) => setVendor(e.target.value)} className={cx(BOX, 'w-full')} aria-label="Vendor">
-                        <option value="">Karmo website</option>
+                        <option value="">Karmo</option>
                         {vendors.map((v) => <option key={v._id} value={v._id}>{v.isDeleted ? `${order.vendorName || v.name} (deleted)` : v.name}</option>)}
                     </select>
                     {vendor && (

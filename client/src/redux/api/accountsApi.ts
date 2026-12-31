@@ -363,6 +363,24 @@ export function accountsParams(q: object): Record<string, string> {
     return out;
 }
 
+/* Accounts › Sales › By order: one row per order, as the owner's order sheet (31 Dec 2026). */
+export type SheetPayPart = { kind: 'advance' | 'full' | 'due'; amount: number; method: string; status: 'received' | 'due'; rate: number; fee: number; feeActual: boolean };
+export interface SheetRow {
+    id: string; orderNo: string; date: string; createdAt: string; status: string; paymentStatus: string;
+    customer: string; phone: string; source: 'own' | 'vendor'; vendorOrderId: string;
+    lines: { product: string; size: string; qty: number; mrp: number; price: number; offPct: number; mrpTotal: number; total: number; commission: number }[];
+    mrpTotal: number; goods: number; offTotal: number; coupon: number; couponCode: string;
+    delivery: { charged: number; free: boolean; freeReason: string };
+    total: number;
+    courier: { carrier: string; booked: boolean; fee: number };
+    payment: { plan: 'advance' | 'full' | 'cod'; parts: SheetPayPart[]; advanceFee: number; dueFee: number; feeTotal: number } | null;
+    vendor: { name: string; sale: number; commission: number; payable: number; pct: number; fixed: boolean; collectedBy: 'vendor' | 'karmo'; paid: boolean; paidAt: string | null; paidBy: string } | null;
+}
+export interface OrderSheet {
+    from: string; to: string; rows: SheetRow[]; total: number; page: number; pages: number; limit: number;
+    gatewayRates: Record<string, number>; codChargePct: { pathao: number; steadfast: number };
+}
+
 const data = <T,>(r: { data: T }) => r.data;
 const TAGS = ['Accounts', 'Orders', 'Payouts', 'Vendors'] as const;
 
@@ -409,6 +427,15 @@ export const accountsApi = baseApi.injectEndpoints({
         }),
         saveBankCheck: builder.mutation<unknown, { account: CashAccountKey; actual: number; date: string }>({
             query: (body) => ({ url: '/accounts/check', method: 'PUT', body }),
+            invalidatesTags: ['Accounts'],
+        }),
+        getOrderSheet: builder.query<OrderSheet, AccountsQuery & { page?: number; limit?: number; status?: string; order?: string }>({
+            query: (q) => ({ url: '/accounts/orders', params: accountsParams(q) }),
+            transformResponse: data<OrderSheet>,
+            providesTags: [...TAGS],
+        }),
+        setVendorPaid: builder.mutation<unknown, { id: string; paid: boolean }>({
+            query: ({ id, paid }) => ({ url: `/accounts/orders/${id}/vendor-paid`, method: 'PUT', body: { paid } }),
             invalidatesTags: ['Accounts'],
         }),
         getAccountsDaily: builder.query<AccountsDaily, AccountsQuery & { group?: 'day' | 'month'; allTime?: 1 }>({
@@ -472,6 +499,8 @@ export const {
     useGetAccountsSettingsQuery,
     useUpdateAccountsSettingsMutation,
     useGetAccountsDailyQuery,
+    useGetOrderSheetQuery,
+    useSetVendorPaidMutation,
     useGetAccountsProductsQuery,
     useGetMoneyEntriesQuery,
     useAddMoneyEntryMutation,

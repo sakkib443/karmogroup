@@ -1,6 +1,7 @@
 import { receivedOf, dueOf, saleOf } from '../report/sales';
 import type { ReportSpec } from '../../utils/reportFile';
 import { ORDER_STATUS_LABEL } from './order.model';
+import { comboContents, physicalUnits } from '../../utils/comboContents';
 
 /**
  * The order list as a report (Excel or PDF, utils/reportFile.ts): one row per order, the same
@@ -101,5 +102,70 @@ export function ordersReport(orders: any[], info: OrdersExportInfo): ReportSpec 
             },
         ],
         notes: info.matched > orders.length ? [`Only the first ${orders.length} of ${info.matched} matching orders are here. Choose fewer days for the rest.`] : [],
+    };
+}
+
+/* ─── The SaRa-style sheet (owner, 31 Dec 2026) ─────────────────────────── */
+
+const trackingOf = (o: any) => {
+    const code = String(o.consignmentId || o.trackingNumber || '').trim();
+    if (!code) return '';
+    if (/pathao/i.test(o.carrier || '')) return `https://merchant.pathao.com/tracking?consignment_id=${encodeURIComponent(code)}`;
+    if (/steadfast/i.test(o.carrier || '')) return `https://steadfast.com.bd/tracking (${code})`;
+    return code;
+};
+
+/** "Comforter Rose Royal (x1)" for the package; a combo's pieces, each "(xN)", for the breakdown. */
+function linesOf(o: any) {
+    const items: any[] = o.items || [];
+    const pack = items.map((it) => `${it.name}${it.size ? ` (${it.size})` : ''} (x${Number(it.quantity) || 0})`).join('\n');
+    const parts = items.flatMap((it) => {
+        const q = Number(it.quantity) || 0;
+        const c = comboContents(it);
+        if (!c) return [`${it.name}${it.size ? ` (${it.size})` : ''} (x${q})`];
+        return c.map((p) => `${p.name}${p.size ? ` (${p.size})` : ''} (x${p.qty * q})`);
+    }).join('\n');
+    const units = items.reduce((n, it) => n + physicalUnits(it), 0);
+    const backUnits = items.reduce((n, it) => {
+        const q = Number(it.quantity) || 0;
+        const r = Math.min(q, Number(it.returnedQty) || 0);
+        return n + (q > 0 ? Math.round((physicalUnits(it) * r) / q) : 0);
+    }, 0);
+    return { pack, parts, units, backUnits };
+}
+
+/** One row per order with the columns of the owner's SaRa sheet; a total row at the end. */
+export function saraReport(orders: any[], filters: string[]): ReportSpec {
+    const sums = { units: 0, total: 0, backUnits: 0, back: 0 };
+    const rows = orders.map((o, i) => {
+        const a = o.shippingAddress || {};
+        const l = linesOf(o);
+        const back = Number(o.returnedAmount) || 0;
+        sums.units += l.units; sums.total += Number(o.total) || 0; sums.backUnits += l.backUnits; sums.back += back;
+        return [
+            i + 1, o.orderId || String(o._id), dhaka(o.createdAt).toISOString().slice(0, 10), label(ORDER_STATUS_LABEL, o.status),
+            o.vendorName || 'Karmo', o.vendorOrderId || '', customerName(o), String(customerPhone(o)),
+            [a.address, a.area, a.city].filter(Boolean).join(', '), l.pack, l.parts, l.units, Number(o.total) || 0,
+            l.backUnits || '', back || '', trackingOf(o),
+        ];
+    });
+    const days = orders.map((o) => new Date(o.createdAt).getTime());
+    const period = days.length ? `${dayText(new Date(Math.min(...days)))} – ${dayText(new Date(Math.max(...days)))}` : 'No orders';
+    return {
+        title: 'Orders',
+        period,
+        filters,
+        sections: [{
+            title: 'Orders',
+            columns: [
+                { label: 'SL No', type: 'num' }, { label: 'Order ID' }, { label: 'Date', type: 'date' }, { label: 'Status' },
+                { label: 'Vendor Name' }, { label: 'Vendor Order ID' }, { label: 'Customer Name' }, { label: 'Phone' }, { label: 'Address' },
+                { label: 'Package Name' }, { label: 'Detailed Item Breakdown (Actual Units)' }, { label: 'Total Physical Units (Pcs)', type: 'num' },
+                { label: 'Total Amount', type: 'money' }, { label: 'Return Physical Units (Pcs)', type: 'num' }, { label: 'Return Amount', type: 'money' },
+                { label: 'Tracking Link' },
+            ],
+            rows,
+            total: ['', '', '', '', '', '', '', '', '', '', 'Total', sums.units, sums.total, sums.backUnits, sums.back, ''],
+        }],
     };
 }
