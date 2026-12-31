@@ -212,6 +212,17 @@ function FeeLines({ parts }: { parts: SheetPayPart[] }) {
 const GROUPS: Record<'order' | 'customer' | 'money' | 'state', ColKey[]> = {
     order: ['order', 'date', 'vendor'], customer: ['customer', 'phone', 'place'], money: ['amount', 'payment'], state: ['status', 'next'],
 };
+/**
+ * "Show in list" offers the table's own headings (owner, 31 Dec 2026): Order ID holds the date and
+ * vendor, Order status the next step, Customer the phone and place — ticked or unticked together.
+ */
+const HEADINGS: { label: string; keys: ColKey[] }[] = [
+    { label: 'Order ID', keys: ['order', 'date', 'vendor'] },
+    { label: 'Order status', keys: ['status', 'next'] },
+    { label: 'Customer', keys: ['customer', 'phone', 'place'] },
+    ...(['product', 'qty', 'mrp', 'discount', 'delivery', 'amount', 'payment', 'courierFee', 'codFee', 'sslFee', 'bkashFee', 'commission', 'tracking', 'statusBy', 'editedBy'] as ColKey[])
+        .map((k) => ({ label: COLUMNS.find((c) => c.key === k)!.label, keys: [k] })),
+];
 /** Columns that start switched off. A saved view that never knew a column gets its default. */
 const DEFAULT_HIDDEN: ColKey[] = ['tracking', 'statusBy', 'editedBy'];
 
@@ -585,7 +596,7 @@ function OrdersPageInner() {
     // The factory sees no prices, so the Payment and Amount columns are not there for it.
     const mayShow = (k: ColKey) => (seeMoney || !MONEY_KEYS.includes(k)) && (seeFees || !FEE_KEYS.includes(k));
     const show = (k: ColKey) => !hidden.has(k) && mayShow(k);
-    const columnChoices = COLUMNS.filter((c) => mayShow(c.key));
+    const columnChoices = HEADINGS.map((h) => ({ ...h, keys: h.keys.filter(mayShow) })).filter((h) => h.keys.length);
     const showGroup = (g: keyof typeof GROUPS) => GROUPS[g].some(show);
     const colCount = 2 + (['order', 'date', 'vendor'].some((k) => show(k as ColKey)) ? 1 : 0) + (show('status') || show('next') ? 1 : 0)
         + (['customer', 'phone', 'place'].some((k) => show(k as ColKey)) ? 1 : 0)
@@ -857,9 +868,11 @@ function OrdersPageInner() {
 
     /* ── Columns / sorting ── */
 
-    const toggleCol = (k: ColKey) => {
+    /** One heading on or off, with every part it holds. */
+    const toggleCol = (keys: ColKey[]) => {
         const next = new Set(hidden);
-        if (next.has(k)) next.delete(k); else next.add(k);
+        const on = keys.some((k) => !next.has(k));
+        for (const k of keys) if (on) next.add(k); else next.delete(k);
         saveView({ hidden: Array.from(next) });
     };
 
@@ -1138,8 +1151,8 @@ function OrdersPageInner() {
                         {() => <>
                             <div className="grid grid-cols-2" role="group" aria-label="Show in the list">
                                 {columnChoices.map((c) => (
-                                    <label key={c.key} className={cx(c.key === 'statusBy' || c.key === 'editedBy' ? 'hidden lg:flex' : 'flex', 'cursor-pointer select-none items-center gap-2.5 rounded px-2.5 py-2 text-sm hover:bg-gray-50', show(c.key) ? 'text-gray-900' : 'text-gray-500')}>
-                                        <input type="checkbox" checked={show(c.key)} onChange={() => toggleCol(c.key)}
+                                    <label key={c.label} className={cx(c.keys[0] === 'statusBy' || c.keys[0] === 'editedBy' ? 'hidden lg:flex' : 'flex', 'cursor-pointer select-none items-center gap-2.5 rounded px-2.5 py-2 text-sm hover:bg-gray-50', c.keys.some(show) ? 'text-gray-900' : 'text-gray-500')}>
+                                        <input type="checkbox" checked={c.keys.some(show)} onChange={() => toggleCol(c.keys)}
                                             className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)]" />
                                         {c.label}
                                     </label>
