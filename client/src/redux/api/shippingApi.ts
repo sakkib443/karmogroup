@@ -40,6 +40,8 @@ interface CartQuoteArgs {
     subtotal: number;
     area?: DeliveryArea;
     city?: string;
+    /** The thana and address: a Dhaka suburb (Savar, Gazipur…) is charged as outside Dhaka. */
+    place?: string;
 }
 
 const unwrapQuote = (response: { data?: ShippingQuote } | ShippingQuote): ShippingQuote => {
@@ -111,13 +113,14 @@ export const shippingApi = baseApi.injectEndpoints({
 
         // Public: what this cart costs to deliver, by weight — POST /api/shipping/quote
         getCartDeliveryQuote: builder.query<ShippingQuote, CartQuoteArgs>({
-            query: ({ items, subtotal, area, city }) => ({
+            query: ({ items, subtotal, area, city, place }) => ({
                 url: '/shipping/quote',
                 method: 'POST',
                 body: {
                     subtotal,
                     area,
                     city,
+                    place,
                     lines: items.map((i) => ({
                         product: i.productId || i.id,
                         quantity: i.quantity,

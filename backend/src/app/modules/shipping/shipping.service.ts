@@ -12,15 +12,14 @@ export interface Parcel {
     mattresses: number;
 }
 
-/** Pathao's quoted rates (BDT): inside Dhaka metro, Dhaka suburbs, outside Dhaka (Pathao proposal, 31 Dec 2026). */
+/** Pathao's quoted rates (BDT), inside and outside Dhaka (Pathao proposal, 31 Dec 2026). Dhaka suburbs pay the outside rate. */
 type Rates = { to500g: number; to1kg: number; to2kg: number; perExtraKg: number };
 const WEIGHT_RATES: Record<DeliveryArea, Rates> = {
     inside_dhaka: { to500g: 60, to1kg: 70, to2kg: 90, perExtraKg: 15 },
     outside_dhaka: { to500g: 110, to1kg: 130, to2kg: 150, perExtraKg: 20 },
 };
-const SUBURB_RATES: Rates = { to500g: 80, to1kg: 100, to2kg: 130, perExtraKg: 20 };
 
-/** Pathao's "Dhaka Suburbs": Gazipur and Narayanganj, and the outer thanas of Dhaka district. */
+/** Pathao's "Dhaka Suburbs": Gazipur and Narayanganj, and the outer thanas of Dhaka district. Charged as outside Dhaka. */
 const SUBURB_DISTRICTS = ['gazipur', 'narayanganj', 'গাজীপুর', 'নারায়ণগঞ্জ'];
 const SUBURB_THANAS = ['savar', 'ashulia', 'keraniganj', 'dhamrai', 'nawabganj', 'dohar', 'tongi', 'fatullah', 'siddhirganj', 'rupganj', 'sonargaon', 'kaliakair', 'kaliganj', 'kapasia', 'sreepur', 'araihazar', 'bandar'];
 /** The district box or the thana / address names a Dhaka suburb. */
@@ -36,7 +35,7 @@ const MATTRESS_RATE = 1000;
 
 /** The delivery charge of a parcel. A part of a kilo over 2 kg counts as a full kilo. */
 export function parcelCharge(area: DeliveryArea, { weightKg, mattresses }: Parcel, suburb = false): number {
-    const r = suburb ? SUBURB_RATES : WEIGHT_RATES[area];
+    const r = WEIGHT_RATES[suburb ? 'outside_dhaka' : area];
     const kg = Math.max(0, weightKg);
     let byWeight = 0;
     if (kg > 2) byWeight = r.to2kg + Math.ceil(kg - 2) * r.perExtraKg;
@@ -50,6 +49,17 @@ export function parcelCharge(area: DeliveryArea, { weightKg, mattresses }: Parce
 export const fixedCharge = (settings: IShippingSettings | null, area: DeliveryArea): number | null => {
     if (settings?.fixedChargeEnabled === false) return null;
     return Math.max(0, Math.round(area === 'inside_dhaka' ? settings?.fixedInsideDhakaRate ?? 200 : settings?.fixedOutsideDhakaRate ?? 500));
+};
+
+/**
+ * With fixed charges on: an order with a mattress pays the one fixed charge for its area, and an
+ * order of other goods (foam, pillows, comforters…) pays Pathao's weight table. Null when fixed
+ * charges are off.
+ */
+export const fixedModeCharge = (settings: IShippingSettings | null, area: DeliveryArea, parcel?: Parcel): number | null => {
+    const fixed = fixedCharge(settings, area);
+    if (fixed === null) return null;
+    return parcel && !parcel.mattresses && parcel.weightKg > 0 ? parcelCharge(area, parcel) : fixed;
 };
 
 /** "Dhaka Road, Khulna" is Khulna: of several districts named in the city box, the last one. */
@@ -78,6 +88,7 @@ const DHAKA_AREA_SET = new Set(DHAKA_AREAS.map(lettersOf));
 export function areaOfAddress(a: { city?: string; area?: string; address?: string } | undefined): DeliveryArea {
     const city = String(a?.city || '').trim();
     const district = lastDistrict(city);
+    if (isDhakaSuburb(city, `${a?.area || ''} ${a?.address || ''}`)) return 'outside_dhaka';
     if (!district && DHAKA_AREA_SET.has(lettersOf(city))) return 'inside_dhaka';
     return resolveArea(undefined, district || city || `${a?.area || ''} ${a?.address || ''}`.trim());
 }
@@ -207,8 +218,10 @@ export async function computeShippingCost(
     // 2) Free-shipping coupon.
     if (couponFreeShipping) return free('coupon');
 
-    // The fixed charge for the area.
-    const fixed = fixedCharge(settings, resolveArea(area, city));
+    // The fixed charge for the area (a Dhaka suburb counts as outside Dhaka).
+    const where: DeliveryArea = area === 'inside_dhaka' || area === 'outside_dhaka' ? area
+        : isDhakaSuburb(city, place) ? 'outside_dhaka' : resolveArea(undefined, city);
+    const fixed = fixedModeCharge(settings, where, parcel);
     if (fixed !== null) return { shippingCost: fixed, estimatedDays: defaultDays, freeShipping: false, freeReason: null };
 
     // 3) Subtotal threshold.
@@ -220,7 +233,7 @@ export async function computeShippingCost(
     // 5) The weight table.
     if (parcel) {
         return {
-            shippingCost: parcelCharge(resolveArea(area, city), parcel, isDhakaSuburb(city, place)),
+            shippingCost: parcelCharge(where, parcel),
             estimatedDays: defaultDays,
             freeShipping: false,
             freeReason: null,

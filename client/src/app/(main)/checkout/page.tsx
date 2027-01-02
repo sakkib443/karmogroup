@@ -130,12 +130,18 @@ const CheckoutPage = () => {
         const t = setTimeout(() => setDebouncedCity(formData.city.trim()), 400);
         return () => clearTimeout(t);
     }, [formData.city]);
+    // The thana and address too: a Dhaka suburb (Savar, Gazipur…) is charged as outside Dhaka.
+    const [debouncedPlace, setDebouncedPlace] = useState('');
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedPlace(`${formData.area || ''} ${formData.address || ''}`.trim()), 600);
+        return () => clearTimeout(t);
+    }, [formData.area, formData.address]);
 
     // Inside / outside Dhaka follows the district; the customer is never asked. The order server
     // decides it (the quote carries the district), by the very rule the order is charged with,
     // so the charge shown here is the charge of the order.
     const { data: shippingQuote } = useGetCartDeliveryQuoteQuery(
-        { items, subtotal: totalPrice, city: debouncedCity || undefined },
+        { items, subtotal: totalPrice, city: debouncedCity || undefined, place: debouncedPlace || undefined },
         { skip: totalPrice <= 0 || items.length === 0 },
     );
     const deliveryArea: DeliveryArea | '' = !debouncedCity ? '' : shippingQuote?.area || '';

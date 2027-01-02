@@ -22,7 +22,7 @@ import {
 import { useViewRole } from '@/components/admin/viewRole';
 import { useCreateAdminOrderMutation, type ManualOrderInput } from '@/redux/api/orderApi';
 import { useLookupCustomerQuery } from '@/redux/api/userApi';
-import { useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
+import { useGetCartDeliveryQuoteQuery, useGetShippingSettingsQuery } from '@/redux/api/shippingApi';
 import { useGetVendorsQuery, useLazyCheckVendorOrderIdQuery, useLazyGetVendorPriceForQuery, type VendorPriceLookup, ADVANCE_METHODS, type AdvanceMethod } from '@/redux/api/vendorApi';
 import { todayDhaka } from '@/components/admin/vendors/vendorUi';
 import { useValidateCouponMutation } from '@/redux/api/couponApi';
@@ -190,9 +190,28 @@ function AddOrder() {
     /* Delivery */
     const { data: ship } = useGetShippingSettingsQuery();
     const [area, setArea] = useState<'inside_dhaka' | 'outside_dhaka' | ''>('');
-    const areaNow = area || (/dhaka/i.test(cust.city) ? 'inside_dhaka' : cust.city.trim() ? 'outside_dhaka' : '');
-    const inside = (ship?.fixedChargeEnabled ? ship.fixedInsideDhakaRate : ship?.defaultInsideDhakaRate) ?? 60;
-    const outside = (ship?.fixedChargeEnabled ? ship.fixedOutsideDhakaRate : ship?.defaultOutsideDhakaRate) ?? 120;
+    // The server works out the charge by the order's own rule: a mattress pays the fixed charge,
+    // other goods Pathao's weight table; a Dhaka suburb (Savar, Gazipur…) counts as outside Dhaka.
+    const quoteItems = lines.map((l) => ({
+        id: l.key,
+        productId: l.kind === 'catalogue' ? l.item?.slug : l.kind === 'product' ? l.productId : undefined,
+        quantity: l.qty,
+        category: l.division,
+        size: sizeOf(l) || undefined,
+    }));
+    const place = `${cust.area} ${cust.address}`.trim();
+    const [quoteArgs, setQuoteArgs] = useState<{ items: typeof quoteItems; subtotal: number; city?: string; place?: string } | null>(null);
+    const quoteKey = JSON.stringify([quoteItems, subtotal, cust.city.trim(), place]);
+    useEffect(() => {
+        const t = setTimeout(() => setQuoteArgs(quoteItems.length ? { items: quoteItems, subtotal, city: cust.city.trim() || undefined, place: place || undefined } : null), 400);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [quoteKey]);
+    const { data: quote } = useGetCartDeliveryQuoteQuery(quoteArgs!, { skip: !quoteArgs });
+    const guessArea = quote?.area || (/dhaka/i.test(cust.city) ? 'inside_dhaka' : cust.city.trim() ? 'outside_dhaka' : '');
+    const areaNow = area || (cust.city.trim() || place ? guessArea : '');
+    const inside = quote?.areaRates.inside_dhaka ?? (ship?.fixedChargeEnabled ? ship.fixedInsideDhakaRate : ship?.defaultInsideDhakaRate) ?? 60;
+    const outside = quote?.areaRates.outside_dhaka ?? (ship?.fixedChargeEnabled ? ship.fixedOutsideDhakaRate : ship?.defaultOutsideDhakaRate) ?? 120;
     const freeOver = ship?.freeShippingByThresholdEnabled !== false && !ship?.fixedChargeEnabled ? ship?.freeShippingThreshold ?? 0 : 0;
     const [shipMode, setShipMode] = useState<'auto' | 'free' | 'custom'>('auto');
     const [shipAmount, setShipAmount] = useState('');
@@ -461,7 +480,7 @@ function AddOrder() {
 
                             <div className="space-y-3 border-t border-gray-100 pt-3">
                                 <div>
-                                    <Label hint={!area && areaNow ? '(from the district)' : undefined}>Delivery area</Label>
+                                    <Label hint={!area && areaNow ? (quote?.area === 'outside_dhaka' && /dhaka/i.test(cust.city) ? '(Dhaka suburb — outside Dhaka rate)' : '(from the district)') : undefined}>Delivery area</Label>
                                     <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Delivery area">
                                         <Choice on={areaNow === 'inside_dhaka'} onClick={() => setArea('inside_dhaka')}>Inside Dhaka · {taka(inside)}</Choice>
                                         <Choice on={areaNow === 'outside_dhaka'} onClick={() => setArea('outside_dhaka')}>Outside Dhaka · {taka(outside)}</Choice>
