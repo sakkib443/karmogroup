@@ -26,6 +26,7 @@ import { thanasOf } from '@/lib/bdThanas';
 import { toast } from 'react-hot-toast';
 import { copyText as copyClipboard } from '@/lib/copyText';
 import { orderSheetText } from '@/lib/orderSheetCopy';
+import { useDragScroll } from '@/lib/useDragScroll';
 import { comboContents } from '@/lib/comboContents';
 import type { SheetPayPart, SheetRow } from '@/redux/api/accountsApi';
 import ExportMenu from './_components/ExportMenu';
@@ -545,6 +546,7 @@ function OrdersPageInner() {
     const mayMove = (o: any, to: string) => allowed(o).includes(to);
 
     const orders: any[] = useMemo(() => ordersData?.data || [], [ordersData]);
+    const dragList = useDragScroll<HTMLDivElement>();
     // The fees and commission of the orders on screen (owner's sheet). Order-money roles only.
     const seeFees = ['superadmin', 'admin', 'manager', 'online_sales'].includes(String(role));
     const sheetIds = useMemo(() => orders.slice(0, 200).map((o) => o._id).join(','), [orders]);
@@ -1455,7 +1457,8 @@ function OrdersPageInner() {
             )}
 
             {/* Desktop: table */}
-            <div className="-mx-1 hidden overflow-x-auto px-1 lg:block">
+            {/* Press and drag anywhere on the list to move it left or right (owner, 2 Jan 2027). */}
+            <div ref={dragList} className="-mx-1 hidden cursor-grab overflow-x-auto px-1 lg:block">
                 <table className={cx('w-full border-separate', dense ? 'border-spacing-x-0 border-spacing-y-1.5' : 'border-spacing-x-0 border-spacing-y-3', isFetching && !isLoading && 'opacity-60')}>
                     <thead className="[&_th]:bg-gray-100/70 [&_th]:py-2.5! [&_th:first-child]:rounded-l-md [&_th:last-child]:rounded-r-md">
                         <tr>

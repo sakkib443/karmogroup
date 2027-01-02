@@ -179,7 +179,8 @@ const FABRIC_RENDERS = Object.fromEntries(
     (King, Prestige, Orthopedic) share one set of ten; Imperial Euro Top has its own ten. A cloth
     with no photo here falls back to the shared set (FABRIC_RENDERS). */
 const scenesIn = (folder, ids) => Object.fromEntries(ids.map((id) => [id, `/products/mattress/fabric-scenes/${folder}/${id}.webp`]));
-const KING_FABRIC_RENDERS = scenesIn("king", ["red-wf", "yellow-rose", "pink", "navy-blue", "l-white", "nakshi-kalas", "9-9r", "19-2b", "off-white", "off-white-02"]);
+/* Alpona and Blue-3 in the King room, and a new L. White (client, 2 Jan 2027). */
+const KING_FABRIC_RENDERS = scenesIn("king", ["red-wf", "yellow-rose", "pink", "navy-blue", "l-white", "nakshi-kalas", "9-9r", "19-2b", "off-white", "off-white-02", "alpona", "blue-3"]);
 /* Yellow Rose (second take) and Nakshi Kalas — used on the 3rd and 4th mattresses (client, 26 Nov 2026). */
 const IMPERIAL_EXTRA = {
   "yellow-rose": "/products/mattress/fabric-scenes/imperial-eurotop/yellow-rose-v2.webp",
