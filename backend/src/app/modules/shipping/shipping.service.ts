@@ -52,14 +52,14 @@ export const fixedCharge = (settings: IShippingSettings | null, area: DeliveryAr
 };
 
 /**
- * With fixed charges on: an order with a mattress pays the one fixed charge for its area, and an
- * order of other goods (foam, pillows, comforters…) pays Pathao's weight table. Null when fixed
- * charges are off.
+ * With fixed charges on, an order that is weighed pays Pathao's rates: each mattress 1000 anywhere
+ * in Bangladesh, and the other goods (foam, pillows, comforters…) by the weight table. The fixed
+ * charge for the area is left for an order with nothing to weigh. Null when fixed charges are off.
  */
 export const fixedModeCharge = (settings: IShippingSettings | null, area: DeliveryArea, parcel?: Parcel): number | null => {
     const fixed = fixedCharge(settings, area);
     if (fixed === null) return null;
-    return parcel && !parcel.mattresses && parcel.weightKg > 0 ? parcelCharge(area, parcel) : fixed;
+    return parcel && (parcel.mattresses > 0 || parcel.weightKg > 0) ? parcelCharge(area, parcel) : fixed;
 };
 
 /** "Dhaka Road, Khulna" is Khulna: of several districts named in the city box, the last one. */

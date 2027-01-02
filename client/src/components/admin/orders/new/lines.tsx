@@ -435,7 +435,7 @@ export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVend
                     <span className="block text-base font-semibold tabular-nums text-gray-900">{taka(total)}</span>
                     {weight && (
                         <span className="mt-0.5 inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600">
-                            {weight.mattress ? 'Mattress · fixed charge' : `Weight ${kgText(weight.kg)}`}
+                            {weight.mattress ? `Mattress · ৳1,000 delivery each` : `Weight ${kgText(weight.kg)}`}
                         </span>
                     )}
                 </div>

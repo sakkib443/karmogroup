@@ -505,11 +505,10 @@ function AddOrder() {
                                             <div className="ml-auto rounded-md border border-gray-200 bg-gray-50 px-3 py-1.5 text-right leading-tight">
                                                 <span className="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Total weight</span>
                                                 <span className="block text-sm font-semibold tabular-nums text-gray-900">
-                                                    {quote!.weightKg ? kgText(quote!.weightKg!) : '—'}
-                                                    {quote!.mattresses ? <span className="font-normal text-gray-500"> + {quote!.mattresses} mattress{quote!.mattresses > 1 ? 'es' : ''}</span> : null}
+                                                    {[quote!.weightKg ? kgText(quote!.weightKg!) : '', quote!.mattresses ? `${quote!.mattresses} mattress${quote!.mattresses > 1 ? 'es' : ''}` : ''].filter(Boolean).join(' + ') || '—'}
                                                 </span>
                                                 <span className="block text-[11px] text-gray-500">
-                                                    {quote!.mattresses ? 'Mattress: fixed charge' : 'Pathao rate by weight'}
+                                                    {[quote!.mattresses ? `Mattress ৳1,000 each` : '', quote!.weightKg ? 'Pathao rate by weight' : ''].filter(Boolean).join(' · ')}
                                                 </span>
                                             </div>
                                         )}
