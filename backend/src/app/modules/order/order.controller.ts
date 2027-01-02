@@ -3,7 +3,7 @@ import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import OrderService from './order.service';
 import { OrderDesk, present, customerView, type Viewer } from './order.desk';
-import { ordersReport, saraReport } from './order.export';
+import { ordersReport, saraReport, saraXlsx } from './order.export';
 import AccountsService from '../accounts/accounts.service';
 import { sendReport } from '../../utils/reportFile';
 import { movements } from './order.movements';
@@ -80,7 +80,15 @@ const OrderController = {
         const { orders, meta } = await OrderService.getAllOrders({ ...q, page: 1, limit: EXPORT_CAP }, viewerOf(req), EXPORT_CAP);
         if (layout === 'sara') {
             res.setHeader('X-Order-Count', String(orders.length));
-            await sendReport(res, saraReport(orders, String(filterText || '').slice(0, 400).split(' · ').filter(Boolean)), format, req.user?.name || '', `karmo-orders-${new Date().toISOString().slice(0, 10)}`);
+            const sheet = saraReport(orders, String(filterText || '').slice(0, 400).split(' · ').filter(Boolean));
+            const name = `karmo-orders-${new Date().toISOString().slice(0, 10)}`;
+            if (format === 'pdf') { await sendReport(res, sheet, format, req.user?.name || '', name); return; }
+            // Excel: laid out like the owner's own order sheet.
+            const buf = await saraXlsx(sheet);
+            res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            res.setHeader('Content-Disposition', `attachment; filename="${name}.xlsx"`);
+            res.setHeader('Content-Length', String(buf.length));
+            res.status(200).send(buf);
             return;
         }
         // Ticked orders have no dates picked: the paper says which days they are from.

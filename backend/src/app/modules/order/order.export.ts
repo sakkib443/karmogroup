@@ -1,4 +1,5 @@
 import { receivedOf, dueOf, saleOf } from '../report/sales';
+import ExcelJS from 'exceljs';
 import type { ReportSpec } from '../../utils/reportFile';
 import { ORDER_STATUS_LABEL } from './order.model';
 import { comboContents, physicalUnits } from '../../utils/comboContents';
@@ -143,7 +144,7 @@ export function saraReport(orders: any[], filters: string[]): ReportSpec {
         const back = Number(o.returnedAmount) || 0;
         sums.units += l.units; sums.total += Number(o.total) || 0; sums.backUnits += l.backUnits; sums.back += back;
         return [
-            i + 1, o.orderId || String(o._id), dhaka(o.createdAt).toISOString().slice(0, 10), label(ORDER_STATUS_LABEL, o.status),
+            i + 1, o.orderId || String(o._id), sheetDay(o.createdAt), paidOff(o) ? 'Payment Done' : label(ORDER_STATUS_LABEL, o.status),
             o.vendorName || 'Karmo', o.vendorOrderId || '', customerName(o), String(customerPhone(o)),
             [a.address, a.area, a.city].filter(Boolean).join(', '), l.pack, l.parts, l.units, Number(o.total) || 0,
             l.backUnits || '', back || '', trackingOf(o),
@@ -158,14 +159,70 @@ export function saraReport(orders: any[], filters: string[]): ReportSpec {
         sections: [{
             title: 'Orders',
             columns: [
-                { label: 'SL No', type: 'num' }, { label: 'Order ID' }, { label: 'Date', type: 'date' }, { label: 'Status' },
+                { label: 'SL No', type: 'num' }, { label: 'Order ID' }, { label: 'Date' }, { label: 'Status' },
                 { label: 'Vendor Name' }, { label: 'Vendor Order ID' }, { label: 'Customer Name' }, { label: 'Phone' }, { label: 'Address' },
                 { label: 'Package Name' }, { label: 'Detailed Item Breakdown (Actual Units)' }, { label: 'Total Physical Units (Pcs)', type: 'num' },
                 { label: 'Total Amount', type: 'money' }, { label: 'Return Physical Units (Pcs)', type: 'num' }, { label: 'Return Amount', type: 'money' },
                 { label: 'Tracking Link' },
             ],
             rows,
-            total: ['', '', '', '', '', '', '', '', '', '', 'Total', sums.units, sums.total, sums.backUnits, sums.back, ''],
+            total: ['Total', '', '', '', '', '', '', '', '', '', '', sums.units, sums.total, sums.backUnits, sums.back, ''],
         }],
     };
+}
+
+/** Delivered and the money is in: from the customer (Karmo) or from the vendor. */
+const paidOff = (o: any) => o.status === 'delivered' && (o.vendor ? !!o.vendorPaidAt : o.paymentStatus === 'paid');
+
+/** "27-Dec-2026", the day in Dhaka, as the order sheet writes it. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function sheetDay(d: Date | string): string {
+    const t = dhaka(d);
+    return `${String(t.getUTCDate()).padStart(2, '0')}-${MONTHS[t.getUTCMonth()]}-${t.getUTCFullYear()}`;
+}
+
+/**
+ * The order sheet as an Excel file laid out like the owner's own sheet ("SaRa All.xlsx"): the
+ * headings on the first row in dark slate, every cell boxed, one order a row, a Total row last.
+ */
+export async function saraXlsx(spec: ReportSpec): Promise<Buffer> {
+    const s = spec.sections[0];
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Karmo Group';
+    const ws = wb.addWorksheet('Orders', { views: [{ state: 'frozen', ySplit: 1 }] });
+    const WIDTHS = [7, 11, 12.5, 16, 14.7, 19.4, 24, 13, 36.5, 36.5, 36.5, 14, 14.4, 14, 16.3, 29];
+    // Centred, left or right, per column (A…P), as the owner's sheet has them.
+    const ALIGN: ('center' | 'left' | 'right')[] = ['center', 'center', 'center', 'center', 'center', 'center', 'left', 'center', 'left', 'left', 'left', 'center', 'right', 'center', 'right', 'left'];
+    const MONEY = new Set([12, 14]);
+    const TEXT = new Set([1, 2, 5, 7]);
+    ws.columns = WIDTHS.map((width) => ({ width }));
+    const thin = { style: 'thin' as const, color: { argb: 'FF000000' } };
+    const box = { top: thin, left: thin, bottom: thin, right: thin };
+
+    const head = ws.addRow(s.columns.map((c) => c.label));
+    head.height = 20;
+    head.eachCell((c) => {
+        c.font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
+        c.border = { ...box, bottom: { style: 'medium', color: { argb: 'FF000000' } } };
+    });
+    const put = (values: (string | number | null)[], total = false) => {
+        const row = ws.addRow(values.map((v) => (v === '' ? null : v)));
+        for (let i = 0; i < WIDTHS.length; i++) {
+            const c = row.getCell(i + 1);
+            c.font = { size: 10, bold: total };
+            c.alignment = { horizontal: ALIGN[i], vertical: 'middle', wrapText: i === 9 || i === 10 };
+            c.border = box;
+            if (MONEY.has(i)) c.numFmt = '#,##0';
+            else if (TEXT.has(i) && !total) c.numFmt = '@';
+            if (total) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        }
+    };
+    if (!s.rows.length) put(['', 'No orders with these dates and filters']);
+    s.rows.forEach((r) => put(r));
+    if (s.rows.length && s.total) put(s.total, true);
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: WIDTHS.length } };
+    ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1' };
+    return Buffer.from(await wb.xlsx.writeBuffer());
 }
