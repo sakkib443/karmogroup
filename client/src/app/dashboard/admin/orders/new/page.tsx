@@ -31,7 +31,7 @@ import { VendorBadge } from '@/components/admin/vendors/vendorUi';
 import { can } from '@/components/admin/access';
 import { taka, cx } from '@/components/admin/ui';
 import {
-    type Line, num, productKeyOf, vendorKeyOf, applyVendorPrice, lookupMrpOf, mrpForPrice, customLine, sizeOf, SMALL, MoneyInput, ProductPicker, LineRow,
+    type Line, num, productKeyOf, vendorKeyOf, applyVendorPrice, lookupMrpOf, mrpForPrice, customLine, sizeOf, kgText, SMALL, MoneyInput, ProductPicker, LineRow,
 } from '@/components/admin/orders/new/lines';
 import PlacePicker, { guessPlace } from '@/components/admin/orders/new/PlacePicker';
 
@@ -209,6 +209,12 @@ function AddOrder() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [quoteKey]);
     const { data: quote } = useGetCartDeliveryQuoteQuery(quoteArgs!, { skip: !quoteArgs });
+    // Each line's weight, from the quote of the lines as they were sent.
+    const weightOf = (key: string) => {
+        const i = quoteArgs?.items.findIndex((x) => x.id === key) ?? -1;
+        return i >= 0 && quoteArgs?.items.length === lines.length ? quote?.lines?.[i] : undefined;
+    };
+    const weighed = !!quote && !!quoteArgs && quoteArgs.items.length === lines.length;
     // Before any product is added there is no quote yet: the same suburb rule as the server's.
     const suburb = isDhakaSuburb(cust.city, place);
     const guessArea = quote?.area || (suburb ? 'outside_dhaka' : /dhaka/i.test(cust.city) ? 'inside_dhaka' : cust.city.trim() ? 'outside_dhaka' : '');
@@ -495,6 +501,18 @@ function AddOrder() {
                                         <Seg<'auto' | 'free' | 'custom'> value={shipMode} onChange={setShipMode}
                                             options={[{ value: 'auto', label: 'Normal' }, { value: 'free', label: 'Free' }, { value: 'custom', label: 'Custom' }]} />
                                         {shipMode === 'custom' && <MoneyInput className={cx('w-28', tried && !(num(shipAmount) >= 0) && 'border-red-300')} aria-label="Delivery charge" value={shipAmount} onChange={setShipAmount} />}
+                                        {weighed && (
+                                            <div className="ml-auto rounded-md border border-gray-200 bg-gray-50 px-3 py-1.5 text-right leading-tight">
+                                                <span className="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Total weight</span>
+                                                <span className="block text-sm font-semibold tabular-nums text-gray-900">
+                                                    {quote!.weightKg ? kgText(quote!.weightKg!) : '—'}
+                                                    {quote!.mattresses ? <span className="font-normal text-gray-500"> + {quote!.mattresses} mattress{quote!.mattresses > 1 ? 'es' : ''}</span> : null}
+                                                </span>
+                                                <span className="block text-[11px] text-gray-500">
+                                                    {quote!.mattresses ? 'Mattress: fixed charge' : 'Pathao rate by weight'}
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
                                     {shipMode === 'auto' && freeOver > 0 && <p className="mt-1 text-[11px] text-gray-400">Free over {taka(freeOver)}.</p>}
                                     {couponFree && <p className="mt-1 text-[11px] text-emerald-700">Free delivery with coupon {couponNow?.code}.</p>}
@@ -506,7 +524,7 @@ function AddOrder() {
                         aside={lines.length > 0 ? <span className="shrink-0 text-xs text-gray-500">{lines.length} item{lines.length === 1 ? '' : 's'} · {pieces} pc{pieces === 1 ? '' : 's'} · <span className="font-semibold text-gray-900">{taka(subtotal)}</span></span> : undefined}>
                         {lines.length > 0 && (
                             <ul className="mb-3 space-y-2.5">
-                                {lines.map((l, i) => <LineRow key={l.key} line={l} index={i} vendor={vendor} lockVendorPrice={!['superadmin', 'admin'].includes(String(role))} onChange={changeLine} onRemove={() => removeLine(l.key)} />)}
+                                {lines.map((l, i) => <LineRow key={l.key} line={l} index={i} vendor={vendor} weight={weightOf(l.key)} lockVendorPrice={!['superadmin', 'admin'].includes(String(role))} onChange={changeLine} onRemove={() => removeLine(l.key)} />)}
                             </ul>
                         )}
                         <ProductPicker empty={!lines.length} onPick={addLine} onCustom={() => addLine(customLine())} />

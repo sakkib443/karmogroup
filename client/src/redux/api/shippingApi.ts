@@ -13,6 +13,11 @@ export interface ShippingQuote {
     areaRates: Record<DeliveryArea, number>;
     /** Inside / outside Dhaka for the district that was sent, as the order server decides it. */
     area?: DeliveryArea | null;
+    /** What the cart weighs (goods other than mattresses), kg, and how many mattresses. */
+    weightKg?: number;
+    mattresses?: number;
+    /** Each line in the order sent: its kilos, or that it goes at the mattress rate. */
+    lines?: { kg: number; mattress: boolean }[];
 }
 
 interface ShippingQuoteArgs {
@@ -53,6 +58,9 @@ const unwrapQuote = (response: { data?: ShippingQuote } | ShippingQuote): Shippi
         freeShipping: Boolean(data?.freeShipping),
         freeReason: (data?.freeReason ?? null) as ShippingQuote['freeReason'],
         area: data?.area === 'inside_dhaka' || data?.area === 'outside_dhaka' ? data.area : null,
+        weightKg: Number(data?.weightKg) || 0,
+        mattresses: Number(data?.mattresses) || 0,
+        lines: Array.isArray(data?.lines) ? data.lines.map((l) => ({ kg: Number(l?.kg) || 0, mattress: Boolean(l?.mattress) })) : [],
         areaRates: {
             inside_dhaka: Number(data?.areaRates?.inside_dhaka ?? cost) || 0,
             outside_dhaka: Number(data?.areaRates?.outside_dhaka ?? cost) || 0,

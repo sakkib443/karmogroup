@@ -26,7 +26,7 @@ const ShippingController = {
     quoteCart: catchAsync(async (req: Request, res: Response) => {
         const { lines, area, city, place, subtotal } = req.body || {};
         if (!Array.isArray(lines) || !lines.length || lines.length > 100) throw new AppError(400, 'Send 1 to 100 lines');
-        const { parcel, items } = await parcelOfLines(lines);
+        const { parcel, items, weights } = await parcelOfLines(lines);
         const settings = await getSettings().catch(() => null);
         // A district typed at checkout: inside / outside Dhaka is decided here, by the order's own rule.
         const typed = String(city || '').trim();
@@ -42,6 +42,10 @@ const ShippingController = {
             data: {
                 ...quote,
                 area: where || null,
+                // What the parcel weighs, line by line (a mattress goes at its own flat rate).
+                weightKg: Math.round(parcel.weightKg * 100) / 100,
+                mattresses: parcel.mattresses,
+                lines: weights,
                 areaRates: {
                     inside_dhaka: fixedModeCharge(settings, 'inside_dhaka', parcel) ?? parcelCharge('inside_dhaka', parcel),
                     outside_dhaka: fixedModeCharge(settings, 'outside_dhaka', parcel) ?? parcelCharge('outside_dhaka', parcel),

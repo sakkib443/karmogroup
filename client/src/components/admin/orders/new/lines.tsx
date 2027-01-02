@@ -295,7 +295,10 @@ export function ProductPicker({ onPick, onCustom, empty }: { onPick: (l: Line) =
 
 const MINI_LABEL = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400';
 
-export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVendorPrice = false }: { line: Line; index: number; onChange: (l: Line) => void; onRemove: () => void; vendor?: string; lockVendorPrice?: boolean }) {
+/** "500 g", "7.7 kg". */
+export const kgText = (kg: number) => (kg < 1 ? `${Math.round(kg * 1000)} g` : `${Math.round(kg * 10) / 10} kg`);
+
+export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVendorPrice = false, weight }: { line: Line; index: number; onChange: (l: Line) => void; onRemove: () => void; vendor?: string; lockVendorPrice?: boolean; weight?: { kg: number; mattress: boolean } }) {
     // The vendor's price is filled in by itself; only an admin can type another one.
     const locked = lockVendorPrice && !!vendor && !!line.vendorRow && !!line.vendorKey?.startsWith(`${vendor}|`);
     const set = (patch: Partial<Line>) => onChange(requote({ ...line, ...patch }));
@@ -430,6 +433,11 @@ export function LineRow({ line, index, onChange, onRemove, vendor = '', lockVend
                 <div className="ml-auto text-right">
                     <span className={MINI_LABEL}>Line total</span>
                     <span className="block text-base font-semibold tabular-nums text-gray-900">{taka(total)}</span>
+                    {weight && (
+                        <span className="mt-0.5 inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600">
+                            {weight.mattress ? 'Mattress · fixed charge' : `Weight ${kgText(weight.kg)}`}
+                        </span>
+                    )}
                 </div>
                 {vendor && line.vendorKey?.startsWith(`${vendor}|`) && (line.vendorRow ? (
                     <p className={cx('w-full rounded-md border px-2.5 py-1.5 text-xs',

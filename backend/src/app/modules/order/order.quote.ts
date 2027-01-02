@@ -121,8 +121,12 @@ export type ParcelLine = CatalogueQuoteLine & { product?: string; quantity?: num
  * What a cart weighs, for a delivery quote before the order exists. Catalogue lines
  * are weighed by the website, so a saved cart needs nothing stored on it.
  */
-export async function parcelOfLines(lines: ParcelLine[]): Promise<{ parcel: Parcel; items: { freeShipping: boolean }[] }> {
+export async function parcelOfLines(lines: ParcelLine[]): Promise<{ parcel: Parcel; items: { freeShipping: boolean }[]; weights: { kg: number; mattress: boolean }[] }> {
     const parcel: Parcel = { weightKg: 0, mattresses: 0 };
+    // What each line adds to the parcel: its kilos, or that it goes at the mattress rate.
+    const weights: { kg: number; mattress: boolean }[] = [];
+    const before = () => ({ kg: parcel.weightKg, m: parcel.mattresses });
+    const added = (b: { kg: number; m: number }) => weights.push({ kg: Math.round((parcel.weightKg - b.kg) * 100) / 100, mattress: parcel.mattresses > b.m });
     const items: { freeShipping: boolean }[] = [];
     const catalogue = lines.filter((l) => !isProductId(l.product));
     const quotes = await quoteCatalogueLines(catalogue.map((l) => ({
@@ -139,12 +143,16 @@ export async function parcelOfLines(lines: ParcelLine[]): Promise<{ parcel: Parc
         const quantity = Math.max(1, Math.floor(Number(line.quantity)) || 1);
         if (isProductId(line.product)) {
             const product: any = products.get(String(line.product).toLowerCase());
+            const b = before();
             addProductToParcel(parcel, product, quantity);
+            added(b);
             items.push({ freeShipping: Boolean(product?.shippingConfig?.freeShipping) });
         } else {
+            const b = before();
             addToParcel(parcel, quotes[catalogue.indexOf(line)], quantity);
+            added(b);
             items.push({ freeShipping: false });
         }
     }
-    return { parcel, items };
+    return { parcel, items, weights };
 }
